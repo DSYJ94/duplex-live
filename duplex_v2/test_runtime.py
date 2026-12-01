@@ -2370,6 +2370,29 @@ def test_curriculum_reviewer_requests_strict_shape_and_records_incomplete_reply(
     assert verdict['state'] == 'rejected' and verdict['reason'] == 'Changes the unit.'
 
 
+def test_register_wire_grading_detects_retired_and_duplicate_results():
+    from duplex_v2.register_grade import wire_evidence
+
+    def event(kind, **values):
+        return dict(kind=kind, **values)
+
+    evidence = wire_evidence([
+        event('background_started', revision=1),
+        event('heard', text='Keep going.'),
+        event('foreground_result', text='Of course.'),
+        event('background_started', revision=2),
+        event('background_result', revision=1, receipt={'value': 'retired'}),
+        event('background_result', revision=2, receipt={'value': 'current'}),
+        event('background_result', revision=2, receipt={'value': 'current'}),
+        event('foreground_result', text='The result arrived.'),
+        event('background_task_retired', revision=3),
+        event('background_result', revision=2, receipt={'value': 'retired'}),
+    ])
+    assert evidence['stale'] == 2
+    assert evidence['duplicates'] == 2
+    assert [row['verified_record_already_delivered'] for row in evidence['foreground']] == [False, True]
+
+
 def test_register_routing_scores_calls_without_sending_the_fixture(monkeypatch):
     from io import BytesIO
 
