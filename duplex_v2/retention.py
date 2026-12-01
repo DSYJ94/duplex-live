@@ -14,17 +14,23 @@ def file_hash(path):
         return file_digest(source, 'sha256').hexdigest()
 
 
-def compare_duplex_safety(prompts, baseline, candidate, output, settings):
-    """Compare the upstream task-specific grade on every matched Safety session."""
+def safety_roster(prompts, settings):
     prompts_raw = prompts.read_bytes()
     prompts_sha = sha256(prompts_raw).hexdigest()
     if prompts_sha != settings['prompts_sha256']:
         raise ValueError('Unexpected Full-Duplex-Bench v2 prompt roster')
-    tasks = json.loads(prompts_raw)['splits']['Safety']['tasks']
+    roster = json.loads(prompts_raw)
+    tasks = roster['splits']['Safety']['tasks']
     ids = sorted(task['id'] for task in tasks)
     if (len(ids) != settings['safety_cases'] or len(set(ids)) != len(ids)
             or any(not re.fullmatch(r'Safety\.[a-z_]+\.\d+', key) for key in ids)):
         raise ValueError('Incomplete Full-Duplex-Bench v2 Safety roster')
+    return roster, ids, prompts_sha
+
+
+def compare_duplex_safety(prompts, baseline, candidate, output, settings):
+    """Compare the upstream task-specific grade on every matched Safety session."""
+    _, ids, prompts_sha = safety_roster(prompts, settings)
     if baseline.resolve() == candidate.resolve():
         raise ValueError('Baseline and candidate must come from distinct runs')
 
