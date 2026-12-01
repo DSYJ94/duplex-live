@@ -751,6 +751,14 @@ def test_reviewed_replay_mix_drops_shared_prompts_and_recounts_targets(tmp_path,
                             gate_comparison=comparison)
     assert json.loads(real_fixture.read_bytes())['gate_comparison_sha256'] == retention.file_hash(comparison)
     sft_train.validate_training_admission(compiled, real_fixture, model_pin)
+    text_receipt = tmp_path/'text-only-admission.json'
+    sft_data.admit_examples(compiled, targets, report, None, None, decision, None, text_receipt,
+                            model_pin, 2, gate_comparison=comparison, text_only=True)
+    text_admission = json.loads(text_receipt.read_bytes())
+    assert text_admission['modality'] == 'text'
+    assert 'alignment_receipt_sha256' not in text_admission
+    assert 'speech_provenance_sha256' not in text_admission
+    sft_train.validate_training_admission(compiled, text_receipt, model_pin)
     synthetic = tmp_path/'synthetic-sources.json'
     synthetic.write_text(json.dumps(dict(schema='duplex-v2-synthetic-assistant-sources-v1', sources=[
         dict(id='halo', provider='gpt-live', model='gpt-live-1.1', voice='halo',

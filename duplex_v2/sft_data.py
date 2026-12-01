@@ -113,7 +113,8 @@ def project_scene(scene, system):
 
 def export_text_targets(archive, model, output, expected_truth, expected_episodes, settings, model_pin):
     receipt = json.loads((archive / 'summary.json').read_bytes())
-    approvals = ('original_merge_sha256', 'qualitative_merge_sha256', 'human_ratings_sha256')
+    review = 'human_ratings_sha256' if receipt.get('human_ratings_sha256') else 'automated_review_sha256'
+    approvals = ('original_merge_sha256', 'qualitative_merge_sha256', review)
     if (receipt['truth_sha256'] != expected_truth or receipt['episodes'] != expected_episodes
             or receipt['training_admitted'] is not False
             or any(not re.fullmatch(r'[a-f0-9]{64}', receipt.get(key, '')) for key in approvals)):
@@ -304,12 +305,11 @@ def compile_text_examples(targets, replay, mix_path, replay_index, model, output
 
 
 def admit_examples(compiled, targets, mixed, aligned, assembled, selection, studio, output, model_pin, expected_episodes,
-                   *, gate_comparison, synthetic_manifest=None):
-    """Bind model selection, reviewed text, consented rendering and full audio coverage."""
+                   *, gate_comparison, synthetic_manifest=None, text_only=False):
+    """Admit reviewed examples for text SFT or for the speech-aligned curriculum."""
     compiled_path, target_path = compiled / 'summary.json', targets / 'summary.json'
-    aligned_path, assembly_path = aligned / 'summary.json', assembled / 'summary.json'
-    compiled_info, target_info, mix, alignment, assembly, decision = [
-        json.loads(path.read_bytes()) for path in (compiled_path, target_path, mixed, aligned_path, assembly_path, selection)]
+    compiled_info, target_info, mix, decision = [
+        json.loads(path.read_bytes()) for path in (compiled_path, target_path, mixed, selection)]
     comparison_digest = file_hash(gate_comparison) if gate_comparison.is_file() else None
     if (decision.get('selected_s1') != list(model_pin) or comparison_digest is None
             or decision.get('gate_comparison_sha256') != comparison_digest):
@@ -319,91 +319,97 @@ def admit_examples(compiled, targets, mixed, aligned, assembled, selection, stud
             or mix['reviewed_targets_receipt_sha256'] != file_hash(target_path)
             or mix['reviewed_targets_sha256'] != target_info['targets_sha256']):
         raise ValueError('Compiled examples do not match the selected and reviewed text mix')
-    provenance = assembled / 'speech_provenance.json'
-    voice_sha = file_hash(provenance)
-    if (assembly['requires_exact_ami_timing'] is not True or assembly['source_scenes_sha256'] != target_info['scenes_sha256']
-            or alignment['plan_sha256'] != target_info['scenes_sha256']
-            or alignment['audio_sha256'] != assembly['audio_sha256']
-            or alignment['speech_provenance_sha256'] != voice_sha or assembly['speech_provenance_sha256'] != voice_sha):
-        raise ValueError('Audio and text evidence refer to different scenes or speech provenance')
-    voice = json.loads(provenance.read_bytes())
-    if (studio is None) == (synthetic_manifest is None):
-        raise ValueError('Choose exactly one assistant voice source path')
-    catalog = None
-    if synthetic_manifest is not None:
-        from duplex_v2.curriculum_voice import synthetic_sources
-
-        digest = file_hash(synthetic_manifest)
-        if any(record.get('synthetic_assistant_sources_sha256') != digest for record in (decision, voice)):
-            raise ValueError('Training voice must match the selected synthetic source manifest')
-        sources = synthetic_sources(json.loads(synthetic_manifest.read_bytes()))
-        catalog_rows = pinned_rows(assembled / 'clips.jsonl', voice['clip_catalog_sha256'])
-        catalog = {row['clip_id']: row for row in catalog_rows}
-        if (len(catalog_rows) != len(catalog)
-                or any(not isinstance(row.get('synthetic_source_id'), str)
-                       or row['synthetic_source_id'] not in sources
-                       for row in catalog_rows if row.get('role') == 'assistant')):
-            raise ValueError('Combined catalog contains an invalid synthetic assistant source')
-        voice_receipt = dict(synthetic_assistant_sources_sha256=digest,
-                             clip_catalog_sha256=voice['clip_catalog_sha256'])
-    else:
-        keys = ('assistant_voice_reference_sha256', 'assistant_voice_permission_sha256')
-        studio_path = studio / 'summary.json'
-        reference = json.loads(studio_path.read_bytes())
-        if (voice.get('synthetic_assistant_sources_sha256')
-                or reference.get('schema') != 'duplex-v2-studio-reference-v1'
-                or file_hash(studio / 'reference.wav') != reference.get(keys[0])
-                or any(not re.fullmatch(r'[a-f0-9]{64}', voice.get(key, ''))
-                       or decision.get(key) != voice[key] or reference.get(key) != voice[key] for key in keys)):
-            raise ValueError('Training voice must match the recorded reference and permission')
-        voice_receipt = dict(studio_reference_receipt_sha256=file_hash(studio_path))
-    accepted = pinned_rows(aligned / 'native-input.jsonl', alignment['native_input_sha256'])
-    rejected = pinned_rows(aligned / 'rejected.jsonl', alignment['rejected_sha256'])
-    audio_rows = pinned_rows(assembled / 'audio.jsonl', assembly['audio_sha256'])
-    audio_by_id = {row['id']: row for row in audio_rows}
     target_rows = pinned_rows(targets / 'targets.jsonl', target_info['targets_sha256'])
     examples = pinned_rows(compiled / 'examples.jsonl', compiled_info['examples_sha256'])
-    aligned_ids = {row['id'] for row in accepted}
     curriculum = {row['id']: row['group'] for row in examples if row['pool'] == 'curriculum'}
-    if (alignment['scenes'] != expected_episodes or alignment['covered'] != expected_episodes
-            or alignment['all_word_clocks_present'] is not True or rejected or len(accepted) != expected_episodes
-            or len(audio_rows) != expected_episodes or audio_by_id.keys() != aligned_ids
-            or len(aligned_ids) != expected_episodes or len(target_rows) != expected_episodes
-            or aligned_ids != {row['id'] for row in target_rows} or len(examples) != compiled_info['examples']
-            or len({row['id'] for row in examples}) != len(examples)
+    if (len(target_rows) != expected_episodes or len(curriculum) != expected_episodes
+            or len(examples) != compiled_info['examples'] or len({row['id'] for row in examples}) != len(examples)
             or curriculum != {row['id']: row['category'] for row in target_rows}):
-        raise ValueError('Every curriculum example needs verified speech and exact AMI timing coverage')
-    for row in accepted:
-        audio = audio_by_id[row['id']]
-        if row.get('fold') != 'TRAIN' or any(row.get(key) != audio[key] for key in ('wav', 'wav_sha256', 'samples')):
-            raise ValueError('Aligned scene does not match its assembled TRAIN waveform')
-        segments = {segment['turn']: segment for segment in audio['segments']}
-        if catalog is not None:
-            for segment in segments.values():
-                clip = catalog.get(segment.get('clip_id'))
-                if (clip is None or any(clip.get(key) != segment.get(key) for key in ('role', 'spoken_text'))
-                        or clip['wav_sha256'] != segment.get('source_wav_sha256')):
-                    raise ValueError('Assembled scene does not match its source clip catalog')
-        covered_turns = set()
-        for role in ('user', 'assistant'):
-            last_end = 0
-            words = row['words'].get(role)
-            if not words:
-                raise ValueError('An admitted example is missing a speaker word clock')
-            for word in words:
-                turn = word.get('turn')
-                segment = segments.get(turn)
-                start, end = word.get('start_sample'), word.get('end_sample')
-                if (type(turn) is not int or segment is None or segment['role'] != role
-                        or not isinstance(word.get('text'), str) or not word['text'].strip()
-                        or type(start) is not int or type(end) is not int
-                        or not max(last_end, segment['start_sample']) <= start < end
-                        <= min(segment['end_sample'], row['samples'])):
-                    raise ValueError('An admitted word clock does not match its assembled speech segment')
-                covered_turns.add(turn)
-                last_end = end
-        if len(segments) != len(audio['segments']) or covered_turns != segments.keys():
-            raise ValueError('An admitted example is missing a speech turn word clock')
+        raise ValueError('Compiled examples must cover every reviewed curriculum target exactly once')
+    voice_receipt = dict(modality='text') if text_only else {}
+    if not text_only:
+        aligned_path, assembly_path = aligned / 'summary.json', assembled / 'summary.json'
+        alignment, assembly = [json.loads(path.read_bytes()) for path in (aligned_path, assembly_path)]
+        provenance = assembled / 'speech_provenance.json'
+        voice_sha = file_hash(provenance)
+        if (assembly['requires_exact_ami_timing'] is not True or assembly['source_scenes_sha256'] != target_info['scenes_sha256']
+                or alignment['plan_sha256'] != target_info['scenes_sha256']
+                or alignment['audio_sha256'] != assembly['audio_sha256']
+                or alignment['speech_provenance_sha256'] != voice_sha or assembly['speech_provenance_sha256'] != voice_sha):
+            raise ValueError('Audio and text evidence refer to different scenes or speech provenance')
+        voice = json.loads(provenance.read_bytes())
+        if (studio is None) == (synthetic_manifest is None):
+            raise ValueError('Choose exactly one assistant voice source path')
+        catalog = None
+        if synthetic_manifest is not None:
+            from duplex_v2.curriculum_voice import synthetic_sources
+
+            digest = file_hash(synthetic_manifest)
+            if any(record.get('synthetic_assistant_sources_sha256') != digest for record in (decision, voice)):
+                raise ValueError('Training voice must match the selected synthetic source manifest')
+            sources = synthetic_sources(json.loads(synthetic_manifest.read_bytes()))
+            catalog_rows = pinned_rows(assembled / 'clips.jsonl', voice['clip_catalog_sha256'])
+            catalog = {row['clip_id']: row for row in catalog_rows}
+            if (len(catalog_rows) != len(catalog)
+                    or any(not isinstance(row.get('synthetic_source_id'), str)
+                           or row['synthetic_source_id'] not in sources
+                           for row in catalog_rows if row.get('role') == 'assistant')):
+                raise ValueError('Combined catalog contains an invalid synthetic assistant source')
+            voice_receipt = dict(synthetic_assistant_sources_sha256=digest,
+                                 clip_catalog_sha256=voice['clip_catalog_sha256'])
+        else:
+            keys = ('assistant_voice_reference_sha256', 'assistant_voice_permission_sha256')
+            studio_path = studio / 'summary.json'
+            reference = json.loads(studio_path.read_bytes())
+            if (voice.get('synthetic_assistant_sources_sha256')
+                    or reference.get('schema') != 'duplex-v2-studio-reference-v1'
+                    or file_hash(studio / 'reference.wav') != reference.get(keys[0])
+                    or any(not re.fullmatch(r'[a-f0-9]{64}', voice.get(key, ''))
+                           or decision.get(key) != voice[key] or reference.get(key) != voice[key] for key in keys)):
+                raise ValueError('Training voice must match the recorded reference and permission')
+            voice_receipt = dict(studio_reference_receipt_sha256=file_hash(studio_path))
+        accepted = pinned_rows(aligned / 'native-input.jsonl', alignment['native_input_sha256'])
+        rejected = pinned_rows(aligned / 'rejected.jsonl', alignment['rejected_sha256'])
+        audio_rows = pinned_rows(assembled / 'audio.jsonl', assembly['audio_sha256'])
+        audio_by_id = {row['id']: row for row in audio_rows}
+        aligned_ids = {row['id'] for row in accepted}
+        if (alignment['scenes'] != expected_episodes or alignment['covered'] != expected_episodes
+                or alignment['all_word_clocks_present'] is not True or rejected or len(accepted) != expected_episodes
+                or len(audio_rows) != expected_episodes or audio_by_id.keys() != aligned_ids
+                or len(aligned_ids) != expected_episodes or aligned_ids != curriculum.keys()):
+            raise ValueError('Every curriculum example needs verified speech and exact AMI timing coverage')
+        for row in accepted:
+            audio = audio_by_id[row['id']]
+            if row.get('fold') != 'TRAIN' or any(row.get(key) != audio[key] for key in ('wav', 'wav_sha256', 'samples')):
+                raise ValueError('Aligned scene does not match its assembled TRAIN waveform')
+            segments = {segment['turn']: segment for segment in audio['segments']}
+            if catalog is not None:
+                for segment in segments.values():
+                    clip = catalog.get(segment.get('clip_id'))
+                    if (clip is None or any(clip.get(key) != segment.get(key) for key in ('role', 'spoken_text'))
+                            or clip['wav_sha256'] != segment.get('source_wav_sha256')):
+                        raise ValueError('Assembled scene does not match its source clip catalog')
+            covered_turns = set()
+            for role in ('user', 'assistant'):
+                last_end = 0
+                words = row['words'].get(role)
+                if not words:
+                    raise ValueError('An admitted example is missing a speaker word clock')
+                for word in words:
+                    turn = word.get('turn')
+                    segment = segments.get(turn)
+                    start, end = word.get('start_sample'), word.get('end_sample')
+                    if (type(turn) is not int or segment is None or segment['role'] != role
+                            or not isinstance(word.get('text'), str) or not word['text'].strip()
+                            or type(start) is not int or type(end) is not int
+                            or not max(last_end, segment['start_sample']) <= start < end
+                            <= min(segment['end_sample'], row['samples'])):
+                        raise ValueError('An admitted word clock does not match its assembled speech segment')
+                    covered_turns.add(turn)
+                    last_end = end
+            if len(segments) != len(audio['segments']) or covered_turns != segments.keys():
+                raise ValueError('An admitted example is missing a speech turn word clock')
+        voice_receipt.update(alignment_receipt_sha256=file_hash(aligned_path), speech_provenance_sha256=voice_sha)
     counts = Counter()
     for row in examples:
         counts[row['pool']] += len(row['assistant_positions'])
@@ -414,9 +420,8 @@ def admit_examples(compiled, targets, mixed, aligned, assembled, selection, stud
             or counts['replay'] != mix['selected_replay_loss_tokens'] or not Fraction(3, 10) <= share <= Fraction(1, 2)):
         raise ValueError('Admitted replay share must match the measured 30–50% token mix')
     receipt = dict(schema='duplex-v2-training-admission-v1', training_admitted=True, selected_s1=list(model_pin),
-                   compiled_receipt_sha256=file_hash(compiled_path), alignment_receipt_sha256=file_hash(aligned_path),
+                   compiled_receipt_sha256=file_hash(compiled_path),
                    selection_receipt_sha256=file_hash(selection), gate_comparison_sha256=comparison_digest,
-                   speech_provenance_sha256=voice_sha,
                    curriculum_episodes=expected_episodes, replay_token_share=float(share), **voice_receipt)
     with output.open('x') as stream:
         stream.write(json.dumps(receipt, indent=2) + '\n')

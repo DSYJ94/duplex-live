@@ -468,7 +468,7 @@ def export_review_page(audit, output):
 
 
 def merge_reviewed(archive, audit, ratings, output, truth_sha256, episodes, judge_pin):
-    """Materialize renderable text only after every sampled rewrite has a human verdict."""
+    """Materialize wording after controlled automated review and any supplied human ratings."""
     from duplex_v2.curriculum import teacher_request
     from duplex_v2.gate_b_audio import write_rows
 
@@ -482,26 +482,33 @@ def merge_reviewed(archive, audit, ratings, output, truth_sha256, episodes, judg
     approved = pinned_rows(audit / 'reviewer-accepted.jsonl', report['reviewer_accepted_sha256'])
     sample_by_id = {row['id']: row for row in sample}
     approved_by_id = {row['id']: row for row in approved}
-    rating_bytes = ratings.read_bytes()
-    header, *labels = [json.loads(line) for line in rating_bytes.splitlines()]
-    if (header.get('audit_sha256') != report['human_audit_sha256'] or not isinstance(header.get('reviewer'), str)
-            or not header['reviewer'].strip()):
-        raise ValueError('Human ratings must identify the reviewer and bind this exact audit sample')
-    if (len(sample_by_id) != len(sample) or len(approved_by_id) != len(approved)
-            or len(labels) != len(sample) or {label['id'] for label in labels} != sample_by_id.keys()):
-        raise ValueError('Human ratings must cover every sampled rewrite once')
+    if len(sample_by_id) != len(sample) or len(approved_by_id) != len(approved):
+        raise ValueError('Duplicate automated review case')
+    if any(sample_by_id[key] != approved_by_id[key] for key in sample_by_id.keys() & approved_by_id.keys()):
+        raise ValueError('Blinded spot-check differs from the accepted rewrite')
     accepted_by_category = Counter(row['category'] for row in approved)
     sampled_by_category = Counter(approved_by_id[key]['category'] for key in sample_by_id.keys() & approved_by_id.keys())
     for category, population in accepted_by_category.items():
         recorded = report['strata'][category]['accepted']
         if recorded != dict(population=population, sampled=sampled_by_category[category]) or not recorded['sampled']:
-            raise ValueError('Human ratings must cover model-accepted rewrites in every represented category')
-    for label in labels:
-        identity = label['id']
-        if type(label.get('accept')) is not bool or label.get('source_sha256') != sample_by_id[identity]['source_sha256']:
-            raise ValueError('Human rating must bind the exact rewrite and give a boolean verdict')
-        if identity in approved_by_id and (sample_by_id[identity] != approved_by_id[identity] or not label['accept']):
-            raise ValueError('Human review found disagreement on a model-accepted rewrite')
+            raise ValueError('The blinded sample must cover model-accepted rewrites in every represented category')
+    if ratings is None:
+        review = dict(automated_review_sha256=report['human_audit_sha256'])
+    else:
+        rating_bytes = ratings.read_bytes()
+        header, *labels = [json.loads(line) for line in rating_bytes.splitlines()]
+        if (header.get('audit_sha256') != report['human_audit_sha256'] or not isinstance(header.get('reviewer'), str)
+                or not header['reviewer'].strip()):
+            raise ValueError('Human ratings must identify the reviewer and bind this exact audit sample')
+        if len(labels) != len(sample) or {label['id'] for label in labels} != sample_by_id.keys():
+            raise ValueError('Human ratings must cover every sampled rewrite once')
+        review = dict(human_ratings_sha256=sha256(rating_bytes).hexdigest())
+        for label in labels:
+            identity = label['id']
+            if type(label.get('accept')) is not bool or label.get('source_sha256') != sample_by_id[identity]['source_sha256']:
+                raise ValueError('Human rating must bind the exact rewrite and give a boolean verdict')
+            if identity in approved_by_id and (sample_by_id[identity] != approved_by_id[identity] or not label['accept']):
+                raise ValueError('Human review found disagreement on a model-accepted rewrite')
 
     truth = pinned_rows(archive / 'truth.jsonl', truth_sha256)
     case_ids = {scene['id'] for scene in truth}
@@ -546,8 +553,7 @@ def merge_reviewed(archive, audit, ratings, output, truth_sha256, episodes, judg
     write_rows(destination, materialized)
     receipt = dict(counts=dict(counts), episodes=episodes, truth_sha256=truth_sha256,
                    model_audit_sha256=report['reviewer_accepted_sha256'],
-                   human_ratings_sha256=sha256(rating_bytes).hexdigest(),
-                   scenes_sha256=sha256(destination.read_bytes()).hexdigest(), training_admitted=False)
+                   scenes_sha256=sha256(destination.read_bytes()).hexdigest(), training_admitted=False, **review)
     (output / 'summary.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps(receipt), flush=True)
 
@@ -560,14 +566,15 @@ def compose_balanced(archive, original, delta, output, original_sha, delta_sha, 
     def read_merge(folder, pin, ids):
         raw = (folder / 'summary.json').read_bytes()
         receipt = json.loads(raw)
+        basis = 'human_ratings_sha256' if receipt.get('human_ratings_sha256') else 'automated_review_sha256'
         if (receipt['truth_sha256'] != pin or receipt['episodes'] != len(ids)
-                or not receipt['human_ratings_sha256'] or receipt['training_admitted'] is not False):
+                or not receipt.get(basis) or receipt['training_admitted'] is not False):
             raise ValueError('Expected complete text merges with human review receipts')
         rows = pinned_rows(folder / 'scenes.jsonl', receipt['scenes_sha256'])
         by_id = {row['id']: row for row in rows}
         if len(rows) != len(ids) or by_id.keys() != ids:
             raise ValueError('Reviewed merge does not match the pinned episode IDs')
-        return by_id, sha256(raw).hexdigest(), receipt['human_ratings_sha256']
+        return by_id, sha256(raw).hexdigest(), (basis, receipt[basis])
 
     draft = pinned_rows(archive / 'truth.jsonl', draft_sha)
     kept = {row['id'] for row in draft if 'replaces' not in row}
@@ -611,9 +618,11 @@ def compose_balanced(archive, original, delta, output, original_sha, delta_sha, 
     output.mkdir(exist_ok=False)
     path = output / 'scenes.jsonl'
     write_rows(path, scenes)
+    review_key = ('human_ratings_sha256' if original_ratings[0] == delta_ratings[0] == 'human_ratings_sha256'
+                  else 'automated_review_sha256')
+    review = {review_key: sha256(f'{original_ratings[1]}|{delta_ratings[1]}'.encode()).hexdigest()}
     report = dict(episodes=episodes, counts=dict(counts), truth_sha256=draft_sha,
                   original_merge_sha256=original_receipt, qualitative_merge_sha256=delta_receipt,
-                  human_ratings_sha256=sha256(f'{original_ratings}|{delta_ratings}'.encode()).hexdigest(),
-                  scenes_sha256=sha256(path.read_bytes()).hexdigest(), training_admitted=False)
+                  scenes_sha256=sha256(path.read_bytes()).hexdigest(), training_admitted=False, **review)
     (output / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)

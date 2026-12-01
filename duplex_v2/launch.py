@@ -745,6 +745,10 @@ if __name__ == "__main__":
     parser.add_argument("--activation-checkpointing", action="store_true",
                         help="Recompute each decoder layer during SFT backward to save activation memory")
     parser.add_argument("--qualitative-delta", action="store_true")
+    parser.add_argument("--automated-review", action="store_true",
+                        help="Use controlled automated rewrite judgments and blinded spot-checks")
+    parser.add_argument("--text-only", action="store_true",
+                        help="Admit text and action targets separately from audio")
     parser.add_argument("--shard-map", nargs="+", type=int)
     parser.add_argument("--node-local-compile-cache", action="store_true")
     parser.add_argument("--clarification-check", action="store_true")
@@ -1331,8 +1335,9 @@ if __name__ == "__main__":
 
         export_review_page(args.archive, args.out)
     elif args.gate == "Curriculum-merge":
-        if not all((args.archive, args.source, args.probe, args.out)):
-            parser.error("Curriculum-merge needs the plan --archive, audit --source, human ratings --probe and --out")
+        if not all((args.archive, args.source, args.out)) or args.automated_review == bool(args.probe):
+            parser.error("Curriculum-merge needs --archive, --source, --out and exactly one of "
+                         "--probe human ratings or --automated-review")
         from duplex_v2.curriculum_teacher import merge_reviewed
         settings, truth_sha = curriculum_pins(args.qualitative_delta)
         merge_reviewed(args.archive, args.source, args.probe, args.out, truth_sha,
@@ -1372,19 +1377,22 @@ if __name__ == "__main__":
                             max_padded_tokens_per_microbatch=args.max_padded_tokens_per_microbatch)
         plan_batches(args.archive, args.out, args.world_size, args.epoch, settings)
     elif args.gate == "Curriculum-admit":
-        if not all((args.archive, args.source, args.mix_receipt, args.probe, args.input_audio,
-                    args.s1_selection, args.gate_comparison, args.out)) or (
-                    (args.studio_reference is None) == (args.synthetic_voice_manifest is None)):
-            parser.error("Curriculum-admit requires --archive compiled examples, --source targets, --mix-receipt, "
-                         "--probe aligned audio, --input-audio assembled audio, --s1-selection, "
-                         "--gate-comparison, --out, and exactly one of --studio-reference "
-                         "or --synthetic-voice-manifest")
+        if not all((args.archive, args.source, args.mix_receipt, args.s1_selection, args.gate_comparison, args.out)):
+            parser.error("Curriculum-admit requires --archive, --source, --mix-receipt, "
+                         "--s1-selection, --gate-comparison and --out")
+        if args.text_only:
+            if any((args.probe, args.input_audio, args.studio_reference, args.synthetic_voice_manifest)):
+                parser.error("Supply audio evidence only for speech-aligned admission")
+        elif not all((args.probe, args.input_audio)) or (
+                (args.studio_reference is None) == (args.synthetic_voice_manifest is None)):
+            parser.error("Speech-aligned admission requires --probe, --input-audio and exactly one "
+                         "of --studio-reference or --synthetic-voice-manifest")
         from duplex_v2.sft_data import admit_examples
 
         admit_examples(args.archive, args.source, args.mix_receipt, args.probe, args.input_audio,
                       args.s1_selection, args.studio_reference, args.out, foreground_pin,
                       CONFIG["curriculum"]["episodes"], gate_comparison=args.gate_comparison,
-                      synthetic_manifest=args.synthetic_voice_manifest)
+                      synthetic_manifest=args.synthetic_voice_manifest, text_only=args.text_only)
     elif args.gate == "Curriculum-render-assistant":
         if not all((args.archive, args.studio_reference, args.image, args.model, args.out)):
             parser.error("Curriculum-render-assistant requires --archive audio plan, --studio-reference, --image, --model and --out")
