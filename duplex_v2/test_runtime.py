@@ -2120,6 +2120,48 @@ def test_recovery_batches_use_only_sampled_completion_tokens_and_rewards():
         build(samples, prefix_count=1, samples_per_prefix=3)
 
 
+def test_recovery_loss_clips_bad_policy_moves_and_masks_prompt_tokens():
+    import pytest
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip('torch')
+    from duplex_v2.recovery_loss import batch_tensors, clipped_terms, qwen_recovery_loss
+
+    old = torch.tensor([-1., -1.], requires_grad=True)
+    current = old.detach() + torch.tensor([.7, -.7])
+    loss, kl, drift = clipped_terms(current, old, torch.tensor([1., -1.]), .2, .1)
+    assert torch.allclose(loss - .1 * kl, torch.tensor([-1.2, .8]))
+    assert (kl > 0).all() and torch.allclose(drift, torch.tensor([.7, .7]))
+    at_reference = old.detach().clone().requires_grad_()
+    same, same_kl, _ = clipped_terms(at_reference, old, torch.tensor([1., -1.]), .2, .1)
+    same.sum().backward()
+    assert same_kl.tolist() == [0., 0.] and at_reference.grad.tolist() == [-1., 1.]
+    assert old.grad is None
+
+    class Core(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embedding = torch.nn.Embedding(10, 4)
+            self.lm_head = torch.nn.Linear(4, 10)
+
+        def model(self, *, input_ids, attention_mask, use_cache):
+            return SimpleNamespace(last_hidden_state=self.embedding(input_ids))
+
+    model = qwen_recovery_loss(Core(), temperature=.7, clip=.2, kl_weight=.1)
+    rollouts = [dict(completion_tokens=3, advantage=1., decisions=[
+        dict(input_ids=[1, 2, 3], assistant_positions=[2], behavior_logprobs=[-2.]),
+        dict(input_ids=[1, 2, 5, 6], assistant_positions=[2, 3], behavior_logprobs=[-2., -2.])])]
+    batch = batch_tensors(rollouts, 0, 'cpu')
+    assert batch[2][:, :2].count_nonzero().item() == 0
+    assert batch[2].sum().item() == pytest.approx(1.)
+    loss, diagnostics = model(*batch)
+    loss.backward()
+    assert torch.isfinite(diagnostics).all() and model.language_model.lm_head.weight.grad.isfinite().all()
+    empty, _ = model(*batch_tensors([], 0, 'cpu'))
+    assert empty.item() == 0.
+    empty.backward()
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest

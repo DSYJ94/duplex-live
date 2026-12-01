@@ -387,7 +387,8 @@ def foreground_export_identity(model, model_pin, *, verify_weights=False):
     return dict(foreground_export_sha256=file_hash(path), foreground_update=receipt['completed_updates'])
 
 
-def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing=False):
+def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing=False,
+                 objective=qwen_assistant_loss, weights_export=None):
     import torch
     import torch.distributed.checkpoint as dcp
     from torch.distributed.device_mesh import init_device_mesh
@@ -401,7 +402,7 @@ def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing
         config._experts_implementation = QWEN_MOE_EXPERT_IMPLEMENTATION
     with torch.device('meta'):
         core = AutoModelForCausalLM.from_config(config, dtype=torch.float32)
-    model = qwen_assistant_loss(core)
+    model = objective(core)
     mesh = init_device_mesh(device.type, (world,))
     policy = MixedPrecisionPolicy(param_dtype=torch.bfloat16, reduce_dtype=torch.float32)
     if activation_checkpointing:
@@ -419,12 +420,15 @@ def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing
     with torch.device(device):
         core.model.rotary_emb = type(core.model.rotary_emb)(config)
     if load_base:
-        reader = dcp.HuggingFaceStorageReader(path=snapshot)
+        reader = dcp.HuggingFaceStorageReader(path=snapshot if weights_export is None else weights_export)
         metadata = reader.read_metadata().state_dict_metadata
         state = core.state_dict()
         aliases = {key.replace('model.', 'model.language_model.', 1) if key.startswith('model.') else key: value
                    for key, value in state.items()}
         text_keys = {key for key in metadata if key.startswith(('model.language_model.', 'lm_head.'))}
+        if weights_export is not None:
+            # Standalone exports already use the unprefixed causal model inventory.
+            aliases, text_keys = state, set(metadata)
         if (aliases.keys() != text_keys or any(value.shape != metadata[key].size
                 or metadata[key].properties.dtype != torch.bfloat16 for key, value in aliases.items())):
             raise ValueError('Qwen checkpoint language tensor inventory does not match the text model')
