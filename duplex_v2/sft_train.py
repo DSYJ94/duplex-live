@@ -192,7 +192,9 @@ def train_update(model, optimizer, update, examples, weights, pad, device, rank)
     total = torch.zeros((), dtype=torch.float32, device=device)
     optimizer.zero_grad(set_to_none=True)
     for index, batch in enumerate(batches):
-        model.set_requires_gradient_sync(index == len(batches) - 1)
+        # At 16 ranks keep decoder gradients sharded after each microbatch.
+        # The root still defers its small embedding and output-head reduction.
+        model.set_requires_gradient_sync(index == len(batches) - 1, recurse=len(ranks) != 16)
         args = batch_tensors([examples[key] for key in batch], weights, pad, device)
         loss = model(*args)
         total += loss.detach()
@@ -510,6 +512,8 @@ def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *
     identity = dict(model=list(model_pin), config_sha256=file_hash(snapshot / 'config.json'),
                     admission_sha256=file_hash(admission), plan_sha256=file_hash(plan / 'summary.json'),
                     training_settings=settings)
+    if world == 16:
+        identity['gradient_accumulation'] = 'root_no_sync_with_sharded_decoder_gradients'
     model_type = json.loads((snapshot / 'config.json').read_bytes())['text_config']['model_type']
     if model_type == 'qwen3_5_moe_text':
         identity['expert_implementation'] = QWEN_MOE_EXPERT_IMPLEMENTATION
