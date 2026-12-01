@@ -163,6 +163,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         capture_epoch = 0
         speech = turn = None
         draft = drafted_epoch = None
+        retry_after_resume = True
         capture = recognition = None
         observe_endpoint = None
         partial_endpoint = None
@@ -752,6 +753,9 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         if (draft is not None and draft.unpunctuated and partial_endpoint is not None
                                 and partial_endpoint.quiet == 0):
                             discard_draft('voice_resumed')
+                            if retry_after_resume:
+                                drafted_epoch = None
+                                retry_after_resume = False
                         if decision is not None:
                             trace('acoustic_endpoint_candidate', frames=frame_count, **decision)
                             if decision['release']:
@@ -826,6 +830,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         capture_epoch += 1
                         capture_started_at = clock.time()
                         discard_draft('new_capture')
+                        retry_after_resume = True
                         if running(turn):
                             if getattr(listener, 'partial_endpoint', None):
                                 trace('recognition_turn_superseded', capture_epoch=capture_epoch - 1)

@@ -4098,7 +4098,7 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
     from aiohttp.test_utils import TestClient, TestServer
     from duplex_v2.live import application
 
-    async def exercise(unpunctuated):
+    async def exercise(unpunctuated, resumes=False):
         final, generate, drafted, rendered = (asyncio.Event() for _ in range(4))
         history = []
 
@@ -4106,16 +4106,23 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
             partial_endpoint = 'fixture'
 
             async def recognize_with_partials(self, frames, note):
+                question = 'While you wait what is two plus two'
+                count = 0
                 async for _ in frames:
-                    note('What is two plus two' if unpunctuated else 'What is two plus two?', 1280)
+                    count += 1
+                    if count == 1:
+                        note(question if unpunctuated else question + '?', 1280)
+                    elif resumes and count == 4:
+                        question = 'While you wait what is two plus five'
+                        note(question, 4 * 1280)
                 await final.wait()
-                return 'What is two plus two?'
+                return question + '?'
 
         class Foreground:
             async def foreground_stream(self, prompt, *, history=()):
                 drafted.set()
                 await generate.wait()
-                yield 'Four.'
+                yield 'Seven.' if 'plus five' in prompt else 'Four.'
 
         class Speaker:
             async def frames(self, text):
@@ -4144,6 +4151,13 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
                     for _ in range(2):
                         await ws.send_bytes(bytes(7680))
                 await asyncio.wait_for(drafted.wait(), 1)
+                if resumes:
+                    drafted.clear()
+                    await ws.send_bytes(struct.pack('<f', .1) * 1920)
+                    for _ in range(2):
+                        await ws.send_bytes(bytes(7680))
+                    await asyncio.wait_for(drafted.wait(), 1)
+                    assert any(row.get('reason') == 'voice_resumed' for row in history)
                 assert not any(row['kind'] == 'mic_end' for row in history)
                 await ws.send_json({'kind': 'mic_end'})
                 await event('microphone_recognizing')
@@ -4151,13 +4165,14 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
                 await asyncio.wait_for(rendered.wait(), 1)
                 assert not any(row['kind'] == 'first_pcm_sent' for row in history)
                 final.set()
-                assert (await event('foreground_result'))['text'] == 'Four.'
+                assert (await event('foreground_result'))['text'] == ('Seven.' if resumes else 'Four.')
                 await event('speech_started')
                 await ws.receive_bytes(timeout=1)
                 assert any(row['kind'] == 'foreground_prevoice_committed' for row in history)
 
     for unpunctuated in (False, True):
         asyncio.run(exercise(unpunctuated))
+    asyncio.run(exercise(True, resumes=True))
 
 
 def test_prefetched_speech_is_bounded_and_can_close_before_commit():
