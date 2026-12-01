@@ -2001,6 +2001,59 @@ def test_recovery_restores_the_pending_lookup_and_grades_the_whole_suffix():
     asyncio.run(exercise(2, 'cancel_lookup'))
 
 
+def test_recovery_sampling_uses_live_scope_and_records_a_greedy_control(tmp_path):
+    from random import Random
+    import pytest
+
+    pytest.importorskip('aiohttp')
+    from aiohttp import web
+    from duplex_v2.gate_b_scenes import delegation
+    from duplex_v2.providers import LocalVLLM
+    from duplex_v2.recovery_sampling import sample_suffixes
+    from duplex_v2.sft_data import project_scene, projection_contract
+
+    scene = dict(delegation(2, Random(8)), id='train', category='delegation', fold='train')
+    turns = project_scene(scene, projection_contract()[0])['messages'][1:]
+    observed = [dict(row, text=row['content']) for row in turns[:3]]
+    digest = sha256(json.dumps(observed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    prefix = dict(scene_id='train', step=3, prefix=observed, prefix_sha256=digest, failure='missed_cancellation')
+    action = turns[3]['tool_calls'][0]['function']
+    output = tmp_path / 'samples.jsonl'
+
+    async def model(request):
+        payload = await request.json()
+        assert payload['messages'][-1]['content'] == turns[2]['content']
+        assert {tool['function']['name'] for tool in payload['tools']} == {'replace_lookup', 'cancel_lookup'}
+        assert action['arguments']['project'] in payload['messages'][0]['content']
+        if payload['temperature'] == 0.0:
+            choice = dict(finish_reason='stop', message=dict(content="I'll keep looking."))
+        else:
+            choice = dict(finish_reason='tool_calls', message=dict(tool_calls=[
+                dict(type='function', function=dict(name='cancel_lookup', arguments=json.dumps(action['arguments'])))]))
+        return web.json_response(dict(choices=[choice]))
+
+    async def exercise():
+        app = web.Application()
+        app.router.add_post('/v1/chat/completions', model)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        try:
+            site = web.TCPSite(runner, '127.0.0.1', 0)
+            await site.start()
+            provider = LocalVLLM('test', f'http://127.0.0.1:{runner.addresses[0][1]}/v1/chat/completions')
+            summary = await sample_suffixes([scene], [prefix], provider, output, samples=2)
+            assert summary == dict(prefixes=1, samples_per_prefix=3,
+                                   outcomes={'missed_cancellation': 1, 'matched_actions': 2})
+        finally:
+            await runner.cleanup()
+
+    asyncio.run(exercise())
+    rows = [json.loads(line) for line in output.read_text().splitlines()]
+    assert [row['structural_passed'] for row in rows] == [False, True, True]
+    assert all(row['trace'][:3] == observed for row in rows)
+    assert len({row['generations'][0]['request']['seed'] for row in rows}) == 3
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest
