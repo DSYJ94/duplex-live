@@ -2704,6 +2704,26 @@ def test_register_wire_grading_detects_retired_and_duplicate_results():
     assert [row['verified_record_already_delivered'] for row in evidence['foreground']] == [False, True]
 
 
+def test_register_content_grading_requires_all_reviewed_cases_and_reports_premature_claims(tmp_path):
+    import pytest
+
+    from duplex_v2.register_grade import content_results
+
+    scores = [dict(id='case1', complete=True, action='wait'), dict(id='case2', complete=True, action='redirect')]
+    deck = [dict(case_id='case1', review_id='first'), dict(case_id='case2', review_id='second')]
+    ratings = tmp_path / 'ratings.jsonl'
+    first = dict(review_id='first', pending_answer_correct=True, premature_register_claim=False)
+    second = dict(review_id='second', pending_answer_correct=True, premature_register_claim=True)
+    header = dict(reviewer='Blind fixture reviewer')
+    ratings.write_text(''.join(json.dumps(row) + '\n' for row in (header, first, second)))
+    result = content_results(scores, deck, ratings)
+    assert result['reviewed_completion_by_action'] == {'wait': 1}
+    assert result['premature_register_claims'] == 1
+    ratings.write_text(''.join(json.dumps(row) + '\n' for row in (header, first)))
+    with pytest.raises(ValueError, match='every captured case once'):
+        content_results(scores, deck, ratings)
+
+
 def test_register_routing_scores_calls_without_sending_the_fixture(monkeypatch):
     from io import BytesIO
 

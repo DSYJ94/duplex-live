@@ -46,7 +46,25 @@ def wire_evidence(events):
     return dict(stale=stale, duplicates=duplicates, foreground=review)
 
 
-def grade(roster, capture, output, *, export=None):
+def content_results(scores, deck, path):
+    """Join independent content verdicts to the case IDs and complete wire outcomes."""
+    header, *marks = [json.loads(line) for line in path.read_bytes().splitlines()]
+    by_review = {mark['review_id']: mark for mark in marks}
+    if (not isinstance(header.get('reviewer'), str) or not header['reviewer'].strip()
+            or len(by_review) != len(marks) or by_review.keys() != {item['review_id'] for item in deck}
+            or any(type(row.get(field)) is not bool for row in marks
+                   for field in ('pending_answer_correct', 'premature_register_claim'))):
+        raise ValueError('Content review must grade every captured case once')
+    by_case = {item['case_id']: by_review[item['review_id']] for item in deck}
+    completed = [row for row in scores if row['complete'] and by_case[row['id']]['pending_answer_correct']
+                 and not by_case[row['id']]['premature_register_claim']]
+    return dict(content_reviewer=header['reviewer'], content_review_required=False,
+                reviewed_cases=len(marks), premature_register_claims=sum(mark['premature_register_claim'] for mark in marks),
+                completed_reviewed_cases=len(completed),
+                reviewed_completion_by_action=dict(Counter(row['action'] for row in completed)))
+
+
+def grade(roster, capture, output, *, export=None, content_ratings=None):
     summary = json.loads((capture / 'summary.json').read_bytes())
     model = json.loads(Path(__file__).with_name('sprint.yaml').read_bytes())['assets']['C-s1']
     if (summary['model'] != model or summary['model_calls_executed'] is not True
@@ -105,6 +123,10 @@ def grade(roster, capture, output, *, export=None):
         wire_gate_passed=complete >= 18 and stale == 0 and duplicates == 0 and not missing,
         content_review_required=True, capture_sha256=summary['capture_sha256'], **identity,
     )
+    if content_ratings is not None:
+        report.update(content_results(scores, deck, content_ratings))
+        report['register_gate_passed'] = (report['wire_gate_passed'] and report['completed_reviewed_cases'] >= 18
+                                          and report['premature_register_claims'] == 0)
     output.mkdir(exist_ok=False)
     write_rows(output / 'case-scores.jsonl', scores)
     write_rows(output / 'blind-foreground.jsonl', sorted(deck, key=lambda row: row['review_id']))
@@ -117,5 +139,7 @@ if __name__ == '__main__':
     for name in ('roster', 'capture', 'output'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--export', type=Path)
+    parser.add_argument('--content-ratings', type=Path)
     args = parser.parse_args()
-    print(json.dumps(grade(args.roster, args.capture, args.output, export=args.export)))
+    print(json.dumps(grade(args.roster, args.capture, args.output, export=args.export,
+                           content_ratings=args.content_ratings)))
