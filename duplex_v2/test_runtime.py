@@ -2347,6 +2347,20 @@ def test_timing_policy_learns_only_at_matching_causal_states():
         preferences([alternative(0., short, 'reply'), alternative(1., long, 'wait')])
 
 
+def test_british_numeric_speech_preserves_sign_decimal_and_digits():
+    from duplex_v2.numeric_speech import british_quantity, same_quantity
+
+    assert british_quantity('-1,240.090') == 'minus one thousand two hundred and forty point zero nine zero'
+    assert same_quantity('-1240.090', 'Minus one thousand two hundred forty point oh nine zero.')
+    assert same_quantity('89.09', '89.09.')
+    assert not same_quantity('89.09', 'Eighty-nine nine.')
+    assert not same_quantity('89.09', 'Eighty-nine point nine.')
+    assert not same_quantity('-1240.090', '1240.090')
+    assert not same_quantity('345', '3.45.')
+    assert not same_quantity('22', 'twenty-two and')
+    assert british_quantity('010') is None and british_quantity('1,23') is None
+
+
 def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
     import pytest
 
