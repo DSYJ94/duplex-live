@@ -1,0 +1,84 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export async function startMutedChrome() {
+  const profile = await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
+  const executable = process.env.DUPLEX_CHROME ||
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const chrome = spawn(executable, ['--headless', '--mute-audio', '--no-first-run', '--disable-background-networking',
+    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
+  { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
+
+  const pending = new Map();
+  let requestId = 0;
+  let receiveBuffer = '';
+  let chromeError;
+  function disconnected(error) {
+    chromeError = error;
+    for (const { reject } of pending.values()) reject(error);
+  }
+  chrome.once('error', disconnected);
+  chrome.once('exit', (code, signal) => disconnected(new Error('Chrome exited: ' + (signal || code))));
+  chrome.stdio[3].on('error', disconnected);
+  chrome.stdio[4].setEncoding('utf8').on('data', data => {
+    receiveBuffer += data;
+    let end;
+    while ((end = receiveBuffer.indexOf('\0')) >= 0) {
+      const message = JSON.parse(receiveBuffer.slice(0, end));
+      receiveBuffer = receiveBuffer.slice(end + 1);
+      const item = pending.get(message.id);
+      if (item) {
+        if (message.error) item.reject(new Error(message.error.message));
+        else item.resolve(message.result);
+      }
+    }
+  });
+
+  async function cdp(method, params = {}, sessionId) {
+    if (chromeError) throw chromeError;
+    const id = ++requestId;
+    let timer;
+    try {
+      return await new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        timer = setTimeout(() => reject(new Error('Chrome command timed out: ' + method)), 35_000);
+        chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
+      });
+    } finally {
+      clearTimeout(timer);
+      pending.delete(id);
+    }
+  }
+
+  async function close() {
+    try {
+      await cdp('Browser.close');
+    } catch {
+      chrome.kill();
+    }
+    if (chrome.exitCode === null && chrome.signalCode === null) await once(chrome, 'exit').catch(() => {});
+    await rm(profile, { recursive: true, force: true });
+  }
+
+  try {
+    const version = await cdp('Browser.getVersion');
+    const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params) => cdp(method, params, sessionId);
+    const evaluate = async (expression) => {
+      const { result, exceptionDetails } = await call('Runtime.evaluate', {
+        expression, awaitPromise: true, returnByValue: true, userGesture: true,
+      });
+      if (exceptionDetails) throw new Error(result.description || exceptionDetails.text);
+      return result.value;
+    };
+    const page = (fn, ...args) => evaluate('(' + fn + ')(...'+ JSON.stringify(args) + ')');
+    return { version: version.product, call, page, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
