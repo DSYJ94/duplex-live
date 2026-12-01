@@ -2298,6 +2298,31 @@ def test_scene_replay_preserves_the_audited_ami_clock_and_exclusions(tmp_path):
     assert scene['wav_sha256'] == file_hash(out / 'matched.wav')
 
 
+def test_ami_backchannels_use_annotated_act_and_keep_the_other_speaker_on_the_floor():
+    from duplex_v2.ami_backchannels import annotation_intervals, find_primary
+
+    words = b'''<root xmlns:nite="http://nite.sourceforge.net/">
+      <w nite:id="first" starttime="1.0" endtime="1.1">Mm</w>
+      <w nite:id="middle" starttime="1.1" endtime="1.1">,</w>
+      <w nite:id="last" starttime="1.1" endtime="1.2">hm</w>
+    </root>'''
+    acts = b'''<root xmlns:nite="http://nite.sourceforge.net/">
+      <dact nite:id="ack">
+        <nite:pointer role="da-aspect" href="da-types.xml#id(ami_da_1)"/>
+        <nite:child href="words.xml#id(first)..id(last)"/>
+      </dact>
+      <dact nite:id="stall">
+        <nite:pointer role="da-aspect" href="da-types.xml#id(ami_da_2)"/>
+        <nite:child href="words.xml#id(first)"/>
+      </dact>
+    </root>'''
+    assert list(annotation_intervals(words, acts, 'words.xml', 'ami_da_1')) == [('ack', 1000, 1200)]
+    tracks = {'listener': [(1000, 1200)], 'primary': [(100, 1600)]}
+    assert find_primary(tracks, 'listener', 1000, 1200) == 'primary'
+    assert find_primary(dict(tracks, third=[(800, 850)]), 'listener', 1000, 1200) is None
+    assert find_primary(dict(tracks, primary=[(100, 1210)]), 'listener', 1000, 1200) is None
+
+
 def test_dynamics_rollout_hides_future_boundaries_and_preserves_retired_speech():
     import numpy as np
     from duplex_v2.dynamics_rollout import FRAME, fixed_policy, rollout
