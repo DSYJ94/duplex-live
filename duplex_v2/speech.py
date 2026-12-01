@@ -12,6 +12,7 @@ _SENTENCE_END = re.compile(r"[.!?][\x22”’)]*(?=\s)")
 _SHORT_FORMS = {"mr.", "mrs.", "ms.", "dr.", "prof.", "st.", "vs.", "etc.", "e.g.", "i.e."}
 _OPEN_TURN_WORDS = frozenset(
     'a an the of for to and or but with from in by because if than when which that plus minus times um uh er erm'.split())
+_QUESTION_STARTS = frozenset('what when where which who why how can could would should is are do does did'.split())
 
 
 def split_complete_sentences(buffer):
@@ -39,6 +40,7 @@ class PartialTurnEndpoint:
         self.foreground = False
         self.word_count = 0
         self.open_tail = False
+        self.unpunctuated_question = False
 
     def partial(self, text, input_samples, foreground):
         text = text.strip()
@@ -47,6 +49,8 @@ class PartialTurnEndpoint:
             words = re.findall(r"[a-z0-9]+", text.casefold())
             self.word_count = len(words)
             self.open_tail = bool(words and (words[-1] in _OPEN_TURN_WORDS or not text.endswith(('.', '?', '!'))))
+            self.unpunctuated_question = (self.word_count >= 4 and words[0] in _QUESTION_STARTS
+                                          and words[-1] not in _OPEN_TURN_WORDS and not text.endswith(('.', '?', '!')))
 
     def fresh(self):
         return (type(self.input_samples) is int and 0 < self.input_samples <= self.frames * 1280
@@ -60,6 +64,9 @@ class PartialTurnEndpoint:
                     partial_fresh=self.fresh(), partial_word_count=self.word_count,
                     partial_open_tail=self.open_tail, partial_question_mark=self.text.endswith('?'),
                     partial_foreground=self.foreground)
+
+    def can_prepare(self):
+        return self.foreground and self.quiet >= 2 and self.fresh() and self.unpunctuated_question
 
     def observe(self, raw):
         import numpy as np

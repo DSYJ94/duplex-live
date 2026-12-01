@@ -106,6 +106,11 @@ class ForegroundDraft:
     task: asyncio.Task | None = None
     audio: PreparedSpeech | None = None
     claimed: bool = False
+    unpunctuated: bool = False
+
+    def matches(self, epoch, text, history):
+        return (self.identity == (epoch, text, history)
+                or self.unpunctuated and self.identity == (epoch, text.removesuffix('?'), history))
 
     def cancel(self):
         if self.task is not None:
@@ -347,13 +352,14 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 return
             history = tuple(dialogue_history)
             identity = (epoch, text, history)
-            if draft is not None and draft.identity != identity:
+            if draft is not None and not draft.matches(epoch, text, history):
                 discard_draft('asr_changed')
+            unpunctuated = prevoice and partial_endpoint is not None and partial_endpoint.can_prepare()
             if (drafted_epoch == epoch or action != 'foreground'
-                    or len(text.split()) < 3 or not text.endswith(('.', '?', '!'))):
+                    or len(text.split()) < 3 or not (unpunctuated or text.endswith(('.', '?', '!')))):
                 return
             drafted_epoch = epoch
-            current = ForegroundDraft(identity, asyncio.Queue())
+            current = ForegroundDraft(identity, asyncio.Queue(), unpunctuated=unpunctuated)
 
             def prepare(section):
                 if (draft is current and not current.claimed and capture_epoch == epoch
@@ -385,7 +391,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 finally:
                     current.parts.put_nowait(None)
 
-            trace('foreground_draft_started', draft_epoch=epoch)
+            trace('foreground_draft_started', draft_epoch=epoch, unpunctuated=unpunctuated)
             draft = current
             current.task = asyncio.create_task(collect())
 
@@ -652,7 +658,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 speech_sections_started = False
                 buffered = None
                 prepared = None
-                if draft is not None and draft.identity == (epoch, text, history):
+                if draft is not None and draft.matches(epoch, text, history):
                     draft.claimed = True
                     buffered = draft.parts
                     prepared, draft.audio = draft.audio, None
@@ -741,6 +747,11 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         reason = partial_endpoint.observe(message.data) if partial_endpoint else None
                         capture.put_nowait(message.data)
                         frame_count += 1
+                        if prevoice and partial_endpoint and drafted_epoch != capture_epoch and partial_endpoint.can_prepare():
+                            draft_partial(partial_endpoint.text, capture_epoch, partial_endpoint.input_samples)
+                        if (draft is not None and draft.unpunctuated and partial_endpoint is not None
+                                and partial_endpoint.quiet == 0):
+                            discard_draft('voice_resumed')
                         if decision is not None:
                             trace('acoustic_endpoint_candidate', frames=frame_count, **decision)
                             if decision['release']:

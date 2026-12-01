@@ -4098,7 +4098,7 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
     from aiohttp.test_utils import TestClient, TestServer
     from duplex_v2.live import application
 
-    async def exercise():
+    async def exercise(unpunctuated):
         final, generate, drafted, rendered = (asyncio.Event() for _ in range(4))
         history = []
 
@@ -4107,7 +4107,7 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
 
             async def recognize_with_partials(self, frames, note):
                 async for _ in frames:
-                    note('What is two plus two?', 1280)
+                    note('What is two plus two' if unpunctuated else 'What is two plus two?', 1280)
                 await final.wait()
                 return 'What is two plus two?'
 
@@ -4123,7 +4123,8 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
                 yield bytes(1920)
 
         provider = Foreground()
-        app = application({'q': provider}, 'q', Speaker(), Listener(), audit=history.append, prevoice=True)
+        app = application({'q': provider}, 'q', Speaker(), Listener(), audit=history.append,
+                          prevoice=True, partial_release=unpunctuated)
         async with TestClient(TestServer(app, host='127.0.0.1')) as client:
             origin = str(client.make_url('/')).rstrip('/')
             async with client.ws_connect('/ws', origin=origin) as ws:
@@ -4138,8 +4139,12 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
                 await event('readout_enabled')
                 await ws.send_json({'kind': 'mic_start'})
                 await event('microphone_listening')
-                await ws.send_bytes(bytes(7680))
+                await ws.send_bytes(struct.pack('<f', .1) * 1920)
+                if unpunctuated:
+                    for _ in range(2):
+                        await ws.send_bytes(bytes(7680))
                 await asyncio.wait_for(drafted.wait(), 1)
+                assert not any(row['kind'] == 'mic_end' for row in history)
                 await ws.send_json({'kind': 'mic_end'})
                 await event('microphone_recognizing')
                 generate.set()
@@ -4151,7 +4156,8 @@ def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
                 await ws.receive_bytes(timeout=1)
                 assert any(row['kind'] == 'foreground_prevoice_committed' for row in history)
 
-    asyncio.run(exercise())
+    for unpunctuated in (False, True):
+        asyncio.run(exercise(unpunctuated))
 
 
 def test_prefetched_speech_is_bounded_and_can_close_before_commit():
