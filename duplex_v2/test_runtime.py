@@ -1036,6 +1036,56 @@ def test_gate_b_speech_repair_merge_retains_exact_approved_audio(tmp_path):
         merge_repairs(plan, old, review, replacement, audition, tmp_path / 'damaged', pin)
 
 
+def test_bf16_delta_round_trip_preserves_export_bytes_and_rejects_wrong_base(tmp_path, monkeypatch):
+    import pytest
+    from duplex_v2 import bf16_delta
+    from duplex_v2.milestone import digest
+    from duplex_v2.sft_train import foreground_export_identity
+
+    monkeypatch.setattr(bf16_delta, 'BLOCK', 6)
+    base = tmp_path / 'models--Qwen--fixture' / 'snapshots' / 'pin'
+    base.mkdir(parents=True)
+    export = tmp_path / 'standalone'
+    export.mkdir()
+    shard = 'model-00001-of-00001.safetensors'
+
+    def write_shard(path, tensors):
+        payload = b''
+        entries = {'__metadata__': {'format': 'pt'}}
+        for name, value in tensors:
+            entries[name] = dict(dtype='BF16', shape=[len(value)//2],
+                                 data_offsets=[len(payload), len(payload)+len(value)])
+            payload += value
+        data = (json.dumps(entries, indent=1) + ' ').encode()
+        path.write_bytes(len(data).to_bytes(8, 'little') + data + payload)
+
+    original = [('model.language_model.layers.0', b'ab'*20)]
+    candidate = [('model.layers.0', b'ac'*20), ('lm_head.weight', b'gh'*3)]
+    write_shard(base / shard, original)
+    write_shard(export / shard, candidate)
+    for folder, values in ((base, original), (export, candidate)):
+        (folder / 'model.safetensors.index.json').write_text(json.dumps(dict(weight_map={
+            name: shard for name, _ in values})))
+    for name in bf16_delta.METADATA - {'model.safetensors.index.json'}:
+        (export / name).write_bytes(name.encode())
+    model = ['Qwen/fixture', 'pin']
+    files = {path.name: digest(path) for path in export.iterdir()}
+    (export / bf16_delta.RECEIPT).write_text(json.dumps(dict(schema='duplex-v2-foreground-export-v1',
+        identity=dict(model=model), completed_updates=359, files=files)))
+
+    pack = tmp_path / 'pack'
+    restored = tmp_path / 'restored'
+    bf16_delta.convert('pack', export, base, pack, model)
+    bf16_delta.convert('restore', pack, base, restored, model)
+    assert foreground_export_identity(restored, model, verify_weights=True) == foreground_export_identity(export, model)
+    assert {p.name: p.read_bytes() for p in restored.iterdir()} == {p.name: p.read_bytes() for p in export.iterdir()}
+    write_shard(base / shard, [('model.language_model.layers.0', b'xy'*20)])
+    wrong = tmp_path / 'wrong'
+    with pytest.raises(ValueError, match='shard checksum changed'):
+        bf16_delta.convert('restore', pack, base, wrong, model)
+    assert not wrong.exists()
+
+
 def test_milestone_directory_seals_only_verified_shards_and_restores_atomically(tmp_path, monkeypatch):
     from io import BytesIO
     import os
