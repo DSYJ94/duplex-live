@@ -1948,6 +1948,59 @@ def test_ctc_word_clock_preserves_repeated_letters_and_declines_unsupported_text
     assert control_boundary_shift(spans, [dict(text='73.', start_sample=240, end_sample=1920)]) is None
 
 
+def test_recovery_restores_the_pending_lookup_and_grades_the_whole_suffix():
+    from random import Random
+    import pytest
+
+    from duplex_v2.gate_b_scenes import delegation
+    from duplex_v2.recovery_continuations import resume
+    from duplex_v2.sft_data import project_scene, projection_contract
+
+    system, _ = projection_contract()
+
+    async def exercise(scene_index, operation):
+        scene = dict(delegation(scene_index, Random(8)), id='train', category='delegation', fold='train')
+        turns = project_scene(scene, system)['messages'][1:]
+        assert turns[3]['tool_calls'][0]['function']['name'] == operation
+        observed = [dict(row, text=row['content']) for row in turns[:3]]
+        source = dict(scene_id=scene['id'], step=3, prefix=observed, prefix_sha256=sha256(
+            json.dumps(observed, ensure_ascii=False, sort_keys=True).encode()).hexdigest())
+        requested = turns[3]['tool_calls'][0]['function']['arguments']
+        original = turns[1]['tool_calls'][0]['function']['arguments']
+
+        async def model(question, *, history, pending):
+            assert pending == (original['field'], original['project'])
+            assert history == (('user', observed[0]['text']),)
+            assert question == observed[2]['text']
+            return operation, (requested['field'], requested['project'])
+
+        accepted = await resume(scene, source, model)
+        assert accepted['structural_passed'] and accepted['failure'] is None
+        assert accepted['trace'][:3] == observed
+        receipt = next(row['receipt'] for row in accepted['trace'] if row['role'] == 'tool')
+        if operation == 'replace_lookup':
+            assert receipt == scene_receipt(turns)
+            assert accepted['trace'][-1]['source'] == 'verified_receipt'
+        else:
+            assert receipt == {'status': 'cancelled'}
+
+        async def repeated_failure(*args, **kwargs):
+            return 'answer', "I haven't changed the request."
+
+        missed = await resume(scene, source, repeated_failure)
+        assert missed['trace'][:3] == observed and len(missed['trace']) == 4
+        assert not missed['structural_passed']
+        assert missed['failure']['kind'] == ('wrong_redirect' if operation == 'replace_lookup' else 'missed_cancellation')
+        with pytest.raises(ValueError, match='observed TRAIN prefix'):
+            await resume(scene, dict(source, prefix_sha256='bad'), model)
+
+    def scene_receipt(turns):
+        return json.loads(next(step['content'] for step in turns if step['role'] == 'tool'))
+
+    asyncio.run(exercise(1, 'replace_lookup'))
+    asyncio.run(exercise(2, 'cancel_lookup'))
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest
