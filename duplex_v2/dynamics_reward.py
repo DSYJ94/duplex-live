@@ -35,8 +35,11 @@ def interaction_window(scene):
     else:
         window['interrupt_at'] = interrupt
         prefix_end = interrupt
-    return dict(id=scene['id'], fold='TRAIN', timing_id=timing['id'], kind=timing['kind'],
-                wav=scene['wav'], wav_sha256=scene['wav_sha256'], prefix_end=prefix_end, window=window)
+    row = dict(id=scene['id'], fold='TRAIN', timing_id=timing['id'], kind=timing['kind'],
+               wav=scene['wav'], wav_sha256=scene['wav_sha256'], prefix_end=prefix_end, window=window)
+    if not hesitation:
+        row['prior_speech'] = (prior['start_sample'], prior['end_sample'])
+    return row
 
 
 def prepare_interaction_windows(aligned, assembled, admission, output, model_pin):

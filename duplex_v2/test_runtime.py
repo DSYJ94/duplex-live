@@ -2298,6 +2298,35 @@ def test_scene_replay_preserves_the_audited_ami_clock_and_exclusions(tmp_path):
     assert scene['wav_sha256'] == file_hash(out / 'matched.wav')
 
 
+def test_dynamics_rollout_hides_future_boundaries_and_preserves_retired_speech():
+    import numpy as np
+    from duplex_v2.dynamics_rollout import FRAME, fixed_policy, rollout
+
+    mic = np.zeros(55 * FRAME, dtype=np.float32)
+    mic[:5 * FRAME] = .02
+    mic[29 * FRAME:35 * FRAME] = .02
+    window = dict(sample_rate=24000, samples=len(mic), turn_onset=35 * FRAME, hold=(5 * FRAME, 29 * FRAME))
+    first = rollout(dict(window=window), mic, fixed_policy(3, 1))
+    assert first['speech'] == [(8 * FRAME, 9 * FRAME, 'turn')]
+    moved_labels = dict(window, turn_onset=36 * FRAME, hold=(4 * FRAME, 31 * FRAME))
+    assert rollout(dict(window=moved_labels), mic, fixed_policy(3, 1)) == first
+
+    def preserve_pause(features, allowed):
+        assert 'turn_onset' not in features and 'hold' not in features
+        if 'reply' in allowed and features['voice_frames'] >= 11 and features['quiet_frames'] == 3:
+            return 'reply'
+        return 'wait'
+
+    assert rollout(dict(window=window), mic, preserve_pause)['speech'] == [(38 * FRAME, 39 * FRAME, 'turn')]
+
+    mic.fill(0)
+    mic[10 * FRAME:18 * FRAME] = .02
+    overlap = dict(window=dict(sample_rate=24000, samples=len(mic), turn_onset=18 * FRAME, interrupt_at=10 * FRAME),
+                   prior_speech=(5 * FRAME, 17 * FRAME))
+    cut = rollout(overlap, mic, fixed_policy(3, 1))
+    assert cut['speech'] == [(5 * FRAME, 11 * FRAME, 'retired'), (21 * FRAME, 22 * FRAME, 'turn')]
+
+
 def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
     import pytest
 

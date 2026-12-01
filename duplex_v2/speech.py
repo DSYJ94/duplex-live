@@ -31,6 +31,15 @@ def split_complete_sentences(buffer):
     return sentences, buffer[start:]
 
 
+def microphone_energy(frame):
+    """Measure the eight arrival-ordered 10 ms windows used by the browser VAD."""
+    import numpy as np
+
+    if len(frame) != 1920 or not np.isfinite(frame).all() or np.abs(frame).max() > 1:
+        raise ValueError('Invalid 80 ms microphone frame')
+    return np.mean(frame.reshape(8, 240)**2, axis=1)
+
+
 class PartialTurnEndpoint:
     """Experimental release policy on already-received microphone and recognizer frames."""
 
@@ -74,12 +83,10 @@ class PartialTurnEndpoint:
         import numpy as np
 
         frame = np.frombuffer(raw, dtype='<f4')
-        if len(frame) != 1920 or not np.isfinite(frame).all() or np.abs(frame).max() > 1:
-            raise ValueError('Invalid microphone frame for the partial recognition endpoint')
+        energy = microphone_energy(frame)
         self.frames += 1
         # Match the browser's sustain detector so a soft syllable invalidates old text.
-        window_energy = np.mean(frame.reshape(8, 240)**2, axis=1)
-        if np.count_nonzero(window_energy >= .008**2) >= 2:
+        if np.count_nonzero(energy >= .008**2) >= 2:
             self.quiet, self.last_voice = 0, self.frames
             return None
         self.quiet += 1
