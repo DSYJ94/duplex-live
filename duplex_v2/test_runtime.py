@@ -2916,6 +2916,39 @@ def test_clarification_counts_completed_empty_reply_as_a_failure(tmp_path):
     assert not score['qualifies_for_spoken_test']
 
 
+def test_arithmetic_review_preserves_strict_results_and_counts_only_clear_answers(tmp_path):
+    from duplex_v2.arithmetic_review import review
+
+    rows = [dict(id=str(i), family='distance', expected_integer=4,
+                 qwen_status='unscored' if i < 2 else 'correct' if i < 81 else 'wrong')
+            for i in range(94)]
+    replies = [dict(id=row['id'], family='distance', question=f'How many markers? {row["id"]}',
+                    text='There are four markers.') for row in rows]
+    raw = json.dumps(replies).encode()
+    (tmp_path / 'text-stream.json').write_bytes(raw)
+    strict = tmp_path / 'score.json'
+    strict.write_text(json.dumps(dict(cases=94, qwen_result_sha256=sha256(raw).hexdigest(),
+                                      rows=rows, by_family={})))
+    deck = tmp_path / 'deck.jsonl'
+    review(strict, tmp_path, deck)
+    first, second = [json.loads(line) for line in deck.read_bytes().splitlines()]
+    assert set(first) == {'id', 'question', 'reply', 'unit'}
+    ratings = tmp_path / 'ratings.jsonl'
+    ratings.write_text('\n'.join(map(json.dumps, [
+        dict(reviewer='fixture', blind_deck_sha256=sha256(deck.read_bytes()).hexdigest()),
+        dict(id=first['id'], integer=4),
+        dict(id=second['id'], integer=None),
+    ])))
+    result = tmp_path / 'reviewed.json'
+    review(strict, tmp_path, result, ratings)
+    verified = json.loads(result.read_bytes())
+    assert verified['reviewed_correct'] == 80
+    assert verified['passes_sft_target'] is True
+    assert verified['rows'][1]['qwen_status'] == 'wrong'
+    assert verified['rows'][1]['qwen_strict_status'] == 'unscored'
+    assert json.loads(strict.read_bytes())['rows'] == rows
+
+
 def test_paired_clarification_keeps_the_deployed_prompt_and_direct_answer_control(tmp_path, monkeypatch):
     from duplex_v2 import competence_grade
 
