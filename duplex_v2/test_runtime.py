@@ -2327,6 +2327,26 @@ def test_dynamics_rollout_hides_future_boundaries_and_preserves_retired_speech()
     assert cut['speech'] == [(5 * FRAME, 11 * FRAME, 'retired'), (21 * FRAME, 22 * FRAME, 'turn')]
 
 
+def test_timing_policy_learns_only_at_matching_causal_states():
+    import pytest
+    from duplex_v2.dynamics_policy import choose, fit, preferences
+
+    short = dict(quiet_frames=2, voice_frames=4, overlap_frames=0, peak_rms=0.001)
+    long = dict(short, quiet_frames=12, voice_frames=15)
+
+    def alternative(score, observation, action):
+        return dict(reward=score, decisions=[dict(observation=observation, allowed=['wait', 'reply'], action=action)])
+
+    early = preferences([alternative(0., short, 'reply'), alternative(1., short, 'wait')])
+    later = preferences([alternative(1., long, 'reply'), alternative(0., long, 'wait')])
+    heads = fit([early, later])
+    assert choose(heads, short, ('wait', 'reply')) == 'wait'
+    assert choose(heads, long, ('wait', 'reply')) == 'reply'
+    assert choose(heads, long, ('wait', 'backchannel')) == 'wait'
+    with pytest.raises(ValueError, match='shared|share a causal state'):
+        preferences([alternative(0., short, 'reply'), alternative(1., long, 'wait')])
+
+
 def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
     import pytest
 

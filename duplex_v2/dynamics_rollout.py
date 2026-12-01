@@ -88,9 +88,20 @@ def fixed_policy(quiet_frames, overlap_frames):
     return choose
 
 
-def replay(scene_dir, output, settings):
+def read_microphone(scene_dir, row):
     import numpy as np
 
+    path = scene_dir / row['wav']
+    if path.parent != scene_dir or file_hash(path) != row['wav_sha256']:
+        raise ValueError('The replay waveform does not match the audited scene')
+    with wave.open(str(path)) as reader:
+        if (reader.getframerate(), reader.getnchannels(), reader.getsampwidth()) != (RATE, 2, 2):
+            raise ValueError('Expected audited stereo PCM with the live 24 kHz clock')
+        pcm = reader.readframes(row['window']['samples'])
+    return np.frombuffer(pcm, dtype='<i2').reshape(-1, 2)[:, 0].astype(np.float32) / 32768
+
+
+def replay(scene_dir, output, settings):
     receipt = json.loads((scene_dir / 'summary.json').read_bytes())
     paths = scene_dir / 'audio.jsonl'
     policies = [(3, 1), (6, 3), (16, 1), (34, 4)]
@@ -101,14 +112,7 @@ def replay(scene_dir, output, settings):
             if scene['timing'] is None:
                 continue
             row = interaction_window(scene)
-            path = scene_dir / row['wav']
-            if path.parent != scene_dir or file_hash(path) != row['wav_sha256']:
-                raise ValueError('The replay waveform does not match the audited scene')
-            with wave.open(str(path)) as reader:
-                if (reader.getframerate(), reader.getnchannels(), reader.getsampwidth()) != (RATE, 2, 2):
-                    raise ValueError('Expected audited stereo PCM with the live 24 kHz clock')
-                pcm = reader.readframes(row['window']['samples'])
-            microphone = (np.frombuffer(pcm, dtype='<i2').reshape(-1, 2)[:, 0].astype(np.float32) / 32768)
+            microphone = read_microphone(scene_dir, row)
             alternatives = [rollout(row, microphone, fixed_policy(*policy)) for policy in policies]
             scores = score_continuations(row['window'], [item['speech'] for item in alternatives], settings)
             counts[row['kind']] += 1
