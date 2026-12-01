@@ -12,6 +12,11 @@ from duplex_v2.providers import register_decision
 from duplex_v2.recovery_continuations import resume
 
 
+EXPLORATION = dict(temperature=0.7, top_p=1.0, top_k=0, min_p=0.0, repetition_penalty=1.0,
+                   frequency_penalty=0.0, presence_penalty=0.0, logprobs=True, top_logprobs=0,
+                   return_tokens_as_token_ids=True)
+
+
 class InvalidModelDecision(ValueError):
     """The model produced a completion outside the foreground contract."""
 
@@ -31,7 +36,7 @@ async def sample_suffixes(scenes, prefixes, provider, ledger, *, samples=8, conc
 
     async def sample(session, prefix, index):
         digest = prefix['prefix_sha256']
-        temperature = 0.0 if index == 0 else 0.7
+        temperature = 0.0 if index == 0 else EXPLORATION['temperature']
         generations = []
 
         async def ask(question, *, history, pending):
@@ -39,6 +44,8 @@ async def sample_suffixes(scenes, prefixes, provider, ledger, *, samples=8, conc
             seed_key = f'{digest}:{index}:{len(generations)}'
             seed = int.from_bytes(sha256(seed_key.encode()).digest()[:4], 'big')
             payload.update(temperature=temperature, seed=seed, return_token_ids=True)
+            if index:
+                payload.update(EXPLORATION)
             async with session.post(provider.endpoint, json=payload, allow_redirects=False) as response:
                 response.raise_for_status()
                 data = await response.json()
@@ -117,14 +124,15 @@ def main():
         command = ['vllm', 'serve', str(export), '--host', '127.0.0.1', '--port', str(port),
                    '--served-model-name', name, '--max-model-len', '4096', '--language-model-only',
                    '--enforce-eager', '--enable-auto-tool-choice', '--tool-call-parser', 'qwen3_coder',
-                   '--reasoning-parser', 'qwen3']
+                   '--reasoning-parser', 'qwen3', '--logprobs-mode', 'processed_logprobs']
         with ready_server(command, port, output):
             summary = asyncio.run(sample_suffixes(roster, prefixes, provider, ledger))
     else:
         summary = asyncio.run(sample_suffixes(roster, prefixes, provider, ledger))
     summary.update(model=pin, capture_report_sha256=file_hash(capture / 'result.json'),
                    prefixes_sha256=prefix_receipt['prefixes_sha256'] if prefix_receipt else None,
-                   continuations_sha256=file_hash(ledger), content_graded=False, training_admitted=False,
+                   continuations_sha256=file_hash(ledger), logprobs_mode='processed_logprobs',
+                   content_graded=False, training_admitted=False,
                    **trained)
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary, indent=2), flush=True)

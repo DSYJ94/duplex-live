@@ -2092,6 +2092,34 @@ def test_recovery_grade_withholds_credit_until_content_is_resolved():
         grade(rows[:1] + [dict(rows[1], content_checks=[])], prefix_count=1, samples_per_prefix=2)
 
 
+def test_recovery_batches_use_only_sampled_completion_tokens_and_rewards():
+    import pytest
+
+    from duplex_v2.recovery_batches import build
+    from duplex_v2.recovery_sampling import EXPLORATION
+
+    def decision(completion):
+        return dict(request=EXPLORATION, prompt_token_ids=[5, 19, 7], choice=dict(
+            token_ids=completion, logprobs=dict(content=[dict(token=f'token_id:{token}', logprob=-1.)
+                                                       for token in completion])))
+
+    shared = dict(scene_id='train', prefix_sha256='prefix', start_step=2, original_failure='wrong_redirect')
+    failed = dict(shared, structural_passed=False, status='labelled', failure=dict(kind='wrong_redirect', step=2))
+    accepted = dict(shared, structural_passed=True, status='matched_actions')
+    samples = [dict(failed, sample=0), dict(accepted, sample=1, generations=[decision([81]), decision([82, 83])]),
+               dict(failed, sample=2, generations=[decision([90])])]
+    rows, summary = build(samples, prefix_count=1, samples_per_prefix=3)
+    assert summary == dict(eligible_rollouts=2, sampled_groups=1, mixed_reward_groups=1)
+    assert [row['advantage'] for row in rows] == [1.0, -1.0]
+    assert [row['completion_tokens'] for row in rows] == [3, 1]
+    labels = rows[0]['decisions'][1]
+    assert labels['input_ids'] == [5, 19, 7, 82, 83]
+    assert labels['assistant_positions'] == [3, 4] and labels['behavior_logprobs'] == [-1., -1.]
+    samples[2]['generations'][0]['choice']['logprobs']['content'][0]['token'] = 'token_id:91'
+    with pytest.raises(ValueError, match='belongs to a different token'):
+        build(samples, prefix_count=1, samples_per_prefix=3)
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest
