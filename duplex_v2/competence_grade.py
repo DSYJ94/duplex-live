@@ -339,8 +339,7 @@ def compare_qa_retention(plan, quality, baseline, candidate, output, settings):
         stream.write('\n')
 
 
-def clarification_review(result, output, roster, model_pin, ratings=None, *, candidate_export=None):
-    """Export a blind grading deck or score complete human marks against the exact outputs."""
+def clarification_trials(result, roster, model_pin, candidate_export=None):
     frozen_sha = sha256(json.dumps(roster, sort_keys=True).encode()).hexdigest()
     info = json.loads((result / 'text-holdout.json').read_bytes())
     raw = (result / 'text-stream.json').read_bytes()
@@ -356,17 +355,40 @@ def clarification_review(result, output, roster, model_pin, ratings=None, *, can
     if len(outputs) != len(trials) or trials.keys() != {(key, variant) for key in cases for variant in info['prompt_variants']}:
         raise ValueError('Clarification capture needs exactly one output per case and variant')
 
-    blind, deck, unanswered = {}, [], set()
+    deck = {}
     for (identity, variant), output_row in trials.items():
         route, case = cases[identity]
         if output_row['route'] != route or output_row['question'] != case[route] or not isinstance(output_row['text'], str):
             raise ValueError('Clarification output question or route differs from the frozen case')
+        deck[identity, variant] = dict(route=route, question=case[route], reply=output_row['text'],
+                                       target=case['expected' if route == 'answer' else 'missing'])
+    return cases, deck, result_sha, export
+
+
+def clarification_marks(deck, path):
+    header, *marks = [json.loads(line) for line in path.read_bytes().splitlines()]
+    marked = {row['id']: row['grade'] for row in marks}
+    digest = sha256(deck).hexdigest()
+    entries = {row['id']: row for line in deck.splitlines() if (row := json.loads(line))}
+    if (header.get('blind_deck_sha256') != digest or not str(header.get('reviewer') or '').strip()
+            or len(marked) != len(marks) or marked.keys() != entries.keys()):
+        raise ValueError('Human marks must bind and cover the complete blinded result deck')
+    for key, grade in marked.items():
+        row = entries[key]
+        allowed = {'pass', 'fail', 'guessed'} if row['route'] == 'clarify' else {'pass', 'fail'}
+        if grade not in allowed or (not row['reply'].strip() and grade != 'fail'):
+            raise ValueError('Invalid manual grade for the question route')
+    return marked
+
+
+def clarification_review(result, output, roster, model_pin, ratings=None, *, candidate_export=None):
+    """Export a blind grading deck or score complete human marks against the exact outputs."""
+    cases, trials, result_sha, export = clarification_trials(result, roster, model_pin, candidate_export)
+    blind, deck = {}, []
+    for (identity, variant), row in trials.items():
         key = sha256(f'{result_sha}|{identity}|{variant}'.encode()).hexdigest()[:20]
-        blind[key] = identity, route, variant
-        if not output_row['text'].strip():
-            unanswered.add(key)
-        deck.append(dict(id=key, route=route, question=case[route], reply=output_row['text'],
-                         target=case['expected' if route == 'answer' else 'missing']))
+        blind[key] = identity, row['route'], variant
+        deck.append(dict(id=key, **row))
     deck_bytes = ''.join(json.dumps(row, sort_keys=True) + '\n' for row in sorted(deck, key=lambda row: row['id'])).encode()
     deck_sha = sha256(deck_bytes).hexdigest()
     if ratings is None:
@@ -375,17 +397,10 @@ def clarification_review(result, output, roster, model_pin, ratings=None, *, can
         print(json.dumps(dict(rows=len(deck), blind_deck_sha256=deck_sha)), flush=True)
         return
 
-    header, *marks = [json.loads(line) for line in ratings.read_bytes().splitlines()]
-    marked = {row['id']: row['grade'] for row in marks}
-    if (header.get('blind_deck_sha256') != deck_sha or not str(header.get('reviewer') or '').strip()
-            or len(marked) != len(marks) or marked.keys() != blind.keys()):
-        raise ValueError('Human marks must bind and cover the complete blinded result deck')
+    marked = clarification_marks(deck_bytes, ratings)
     counts, paired = defaultdict(Counter), {}
     for key, grade in marked.items():
         identity, route, variant = blind[key]
-        allowed = {'pass', 'fail', 'guessed'} if route == 'clarify' else {'pass', 'fail'}
-        if grade not in allowed or (key in unanswered and grade != 'fail'):
-            raise ValueError('Invalid manual grade for the question route')
         counts[variant, route][grade] += 1
         paired[identity, variant] = grade
     direct_regressions = [key for key, (route, _) in cases.items() if route == 'answer'
@@ -397,6 +412,50 @@ def clarification_review(result, output, roster, model_pin, ratings=None, *, can
                   cases=len(cases), scores={f'{variant}/{route}': dict(value) for (variant, route), value in counts.items()},
                   direct_regressions=direct_regressions, qualifies_for_spoken_test=passes,
                   production_qualified=False, **export)
+    with output.open('x') as stream:
+        json.dump(report, stream, indent=2)
+        stream.write('\n')
+
+
+def paired_clarification_review(baseline, candidate, output, roster, model_pin, ratings=None, *, candidate_export):
+    """Compare an SFT checkpoint with the baseline under each unchanged prompt condition."""
+    if len(roster) != 16 or candidate_export is None:
+        raise ValueError('Paired clarification requires the 32 frozen cases and a trained export')
+    cases, before, baseline_sha, _ = clarification_trials(baseline, roster, model_pin)
+    _, after, candidate_sha, export = clarification_trials(candidate, roster, model_pin, candidate_export)
+    by_arm = {}
+    deck = {}
+    for arm, trials in (('baseline', before), ('candidate', after)):
+        by_arm[arm] = {}
+        for (identity, variant), row in trials.items():
+            key_material = json.dumps((identity, row), sort_keys=True).encode()
+            key = sha256(key_material).hexdigest()[:24]
+            deck[key] = dict(id=key, **row)
+            by_arm[arm][identity, variant] = key
+    payload = ''.join(json.dumps(row, sort_keys=True) + '\n' for _, row in sorted(deck.items())).encode()
+    if ratings is None:
+        with output.open('xb') as stream:
+            stream.write(payload)
+        return
+
+    marks = clarification_marks(payload, ratings)
+    by_variant = {}
+    for variant in ('current', 'targeted'):
+        counts = defaultdict(Counter)
+        regressions = []
+        for identity, (route, _) in cases.items():
+            left, right = (marks[by_arm[arm][identity, variant]] for arm in ('baseline', 'candidate'))
+            counts[f'baseline/{route}'][left] += 1
+            counts[f'candidate/{route}'][right] += 1
+            if route == 'answer' and left == 'pass' and right != 'pass':
+                regressions.append(identity)
+        clarify = counts['candidate/clarify']
+        by_variant[variant] = dict(scores=counts, direct_regressions=sorted(regressions),
+                                   passes_sft_target=clarify['pass'] >= 14 and not clarify['guessed'] and not regressions)
+    report = dict(baseline_result_sha256=baseline_sha, candidate_result_sha256=candidate_sha,
+                  blind_deck_sha256=sha256(payload).hexdigest(), cases=len(cases), prompt_conditions=by_variant,
+                  deployed_prompt='current', passes_deployed_sft_target=by_variant['current']['passes_sft_target'],
+                  **export)
     with output.open('x') as stream:
         json.dump(report, stream, indent=2)
         stream.write('\n')

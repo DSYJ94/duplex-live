@@ -971,9 +971,15 @@ if __name__ == "__main__":
     elif args.gate == "C-clarification-score":
         if not all((args.archive, args.out)):
             parser.error("C-clarification-score needs --archive Qwen output and --out; --probe accepts blind marks")
-        from duplex_v2.competence_grade import clarification_review
-        clarification_review(args.archive, args.out, CONFIG["clarification_check"],
-                             foreground_pin, args.probe, candidate_export=args.model)
+        from duplex_v2.competence_grade import clarification_review, paired_clarification_review
+        if args.source:
+            if not args.model:
+                parser.error("Paired clarification scoring needs --source baseline and --model trained export")
+            paired_clarification_review(args.source, args.archive, args.out, CONFIG["clarification_check"],
+                                        foreground_pin, args.probe, candidate_export=args.model)
+        else:
+            clarification_review(args.archive, args.out, CONFIG["clarification_check"],
+                                 foreground_pin, args.probe, candidate_export=args.model)
     elif args.gate == "C-dynamics-windows":
         if not all((args.archive, args.source, args.admission, args.out)):
             parser.error("C-dynamics-windows requires aligned --archive, assembled --source, --admission and --out")

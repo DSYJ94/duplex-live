@@ -2887,6 +2887,45 @@ def test_clarification_counts_completed_empty_reply_as_a_failure(tmp_path):
     assert not score['qualifies_for_spoken_test']
 
 
+def test_paired_clarification_keeps_the_deployed_prompt_and_direct_answer_control(tmp_path, monkeypatch):
+    from duplex_v2 import competence_grade
+
+    roster = {str(index): dict(answer=f'Complete {index}', clarify=f'Ambiguous {index}',
+                              expected='Four', missing='quantity') for index in range(16)}
+    cases = {f'{key}-{route}': (route, value)
+             for key, value in roster.items() for route in ('answer', 'clarify')}
+    before = {(key, variant): dict(route=route, question=case[route], reply='Good',
+                                  target=case['expected' if route == 'answer' else 'missing'])
+              for key, (route, case) in cases.items() for variant in ('current', 'targeted')}
+    after = dict(before)
+    after['0-answer', 'current'] = dict(before['0-answer', 'current'], reply='Different')
+    after['1-clarify', 'current'] = dict(before['1-clarify', 'current'], reply='Guess')
+
+    def trials(path, _, _pin, export=None):
+        return cases, before if path == 'base' else after, path, {'export': export} if export else {}
+
+    monkeypatch.setattr(competence_grade, 'clarification_trials', trials)
+    review = competence_grade.paired_clarification_review
+    deck = tmp_path / 'deck.jsonl'
+    review('base', 'sft', deck, roster, ('model', 'pin'), candidate_export='export')
+    raw = deck.read_bytes()
+    entries = [json.loads(line) for line in raw.splitlines()]
+    assert len(entries) == 34
+    assert all(set(row) == {'id', 'question', 'reply', 'route', 'target'} for row in entries)
+    verdicts = {'Good': 'pass', 'Different': 'fail', 'Guess': 'guessed'}
+    marks = tmp_path / 'marks.jsonl'
+    marks.write_text('\n'.join(map(json.dumps, [
+        dict(reviewer='fixture', blind_deck_sha256=sha256(raw).hexdigest()),
+        *(dict(id=row['id'], grade=verdicts[row['reply']]) for row in entries),
+    ])))
+    output = tmp_path / 'score.json'
+    review('base', 'sft', output, roster, ('model', 'pin'), marks, candidate_export='export')
+    report = json.loads(output.read_bytes())
+    assert report['prompt_conditions']['current']['direct_regressions'] == ['0-answer']
+    assert report['prompt_conditions']['targeted']['passes_sft_target'] is True
+    assert report['passes_deployed_sft_target'] is False
+
+
 def test_gate_b_shard_export_preserves_inference_weights(tmp_path):
     import pytest
     from duplex_v2.gate_b_train import inference_state
