@@ -3947,6 +3947,35 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
     assert result['text'] == 'What is two plus two?'
 
 
+def test_partial_replay_records_real_arrival_and_input_sample_coverage():
+    import asyncio
+
+    import numpy as np
+    from aiohttp import ClientSession
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.partial_replay import FRAME, capture
+    from duplex_v2.stream_asr import nemotron_application
+
+    def decode(available, partial):
+        assert len(available(1280)) >= 1280
+        partial('What is', 1280)
+        assert len(available(6500)) == 6400
+        return {'text': 'What is the answer?'}
+
+    async def run():
+        async with TestServer(nemotron_application(decode), host='127.0.0.1') as server:
+            async with ClientSession() as session:
+                receipt = await capture(session, server.make_url('/recognition'), np.zeros(5 * FRAME))
+        assert receipt['status'] == 'recognized'
+        assert receipt['final_text'] == 'What is the answer?'
+        assert len(receipt['upload_us']) == 5
+        partial, = receipt['partials']
+        assert partial['input_samples'] == 1280
+        assert receipt['upload_us'][0] <= partial['arrived_us'] < receipt['finish_us'] <= receipt['final_us']
+
+    asyncio.run(run())
+
+
 def test_nemotron_timing_reports_stream_and_fallback_without_speech_content():
     from aiohttp.test_utils import TestClient, TestServer
     from duplex_v2.stream_asr import nemotron_application
