@@ -4035,6 +4035,43 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
     assert result['text'] == 'What is two plus two?'
 
 
+def test_voice_conditioning_panel_keeps_script_and_reference_matched(tmp_path):
+    import asyncio
+    import struct
+
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.voice_conditioning_ab import compare
+
+    wav = tmp_path / 'reference.wav'
+    wav.write_bytes(b'synthetic-reference')
+    receipt = tmp_path / 'receipt.json'
+    receipt.write_text(json.dumps(dict(voice='Charlotte', full_scale_samples=0, seconds=14,
+                                     wav_sha256=sha256(wav.read_bytes()).hexdigest(), submitted_script='A reference.')))
+    prompts = tmp_path / 'prompts.json'
+    prompts.write_text(json.dumps(['Ready.', 'A verified record.']))
+    payloads = []
+
+    async def response(request):
+        payloads.append(await request.json())
+        return web.Response(body=struct.pack('<h', 2048 * len(payloads)) * 960)
+
+    async def run():
+        app = web.Application()
+        app.router.add_post('/v1/audio/speech', response)
+        async with TestServer(app, host='127.0.0.1') as server:
+            await compare(str(server.make_url('/v1/audio/speech')), wav, receipt, prompts, tmp_path / 'out',
+                          'Charlotte', dict(min_prompts=2))
+
+    asyncio.run(run())
+    assert len({request['ref_audio'] for request in payloads}) == 1
+    assert [request['input'] for request in payloads[2:]] == [
+        'Ready.', 'Ready.', 'A verified record.', 'A verified record.']
+    assert [item.get('x_vector_only_mode', False) for item in payloads[2:]] == [False, True, True, False]
+    assert 'ref_text' in payloads[2] and 'ref_text' not in payloads[3]
+    assert len(list((tmp_path / 'out/blind/listener').glob('*.wav'))) == 4
+
+
 def test_partial_replay_records_real_arrival_and_input_sample_coverage():
     import asyncio
 
