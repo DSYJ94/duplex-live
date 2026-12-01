@@ -3636,6 +3636,42 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
     assert result['text'] == 'What is two plus two?'
 
 
+def test_nemotron_timing_reports_stream_and_fallback_without_speech_content():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.stream_asr import nemotron_application
+
+    async def exercise():
+        receipts = []
+        voiced = struct.pack('<f', .1) * 1920
+
+        def decode(available, partial=None):
+            assert len(available(200)) >= 200
+            if partial is not None:
+                partial('Provisional question.', 200)
+            available(20_000)
+            return {'text': 'Private synthetic question.'}
+
+        async with TestClient(TestServer(nemotron_application(decode, audit=receipts.append))) as client:
+            async with client.ws_connect('/recognition') as ws:
+                await ws.send_bytes(voiced)
+                assert (await ws.receive_json(timeout=1))['kind'] == 'partial'
+                await ws.send_json({'kind': 'finish'})
+                assert (await ws.receive_json(timeout=1))['kind'] == 'recognized'
+            async with client.post('/recognize', data=voiced) as reply:
+                assert reply.status == 200
+                await reply.read()
+        assert [row['mode'] for row in receipts] == ['websocket', 'http']
+        stream, fallback = receipts
+        assert 0 <= stream['first_partial_ms'] <= stream['upload_ms']
+        assert fallback['first_partial_ms'] is None
+        for row in receipts:
+            assert row['frames'] == 1 and row['outcome'] == 'recognized'
+            assert row['queue_ms'] >= 0 and row['finish_to_decode_ms'] >= 0
+            assert 'question' not in str(row)
+
+    asyncio.run(exercise())
+
+
 def test_closed_nemotron_socket_stops_decoding_already_queued_audio():
     from aiohttp import ClientWSTimeout
     from aiohttp.test_utils import TestClient, TestServer

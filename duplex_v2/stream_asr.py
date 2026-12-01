@@ -139,7 +139,7 @@ def microphone_audio(receive, aborted=None):
     return available
 
 
-def nemotron_application(decode_stream):
+def nemotron_application(decode_stream, *, audit=None):
     """Expose final-only HTTP and provisional WebSocket recognition on the same decoder."""
     import asyncio
     from queue import SimpleQueue
@@ -149,18 +149,31 @@ def nemotron_application(decode_stream):
 
     lock = asyncio.Lock()
 
+    def trace(mode, accepted, started, frames, finished, decoded, outcome, first_partial=None):
+        if audit is None:
+            return
+        audit(dict(kind='asr_timing', mode=mode, outcome=outcome, frames=frames,
+                   queue_ms=round(1000 * (started - accepted), 3),
+                   first_partial_ms=None if first_partial is None else round(1000 * (first_partial - started), 3),
+                   upload_ms=None if finished is None else round(1000 * (finished - started), 3),
+                   finish_to_decode_ms=None if finished is None or decoded is None
+                   else round(1000 * max(0, decoded - finished), 3)))
+
     async def health(_):
         return web.Response()
 
     async def recognize(request):
         # One model and processor are shared by incoming loopback requests.
+        accepted = monotonic()
         async with lock:
+            started = monotonic()
             pcm = SimpleQueue()
             aborted = Event()
             available = microphone_audio(pcm.get, aborted)
             job = asyncio.create_task(asyncio.to_thread(decode_stream, available))
             frames = 0
             complete = False
+            finished = None
             try:
                 async with asyncio.timeout(16):
                     while frame := await request.content.read(7680):
@@ -171,6 +184,7 @@ def nemotron_application(decode_stream):
                             raise ValueError("Invalid microphone frames")
                         pcm.put(frame)
                 complete = True
+                finished = monotonic()
             except (ValueError, asyncio.IncompleteReadError, ConnectionResetError, TimeoutError) as error:
                 raise web.HTTPBadRequest(text="Invalid microphone PCM") from error
             finally:
@@ -190,31 +204,39 @@ def nemotron_application(decode_stream):
                 finally:
                     # Drain the short GPU decode before reusing its shared processor.
                     result, = await asyncio.gather(job, return_exceptions=True)
+                    outcome = ('disconnected' if not complete or aborted.is_set()
+                               else 'error' if isinstance(result, Exception) else 'recognized')
+                    trace('http', accepted, started, frames, finished, monotonic(), outcome)
             if isinstance(result, Exception):
                 print("ASR failed:", type(result).__name__, flush=True)
                 raise web.HTTPUnprocessableEntity(text="No usable recognized text")
             return web.json_response({"text": result["text"].strip()})
 
     async def recognition(request):
+        accepted = monotonic()
         socket = web.WebSocketResponse(max_msg_size=8192)
         await socket.prepare(request)
         async with lock:
+            started = monotonic()
             pcm = SimpleQueue()
             aborted = Event()
             messages = asyncio.Queue()
             loop = asyncio.get_running_loop()
             input_complete = loop.create_future()
+            frames = 0
+            finished = decoded_at = first_partial = None
 
             def partial(text, input_samples=None):
                 loop.call_soon_threadsafe(messages.put_nowait, {'kind': 'partial', 'text': text,
                                                                'input_samples': input_samples})
 
             async def upload():
-                frames = 0
+                nonlocal frames, finished
                 try:
                     async with asyncio.timeout(16):
                         async for message in socket:
                             if message.type == WSMsgType.TEXT and message.json() == {'kind': 'finish'}:
+                                finished = monotonic()
                                 pcm.put(None)
                                 input_complete.set_result(True)
                                 break
@@ -236,21 +258,28 @@ def nemotron_application(decode_stream):
                         input_complete.set_result(False)
 
             async def decode_turn():
+                nonlocal decoded_at
                 try:
                     result = await asyncio.to_thread(decode_stream, microphone_audio(pcm.get, aborted), partial=partial)
                     valid = await input_complete
                     final = {'kind': 'recognized', 'text': result['text'].strip()} if valid else {'kind': 'error'}
                 except Exception:
                     final = {'kind': 'error'}
+                decoded_at = monotonic()
                 await messages.put(final)
 
             uploaded = asyncio.create_task(upload())
             decoded = asyncio.create_task(decode_turn())
+            outcome = 'disconnected'
             try:
                 while not socket.closed:
                     event = await messages.get()
+                    kind = event['kind']
+                    if kind == 'partial' and first_partial is None:
+                        first_partial = monotonic()
                     await socket.send_json(event)
-                    if event['kind'] != 'partial':
+                    if kind != 'partial':
+                        outcome = kind
                         break
             except ConnectionError:
                 pass
@@ -262,6 +291,7 @@ def nemotron_application(decode_stream):
                         input_complete.set_result(False)
                     uploaded.cancel()
                 await asyncio.gather(uploaded, asyncio.shield(decoded), return_exceptions=True)
+                trace('websocket', accepted, started, frames, finished, decoded_at, outcome, first_partial)
         return socket
 
     app = web.Application()
@@ -273,6 +303,7 @@ def nemotron_application(decode_stream):
 
 def serve(model_path, port=18128):
     from functools import partial
+    import json
     from aiohttp import web
     import torch
     from transformers import AutoModelForRNNT, AutoProcessor
@@ -281,7 +312,10 @@ def serve(model_path, port=18128):
     torch.set_num_threads(min(2, torch.get_num_threads()))
     processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
     model = AutoModelForRNNT.from_pretrained(model_path, local_files_only=True).to("cuda").eval()
-    web.run_app(nemotron_application(partial(decode_windows, model, processor)),
+    def audit(receipt):
+        print(json.dumps(receipt, separators=(',', ':')), flush=True)
+
+    web.run_app(nemotron_application(partial(decode_windows, model, processor), audit=audit),
                 host="127.0.0.1", port=port, access_log=None)
 
 
