@@ -274,8 +274,11 @@ def nemotron_application(decode_stream):
 def serve(model_path, port=18128):
     from functools import partial
     from aiohttp import web
+    import torch
     from transformers import AutoModelForRNNT, AutoProcessor
 
+    # Small per-frame CPU feature operations are slower with the node-wide pool.
+    torch.set_num_threads(min(2, torch.get_num_threads()))
     processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
     model = AutoModelForRNNT.from_pretrained(model_path, local_files_only=True).to("cuda").eval()
     web.run_app(nemotron_application(partial(decode_windows, model, processor)),
