@@ -3976,6 +3976,18 @@ def test_partial_replay_records_real_arrival_and_input_sample_coverage():
     asyncio.run(run())
 
 
+def test_partial_replay_scorer_cannot_see_future_or_pre_pause_hypotheses():
+    from duplex_v2.partial_replay_score import partial_at
+
+    partials = [dict(arrived_us=100_000, input_samples=1_280, text='Old words'),
+                dict(arrived_us=300_000, input_samples=5_120, text='Corrected words')]
+    arrivals = [item['arrived_us'] for item in partials]
+    assert partial_at(partials, arrivals, 99_999, 0) == ''
+    assert partial_at(partials, arrivals, 200_000, 0) == 'Old words'
+    assert partial_at(partials, arrivals, 299_999, 3840) == ''
+    assert partial_at(partials, arrivals, 300_000, 3840) == 'Corrected words'
+
+
 def test_nemotron_timing_reports_stream_and_fallback_without_speech_content():
     from aiohttp.test_utils import TestClient, TestServer
     from duplex_v2.stream_asr import nemotron_application
