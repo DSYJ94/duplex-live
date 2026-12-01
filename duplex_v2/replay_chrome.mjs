@@ -15,7 +15,7 @@ assert(Array.isArray(plan.steps) && plan.steps.length, 'Expected nonempty steps'
 const profile = await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
 const executable = process.env.DUPLEX_CHROME ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const chrome = spawn(executable, ['--headless', '--no-first-run', '--disable-background-networking',
+const chrome = spawn(executable, ['--headless', '--mute-audio', '--no-first-run', '--disable-background-networking',
   '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
 { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
 
@@ -141,7 +141,7 @@ function installProbe() {
   };
 }
 
-let report = { url: url.origin, clock: 'Chrome Web Audio software schedule', steps: [], passed: false };
+let report = { url: url.origin, clock: 'Chrome Web Audio software schedule', audioMuted: true, steps: [], passed: false };
 try {
   const version = await cdp('Browser.getVersion');
   report.chrome = version.product;

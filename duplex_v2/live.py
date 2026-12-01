@@ -541,7 +541,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             if epoch == capture_epoch and capture is not None:
                 capture = None
                 capture_tail = True
-                trace('mic_end', frames=frame_count, reason=reason)
+                evidence = partial_endpoint.evidence() if partial_endpoint else {}
+                trace('mic_end', frames=frame_count, reason=reason, **evidence)
                 await socket.send_json({'kind': 'microphone_endpoint', 'capture_epoch': epoch})
 
         async def microphone_turn(recognized, epoch, previous=()):
@@ -872,7 +873,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             continue
                         capture.put_nowait(None)
                         capture = None
-                        trace('mic_end', frames=frame_count, **signal)
+                        evidence = partial_endpoint.evidence() if partial_endpoint else {}
+                        trace('mic_end', frames=frame_count, **signal, **evidence)
                         if not semantic_endpoint:
                             ended_at = clock.time()
                             turn = asyncio.create_task(microphone_turn(recognition, capture_epoch, tuple(preceding)))

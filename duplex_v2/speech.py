@@ -37,11 +37,29 @@ class PartialTurnEndpoint:
         self.text = ''
         self.input_samples = None
         self.foreground = False
+        self.word_count = 0
+        self.open_tail = False
 
     def partial(self, text, input_samples, foreground):
         text = text.strip()
         if text and text != self.text:
             self.text, self.input_samples, self.foreground = text, input_samples, foreground
+            words = re.findall(r"[a-z0-9]+", text.casefold())
+            self.word_count = len(words)
+            self.open_tail = bool(words and (words[-1] in _OPEN_TURN_WORDS or not text.endswith(('.', '?', '!'))))
+
+    def fresh(self):
+        return (type(self.input_samples) is int and 0 < self.input_samples <= self.frames * 1280
+                and self.input_samples > (self.last_voice - 1) * 1280)
+
+    def evidence(self):
+        """Return timing and policy inputs without microphone content."""
+        return dict(partial_frames=self.frames, partial_quiet_frames=self.quiet,
+                    partial_last_voiced_frame=self.last_voice,
+                    partial_input_samples=self.input_samples if type(self.input_samples) is int else None,
+                    partial_fresh=self.fresh(), partial_word_count=self.word_count,
+                    partial_open_tail=self.open_tail, partial_question_mark=self.text.endswith('?'),
+                    partial_foreground=self.foreground)
 
     def observe(self, raw):
         import numpy as np
@@ -59,14 +77,11 @@ class PartialTurnEndpoint:
         if not self.last_voice or self.quiet < 3:
             return None
 
-        words = re.findall(r"[a-z0-9]+", self.text.casefold())
-        fresh = (type(self.input_samples) is int and 0 < self.input_samples <= self.frames * 1280
-                 and self.input_samples > (self.last_voice - 1) * 1280)
-        unfinished = bool(words and (words[-1] in _OPEN_TURN_WORDS or not self.text.endswith(('.', '?', '!'))))
-        if fresh and unfinished and self.quiet < 34:
-            return None
-        if fresh and self.foreground and len(words) >= 4 and not unfinished and self.text.endswith('?'):
-            return 'partial_question'
+        if self.fresh():
+            if self.open_tail and self.quiet < 34:
+                return None
+            if self.foreground and self.word_count >= 4 and not self.open_tail and self.text.endswith('?'):
+                return 'partial_question'
         return 'quiet_fallback' if self.quiet >= 12 else None
 
 

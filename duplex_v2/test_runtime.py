@@ -4291,6 +4291,9 @@ def test_partial_endpoint_holds_unfinished_question_and_releases_a_fresh_complet
                 assert (await event('foreground_result'))['text'] == 'Eleven.'
         assert [(event['frames'], event['reason']) for event in evidence if event['kind'] == 'mic_end'] == [
             (4, 'partial_question'), (29, 'partial_question')]
+        ends = [event for event in evidence if event['kind'] == 'mic_end']
+        assert [event['partial_last_voiced_frame'] for event in ends] == [1, 26]
+        assert all(event['partial_fresh'] and event['partial_question_mark'] and 'text' not in event for event in ends)
 
     asyncio.run(exercise())
 
@@ -4309,6 +4312,7 @@ def test_partial_endpoint_rejects_a_question_from_before_resumed_audio():
     # Repeated, older text cannot make a previous question current.
     endpoint.partial('What is seven plus four?', 3840, True)
     assert [endpoint.observe(quiet) for _ in range(12)] == [None] * 11 + ['quiet_fallback']
+    assert endpoint.evidence()['partial_fresh'] is False
 
 
 def test_semantic_listener_preserves_hesitation_and_finishes_without_browser_timeout():
