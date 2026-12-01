@@ -2162,6 +2162,20 @@ def test_recovery_loss_clips_bad_policy_moves_and_masks_prompt_tokens():
     empty.backward()
 
 
+def test_recovery_update_plan_keeps_prefix_groups_and_pads_rank_slots():
+    from duplex_v2.recovery_train import update_plan
+
+    rows = [dict(scene_id=scene, prefix_sha256=f'{scene}-{prefix}', sample=index)
+            for scene, prefix, count in [('a', 0, 2), ('a', 1, 3), ('b', 0, 2)]
+            for index in range(1, count + 1)]
+    plan = update_plan(rows, 4, 2)
+    assert [set(map(len, update)) for update in plan] == [{2}, {1}]
+    assert [tuple(sorted({row['prefix_sha256'] for rank in update for batch in rank for row in batch}))
+            for update in plan] == [('a-0', 'a-1'), ('b-0',)]
+    assert sorted((row['prefix_sha256'], row['sample']) for update in plan for rank in update
+                  for batch in rank for row in batch) == [(row['prefix_sha256'], row['sample']) for row in rows]
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest
