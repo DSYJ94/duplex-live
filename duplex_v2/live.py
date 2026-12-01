@@ -12,6 +12,7 @@ from uuid import uuid4
 from aiohttp import ClientSession, ClientTimeout, WSCloseCode, WSMsgType, web
 
 from duplex_v2.providers import foreground_prompt
+from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
 from duplex_v2.runtime import DelegationCoordinator
 from duplex_v2.speech import PartialTurnEndpoint, PreparedSpeech, split_complete_sentences
 from duplex_v2.transport import start_relay
@@ -107,6 +108,7 @@ class ForegroundDraft:
     audio: PreparedSpeech | None = None
     claimed: bool = False
     unpunctuated: bool = False
+    register_revision: int | None = None
 
     def matches(self, epoch, text, history):
         return (self.identity == (epoch, text, history)
@@ -128,9 +130,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
     dedicated_foreground = foreground is not None
     if foreground is None:
         foreground = providers[selected]
-    if model_register and (not dedicated_foreground or not records or not hasattr(foreground, 'foreground_register')
-                           or prevoice or partial_release):
-        raise ValueError('Model register trials need a dedicated tool-capable foreground, a register and final ASR')
+    if model_register and (not dedicated_foreground or not records or not hasattr(foreground, 'foreground_register')):
+        raise ValueError('Model register trials need a dedicated tool-capable foreground and a register')
     semantic_endpoint = getattr(listener, 'semantic_endpoint', False)
     if acoustic_endpoint is not None and (listener is None or semantic_endpoint):
         raise ValueError('The AMI endpoint requires a non-endpointing microphone recognizer')
@@ -349,18 +350,23 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             action, _ = route_spoken(text)
             if partial_endpoint is not None:
                 partial_endpoint.partial(text, input_samples, action == 'foreground')
-            if model_register or not hasattr(foreground, 'foreground_stream'):
+            if model_register and (not prevoice or live.pending is not None or record_clarification or awaiting_cancel()):
+                discard_draft('register_state_changed')
+                return
+            if not model_register and not hasattr(foreground, 'foreground_stream'):
                 return
             history = tuple(dialogue_history)
             identity = (epoch, text, history)
-            if draft is not None and not draft.matches(epoch, text, history):
+            if draft is not None and (not draft.matches(epoch, text, history)
+                                      or model_register and draft.register_revision != live.revision):
                 discard_draft('asr_changed')
             unpunctuated = prevoice and partial_endpoint is not None and partial_endpoint.can_prepare()
             if (drafted_epoch == epoch or action != 'foreground'
                     or len(text.split()) < 3 or not (unpunctuated or text.endswith(('.', '?', '!')))):
                 return
             drafted_epoch = epoch
-            current = ForegroundDraft(identity, asyncio.Queue(), unpunctuated=unpunctuated)
+            current = ForegroundDraft(identity, asyncio.Queue(), unpunctuated=unpunctuated,
+                                      register_revision=live.revision if model_register else None)
 
             def prepare(section):
                 if (draft is current and not current.claimed and capture_epoch == epoch
@@ -392,9 +398,19 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 finally:
                     current.parts.put_nowait(None)
 
+            async def collect_register():
+                # Choosing an operation is read-only here. Final recognition owns all routing and speech.
+                operation, value = await foreground.foreground_register(text, history=history)
+                if operation == 'answer' and live.revision == current.register_revision:
+                    prepare(value)
+                return operation, value
+
             trace('foreground_draft_started', draft_epoch=epoch, unpunctuated=unpunctuated)
             draft = current
-            current.task = asyncio.create_task(collect())
+            current.task = asyncio.create_task(collect_register() if model_register else collect())
+            if model_register:
+                # An invalidated draft may fail before the final consumer sees it.
+                current.task.add_done_callback(lambda task: None if task.cancelled() else task.exception())
 
         async def foreground_deltas(text, history, buffered):
             if buffered is not None:
@@ -477,10 +493,37 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                     "provider": provider})
 
         async def model_register_turn(text, history, epoch, explicit_lookup):
-            nonlocal cancel_confirmation
+            nonlocal draft
             revision = live.revision
             pending = pending_record if live.pending is not None and live.record_task is not None else None
-            operation, value = await foreground.foreground_register(text, history=history, pending=pending)
+            operation = value = prepared = None
+            if (draft is not None and draft.identity == (epoch, text, history) and not explicit_lookup
+                    and live.pending is None and draft.register_revision == revision):
+                current = draft
+                draft = None
+                try:
+                    operation, value = await current.task
+                    prepared, current.audio = current.audio, None
+                    trace('foreground_register_draft_committed', operation=operation)
+                except Exception as error:
+                    trace('foreground_register_draft_failed', error=type(error).__name__)
+                finally:
+                    current.cancel()
+            else:
+                discard_draft('final_register_mismatch')
+            try:
+                if await complete_register_turn(text, history, epoch, explicit_lookup, revision, pending,
+                                                operation, value, prepared):
+                    prepared = None
+            finally:
+                if prepared is not None:
+                    prepared.cancel()
+
+        async def complete_register_turn(text, history, epoch, explicit_lookup, revision, pending,
+                                         operation, value, prepared):
+            nonlocal cancel_confirmation
+            if operation is None:
+                operation, value = await foreground.foreground_register(text, history=history, pending=pending)
             if epoch != capture_epoch or revision != live.revision:
                 return
             trace('foreground_register_decision', operation=operation)
@@ -519,7 +562,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     return
             trace('foreground_text_ready')
             await socket.send_json({"kind": "foreground_result", "text": answer})
-            offer_speech(answer)
+            return epoch == capture_epoch and revision == live.revision and offer_speech(answer, prepared=prepared)
 
         async def recognize(frames, epoch):
             async def read_frames():
@@ -614,6 +657,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         cancel_confirmation = None
                         answer = None
                     if answer is not None:
+                        discard_draft('confirmed_control')
                         await socket.send_json({"kind": "foreground_result", "text": answer})
                         offer_speech(answer)
                         return
@@ -951,7 +995,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 async def run(job, port, credentials, out, speaker_job=None, reference=None,
               reference_identity=None, microphone=False, records=None, semantic_listener=False, *,
               lookup_delay=0, foreground_job=None, acoustic_endpoint=None, asr_partials=False, prevoice=False,
-              partial_release=False, model_register=False, trial_identity=None):
+              partial_release=False, model_register=False, trial_identity=None, astra_keychain_service=None,
+              room_minutes=DEFAULT_ROOM_MINUTES, room_expiry=None):
     import secrets
     import threading
     import time
@@ -959,6 +1004,18 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
     from duplex_v2.providers import AstraProxy, LocalVLLM
     from evals.native_control_teacher import local_key
     from portable.context.local_responses_proxy import ProxyServer
+
+    room_seconds(room_minutes, room_expiry)
+    if astra_keychain_service is not None:
+        from duplex_v2.qwen_live_probe import keychain_key
+
+        if credentials is not None:
+            raise ValueError("Select one Astra credential source")
+        key = keychain_key(astra_keychain_service)
+        if not key:
+            raise RuntimeError("The Astra Keychain item is unavailable")
+    else:
+        key = local_key(credentials)
 
     out.mkdir(mode=0o700, exist_ok=False)
     scope = secrets.token_hex(16)
@@ -997,8 +1054,11 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             listener = (SemanticListener(f'ws://127.0.0.1:{listener_port}/semantic') if semantic_listener
                         else NemotronListener(f'http://127.0.0.1:{listener_port}/recognize',
                             f'ws://127.0.0.1:{listener_port}/recognition' if asr_partials else None))
-        proxy = stack.enter_context(ProxyServer(0, local_key(credentials), scope, out, 8,
-                                                time.time() + 900, profile="venus-reasoning"))
+        now = time.time()
+        lifetime = room_seconds(room_minutes, room_expiry, now=now)
+        deadline = asyncio.get_running_loop().time() + lifetime
+        proxy = stack.enter_context(ProxyServer(0, key, scope, out, 8,
+                                                now + lifetime, profile="venus-reasoning"))
         thread = threading.Thread(target=proxy.serve_forever, daemon=True)
         thread.start()
         qwen = "Qwen3.6-35B-A3B"
@@ -1024,7 +1084,7 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
         print(f"http://127.0.0.1:{port}/", flush=True)
         missed = 0
         try:
-            async with asyncio.timeout(900):
+            async with asyncio.timeout_at(deadline):
                 while missed < 2:
                     await asyncio.sleep(10)
                     results = await asyncio.gather(*(check_health(url) for url in health_urls),

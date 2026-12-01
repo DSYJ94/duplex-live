@@ -93,7 +93,9 @@ def timing_reward(window, speech, settings):
         raise ValueError('Invalid dynamics sample clock')
     starts = [window[key] for key in ('turn_onset', 'interrupt_at') if key in window]
     bands = [window[key] for key in ('backchannel', 'hold') if key in window]
-    if (not (starts or bands) or any(type(mark) is not int or not 0 <= mark < limit for mark in starts)
+    quiet_ack = window.get('quiet_ack', False)
+    if (type(quiet_ack) is not bool or (quiet_ack and 'backchannel' in window)
+            or not (starts or bands) or any(type(mark) is not int or not 0 <= mark < limit for mark in starts)
             or any(not all(type(mark) is int for mark in (start, end)) or not 0 <= start < end <= limit
                    for start, end in bands)):
         raise ValueError('Invalid dynamics window marks')
@@ -120,6 +122,8 @@ def timing_reward(window, speech, settings):
             if kind == 'backchannel':
                 distance = max(start - first, first - (end - 1), 0) * ms
                 backchannel = max(backchannel, exp(-distance / settings['backchannel_decay_ms']))
+    elif quiet_ack:
+        backchannel = -float(any(kind == 'backchannel' for _, _, kind in speech))
     if 'interrupt_at' in window:
         interruption = window['interrupt_at']
         cutoff = max((end for _, end, kind in speech if kind == 'retired'), default=interruption)

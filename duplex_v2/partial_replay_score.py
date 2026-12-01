@@ -24,7 +24,7 @@ def partial_at(partials, arrivals, observed_us, last_voice_start):
     return ''
 
 
-def observations(scene, receipt, microphone):
+def recognition_clock(scene, receipt):
     row = interaction_window(scene)
     origin, end = replay_span(row)
     release = row['window']['turn_onset']
@@ -44,7 +44,13 @@ def observations(scene, receipt, microphone):
                    for count, arrival in zip(counts, arrivals, strict=True))
             or receipt['status'] == 'recognized' and len(uploads) != frames):
         raise ValueError('Recognition receipt has invalid frame coverage or arrival order')
+    return origin, uploads, partials, arrivals
 
+
+def observations(scene, receipt, microphone):
+    row = interaction_window(scene)
+    origin, uploads, partials, arrivals = recognition_clock(scene, receipt)
+    release = row['window']['turn_onset']
     trace = rollout(row, microphone, lambda obs, allowed: 'yield' if 'yield' in allowed else 'wait')
     silent = voice = prior_gap = 0
     times, acoustic, lexical, fresh = [], [], [], []

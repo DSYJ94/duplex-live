@@ -15,13 +15,15 @@ from duplex_v2.speech import microphone_energy
 FRAME = 1920
 
 
-def rollout(row, microphone, policy):
+def rollout(row, microphone, policy, *, decision_start=0):
     """Give the policy only arrived microphone and its own current speech state."""
     import numpy as np
 
     limit = row['window']['samples']
     if row['window']['sample_rate'] != RATE or len(microphone) < limit:
         raise ValueError('Timing rollout needs the complete scene on its 24 kHz clock')
+    if not 0 <= decision_start < limit:
+        raise ValueError('Timing decisions must start within the scene')
     prior = row.get('prior_speech')
     if prior is not None and not 0 <= prior[0] < prior[1] <= limit:
         raise ValueError('Invalid prior assistant audio interval')
@@ -59,7 +61,7 @@ def rollout(row, microphone, policy):
         observation = dict(sample=end, voiced=bool(voiced), quiet_frames=quiet, voice_frames=voice_frames,
                            peak_rms=sqrt(energy.max()), assistant_speaking=playing,
                            overlap_frames=overlap_frames, backchannel_used=backchannel_used)
-        if len(allowed) == 1:
+        if len(allowed) == 1 or end < decision_start:
             continue
         action = policy(observation, tuple(allowed))
         if action not in allowed:

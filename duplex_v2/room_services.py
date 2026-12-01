@@ -11,6 +11,23 @@ import time
 from urllib.request import urlopen
 
 
+DEFAULT_ROOM_MINUTES = 15
+MAX_ROOM_MINUTES = 60
+
+
+def room_seconds(minutes, expiry=None, *, now=None):
+    if type(minutes) is not int or not 1 <= minutes <= MAX_ROOM_MINUTES:
+        raise ValueError("Room lifetime must be one to sixty minutes")
+    seconds = minutes * 60
+    if expiry is not None:
+        if type(expiry) is not int:
+            raise ValueError("Room expiry must be a Unix timestamp")
+        seconds = min(seconds, expiry - (time.time() if now is None else now))
+        if seconds <= 0:
+            raise ValueError("The room has expired")
+    return seconds
+
+
 @dataclass(frozen=True)
 class Lane:
     role: str
@@ -96,7 +113,9 @@ def trial_identity(ready, job, foreground_job, speaker_job, voice):
 
 
 def run(text_image, text_model, audio_image, speaker_model, listener_model, listener_deps, reference, output,
-        *, tts_chunk_ramp=False, shared_text=False, foreground_candidate=None, model_register=False):
+        *, tts_chunk_ramp=False, shared_text=False, foreground_candidate=None, model_register=False,
+        room_minutes=DEFAULT_ROOM_MINUTES):
+    room_seconds(room_minutes)
     audio_options = ('--listener-model', str(listener_model), '--listener-deps', str(listener_deps),
                      '--input-audio', str(reference))
     if tts_chunk_ramp:
@@ -166,14 +185,18 @@ def run(text_image, text_model, audio_image, speaker_model, listener_model, list
                 with urlopen(f'http://127.0.0.1:{port}/health', timeout=5) as response:
                     if response.status != 200:
                         raise RuntimeError(f'The {lane.role} service did not pass the loopback health check')
-        result = dict(job=job, services=published, hardware_audio_verified=False)
+        wall_cap = os.environ.get('SLURM_JOB_END_TIME')
+        now = time.time()
+        lifetime = room_seconds(room_minutes, int(wall_cap) if wall_cap else None, now=now)
+        end = time.monotonic() + lifetime
+        result = dict(job=job, services=published, hardware_audio_verified=False,
+                      expires_at_unix=int(now + lifetime))
         pending = output / '.ready.pending'
         with pending.open('x') as stream:
             json.dump(result, stream, indent=2)
             stream.write('\n')
         pending.rename(output / 'ready.json')
         print(json.dumps(result), flush=True)
-        end = time.monotonic() + 900
         while time.monotonic() < end:
             if any(process.poll() is not None for process in processes):
                 raise RuntimeError('A room service exited unexpectedly. Inspect the lane logs.')

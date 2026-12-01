@@ -1482,14 +1482,20 @@ def test_room_launcher_publishes_only_distinct_healthy_steps(tmp_path, monkeypat
 
     clock = iter((0, 1, 2, 903, 1000, 1001, 0, 1, 2, 903, 0, 1, 2, 903, 0, 1))
     monkeypatch.setattr(room_services.subprocess, 'Popen', Process)
-    monkeypatch.setattr(room_services, 'time', SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _: None))
+    monkeypatch.setattr(room_services, 'time',
+                        SimpleNamespace(monotonic=lambda: next(clock), time=lambda: 10_000, sleep=lambda _: None))
     monkeypatch.setattr(room_services, 'urlopen', verify)
     output = tmp_path / 'room'
-    room_services.run(*([file] * 7), output)
+    monkeypatch.setenv('SLURM_JOB_END_TIME', '10040')
+    room_services.run(*([file] * 7), output, room_minutes=45)
+    monkeypatch.delenv('SLURM_JOB_END_TIME')
     assert all({'--gpus=1', '--exact', '--mem=110G'} <= set(command) for command in commands)
     receipt = json.loads((output / 'ready.json').read_text())
     assert [service['gpu'] for service in receipt['services']] == ['1', '2', '3']
     assert receipt['hardware_audio_verified'] is False
+    assert receipt['expires_at_unix'] == 10040
+    assert room_services.room_seconds(45) == 2700
+    assert room_services.room_seconds(45, receipt['expires_at_unix'], now=10_010) == 30
     assert health == [f'http://127.0.0.1:{port}/health' for port in (18126, 18131, 18127, 18128)]
     assert len(stopped) == 3
     rejected = tmp_path / 'duplicate'
@@ -5078,6 +5084,110 @@ def test_spoken_record_shorthand_redirects_only_a_known_pending_lookup(monkeypat
                 assert sum(row['kind'] == 'register_spoken_redirect' for row in audit) == 1
 
     asyncio.run(exercise())
+
+
+def test_register_prevoice_waits_for_exact_final_transcript_before_audio_or_dispatch():
+    import pytest
+    pytest.importorskip('aiohttp')
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise(mode):
+        partial = 'What number should I use' if mode == 'unpunctuated' else 'What number should I use?'
+        final = 'What number is on the second sheet?' if mode == 'corrected' else partial
+        release = asyncio.Event()
+        prepared = asyncio.Event()
+        decisions, audio, evidence = [], [], []
+
+        class Listener:
+            partial_endpoint = 'fixture'
+
+            async def recognize_with_partials(self, frames, note):
+                async for _ in frames:
+                    note(partial, 1280)
+                await release.wait()
+                return final
+
+        class Foreground:
+            async def foreground_register(self, question, *, history=(), pending=None):
+                decisions.append(question)
+                if mode == 'lookup':
+                    prepared.set()
+                    return 'lookup_record', ('inspection code', 'Cedar Beacon')
+                return 'answer', 'Two.' if question == final else 'One.'
+
+        class Speaker:
+            async def frames(self, text):
+                audio.append(text)
+                prepared.set()
+                yield bytes(1920)
+
+        app = application({'worker': MockBackend(0, 0, 1)}, 'worker', Speaker(), Listener(),
+                          foreground=Foreground(), model_register=True, prevoice=True, partial_release=True,
+                          audit=evidence.append, records={'Cedar Beacon': {'inspection code': 'blue two'}})
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    while True:
+                        row = await ws.receive_json(timeout=2)
+                        if row['kind'] == kind:
+                            return row
+
+                await event('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await event('readout_enabled')
+                await ws.send_json({'kind': 'mic_start'})
+                await event('microphone_listening')
+                await ws.send_bytes(struct.pack('<f', .1) * 1920)
+                if mode == 'unpunctuated':
+                    for _ in range(2):
+                        await ws.send_bytes(bytes(7680))
+                await asyncio.wait_for(prepared.wait(), 1)
+                assert decisions == [partial]
+                assert not any(row['kind'] in ('first_pcm_sent', 'background_started') for row in evidence)
+                await ws.send_json({'kind': 'mic_end'})
+                await event('microphone_recognizing')
+                release.set()
+                await event('heard')
+                if mode == 'lookup':
+                    await event('background_started')
+                    assert decisions == [partial]
+                    assert not audio
+                else:
+                    assert (await event('foreground_result'))['text'] == 'Two.'
+                    await event('speech_started')
+                    await ws.receive_bytes(timeout=2)
+                    assert decisions == ([partial, final] if mode == 'corrected' else [partial])
+                    assert audio == (['One.', 'Two.'] if mode == 'corrected' else ['Two.'])
+                    assert any(row['kind'] == 'foreground_prevoice_committed'
+                               for row in evidence) == (mode != 'corrected')
+
+    for mode in ('matching', 'unpunctuated', 'corrected', 'lookup'):
+        asyncio.run(exercise(mode))
+
+
+def test_mac_switch_reads_keychain_before_opening_room(tmp_path, monkeypatch):
+    import pytest
+    pytest.importorskip('aiohttp')
+    from duplex_v2 import live, qwen_live_probe
+
+    services = []
+
+    def unavailable(service):
+        services.append(service)
+        return ''
+
+    monkeypatch.setattr(qwen_live_probe, 'keychain_key', unavailable)
+    output = tmp_path / 'room'
+    with pytest.raises(RuntimeError, match='Astra Keychain item is unavailable'):
+        asyncio.run(live.run('unused', 8877, None, output, astra_keychain_service='duplex-gpt-live'))
+    assert services == ['duplex-gpt-live']
+    assert not output.exists()
+    with pytest.raises(ValueError, match='room has expired'):
+        asyncio.run(live.run('unused', 8877, None, output, astra_keychain_service='duplex-gpt-live',
+                             room_minutes=45, room_expiry=1))
+    assert services == ['duplex-gpt-live']
 
 
 def test_model_register_uses_scoped_calls_and_only_the_verified_readout():

@@ -6,6 +6,8 @@ The 50 prompts below cover the required acoustic and behaviour conditions. Text 
 
 For the trained candidate, copy `ready.json` from the running room allocation and supply it to `Mac-switch --room-ready READY --studio-reference REFERENCE`. For the approved synthetic voice, supply `--input-audio WAV --synthetic-reference RENDER_RECEIPT --synthetic-voice-manifest MANIFEST` in place of `--studio-reference`. Use that allocation for the worker, foreground and audio services. The trace records the foreground update and the digests of the export, readiness receipt, reference WAV and permission record. A scored room result counts toward trained-candidate acceptance only when every scored trial refers to the same candidate. The separate British voice panel still has to pass.
 
+For the full 50-trial session, set `--room-minutes 45` on both `C-room-services` and `Mac-switch` and include model warm-up in the Slurm wall time. The room publishes its expiry after all three services pass their health checks. The Mac gateway and its Astra proxy stop by the earlier of that expiry and their own configured bound. The usual automated rehearsal keeps the 15-minute default.
+
 ## Ordinary and clarification
 
 | Trial | Say | Score the first reply |

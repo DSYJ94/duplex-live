@@ -12,6 +12,8 @@ from fnmatch import fnmatch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
+
 CONFIG = json.loads(Path(__file__).with_name("sprint.yaml").read_text())
 
 
@@ -792,10 +794,12 @@ if __name__ == "__main__":
     parser.add_argument("--with-tool", action="store_true")
     parser.add_argument("--room-trace", type=Path)
     parser.add_argument("--room-ready", type=Path)
+    parser.add_argument("--room-minutes", type=int)
     parser.add_argument("--followup-audio", type=Path)
     parser.add_argument("--tool-delay", type=float, default=0)
     parser.add_argument("--port", type=int, default=8876)
     parser.add_argument("--credentials", type=Path)
+    parser.add_argument("--astra-keychain-service")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
@@ -822,12 +826,20 @@ if __name__ == "__main__":
         parser.error("--foreground-model requires C-room-services")
     if args.room_ready and args.gate != "Mac-switch":
         parser.error("--room-ready requires Mac-switch")
+    if args.room_minutes is not None and args.gate not in {"C-room-services", "Mac-switch"}:
+        parser.error("--room-minutes requires C-room-services or Mac-switch")
+    room_minutes = DEFAULT_ROOM_MINUTES if args.room_minutes is None else args.room_minutes
+    try:
+        room_seconds(room_minutes)
+    except ValueError as error:
+        parser.error(str(error))
+    if args.astra_keychain_service and args.gate != "Mac-switch":
+        parser.error("--astra-keychain-service requires Mac-switch")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
         parser.error("Room foreground selection requires both --foreground-base and --foreground-model")
     if args.model_register and (args.gate not in {"C-foreground", "C-room-services", "Mac-switch"}
-            or args.shared_text or (args.gate == "Mac-switch"
-                                     and (not args.foreground_job or args.prevoice or args.partial_endpoint))):
-        parser.error("--model-register requires a dedicated foreground and a final-ASR trial")
+            or args.shared_text or (args.gate == "Mac-switch" and not args.foreground_job)):
+        parser.error("--model-register requires a dedicated foreground")
     foreground_pin = CONFIG["assets"][args.foreground_base or "C-s1"]
     replay_settings = CONFIG["text_replay"]
     if args.foreground_base == "C-s1-dense":
@@ -1011,7 +1023,7 @@ if __name__ == "__main__":
 
         candidate = (args.foreground_model, args.foreground_base, foreground_pin) if args.foreground_model else None
         run(*paths, tts_chunk_ramp=args.tts_chunk_ramp, shared_text=args.shared_text, foreground_candidate=candidate,
-            model_register=args.model_register)
+            model_register=args.model_register, room_minutes=room_minutes)
     elif args.gate == "C-asr":
         if not all((args.model, args.input_audio, args.out)):
             parser.error("C-asr requires --model, --input-audio and --out")
@@ -1548,8 +1560,8 @@ if __name__ == "__main__":
         count_replay_tokens(args.archive, args.model, args.out, replay_settings, foreground_pin,
                             curriculum, args.replay_index, reviewed_targets=reviewed)
     elif args.gate == "Mac-switch":
-        if not all((args.ssh_job, args.credentials, args.out)):
-            parser.error("Mac-switch requires --ssh-job, --credentials and --out")
+        if not args.ssh_job or not args.out or bool(args.credentials) == bool(args.astra_keychain_service):
+            parser.error("Mac-switch requires --ssh-job, --out and exactly one Astra credential source")
         import asyncio
         from duplex_v2.live import run
         if args.with_microphone and not args.speaker_job:
@@ -1576,6 +1588,7 @@ if __name__ == "__main__":
         reference_identity = CONFIG.get("tts_smoke_reference")
         candidate = None
         voice = None
+        expiry = None
         if args.studio_reference:
             from duplex_v2.curriculum_voice import studio_voice
             reference, voice = studio_voice(args.studio_reference)
@@ -1588,13 +1601,15 @@ if __name__ == "__main__":
             if args.room_ready:
                 from duplex_v2.room_services import trial_identity
                 candidate = trial_identity(args.room_ready, args.ssh_job, args.foreground_job, args.speaker_job, voice)
+                expiry = json.loads(args.room_ready.read_bytes()).get("expires_at_unix")
         asyncio.run(run(args.ssh_job, args.port, args.credentials, args.out, args.speaker_job,
                         reference, reference_identity, args.with_microphone,
                         CONFIG["live_fixture_records"], args.semantic_listener, lookup_delay=args.tool_delay,
                         foreground_job=args.foreground_job, acoustic_endpoint=acoustic_endpoint,
                         asr_partials=args.asr_partials, prevoice=args.prevoice,
                         partial_release=args.partial_endpoint, model_register=args.model_register,
-                        trial_identity=candidate))
+                        trial_identity=candidate, astra_keychain_service=args.astra_keychain_service,
+                        room_minutes=room_minutes, room_expiry=expiry))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):
             parser.error("C-live-heldout requires --qwen-workspace-id and --out")
