@@ -309,6 +309,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         pending_field = 'inspection code'
         pending_record = None
 
+        def exact_project(name):
+            matches = [project for project in records if _record_key(project) == _record_key(name)]
+            return matches[0] if len(matches) == 1 else None
+
         def route_spoken(text, *, pending=True):
             in_progress = pending and live.pending is not None
             projects = records if in_progress and live.record_task is not None else ()
@@ -319,8 +323,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 key = _record_key(detail[1])
                 if known_project and key in record_fields:
                     return 'lookup', (key, known_project)
-                if known_field and any(_record_key(project) == key for project in records):
-                    return 'lookup', (known_field, detail[1])
+                if known_field and (project := exact_project(detail[1])) is not None:
+                    return 'lookup', (known_field, project)
             return action, target
 
         def discard_draft(reason):
@@ -420,16 +424,17 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 field_key, name = lookup
                 if clarification and field_key and not name:
                     _, name = clarification
-                matches = [key for key in records if _record_key(key) == _record_key(name)]
-                project = matches[0] if len(matches) == 1 else None
+                project = exact_project(name)
                 fields = [key for key in records.get(project, {}) if _record_key(key) == field_key]
                 if len(fields) != 1:
                     if live.pending is not None or live.record_task is not None:
                         await socket.send_json(cancel_background(source))
-                    if not name:
+                    if project is None and field_key is not None:
                         answer = "Which project should I check?"
-                        if field_key is not None:
-                            record_clarification = (field_key, '')
+                        record_clarification = (field_key, '')
+                        trace('register_project_clarification', source=source, named=bool(name))
+                    elif not name:
+                        answer = "Which project should I check?"
                     elif field_key is None:
                         answer = "Which field in the register should I check?"
                         if project and isinstance(question, str):
@@ -614,7 +619,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 use_runtime_lookup = action == 'lookup' and bool(records)
                 if use_runtime_lookup and model_register and isinstance(target, str):
                     request = _record_request(target, record_fields)
-                    use_runtime_lookup = request is not None and not all(request)
+                    use_runtime_lookup = request is not None and (not request[0] or exact_project(request[1]) is None)
                 if action == 'delegate' or action == 'redirect' or use_runtime_lookup:
                     if action == 'redirect':
                         trace('register_spoken_redirect')

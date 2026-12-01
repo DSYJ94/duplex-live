@@ -5049,6 +5049,11 @@ def test_record_clarification_resolves_the_next_turn_and_retires_on_cancel_or_to
                 assert (await event('foreground_result'))['text'] == 'Which field in the register should I check?'
                 await speak('Visitor telescope number.')
                 await verify_read()
+                await speak('Check the visitor telescope number for Latis Observatory.')
+                await event('background_task_retired')
+                assert (await event('foreground_result'))['text'] == 'Which project should I check?'
+                await speak('I meant the Lattice Observatory session.')
+                await verify_read()
 
     for model_register in (False, True):
         asyncio.run(exercise(model_register))
@@ -5088,13 +5093,15 @@ def test_record_lookup_reads_only_from_the_executed_receipt():
                 assert reply['text'] == 'Which project should I check?'
                 await ws.send_json(dict(kind='delegate', question='Check the inspection code for Remote Project.'))
                 reply = await ws.receive_json(timeout=1)
-                assert reply['text'] == "I couldn't verify an inspection code for that project."
+                assert reply['text'] == 'Which project should I check?'
                 for question, clarification in [
                     ('Check the shared register entry for the Lattice Observatory session. What is the address?',
                      'Which field in the register should I check?'),
                     ('Check the shared register entry for Cedar Beacon. What is the visitor telescope number '
                      'for the Lattice Observatory session?', 'Which field in the register should I check?'),
                     ('What is the visitor telescope number for the Lattice Observatory?',
+                     'Which project should I check?'),
+                    ('What is the visitor telescope number for Cedar Beacon?',
                      "I couldn't verify that register field for the named project."),
                 ]:
                     await ws.send_json(dict(kind='delegate', question=question))
