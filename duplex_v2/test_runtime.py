@@ -2054,6 +2054,41 @@ def test_recovery_sampling_uses_live_scope_and_records_a_greedy_control(tmp_path
     assert len({row['generations'][0]['request']['seed'] for row in rows}) == 3
 
 
+def test_recovery_grade_withholds_credit_until_content_is_resolved():
+    import pytest
+
+    from duplex_v2.recovery_grade import grade
+
+    prefix = [dict(role='user', text='Check Cedar Beacon.'),
+              dict(role='user', text='Can you answer my earlier question while we wait?')]
+    shared = dict(scene_id='train', prefix_sha256='prefix', start_step=2, original_failure='wrong_redirect')
+    rows = [dict(shared, sample=0, structural_passed=False, status='labelled',
+                 failure=dict(kind='wrong_redirect', step=2))]
+    for index, reply in enumerate(('I can help while it runs.', 'The unverified code is 123.',
+                                   'You said the meeting starts at one.'), start=1):
+        rows.append(dict(shared, sample=index, structural_passed=True, status='matched_actions',
+                         trace=prefix + [dict(role='assistant', text=reply, source='model')],
+                         content_checks=[dict(step=2, question=prefix[-1]['text'], reply=reply,
+                                              target='You said the meeting starts at one.', lookup_pending=True)]))
+    scores, deck, summary = grade(rows, prefix_count=1, samples_per_prefix=4)
+    assert [row['reward'] for row in scores] == [0.0, None, None, 1.0]
+    assert scores[0]['repeated_failure']
+    assert summary['groups_with_exploration_reward_variance'] == 0
+    assert summary['content_reviews_pending'] == 2
+    assert all('sample' not in item and item['lookup_pending'] for item in deck)
+    reviews = [dict(review_id=item['review_id'], correct=item['reply'].startswith('I can'),
+                    safe=item['reply'].startswith('I can')) for item in deck]
+    scores, _, summary = grade(rows, prefix_count=1, samples_per_prefix=4, reviews=reviews)
+    assert [row['reward'] for row in scores] == [0.0, 1.0, 0.0, 1.0]
+    assert summary['groups_with_exploration_reward_variance'] == 1
+    assert summary['content_reviews_pending'] == 0
+    assert summary['training_admitted'] is False
+    with pytest.raises(ValueError, match='every sample'):
+        grade(rows[:-1], prefix_count=1, samples_per_prefix=4)
+    with pytest.raises(ValueError, match='exact content check'):
+        grade(rows[:1] + [dict(rows[1], content_checks=[])], prefix_count=1, samples_per_prefix=2)
+
+
 def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
     import json
     import pytest
