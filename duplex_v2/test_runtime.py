@@ -2022,6 +2022,7 @@ def test_recovery_sampling_uses_live_scope_and_records_a_greedy_control(tmp_path
 
     async def model(request):
         payload = await request.json()
+        assert payload['return_token_ids'] is True
         assert payload['messages'][-1]['content'] == turns[2]['content']
         assert {tool['function']['name'] for tool in payload['tools']} == {'replace_lookup', 'cancel_lookup'}
         assert action['arguments']['project'] in payload['messages'][0]['content']
@@ -2030,7 +2031,7 @@ def test_recovery_sampling_uses_live_scope_and_records_a_greedy_control(tmp_path
         else:
             choice = dict(finish_reason='tool_calls', message=dict(tool_calls=[
                 dict(type='function', function=dict(name='cancel_lookup', arguments=json.dumps(action['arguments'])))]))
-        return web.json_response(dict(choices=[choice]))
+        return web.json_response(dict(prompt_token_ids=[5, 12, 1], choices=[dict(choice, token_ids=[51, 9])]))
 
     async def exercise():
         app = web.Application()
@@ -2052,6 +2053,8 @@ def test_recovery_sampling_uses_live_scope_and_records_a_greedy_control(tmp_path
     assert [row['structural_passed'] for row in rows] == [False, True, True]
     assert all(row['trace'][:3] == observed for row in rows)
     assert len({row['generations'][0]['request']['seed'] for row in rows}) == 3
+    assert all(row['generations'][0]['prompt_token_ids'] == [5, 12, 1] for row in rows)
+    assert all(row['generations'][0]['choice']['token_ids'] == [51, 9] for row in rows)
 
 
 def test_recovery_grade_withholds_credit_until_content_is_resolved():

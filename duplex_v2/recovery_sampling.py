@@ -38,12 +38,18 @@ async def sample_suffixes(scenes, prefixes, provider, ledger, *, samples=8, conc
             payload, allowed = provider.foreground_register_payload(question, history=history, pending=pending)
             seed_key = f'{digest}:{index}:{len(generations)}'
             seed = int.from_bytes(sha256(seed_key.encode()).digest()[:4], 'big')
-            payload.update(temperature=temperature, seed=seed)
+            payload.update(temperature=temperature, seed=seed, return_token_ids=True)
             async with session.post(provider.endpoint, json=payload, allow_redirects=False) as response:
                 response.raise_for_status()
                 data = await response.json()
             choice = data['choices'][0]
-            generations.append(dict(request=payload, choice=choice, usage=data.get('usage')))
+            prompt_ids, completion_ids = data.get('prompt_token_ids'), choice.get('token_ids')
+            if any(not isinstance(tokens, list) or not tokens
+                   or any(type(token) is not int or token < 0 for token in tokens)
+                   for tokens in (prompt_ids, completion_ids)):
+                raise RuntimeError('vLLM did not return exact prompt and completion token IDs')
+            generations.append(dict(request=payload, prompt_token_ids=prompt_ids,
+                                    choice=choice, usage=data.get('usage')))
             try:
                 return register_decision(choice, allowed)
             except (ValueError, TypeError, KeyError) as exc:
