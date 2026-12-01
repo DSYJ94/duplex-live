@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import fcntl
 from hashlib import sha256
 import json
+from os import link
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
@@ -84,7 +85,43 @@ def render_conditioning(selection, manifest, output, *, workers=4, fetch_pcm=ele
                            manifest, 'charlotte', output, workers=workers, fetch_pcm=fetch_pcm)
 
 
-def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, workers, fetch_pcm):
+def render_scene_cues(selection, plan, manifest, output, *, conditioning=None, workers=4,
+                      fetch_pcm=elevenlabs_pcm):
+    scene_path = selection / 'interaction-scenes.jsonl'
+    settings = json.loads((plan / 'summary.json').read_bytes())
+    scenes = pinned_rows(scene_path, settings['source_scenes_sha256'])
+    if not 1000 <= len(scenes) == settings['scenes'] <= 2000 or any(s['fold'] != 'train' for s in scenes):
+        raise ValueError('Expected the selected TRAIN interaction corpus')
+    full, _ = curriculum_requests(plan)
+    planned = {row['clip_id']: row for row in full if row['role'] == 'assistant'}
+    expected, readouts = {}, set()
+    for scene in scenes:
+        for turn in scene['turns']:
+            if turn['role'] == 'assistant' and (clip := spoken_turn(turn)):
+                key = clip['clip_id']
+                expected[key] = clip
+                if turn.get('action') == 'readout':
+                    readouts.add(key)
+    if expected != planned:
+        raise ValueError('Assistant requests differ from the selected scenes')
+    cues = [row for key, row in planned.items() if key not in readouts]
+    requests_sha = sha256(json.dumps(cues, sort_keys=True).encode()).hexdigest()
+    return render_requests(cues, requests_sha, file_hash(scene_path), manifest, 'charlotte', output,
+                           workers=workers, fetch_pcm=fetch_pcm, conditioning=conditioning)
+
+
+def check_clip(receipt, row, voice, wav):
+    saved = json.loads(receipt.read_bytes())
+    if any(saved.get(field) != value for field, value in row.items()) or saved.get('synthetic_source_id') != voice:
+        raise ValueError('Existing clip request or source changed')
+    _, digest = load_clip(wav)
+    with wave.open(str(wav), 'rb') as audio:
+        if digest != saved['wav_sha256'] or audio.getnframes() != saved['samples']:
+            raise ValueError('Existing clip differs from its sealed receipt')
+
+
+def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, workers, fetch_pcm,
+                    conditioning=None):
     manifest_bytes = manifest.read_bytes()
     source = synthetic_sources(json.loads(manifest_bytes)).get(voice)
     if not rows or not source or (source['provider'], source['model'], source['voice'], source['settings_sha256']) != (
@@ -95,6 +132,17 @@ def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, 
     provenance = dict(renderer='ElevenLabs', revision=ELEVEN_MODEL, voice_by_role={'assistant': voice},
                       speech_requests_sha256=requests_sha, reviewed_corpus_sha256=review_sha,
                       synthetic_assistant_sources_sha256=sha256(manifest_bytes).hexdigest())
+    reusable = set()
+    conditioning_clips = None
+    if conditioning is not None:
+        conditioning_clips = conditioning / 'charlotte'
+        prior = json.loads((conditioning_clips / 'provenance.json').read_bytes())
+        if any(prior[key] != provenance[key] for key in (
+                'renderer', 'revision', 'voice_by_role', 'synthetic_assistant_sources_sha256')):
+            raise ValueError('Conditioning clips use a different Charlotte source')
+        audit = json.loads((conditioning / 'waveform-audit.json').read_bytes())
+        reusable = {row['clip_id'] for row in audit['metrics'] if row['full_scale'] == 0 and row['rms'] >= 100}
+        provenance['conditioning_audit_sha256'] = file_hash(conditioning / 'waveform-audit.json')
     output.mkdir(exist_ok=True, mode=0o700)
     provenance_path = output / 'provenance.json'
     receipts = output / 'receipts'
@@ -110,18 +158,18 @@ def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, 
         for row in rows:
             clip_id = row['clip_id']
             wav, receipt = output / f'{clip_id}.wav', receipts / f'{clip_id}.json'
+            if clip_id in reusable and not receipt.exists() and not wav.exists():
+                original_wav = conditioning_clips / wav.name
+                original_receipt = conditioning_clips / 'receipts' / receipt.name
+                check_clip(original_receipt, row, voice, original_wav)
+                link(original_wav, wav)
+                atomic_json(receipt, json.loads(original_receipt.read_bytes()))
             if not receipt.exists():
                 if wav.exists():
                     raise ValueError(f'Unsealed speech clip requires inspection: {clip_id}')
                 pending.append(row)
                 continue
-            saved = json.loads(receipt.read_bytes())
-            if any(saved.get(field) != value for field, value in row.items()) or saved.get('synthetic_source_id') != voice:
-                raise ValueError('Existing clip request or source changed')
-            _, digest = load_clip(wav)
-            with wave.open(str(wav), 'rb') as audio:
-                if digest != saved['wav_sha256'] or audio.getnframes() != saved['samples']:
-                    raise ValueError('Existing clip differs from its sealed receipt')
+            check_clip(receipt, row, voice, wav)
         if pending:
             key = load_key('ELEVENLABS_API_KEY', 'duplex-elevenlabs')
             if not key:
@@ -148,6 +196,9 @@ def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, 
         result = dict(assistant_clips=len(rows), requests_sha256=requests_sha,
                       provenance_sha256=file_hash(provenance_path), closed_api_requests=len(rows),
                       training_admitted=False)
+        if conditioning is not None:
+            result.update(reused_conditioning_clips=sum(row['clip_id'] in reusable for row in rows),
+                          new_api_requests_this_run=len(pending))
         atomic_json(output / 'summary.json', result)
         return result
 
@@ -160,14 +211,21 @@ if __name__ == '__main__':
     parser.add_argument('--plan', type=Path)
     parser.add_argument('--voice', choices=VOICES)
     parser.add_argument('--conditioning', type=Path)
+    parser.add_argument('--scene-cues', type=Path)
+    parser.add_argument('--reuse-conditioning', type=Path)
     parser.add_argument('--workers', type=int, default=4)
     args = parser.parse_args()
-    if args.conditioning:
-        if args.reviewed or args.plan or args.voice:
+    if args.scene_cues:
+        if not args.plan or args.reviewed or args.voice or args.conditioning:
+            parser.error('--scene-cues requires the matching --plan')
+        result = render_scene_cues(args.scene_cues, args.plan, args.manifest, args.out,
+                                   conditioning=args.reuse_conditioning, workers=args.workers)
+    elif args.conditioning:
+        if args.reviewed or args.plan or args.voice or args.reuse_conditioning:
             parser.error('--conditioning selects the compact Charlotte roster on its own')
         result = render_conditioning(args.conditioning, args.manifest, args.out, workers=args.workers)
     else:
-        if not all((args.reviewed, args.plan, args.voice)):
+        if not all((args.reviewed, args.plan, args.voice)) or args.reuse_conditioning:
             parser.error('A full render needs --reviewed, --plan and --voice')
         result = render(args.reviewed, args.plan, args.manifest, args.voice, args.out, workers=args.workers)
     print(json.dumps(result))
