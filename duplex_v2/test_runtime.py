@@ -5052,6 +5052,8 @@ def test_record_clarification_resolves_the_next_turn_and_retires_on_cancel_or_to
                 await speak('Check the visitor telescope number for Latis Observatory.')
                 await event('background_task_retired')
                 assert (await event('foreground_result'))['text'] == 'Which project should I check?'
+                await speak('I meant Latis Observatory.')
+                assert (await event('foreground_result'))['text'] == 'Which project should I check?'
                 await speak('I meant the Lattice Observatory session.')
                 await verify_read()
 

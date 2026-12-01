@@ -42,7 +42,7 @@ _RECORD_REDIRECT = re.compile(
     r"(?:(?:please|actually)[, ]+)*(?:i (?:need|want|would like)|(?:get|check|look up)) "
     r"the (?:result|lookup) for ([\w -]{1,100}?) (?:rather than|instead of) [\w -]{1,100}[.! ]*",
     re.IGNORECASE)
-_RECORD_DETAIL = re.compile(r"(?:(?:for|i mean|i meant|it is|it's) )?([\w -]{1,100}?)[.!? ]*", re.IGNORECASE)
+_RECORD_DETAIL = re.compile(r"(?:(for|i mean|i meant|it is|it's) )?([\w -]{1,100}?)[.!? ]*", re.IGNORECASE)
 _CONFIRM_CANCEL = re.compile(r"yes(?:[, ]+please)?[.! ]*", re.IGNORECASE)
 _KEEP_LOOKUP = re.compile(r"(?:no(?:[, ]+thanks)?|keep (?:it|the lookup) running)[.! ]*", re.IGNORECASE)
 _CANCEL_CONFIRM_SECONDS = 8
@@ -320,11 +320,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                             record_fields=record_fields, pending_field=pending_field)
             if action == 'foreground' and record_clarification and (detail := _RECORD_DETAIL.fullmatch(text)):
                 known_field, known_project = record_clarification
-                key = _record_key(detail[1])
+                marker, value = detail.groups()
+                key = _record_key(value)
                 if known_project and key in record_fields:
                     return 'lookup', (key, known_project)
-                if known_field and (project := exact_project(detail[1])) is not None:
-                    return 'lookup', (known_field, project)
+                if known_field and (marker or exact_project(value) is not None):
+                    return 'lookup', (known_field, value)
             return action, target
 
         def discard_draft(reason):
