@@ -1951,6 +1951,64 @@ def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
         prepare_interaction_windows(aligned, assembled, admission, tmp_path / 'wrong-model', ('other', 'revision'))
 
 
+def test_scene_replay_preserves_the_audited_ami_clock_and_exclusions(tmp_path):
+    import json
+    from struct import pack
+    import wave
+
+    from duplex_v2.gate_b_audio import spoken_turn, write_rows
+    from duplex_v2.retention import file_hash
+    from duplex_v2.scene_replay import assemble
+
+    plan, catalog, audit = (tmp_path / name for name in ('plan', 'catalog', 'audit'))
+    for folder in (plan, catalog, audit):
+        folder.mkdir()
+    first = dict(role='user', text='Start.')
+    answer = dict(role='assistant', text='Working.', action='answer-start')
+    resumed = dict(role='user', text='Correction.')
+    reply = dict(role='assistant', text='Ready.', action='answer')
+    rejected = dict(role='assistant', text='Rejected.', action='answer')
+    unread = dict(role='assistant', text='Unverified.', action='answer')
+    rows = []
+    for turn in (first, answer, resumed, reply, rejected):
+        clip = spoken_turn(turn)
+        wav = catalog / (clip['clip_id'] + '.wav')
+        with wave.open(str(wav), 'wb') as audio:
+            audio.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(pack('<h', 2000) * 4800)
+        rows.append(dict(clip, wav_sha256=file_hash(wav), passed=turn is not rejected,
+                         timing=[dict(text=clip['spoken_text'], start_sample=20, end_sample=4600)]))
+    timing = dict(id='ami-one', kind='overlap', fold='train', sample_rate=16000,
+                  gap_ms=-100, previous_end_sample=8800, onset_sample=7200)
+    cases = [
+        dict(id='matched', turns=[first, answer, resumed, reply], timing=timing),
+        dict(id='audit-fail', turns=[first, rejected]),
+        dict(id='audit-missing', turns=[first, unread]),
+        dict(id='overlap-too-deep', turns=[first, answer, resumed, reply],
+             timing=dict(timing, id='ami-two', gap_ms=-400, onset_sample=2400)),
+    ]
+    source = tmp_path / 'scenes.jsonl'
+    write_rows(source, [dict(case, fold='train', category='interaction', family='overlap') for case in cases])
+    (plan / 'summary.json').write_text(json.dumps(dict(scenes=len(cases), source_scenes_sha256=file_hash(source))))
+    evidence = audit / 'quality.jsonl'
+    manifest = catalog / 'clips.jsonl'
+    write_rows(evidence, rows)
+    write_rows(manifest, rows)
+    (audit / 'summary.json').write_text(json.dumps(dict(
+        clips=len(rows), quality_sha256=file_hash(evidence), rendered_sha256=file_hash(manifest))))
+    out = tmp_path / 'replay'
+    receipt = assemble(source, plan, catalog, audit, out)
+    assert receipt['assembled_scenes'] == 1
+    assert receipt['exclusions'] == {'failed_speech_audit': 1, 'unaudited_clips': 1, 'insufficient_speech_for_overlap': 1}
+    assert receipt['training_admitted'] is False
+    scene = json.loads((out / 'audio.jsonl').read_text())
+    window = json.loads((out / 'timing-windows.jsonl').read_text())
+    prior, interruption = scene['segments'][1:3]
+    assert interruption['start_sample'] - prior['end_sample'] == -2400
+    assert window['window']['interrupt_at'] == interruption['start_sample']
+    assert scene['wav_sha256'] == file_hash(out / 'matched.wav')
+
+
 def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
     import pytest
 
