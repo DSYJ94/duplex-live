@@ -2361,6 +2361,26 @@ def test_british_numeric_speech_preserves_sign_decimal_and_digits():
     assert british_quantity('010') is None and british_quantity('1,23') is None
 
 
+def test_numeric_scene_plan_changes_only_recoverable_acoustic_requests():
+    from duplex_v2.gate_b_audio import spoken_turn
+    from duplex_v2.numeric_scene_plan import select
+
+    turn = dict(role='assistant', text='89.09')
+    old = spoken_turn(turn)
+    correction = dict(spoken_turn(dict(role='assistant', text='Eighty-nine point zero nine.')),
+                      original_clip_id=old['clip_id'], original_text=turn['text'], original_wav_sha256='original')
+    quality = [dict(old, passed=False, wav_sha256='original')]
+    one = dict(id='recoverable', fold='train', category='interaction', timing=dict(kind='overlap'),
+               turns=[turn])
+    two = dict(one, id='missing_user', turns=[dict(role='user', text='An unaudited clip?'), turn])
+    scenes, render, reuse, result = select([one, two], quality, [correction], {old['clip_id']}, set())
+    assert scenes[0]['turns'][0]['text'] == '89.09' and scenes[0]['timing'] == one['timing']
+    assert scenes[0]['turns'][0]['acoustic_text'] == correction['spoken_text']
+    assert scenes[1] == two and 'acoustic_text' not in turn
+    assert result['additional_possible_scenes'] == {'overlap': 1}
+    assert render == [] and reuse == [correction]
+
+
 def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
     import pytest
 
