@@ -1,0 +1,339 @@
+"""Cache-aware Nemotron ASR for already-arrived 16 kHz audio."""
+from time import monotonic, sleep
+
+
+def audio_window(audio, start, end):
+    if start >= 0:
+        return audio[start:end]
+    import numpy as np
+
+    return np.pad(audio[:end], (-start, 0))
+
+
+def decode(model, processor, audio, language="en-US", pace=False):
+    """Replay already buffered 16 kHz audio with optional real-time pacing."""
+    rate = processor.feature_extractor.sampling_rate
+    started = monotonic()
+
+    def available(end):
+        if pace:
+            sleep(max(0.0, started + min(end, len(audio)) / rate - monotonic()))
+        return audio
+
+    return decode_windows(model, processor, available, language)
+
+
+def decode_windows(model, processor, available, language="en-US", partial=None):
+    """Consume overlapping feature windows while retaining one RNNT state per turn."""
+    import torch
+    from transformers import TextIteratorStreamer
+    from threading import Thread
+
+    processor.set_num_lookahead_tokens(0)
+    rate = processor.feature_extractor.sampling_rate
+    started = monotonic()
+
+    def features(audio, start, end, first=False):
+        return processor(audio_window(audio, start, end), sampling_rate=rate, is_streaming=True,
+                         is_first_audio_chunk=first, language=language,
+                         return_tensors="pt").to(model.device, dtype=model.dtype)
+
+    first_count = processor.num_samples_first_audio_chunk
+    audio = available(first_count)
+    if len(audio) < first_count:
+        raise ValueError("Audio is shorter than the initial ASR window")
+    first = features(audio, 0, first_count, first=True)
+    first_frames = processor.num_mel_frames_first_audio_chunk
+    hop = processor.feature_extractor.hop_length
+    half_fft = processor.feature_extractor.n_fft // 2
+
+    total_samples = 0
+    consumed_samples = first_count
+
+    def stream():
+        nonlocal total_samples, consumed_samples
+        yield first.input_features[:, :first_frames, :]
+        start = first_frames * hop - half_fft
+        count = processor.num_samples_per_audio_chunk
+        advance = processor.num_mel_frames_per_audio_chunk * hop
+        while True:
+            end = start + count
+            audio = available(end)
+            if end > len(audio):
+                total_samples = len(audio)
+                return
+            consumed_samples = end
+            yield features(audio, start, end).input_features
+            start += advance
+
+    class ArrivalStreamer(TextIteratorStreamer):
+        def __init__(self):
+            super().__init__(processor.tokenizer, skip_special_tokens=True, timeout=90)
+            self.arrived_tokens = []
+            self.last_snapshot = ""
+
+        def put(self, value):
+            super().put(value)
+            if partial is None:
+                return
+            tokens = value[0] if len(value.shape) > 1 else value
+            self.arrived_tokens.extend(tokens.tolist())
+            # Display streaming can withhold the last word and punctuation until end().
+            text = self.tokenizer.decode(self.arrived_tokens, skip_special_tokens=True).strip()
+            if text and text != self.last_snapshot and "\ufffd" not in text:
+                self.last_snapshot = text
+                partial(text, consumed_samples)
+
+    streamer = ArrivalStreamer()
+    failure = []
+
+    def generate():
+        try:
+            with torch.inference_mode():
+                model.generate(**(dict(first) | {"input_features": stream(), "streamer": streamer}))
+        except Exception as error:
+            failure.append(error)
+            streamer.end()
+
+    thread = Thread(target=generate, daemon=True)
+    thread.start()
+    chunks = []
+    for text in streamer:
+        if text:
+            chunks.append((monotonic() - started, text))
+    thread.join(timeout=5)
+    if failure:
+        raise failure[0]
+    if thread.is_alive() or not chunks:
+        raise RuntimeError("ASR did not deliver a completed text stream")
+    return {"reported_stream_latency_ms": processor.streaming_latency_ms,
+            "audio_seconds": total_samples / rate,
+            "text": "".join(text for _, text in chunks), "first_text_s": chunks[0][0],
+            "last_text_s": chunks[-1][0]}
+
+def microphone_audio(receive, aborted=None):
+    """Expose a stable 16 kHz prefix as 24 kHz PCM frames arrive."""
+    import numpy as np
+    from scipy.signal import resample_poly
+
+    pcm = bytearray()
+    final = False
+    resampled = np.empty(0, dtype=np.float32)
+
+    def available(end):
+        nonlocal final, resampled
+        while len(resampled) < end and not final and not (aborted and aborted.is_set()):
+            frame = receive()
+            final = frame is None
+            if not final:
+                pcm.extend(frame)
+            samples = np.frombuffer(bytes(pcm), dtype="<f4")
+            if not len(samples):
+                return resampled
+            resampled = resample_poly(samples, 2, 3).astype(np.float32)
+            # Keep the right edge of the polyphase filter until its future samples arrive.
+            if not final:
+                resampled = resampled[:-32]
+        return resampled[:0] if aborted and aborted.is_set() else resampled
+
+    return available
+
+
+def nemotron_application(decode_stream):
+    """Expose final-only HTTP and provisional WebSocket recognition on the same decoder."""
+    import asyncio
+    from queue import SimpleQueue
+    from threading import Event
+    from aiohttp import WSMsgType, web
+    import numpy as np
+
+    lock = asyncio.Lock()
+
+    async def health(_):
+        return web.Response()
+
+    async def recognize(request):
+        # One model and processor are shared by incoming loopback requests.
+        async with lock:
+            pcm = SimpleQueue()
+            aborted = Event()
+            available = microphone_audio(pcm.get, aborted)
+            job = asyncio.create_task(asyncio.to_thread(decode_stream, available))
+            frames = 0
+            complete = False
+            try:
+                async with asyncio.timeout(16):
+                    while frame := await request.content.read(7680):
+                        if len(frame) < 7680:
+                            frame += await request.content.readexactly(7680 - len(frame))
+                        frames += 1
+                        if frames > 150 or not np.isfinite(np.frombuffer(frame, dtype="<f4")).all():
+                            raise ValueError("Invalid microphone frames")
+                        pcm.put(frame)
+                complete = True
+            except (ValueError, asyncio.IncompleteReadError, ConnectionResetError, TimeoutError) as error:
+                raise web.HTTPBadRequest(text="Invalid microphone PCM") from error
+            finally:
+                if not complete:
+                    aborted.set()
+                pcm.put(None)
+                try:
+                    while complete and not job.done() and not aborted.is_set():
+                        transport = request.transport
+                        if transport is None or transport.is_closing():
+                            aborted.set()
+                            break
+                        await asyncio.wait((job,), timeout=.025)
+                except asyncio.CancelledError:
+                    aborted.set()
+                    raise
+                finally:
+                    # Drain the short GPU decode before reusing its shared processor.
+                    result, = await asyncio.gather(job, return_exceptions=True)
+            if isinstance(result, Exception):
+                print("ASR failed:", type(result).__name__, flush=True)
+                raise web.HTTPUnprocessableEntity(text="No usable recognized text")
+            return web.json_response({"text": result["text"].strip()})
+
+    async def recognition(request):
+        socket = web.WebSocketResponse(max_msg_size=8192)
+        await socket.prepare(request)
+        async with lock:
+            pcm = SimpleQueue()
+            aborted = Event()
+            messages = asyncio.Queue()
+            loop = asyncio.get_running_loop()
+            input_complete = loop.create_future()
+
+            def partial(text, input_samples=None):
+                loop.call_soon_threadsafe(messages.put_nowait, {'kind': 'partial', 'text': text,
+                                                               'input_samples': input_samples})
+
+            async def upload():
+                frames = 0
+                try:
+                    async with asyncio.timeout(16):
+                        async for message in socket:
+                            if message.type == WSMsgType.TEXT and message.json() == {'kind': 'finish'}:
+                                pcm.put(None)
+                                input_complete.set_result(True)
+                                break
+                            if (message.type != WSMsgType.BINARY or len(message.data) != 7680
+                                    or frames >= 150 or not np.isfinite(
+                                        np.frombuffer(message.data, dtype='<f4')).all()):
+                                return
+                            pcm.put(message.data)
+                            frames += 1
+                    if input_complete.done():
+                        # The client may give up while the decoder finishes a complete upload.
+                        await socket.receive()
+                except (ValueError, TimeoutError):
+                    pass
+                finally:
+                    aborted.set()
+                    if not input_complete.done():
+                        pcm.put(None)
+                        input_complete.set_result(False)
+
+            async def decode_turn():
+                try:
+                    result = await asyncio.to_thread(decode_stream, microphone_audio(pcm.get, aborted), partial=partial)
+                    valid = await input_complete
+                    final = {'kind': 'recognized', 'text': result['text'].strip()} if valid else {'kind': 'error'}
+                except Exception:
+                    final = {'kind': 'error'}
+                await messages.put(final)
+
+            uploaded = asyncio.create_task(upload())
+            decoded = asyncio.create_task(decode_turn())
+            try:
+                while not socket.closed:
+                    event = await messages.get()
+                    await socket.send_json(event)
+                    if event['kind'] != 'partial':
+                        break
+            except ConnectionError:
+                pass
+            finally:
+                if not uploaded.done():
+                    aborted.set()
+                    if not input_complete.done():
+                        pcm.put(None)
+                        input_complete.set_result(False)
+                    uploaded.cancel()
+                await asyncio.gather(uploaded, asyncio.shield(decoded), return_exceptions=True)
+        return socket
+
+    app = web.Application()
+    app.router.add_get("/health", health)
+    app.router.add_post("/recognize", recognize)
+    app.router.add_get("/recognition", recognition)
+    return app
+
+
+def serve(model_path, port=18128):
+    from functools import partial
+    from aiohttp import web
+    from transformers import AutoModelForRNNT, AutoProcessor
+
+    processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
+    model = AutoModelForRNNT.from_pretrained(model_path, local_files_only=True).to("cuda").eval()
+    web.run_app(nemotron_application(partial(decode_windows, model, processor)),
+                host="127.0.0.1", port=port, access_log=None)
+
+
+def semantic_application(listener):
+    """Expose Kyutai's pause head and decoded text on the arrived-audio clock."""
+    import asyncio
+    from aiohttp import web, WSMsgType
+    from evals.duplex_endpoint import TurnEndpoint
+    import numpy as np
+
+    lock = asyncio.Lock()
+
+    async def health(_):
+        return web.Response()
+
+    async def recognize(request):
+        socket = web.WebSocketResponse(max_msg_size=8192)
+        await socket.prepare(request)
+        policy = TurnEndpoint(listener.spm.decode)
+        async with lock:
+            with listener.session():
+                listener.reset()
+                frames = 0
+                async for message in socket:
+                    if message.type == WSMsgType.TEXT and message.json() == {'kind': 'finish'}:
+                        text = listener.spm.decode(policy.tokens).strip()
+                        await socket.send_json({'kind': 'recognized', 'text': text, 'endpoint': 'capture_end'})
+                        break
+                    if message.type != WSMsgType.BINARY or len(message.data) != 7680 or frames >= 150:
+                        await socket.close(code=1003)
+                        break
+                    audio = np.frombuffer(message.data, dtype='<f4')
+                    if not np.isfinite(audio).all() or np.abs(audio).max() > 1:
+                        await socket.close(code=1003)
+                        break
+                    frames += 1
+                    step = listener.step(audio, verify_input=False)
+                    score = None if step['heads'] is None else step['heads'][2][0]
+                    rms = float(np.sqrt(np.mean(audio**2)))
+                    decision = policy.update(step['token'], score, rms, frames * .08)
+                    if utterance := decision['utterance']:
+                        await socket.send_json({'kind': 'recognized', 'text': utterance['text'],
+                                                'endpoint': 'semantic'})
+                        break
+        return socket
+
+    app = web.Application()
+    app.router.add_get('/health', health)
+    app.router.add_get('/semantic', recognize)
+    return app
+
+
+def serve_semantic(assets, mimi_approval, port=18128):
+    from aiohttp import web
+    from evals.kyutai_stt_probe import StreamingListener
+
+    model = StreamingListener(assets, mimi_approval)
+    web.run_app(semantic_application(model), host='127.0.0.1', port=port, access_log=None)

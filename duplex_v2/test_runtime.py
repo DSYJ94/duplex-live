@@ -1,0 +1,5432 @@
+import asyncio
+from hashlib import sha256
+import json
+import struct
+import threading
+import unittest
+import wave
+
+from duplex_v2.runtime import DelegationCoordinator
+from serving.delegation.backends import MockBackend
+
+
+def test_qwen_moe_flop_profile_counts_only_routed_experts():
+    from math import prod
+    from types import SimpleNamespace
+
+    import pytest
+    from duplex_v2.sft_train import qwen_flop_profile
+
+    def tensor(*shape):
+        return SimpleNamespace(shape=shape, ndim=len(shape), numel=lambda: prod(shape))
+
+    parameters = [
+        ('model.layers.0.mlp.experts.gate_up_proj', tensor(4, 6, 8)),
+        ('model.layers.0.mlp.experts.down_proj', tensor(4, 8, 3)),
+        ('model.layers.0.mlp.shared_expert.gate_proj.weight', tensor(3, 8)),
+        ('model.layers.0.mlp.gate.weight', tensor(4, 8)),
+        ('model.layers.0.input_layernorm.weight', tensor(8)),
+        ('model.embed_tokens.weight', tensor(100, 8)),
+    ]
+    config = SimpleNamespace(model_type='qwen3_5_moe_text', num_experts=4, num_experts_per_tok=2,
+                             layer_types=['full_attention'], num_attention_heads=2, head_dim=4)
+    core = SimpleNamespace(config=config, named_parameters=lambda: iter(parameters),
+                           lm_head=SimpleNamespace(weight=tensor(100, 8)))
+    assert qwen_flop_profile(core) == dict(decoder_matrix_parameters=2 * (48 + 24) + 24 + 32,
+                                          head_parameters=800, attention_width_sum=8)
+    config.num_experts_per_tok = 1
+    assert qwen_flop_profile(core)['decoder_matrix_parameters'] == 48 + 24 + 24 + 32
+    parameters.pop(0)
+    with pytest.raises(ValueError, match='expert layout'):
+        qwen_flop_profile(core)
+
+
+def test_ami_curriculum_uses_unique_train_windows_from_the_pinned_index(tmp_path):
+    import pytest
+    from duplex_v2.ami_audio import curriculum_windows, export_curriculum_windows
+
+    def window(meeting, kind, fold='train', onset=50000):
+        pause = kind == 'same_speaker_pause'
+        previous, following = 'A', 'A' if pause else 'B'
+        gap = 1900 if pause else -80
+        release = onset - gap * 16
+        return dict(meeting=meeting, kind=kind, fold=fold, previous=previous, next=following,
+                    onset_sample=onset, previous_end_sample=release, gap_ms=gap,
+                    first_sample=0, stop_sample=100000, sample_rate=16000,
+                    headset={previous: {'channel': 0}, following: {'channel': int(not pause)}})
+
+    rows = [window('M1', 'same_speaker_pause'), window('Mdev', 'same_speaker_pause', 'dev'),
+            window('Mheld', 'overlap', 'heldout'), window('M1', 'overlap'),
+            window('M1', 'overlap', onset=55000), window('M2', 'overlap'), window('M3', 'overlap')]
+    with pytest.raises(ValueError, match='Duplicate'):
+        curriculum_windows(rows + rows[:1], 2)
+    with pytest.raises(ValueError, match='Insufficient'):
+        curriculum_windows(rows, 6)
+    (tmp_path / 'windows.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    index_path = tmp_path / 'audio-index.json'
+    index_path.write_text(json.dumps(dict(license='CC BY 4.0', credit='AMI Consortium',
+                                          windows_sha256=sha256((tmp_path / 'windows.jsonl').read_bytes()).hexdigest())))
+    index_sha = sha256(index_path.read_bytes()).hexdigest()
+    output = tmp_path / 'export'
+    export_curriculum_windows(tmp_path, output, index_sha, [10, 20])
+    small, large = [[json.loads(line) for line in (output / f'windows-{size}.jsonl').read_text().splitlines()]
+                    for size in (10, 20)]
+    assert {row['id'] for row in small} <= {row['id'] for row in large}
+    assert all(row['fold'] == 'train' for row in large)
+    assert len({row['id'] for row in large}) == 4
+    assert {row['meeting'] for row in large if row['kind'] == 'overlap'} == {'M1', 'M2', 'M3'}
+    (tmp_path / 'windows.jsonl').write_text('')
+    with pytest.raises(ValueError, match='AMI input changed'):
+        export_curriculum_windows(tmp_path, tmp_path / 'bad', index_sha, [10])
+    assert not (tmp_path / 'bad').exists()
+
+
+def test_gate_b_audit_normalizes_display_without_accepting_wrong_words_or_digits():
+    import pytest
+    from duplex_v2.gate_b_audit import normalize
+
+    pytest.importorskip('num2words')
+    for reference, display in (
+        ('What is 15 percent of 1200?', 'What is 15% of 1,200?'),
+        ('8 identical runs used 32 litres.', 'Eight identical runs used 32 liters.'),
+        ('What is that in metres?', 'What is that in meters?'),
+        ('R W 1 1 2 1.', 'RW1121'),
+    ):
+        assert normalize(reference, reference) == normalize(display, reference)
+    for reference, changed in (
+        ('What is 15 percent of 1200?', 'What is 15% of 1,210?'),
+        ('Split ninety pears equally.', 'Split ninety pairs equally.'),
+        ('1022', '10.22'), ('R W 1 1 2 1.', 'RW121'), ('1', '£1'),
+    ):
+        assert normalize(reference, reference) != normalize(changed, reference)
+
+
+def test_probe_render_reuses_only_complete_hash_matched_clips(tmp_path):
+    import pytest
+    from duplex_v2.gate_b_kokoro import reusable_clips
+
+    pin = dict(requests_sha256='roster', revision='voice', assets={}, code={}, voice_by_role={'user': 'uk'})
+    provenance = {k: v for k, v in pin.items() if k != 'requests_sha256'}
+    (tmp_path / 'provenance.json').write_text(json.dumps(dict(provenance, speech_requests_sha256='roster')))
+    waveform = struct.pack('<h', 5000) * 480
+    rows = []
+    for clip in ('complete', 'damaged', 'unpublished'):
+        path = tmp_path / f'{clip}.wav'
+        with wave.open(str(path), 'wb') as writer:
+            writer.setparams((1, 2, 24000, 0, 'NONE', ''))
+            writer.writeframes(waveform)
+        rows.append(dict(clip_id=clip, samples=480, wav_sha256=sha256(path.read_bytes()).hexdigest()))
+    (tmp_path / 'damaged.wav').write_bytes(b'interrupted')
+    manifest = tmp_path / 'clips.jsonl'
+    manifest.write_text(''.join(json.dumps(row) + '\n' for row in rows[:2]) + '{"clip_id":"unpub')
+    requested = {row['clip_id'] for row in rows}
+    assert reusable_clips(tmp_path, requested, pin) == {'complete': rows[0]}
+    with pytest.raises(ValueError, match='does not match the pinned'):
+        reusable_clips(tmp_path, requested, dict(pin, requests_sha256='another-roster'))
+
+    requests = {clip: dict(clip_id=clip, role='user', spoken_text=clip) for clip in requested}
+    source = tmp_path / 'requests.jsonl'
+    source.write_text(''.join(json.dumps(row) + '\n' for row in requests.values()))
+    (tmp_path / 'provenance.json').write_text(json.dumps(dict(
+        provenance, speech_requests_sha256=sha256(source.read_bytes()).hexdigest())))
+    final = {'complete': requests['complete'], 'new': dict(clip_id='new', role='user', spoken_text='new')}
+    assert reusable_clips(tmp_path, final.keys(), pin, request_rows=final) == {'complete': rows[0]}
+    final['complete'] = dict(final['complete'], speed=.9)
+    assert reusable_clips(tmp_path, final.keys(), pin, request_rows=final) == {}
+    source.write_text('tampered')
+    with pytest.raises(ValueError, match='inventory has changed'):
+        reusable_clips(tmp_path, final.keys(), pin, request_rows=final)
+
+
+def test_curriculum_truth_is_multiturn_and_teacher_cannot_rewrite_fixed_facts(tmp_path):
+    from collections import Counter
+    from contextlib import contextmanager
+    from pathlib import Path
+    import pytest
+    from duplex_v2 import curriculum_teacher
+    from duplex_v2.curriculum import generate
+
+    windows = [
+        dict(id=f'w{i}', fold='train', kind='same_speaker_pause' if i % 2 else 'overlap')
+        for i in range(20)
+    ]
+    payload = '\n'.join(map(json.dumps, windows)).encode()
+    (tmp_path / 'windows-100.jsonl').write_bytes(payload)
+    output = tmp_path / 'plan'
+    generate(tmp_path, output, dict(episodes=100, seed=2369, windows_sha256=sha256(payload).hexdigest()))
+    truth, requests = [[json.loads(line) for line in (output / name).read_text().splitlines()]
+                       for name in ('truth.jsonl', 'teacher-requests.jsonl')]
+    assert Counter(row['category'] for row in truth) == dict(qa=30, clarify=20, delegation=30, interaction=20)
+    assert {row['timing']['id'] for row in truth if 'timing' in row} == {row['id'] for row in windows}
+    for scene, request in zip(truth, requests, strict=True):
+        assert scene['id'] == request['id'] and 'records' not in request
+        assert sum(t['role'] == 'user' for t in scene['turns']) >= 2
+        actions = [t['action'] for t in scene['turns'] if 'action' in t]
+        if scene['category'] == 'qa':
+            assert actions == ['answer', 'answer']
+        if scene['category'] == 'clarify':
+            assert actions == ['clarify', 'answer']
+        if scene['category'] == 'delegation':
+            assert actions[:2] == ['delegate', 'answer']
+            if scene['family'] == 'cancel':
+                assert 'readout' not in actions
+        for index, (turn, projected) in enumerate(zip(scene['turns'], request['turns'], strict=True)):
+            if turn['role'] == 'tool' or turn.get('action') in {'readout', 'answer', 'answer-start', 'wait'}:
+                assert projected == dict(turn=index, role=turn['role'], fixed=True)
+            else:
+                assert projected == dict(turn=index, role=turn['role'], reference=turn['text'])
+
+    snapshot = tmp_path / 'duplex_v2'
+    snapshot.mkdir()
+    runner = snapshot / 'curriculum_teacher.py'
+    runner.write_bytes(Path(curriculum_teacher.__file__).read_bytes())
+    files = json.loads((output / 'summary.json').read_text())
+    settings = dict(episodes=100, shards=2, batch_size=7, concurrency=1, requests_sha256=files['requests_sha256'])
+    candidates = tmp_path / 'candidates'
+
+    @contextmanager
+    def teacher():
+        def rewrite(identity, turns):
+            choices = [dict(turn=turn['turn'], text=turn['text']) for turn in turns]
+            if identity == truth[0]['id']:
+                choices[0]['text'] += ' Count only the arrivals.'
+            elif identity == truth[1]['id']:
+                choices[0]['text'] += ' Thanks.'
+            return json.dumps(dict(turns=choices))
+        yield rewrite
+
+    for rank in range(2):
+        curriculum_teacher.shard(output, candidates, rank, dict(settings, model='fixture', revision='v1'), teacher)
+    review = tmp_path / 'review'
+    params = settings, files['truth_sha256'], ('fixture', 'v1')
+    curriculum_teacher.review_requests(output, candidates, review, *params)
+    report = json.loads((review / 'summary.json').read_text())
+    assert report['counts'] == dict(needs_review=2, unchanged=98)
+    assert report['training_admitted'] is False
+    rows = [json.loads(line) for line in (review / 'review-requests.jsonl').read_text().splitlines()]
+    flagged, valid = [row for row in rows if row['id'] not in report['controls']]
+    change, = flagged['changes']
+    assert flagged['id'] == truth[0]['id'] and change['candidate'].endswith('Count only the arrivals.')
+    assert flagged['original'] == truth[0]['turns']
+    assert Counter(report['controls'].values()) == {True: 8, False: 8}
+
+    @contextmanager
+    def judge():
+        def evaluate(identity, view):
+            assert set(view) == {'category', 'family', 'original', 'changes'}
+            if identity == flagged['id']:
+                return '{"accept": "true", "reason": "invalid boolean"}'
+            return json.dumps({'accept': report['controls'].get(identity, True), 'reason': 'fixture'})
+        yield evaluate
+
+    decision_dir = tmp_path / 'decisions'
+    decision_settings = dict(settings, episodes=len(rows), shards=1, requests_sha256=report['review_requests_sha256'],
+                             model='judge', revision='v2', max_tokens=128)
+    decisions = curriculum_teacher.shard(review, decision_dir, 0, decision_settings, judge, review=True)
+    assert decisions['counts'] == dict(accepted=9, rejected=8, invalid=1)
+    assert decisions['identity']['training_admitted'] is False
+    audit_dir = tmp_path / 'audit'
+    curriculum_teacher.audit_judgments(review, decision_dir, audit_dir,
+        dict(decision_settings, audit_accepted=1, audit_other=1), files['truth_sha256'], ('fixture', 'v1'), ('judge', 'v2'))
+    audited = json.loads((audit_dir / 'summary.json').read_text())
+    assert audited['judge_controls'] == dict(passed=16, total=16)
+    assert audited['strata'] == dict(qa=dict(invalid=dict(population=1, sampled=1),
+                                            accepted=dict(population=1, sampled=1)))
+    assert audited['training_admitted'] is False
+    assert [json.loads(line) for line in (audit_dir / 'human-audit.jsonl').read_text().splitlines()] == [flagged, valid]
+    ratings = tmp_path / 'ratings.jsonl'
+    labels = [dict(audit_sha256=audited['human_audit_sha256'], reviewer='fixture'),
+              dict(id=flagged['id'], accept=False, source_sha256=flagged['source_sha256']),
+              dict(id=valid['id'], accept=False, source_sha256=valid['source_sha256'])]
+    merged = tmp_path / 'merged'
+    ratings.write_text('\n'.join(map(json.dumps, labels)))
+    with pytest.raises(ValueError, match='found disagreement'):
+        curriculum_teacher.merge_reviewed(output, audit_dir, ratings, merged, files['truth_sha256'], 100, ('judge', 'v2'))
+    assert not merged.exists()
+    labels[-1]['accept'] = True
+    ratings.write_text('\n'.join(map(json.dumps, labels)))
+    curriculum_teacher.merge_reviewed(output, audit_dir, ratings, merged, files['truth_sha256'], 100, ('judge', 'v2'))
+    materialized = [json.loads(line) for line in (merged / 'scenes.jsonl').read_text().splitlines()]
+    assert len(materialized) == 100 and materialized[0] == truth[0] and materialized[2:] == truth[2:]
+    assert materialized[1]['turns'][0]['text'] == truth[1]['turns'][0]['text'] + ' Thanks.'
+    assert materialized[1]['turns'][1:] == truth[1]['turns'][1:]
+    changed_batch = candidates / 'shard-00' / 'batch-0000.json'
+    changed_batch.write_bytes(changed_batch.read_bytes() + b' ')
+    with pytest.raises(ValueError, match='batch checksum'):
+        curriculum_teacher.review_requests(output, candidates, tmp_path / 'rejected', *params)
+
+
+def test_studio_reference_uses_only_a_verified_training_take(tmp_path):
+    import pytest
+    from duplex_v2.voice_intake import RATE, prepare_reference
+
+    permission = tmp_path / 'permission.txt'
+    permission.write_text('Test fixture permission record.')
+    recording = tmp_path / 'studio.wav'
+    train_pcm = bytes((11, 22, 0)) * RATE
+    listening_pcm = bytes((13, 24, 0)) * RATE
+    with wave.open(str(recording), 'wb') as writer:
+        writer.setparams((1, 3, RATE, 0, 'NONE', 'not compressed'))
+        writer.writeframes(train_pcm + listening_pcm)
+    header = dict(speaker_id='fixture', reference_take='condition', permission_sha256=sha256(permission.read_bytes()).hexdigest())
+    take = dict(speaker_id='fixture', file='studio.wav', status='usable', transcript='Test words.')
+    train = dict(take, id='condition', split='train', start_sample=0, end_sample=RATE)
+    listening = dict(take, id='held', split='listening', start_sample=RATE, end_sample=RATE*2)
+    index = tmp_path / 'index.jsonl'
+
+    def set_index(*rows):
+        index.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+
+    set_index(header, train, listening)
+    result = tmp_path / 'result'
+    prepare_reference(index, tmp_path, permission, result, duration_seconds=(1, 2))
+    manifest = json.loads((result/'summary.json').read_text())
+    with wave.open(str(result/'reference.wav'), 'rb') as reader:
+        assert reader.readframes(reader.getnframes()) == train_pcm
+    assert manifest['usable_samples'] == {'train':RATE, 'listening':RATE}
+    assert manifest['assistant_voice_permission_sha256'] == header['permission_sha256']
+    assert manifest['assistant_voice_reference_sha256'] == sha256((result/'reference.wav').read_bytes()).hexdigest()
+    set_index(header, train, dict(listening, start_sample=RATE-4))
+    with pytest.raises(ValueError, match='overlap'):
+        prepare_reference(index, tmp_path, permission, tmp_path/'overlap', duration_seconds=(1, 2))
+    set_index(dict(header, reference_take='held'), train, listening)
+    with pytest.raises(ValueError, match='TRAIN recording'):
+        prepare_reference(index, tmp_path, permission, tmp_path/'held', duration_seconds=(1, 2))
+    permission.write_text('Changed fixture file.')
+    with pytest.raises(ValueError, match='permission record'):
+        prepare_reference(index, tmp_path, permission, tmp_path/'wrong-permission', duration_seconds=(1, 2))
+
+
+def test_curriculum_assistant_render_resumes_with_the_same_studio_reference(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    import pytest
+    pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    pytest.importorskip('num2words')
+    from duplex_v2 import gate_b_audit
+    from duplex_v2.curriculum_voice import combine_voice_clips, render_assistant
+    from duplex_v2.gate_b_audio import RATE, spoken_turn, write_rows
+
+    plan, studio, output = (tmp_path / name for name in ('plan', 'studio', 'output'))
+    plan.mkdir()
+    studio.mkdir()
+    reference = studio / 'reference.wav'
+    reference.write_bytes(b'studio fixture')
+    (studio/'summary.json').write_text(json.dumps(dict(schema='duplex-v2-studio-reference-v1', speaker_id='fixture',
+        assistant_voice_reference_sha256=sha256(reference.read_bytes()).hexdigest(),
+        assistant_voice_permission_sha256='b'*64, reference_transcript='A studio fixture.')))
+    requests = [spoken_turn(dict(role=role, text=text)) for role,text in
+                [('assistant','First answer.'), ('user','A question.'), ('assistant','Second answer.')]]
+    roster = plan / 'speech_requests.jsonl'
+    write_rows(roster, requests)
+    (plan/'summary.json').write_text(json.dumps(dict(requires_exact_ami_timing=True, speech_clips=len(requests),
+                                                   speech_requests_sha256=sha256(roster.read_bytes()).hexdigest())))
+    calls = []
+    failed = True
+
+    class FixtureSpeaker:
+        async def frames(self, text):
+            calls.append(text)
+            if failed and text == 'Second answer.':
+                raise OSError('Fixture interruption')
+            yield struct.pack('<f', 0.25) * 2400
+
+    @contextmanager
+    def open_speaker(path, voice):
+        assert path == reference and voice['reference_transcript'] == 'A studio fixture.'
+        yield FixtureSpeaker()
+
+    pin = ('Qwen/fixture', 'dev')
+    with pytest.raises(OSError, match='interruption'):
+        render_assistant(plan, studio, output, pin, open_speaker, concurrency=1)
+    first = output / f"{requests[0]['clip_id']}.wav"
+    saved = first.read_bytes()
+    failed = False
+    complete = render_assistant(plan, studio, output, pin, open_speaker, concurrency=1)
+    assert complete['assistant_clips'] == 2 and first.read_bytes() == saved
+    assert calls == ['First answer.', 'Second answer.', 'Second answer.']
+    with pytest.raises(ValueError, match='different text, voice or model pins'):
+        render_assistant(plan, studio, output, ('Qwen/fixture', 'other'), open_speaker)
+    sharded = tmp_path/'assistant-sharded'
+    calls.clear()
+    failed = True
+    rank0 = render_assistant(plan, studio, sharded, pin, open_speaker, shard=(0, 2))
+    assert rank0['shard_rank'] == 0 and not rank0['all_shards_complete']
+    with pytest.raises(OSError, match='interruption'):
+        render_assistant(plan, studio, sharded, pin, open_speaker, shard=(1, 2))
+    assert not (sharded/'summary.json').exists()
+    assert (sharded/first.name).read_bytes() == saved
+    failed = False
+    assert render_assistant(plan, studio, sharded, pin, open_speaker, shard=(1, 2))['assistant_clips'] == 2
+    assert render_assistant(plan, studio, sharded, pin, open_speaker, shard=(0, 2))['assistant_clips'] == 2
+    assert calls == ['First answer.', 'Second answer.', 'Second answer.']
+    assert {clip.name: clip.read_bytes() for clip in sharded.glob('*.wav')} == {
+        clip.name: clip.read_bytes() for clip in output.glob('*.wav')}
+    user = tmp_path / 'user'
+    user.mkdir()
+    user_key = requests[1]['clip_id']
+    user_wav = user / f'{user_key}.wav'
+    with wave.open(str(user_wav), 'wb') as writer:
+        writer.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
+        writer.writeframes(struct.pack('<h', 2000) * 2400)
+    info = dict(clip_id=user_key, samples=2400, wav_sha256=sha256(user_wav.read_bytes()).hexdigest(),
+                peak=.06104, missing_phonemes=[])
+    index = user/'clips.jsonl'
+    write_rows(index, [info])
+    (user/'provenance.json').write_text(json.dumps(dict(speech_requests_sha256=sha256(roster.read_bytes()).hexdigest(),
+        voice_by_role={'user':'fixture-user'}, revision='user-v1', closed_api_requests=0,
+        upstream_discloses_closed_provider_audio=True)))
+    merged = tmp_path / 'merged'
+    combine_voice_clips(plan, sharded, user, merged)
+    receipts = [json.loads(line) for line in (merged/'clips.jsonl').read_text().splitlines()]
+    assert [row['clip_id'] for row in receipts] == [row['clip_id'] for row in requests]
+    assert receipts[1]['peak'] == info['peak'] != 2000 / 32768
+    assert (merged/user_wav.name).samefile(user_wav)
+    merged_voice = json.loads((merged/'provenance.json').read_text())
+    assert merged_voice['user_renderer_upstream_closed_audio'] is True
+    assert merged_voice['assistant_voice_permission_sha256'] == 'b'*64
+    manifest = tmp_path/'synthetic-voices.json'
+    manifest.write_text(json.dumps(dict(schema='duplex-v2-synthetic-assistant-sources-v1', sources=[
+        dict(id='halo', provider='gpt-live', model='gpt-live-1.1', voice='halo',
+             settings_sha256='c'*64, permission_sha256='d'*64)])))
+    manifest_sha = sha256(manifest.read_bytes()).hexdigest()
+    assistant_provenance = sharded/'provenance.json'
+    assistant_info = json.loads(assistant_provenance.read_bytes())
+    assistant_info['synthetic_assistant_sources_sha256'] = manifest_sha
+    assistant_provenance.write_text(json.dumps(assistant_info))
+    (sharded/'summary.json').write_text(json.dumps(dict(assistant_clips=2,
+        requests_sha256=sha256(roster.read_bytes()).hexdigest(),
+        provenance_sha256=sha256(assistant_provenance.read_bytes()).hexdigest(), closed_api_requests=2)))
+    for row in (requests[0], requests[2]):
+        receipt = sharded/'receipts'/f"{row['clip_id']}.json"
+        receipt.write_text(json.dumps(dict(json.loads(receipt.read_bytes()), synthetic_source_id='halo')))
+    synthetic_merged = tmp_path/'synthetic-merged'
+    combine_voice_clips(plan, sharded, user, synthetic_merged, synthetic_manifest=manifest)
+    combined = json.loads((synthetic_merged/'provenance.json').read_bytes())
+    assert combined['synthetic_assistant_sources_sha256'] == manifest_sha
+    assert combined['closed_api_requests'] == 2
+    merged_clips = [json.loads(line) for line in (synthetic_merged/'clips.jsonl').read_bytes().splitlines()]
+    assert [clip.get('synthetic_source_id') for clip in merged_clips] == ['halo', None, 'halo']
+    receipt.write_text(json.dumps(dict(json.loads(receipt.read_bytes()), synthetic_source_id='qwen')))
+    with pytest.raises(ValueError, match='unapproved synthetic source'):
+        combine_voice_clips(plan, sharded, user, tmp_path/'unapproved', synthetic_manifest=manifest)
+    responses = iter(['First answer.', 'Wrong spoken wording.', 'Second answer.'])
+
+    def recognize(pcm, **options):
+        assert pcm['sampling_rate'] == 16000 and options['return_timestamps'] == 'word'
+        text = next(responses)
+        chunks = [dict(text=word, timestamp=(index*.02, (index+1)*.02)) for index,word in enumerate(text.split())]
+        return dict(text=text, chunks=chunks)
+
+    snapshot = tmp_path / 'models--openai--whisper-large-v3-turbo' / 'snapshots' / 'fixture'
+    snapshot.mkdir(parents=True)
+    monkeypatch.setattr(gate_b_audit, 'whisper_recognizer', lambda path: recognize)
+    speech_pin = dict(requests_sha256=sha256(roster.read_bytes()).hexdigest(), asr_revision=snapshot.name)
+    reviewed = tmp_path/'audit'
+    gate_b_audit.audit(roster, merged, snapshot, reviewed, speech_pin, curriculum=True)
+    quality = [json.loads(line) for line in (reviewed/'quality.jsonl').read_text().splitlines()]
+    assert [row['passed'] for row in quality] == [True, False, True]
+    audit_summary = json.loads((reviewed/'summary.json').read_text())
+    assert audit_summary['quality_sha256'] == sha256((reviewed/'quality.jsonl').read_bytes()).hexdigest()
+    assert audit_summary['rendered_sha256'] == merged_voice['clip_catalog_sha256']
+    early = tmp_path/'user-only-catalog'
+    early.mkdir()
+    early_requests = early/'requests.jsonl'
+    write_rows(early_requests, [requests[1]])
+    write_rows(early/'clips.jsonl', [dict(info, **requests[1])])
+    early_pin = dict(speech_pin, requests_sha256=sha256(early_requests.read_bytes()).hexdigest())
+    (early/'provenance.json').write_text(json.dumps(dict(speech_requests_sha256=early_pin['requests_sha256'],
+        clip_catalog_sha256=sha256((early/'clips.jsonl').read_bytes()).hexdigest())))
+    (early/user_wav.name).hardlink_to(user_wav)
+    cache = tmp_path/'cache-review'
+    early_shards = tmp_path/'user-only-shards'
+    responses = iter(['Wrong spoken wording.'])
+    gate_b_audit.audit_curriculum_shard(early_requests, early, snapshot, early_shards, early_pin, 0, 1)
+    gate_b_audit.merge_word_audit([requests[1]], early_pin['requests_sha256'], early, early_shards,
+                                 cache, 1, snapshot.name)
+    responses = iter(['First answer.', 'Second answer.'])
+    partly_reused = tmp_path/'partly-reused-audit'
+    gate_b_audit.audit(roster, merged, snapshot, partly_reused, speech_pin, curriculum=True, reuse=cache)
+    assert (partly_reused/'quality.jsonl').read_bytes() == (reviewed/'quality.jsonl').read_bytes()
+    assert json.loads((partly_reused/'summary.json').read_bytes())['reused_clips'] == 1
+    (cache/'quality.jsonl').write_text('changed')
+    with pytest.raises(ValueError, match='intact merged receipt'):
+        gate_b_audit.audit(roster, merged, snapshot, tmp_path/'tampered-review', speech_pin,
+                           curriculum=True, reuse=cache)
+    responses = iter(['First answer.', 'Second answer.', 'Wrong spoken wording.'])
+    shards = tmp_path/'audit-shards'
+    merged_audit = tmp_path/'merged-audit'
+    gate_b_audit.audit_curriculum_shard(roster, merged, snapshot, shards, speech_pin, 0, 2)
+    with pytest.raises(ValueError, match='Missing completed speech audit shard'):
+        gate_b_audit.merge_curriculum_audit(plan, merged, shards, merged_audit, 2, snapshot.name)
+    assert not merged_audit.exists()
+    gate_b_audit.audit_curriculum_shard(roster, merged, snapshot, shards, speech_pin, 1, 2)
+    gate_b_audit.merge_curriculum_audit(plan, merged, shards, merged_audit, 2, snapshot.name)
+    assert (merged_audit/'quality.jsonl').read_bytes() == (reviewed/'quality.jsonl').read_bytes()
+    with pytest.raises(FileExistsError):
+        gate_b_audit.audit_curriculum_shard(roster, merged, snapshot, shards, speech_pin, 0, 2)
+    index.write_text(json.dumps(dict(info, samples=2399)) + '\n')
+    rejected = tmp_path/'rejected'
+    with pytest.raises(ValueError, match='audio differs from the clip receipt'):
+        combine_voice_clips(plan, output, user, rejected)
+    assert not rejected.exists()
+
+
+def test_elevenlabs_batch_verifies_review_before_render_and_resumes(tmp_path, monkeypatch):
+    import pytest
+    from duplex_v2 import elevenlabs_corpus as batch
+    from duplex_v2.gate_b_audio import spoken_turn, write_rows
+    from duplex_v2.retention import file_hash
+
+    reviewed, plan = tmp_path/'reviewed', tmp_path/'plan'
+    reviewed.mkdir()
+    plan.mkdir()
+    output = tmp_path/'render'
+    turns = [dict(role='user', text='Can you check?'), dict(role='assistant', text='Of course.'),
+             dict(role='assistant', text='The answer is three.')]
+    write_rows(reviewed/'scenes.jsonl', [dict(id='fixture', turns=turns)])
+    rows = list(map(spoken_turn, turns))
+    write_rows(plan/'speech_requests.jsonl', rows)
+    (plan/'summary.json').write_text(json.dumps(dict(requires_exact_ami_timing=True,
+        speech_clips=len(rows), speech_requests_sha256=file_hash(plan/'speech_requests.jsonl'))))
+    summary = dict(episodes=1, training_admitted=False, scenes_sha256=file_hash(reviewed/'scenes.jsonl'),
+                   original_merge_sha256='a'*64, qualitative_merge_sha256='b'*64)
+    (reviewed/'summary.json').write_text(json.dumps(summary))
+    manifest = tmp_path/'manifest.json'
+    manifest.write_text(json.dumps(dict(schema='duplex-v2-synthetic-assistant-sources-v1', sources=[
+        dict(id='charlotte', provider='elevenlabs', model=batch.ELEVEN_MODEL, voice=batch.VOICES['charlotte'],
+             settings_sha256=batch.SETTINGS_SHA, permission_sha256='c'*64)])))
+    calls = []
+    interrupted = True
+
+    def fetch(text, voice_id, key):
+        assert voice_id == batch.VOICES['charlotte'] and key == 'fixture'
+        calls.append(text)
+        if interrupted and text == turns[2]['text']:
+            raise OSError('fixture interruption')
+        return struct.pack('<h', 3200) * 2400
+
+    monkeypatch.setattr(batch, 'load_key', lambda *_: 'fixture')
+    args = reviewed, plan, manifest, 'charlotte', output
+    with pytest.raises(ValueError, match='Both reviewed merges'):
+        batch.render(*args, workers=1, fetch_pcm=fetch)
+    assert calls == [] and not output.exists()
+    (reviewed/'summary.json').write_text(json.dumps(dict(summary, human_ratings_sha256='d'*64)))
+    with pytest.raises(OSError, match='fixture interruption'):
+        batch.render(*args, workers=1, fetch_pcm=fetch)
+    assert not (output/'summary.json').exists()
+    interrupted = False
+    result = batch.render(*args, workers=1, fetch_pcm=fetch)
+    assert result['assistant_clips'] == 2 and result['training_admitted'] is False
+    assert calls == [turns[1]['text'], turns[2]['text'], turns[2]['text']]
+    rows[2] = spoken_turn(dict(role='assistant', text='Wrong answer.'))
+    (plan/'speech_requests.jsonl').unlink()
+    write_rows(plan/'speech_requests.jsonl', rows)
+    (plan/'summary.json').write_text(json.dumps(dict(requires_exact_ami_timing=True,
+        speech_clips=len(rows), speech_requests_sha256=file_hash(plan/'speech_requests.jsonl'))))
+    with pytest.raises(ValueError, match='Speech requests differ from the reviewed scenes'):
+        batch.render(*args, workers=1, fetch_pcm=fetch)
+    assert len(calls) == 3
+
+
+def test_qwen_text_targets_keep_receipts_outside_assistant_targets(tmp_path):
+    from copy import deepcopy
+    from random import Random
+
+    import pytest
+    from duplex_v2.gate_b_scenes import delegation
+    from duplex_v2.sft_data import export_text_targets, projection_contract, project_scene
+
+    system, tools = projection_contract()
+    assert {tool['function']['name'] for tool in tools} == {'lookup_record', 'replace_lookup', 'cancel_lookup'}
+    scenes = [dict(delegation(index, Random(7)), id=f'd{index}', category='delegation') for index in range(5)]
+    ordinary, redirected, cancelled, unavailable, pending = [project_scene(scene, system)['messages']
+                                                               for scene in scenes]
+    assert [message['role'] for message in pending] == [
+        'system', 'user', 'assistant', 'user', 'assistant', 'tool', 'assistant']
+    assert ordinary[2]['content'] == '' and ordinary[2]['tool_calls'][0]['function']['name'] == 'lookup_record'
+    receipt = json.loads(redirected[-2]['content'])
+    assert receipt['status'] == 'verified' and receipt['value'] == redirected[-1]['content']
+    assert [key for key in receipt] == ['field', 'project', 'status', 'value']
+    assert json.loads(cancelled[-1]['content']) == {'status': 'cancelled'}
+    lookup_call = cancelled[2]['tool_calls'][0]['function']
+    cancel_call = cancelled[-2]['tool_calls'][0]['function']
+    assert cancel_call == dict(name='cancel_lookup', arguments=lookup_call['arguments'])
+    assert json.loads(unavailable[-2]['content'])['status'] == 'unavailable'
+
+    wrong_readout = deepcopy(scenes[1])
+    wrong_readout['turns'][-1]['task_id'] = 'original'
+    with pytest.raises(ValueError, match='matching current receipt'):
+        project_scene(wrong_readout, system)
+    bogus_receipt = deepcopy(scenes[0])
+    bogus_receipt['turns'][-2]['receipt']['value'] = 'unverified value'
+    with pytest.raises(ValueError, match='verified record'):
+        project_scene(bogus_receipt, system)
+    broken_redirect = deepcopy(scenes[1])
+    broken_redirect['turns'][-2]['receipt']['cancellation']['receipts'] = []
+    with pytest.raises(ValueError, match='did not retire'):
+        project_scene(broken_redirect, system)
+
+    # A correct record value and matching task ID still cannot satisfy a cancelled lookup.
+    stale_after_cancel = deepcopy(scenes[2])
+    old_call = stale_after_cancel['turns'][1]['call']
+    value = stale_after_cancel['records'][old_call['project']][old_call['field']]
+    stale_after_cancel['turns'][-1]['receipt'] = dict(old_call, executed=True, value=value)
+    stale_after_cancel['turns'].append(dict(role='assistant', action='readout', text=value,
+                                          task_id=old_call['task_id'], revision=old_call['revision']))
+    with pytest.raises(ValueError, match='contradicts the pending cancellation'):
+        project_scene(stale_after_cancel, system)
+    unexplained_cancel = deepcopy(scenes[2])
+    unexplained_cancel['turns'].pop(-2)
+    with pytest.raises(ValueError, match='contradicts the pending cancellation'):
+        project_scene(unexplained_cancel, system)
+    duplicate_cancel = deepcopy(scenes[2])
+    duplicate_cancel['turns'].insert(-1, deepcopy(duplicate_cancel['turns'][-2]))
+    with pytest.raises(ValueError, match='Unexpected register action'):
+        project_scene(duplicate_cancel, system)
+    duplicate_redirect = deepcopy(scenes[1])
+    duplicate_redirect['turns'][-3]['call'].update(project=duplicate_redirect['turns'][1]['call']['project'])
+    with pytest.raises(ValueError, match='different lookup'):
+        project_scene(duplicate_redirect, system)
+
+    (tmp_path / 'summary.json').write_text(json.dumps(dict(truth_sha256='draft', episodes=5, training_admitted=False)))
+    out = tmp_path / 'targets'
+    with pytest.raises(ValueError, match='composed, reviewed'):
+        export_text_targets(tmp_path, None, out, 'draft', 5, {}, None)
+    assert not out.exists()
+
+
+def test_reviewed_replay_mix_drops_shared_prompts_and_recounts_targets(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+    from duplex_v2 import retention, sft_data, sft_train
+    from duplex_v2.gate_b_audio import write_rows
+
+    model_pin = ('Qwen/fixture', 'rev')
+    settings = dict(sources={'oasst1': {}, 'gsm8k': {}}, target_share=0.4, count_context_limit=96)
+    monkeypatch.setattr(retention, 'pinned_tokenizer', lambda *_: (SimpleNamespace(all_special_tokens=[]), {}))
+
+    def token_counts(tokenizer, rows, *, tools=None):
+        for example in rows:
+            yield example, 24, {'ordinary': 3, 'clarification': 6, 'different': 6}[example['id']]
+
+    monkeypatch.setattr(retention, 'masked_counts', token_counts)
+    targets = tmp_path / 'targets'
+    targets.mkdir()
+    target_rows = [
+        dict(id='ordinary', category='qa', messages=[dict(role='user', content='Shared prompt.')]),
+        dict(id='clarification', category='clarify', messages=[dict(role='user', content='Only in curriculum.')]),
+    ]
+    write_rows(targets / 'targets.jsonl', target_rows)
+    schema = targets / 'tools.json'
+    schema.write_text('[]')
+    target_receipt = dict(model=model_pin[0], revision=model_pin[1], tokenizer_files={}, truth_sha256='test',
+        training_admitted=False, tools_sha256=retention.file_hash(schema), scenes_sha256='synthetic-scenes',
+        targets_sha256=retention.file_hash(targets / 'targets.jsonl'), assistant_loss_tokens=9,
+        by_category={'qa': dict(episodes=1, context_tokens=24, assistant_loss_tokens=3),
+                     'clarify': dict(episodes=1, context_tokens=24, assistant_loss_tokens=6)})
+    (targets / 'summary.json').write_text(json.dumps(target_receipt))
+
+    replay = tmp_path / 'replay'
+    replay.mkdir()
+    write_rows(replay / 'text-replay.jsonl', [
+        dict(id='overlap', source='oasst1', turns=[dict(role='user', text='Shared prompt!'),
+                                                   dict(role='assistant', text='Example.')]),
+        dict(id='different', source='gsm8k', turns=[dict(role='user', text='Replay only.'),
+                                                    dict(role='assistant', text='Another example.')]),
+    ])
+    (replay / 'summary.json').write_text(json.dumps(dict(sources=settings['sources'], admitted={'oasst1':1, 'gsm8k':1},
+        text_replay_sha256=retention.file_hash(replay / 'text-replay.jsonl'))))
+    report, index = tmp_path / 'report.json', tmp_path / 'index.jsonl'
+    pins = (targets, 'test', 2)
+    retention.count_replay_tokens(replay, None, report, settings, model_pin,
+                                  replay_index=index, reviewed_targets=pins)
+    mix = json.loads(report.read_bytes())
+    assert mix['projected_replay_share'] == 0.4
+    assert mix['category_loss_weight'] == {'qa':1.5, 'clarify':0.75}
+    assert mix['by_source']['oasst1'] == {'curriculum_prompt_overlap':1}
+    assert json.loads(index.read_text())['id'] == 'different'
+    monkeypatch.setattr(sft_data, 'pinned_tokenizer', retention.pinned_tokenizer)
+
+    def encoded(tokenizer, rows, *, tools=None):
+        for example, context, loss in token_counts(tokenizer, rows, tools=tools):
+            yield example, list(range(context)), list(range(context - loss, context))
+
+    monkeypatch.setattr(sft_data, 'masked_examples', encoded)
+    compiled = tmp_path / 'compiled'
+    sft_data.compile_text_examples(targets, replay, report, index, None, compiled, settings, model_pin)
+    examples = [json.loads(line) for line in (compiled/'examples.jsonl').read_text().splitlines()]
+    assert [row['id'] for row in examples] == ['ordinary', 'clarification', 'different']
+    assert [row['pool'] for row in examples] == ['curriculum', 'curriculum', 'replay']
+    assert [row['assistant_positions'] for row in examples] == [list(range(21, 24)), list(range(18, 24)), list(range(18, 24))]
+    compiled_summary = json.loads((compiled/'summary.json').read_bytes())
+    assert compiled_summary['training_admitted'] is False
+    assert compiled_summary['examples_sha256'] == retention.file_hash(compiled/'examples.jsonl')
+    schedule = dict(world_sizes=[2], examples_per_microbatch=1, microbatches_per_update=2,
+                    length_bucket_updates=2, seed=17)
+    batches = tmp_path / 'batches'
+    sft_data.plan_batches(compiled, batches, 2, 0, schedule)
+    update = json.loads((batches/'updates.jsonl').read_bytes())
+    assert all(len(rank) == 2 for rank in update['rank_microbatches'])
+    assert sorted(identity for rank in update['rank_microbatches'] for micro in rank for identity in micro) == [
+        'clarification', 'different', 'ordinary']
+    assert sum(not micro for rank in update['rank_microbatches'] for micro in rank) == 1
+    assert update['loss_weight'] == 15.0
+    repeat = tmp_path / 'batches-repeat'
+    sft_data.plan_batches(compiled, repeat, 2, 0, schedule)
+    assert (batches/'updates.jsonl').read_bytes() == (repeat/'updates.jsonl').read_bytes()
+    rows, updates, weights = sft_train.epoch_inputs(compiled, batches, 2, model_pin)
+    assert rows.keys() == {'ordinary', 'clarification', 'different'} and updates == [update]
+    counts = sft_train.update_token_counts(update, rows)
+    assert counts == dict(input_tokens=72, assistant_target_tokens=15, tensor_tokens=74, causal_pairs=900)
+    assert sft_train.dense_training_flops(counts, 200, 48, 16) == 263520
+    unequal = dict(rows, ordinary=dict(rows['ordinary'], input_ids=list(range(30))))
+    padded = dict(rank_microbatches=[[['ordinary', 'clarification']], [['different']]])
+    assert sft_train.update_token_counts(padded, unequal) == dict(
+        input_tokens=78, assistant_target_tokens=15, tensor_tokens=84, causal_pairs=1065)
+    budget = dict(schedule, examples_per_microbatch=2, microbatches_per_update=1,
+                  max_padded_tokens_per_microbatch=30)
+    budget_plan = tmp_path / 'batches-budget'
+    sft_data.plan_batches(compiled, budget_plan, 2, 0, budget)
+    assert sft_train.epoch_inputs(compiled, budget_plan, 2, model_pin)[1] == updates
+    tighter_budget = dict(budget, max_padded_tokens_per_microbatch=23)
+    with pytest.raises(ValueError, match='exceeds the microbatch token limit'):
+        sft_data.plan_batches(compiled, tmp_path / 'too-small', 2, 0, tighter_budget)
+    assert not (tmp_path / 'too-small').exists()
+    assert weights == mix['category_loss_weight']
+    with pytest.raises(ValueError, match='admitted corpus and selected S1'):
+        sft_train.validate_training_admission(compiled, compiled/'summary.json', model_pin)
+    approval = tmp_path / 'fixture-admission.json'
+    approval.write_text(json.dumps(dict(schema='duplex-v2-training-admission-v1', training_admitted=True, selected_s1=model_pin,
+       compiled_receipt_sha256=retention.file_hash(compiled/'summary.json'))))
+    sft_train.validate_training_admission(compiled, approval, model_pin)
+    with pytest.raises(ValueError, match='selected S1'):
+        sft_train.validate_training_admission(compiled, approval, ('different', 'rev'))
+    aligned, assembled = tmp_path/'aligned', tmp_path/'assembled'
+    aligned.mkdir()
+    assembled.mkdir()
+    studio = tmp_path/'studio-reference'
+    studio.mkdir()
+    reference_wav = studio/'reference.wav'
+    reference_wav.write_bytes(b'fixture reference')
+    reference = dict(assistant_voice_reference_sha256=retention.file_hash(reference_wav),
+                     assistant_voice_permission_sha256='b'*64)
+    (studio/'summary.json').write_text(json.dumps(dict(reference, schema='duplex-v2-studio-reference-v1')))
+    provenance = assembled/'speech_provenance.json'
+    provenance.write_text(json.dumps(reference))
+    voice_sha = retention.file_hash(provenance)
+    audio_rows = [dict(id=row['id'], wav=f"{row['id']}.wav", wav_sha256='c'*64, samples=1200,
+                       segments=[dict(role='user', turn=0, start_sample=0, end_sample=300),
+                                 dict(role='assistant', turn=1, start_sample=400, end_sample=700),
+                                 dict(role='user', turn=2, start_sample=800, end_sample=1100)])
+                  for row in target_rows]
+    write_rows(assembled/'audio.jsonl', audio_rows)
+    audio_sha = retention.file_hash(assembled/'audio.jsonl')
+    (assembled/'summary.json').write_text(json.dumps(dict(requires_exact_ami_timing=True,
+        source_scenes_sha256='synthetic-scenes', audio_sha256=audio_sha, speech_provenance_sha256=voice_sha)))
+    native = aligned/'native-input.jsonl'
+    native_rows = [dict(id=row['id'], wav=row['wav'], wav_sha256=row['wav_sha256'], samples=row['samples'],
+                        fold='TRAIN', words={
+                            'user': [dict(text='u', turn=0, start_sample=5, end_sample=100),
+                                     dict(text='second', turn=2, start_sample=820, end_sample=1000)],
+                            'assistant': [dict(text='a', turn=1, start_sample=410, end_sample=550)]})
+                   for row in audio_rows]
+    write_rows(native, native_rows)
+    exclusion = aligned/'rejected.jsonl'
+    exclusion.write_text('')
+    alignment_file = aligned/'summary.json'
+    alignment = dict(plan_sha256='synthetic-scenes', audio_sha256=audio_sha, speech_provenance_sha256=voice_sha,
+        scenes=2, covered=2, all_word_clocks_present=True, native_input_sha256=retention.file_hash(native),
+        rejected_sha256=retention.file_hash(exclusion))
+    alignment_file.write_text(json.dumps(alignment))
+    decision = tmp_path/'fixture-decision.json'
+    comparison = tmp_path/'gate-comparison.md'
+    comparison.write_text('Frozen comparison fixture.\n')
+    decision.write_text(json.dumps(dict(reference, selected_s1=model_pin,
+                                       gate_comparison_sha256=retention.file_hash(comparison))))
+    real_fixture = tmp_path/'fixture-admitted.json'
+    sft_data.admit_examples(compiled, targets, report, aligned, assembled, decision, studio, real_fixture, model_pin, 2,
+                            gate_comparison=comparison)
+    assert json.loads(real_fixture.read_bytes())['gate_comparison_sha256'] == retention.file_hash(comparison)
+    sft_train.validate_training_admission(compiled, real_fixture, model_pin)
+    synthetic = tmp_path/'synthetic-sources.json'
+    synthetic.write_text(json.dumps(dict(schema='duplex-v2-synthetic-assistant-sources-v1', sources=[
+        dict(id='halo', provider='gpt-live', model='gpt-live-1.1', voice='halo',
+             settings_sha256='d'*64, permission_sha256='e'*64)])))
+    synthetic_sha = retention.file_hash(synthetic)
+    synthetic_assembled, synthetic_aligned = tmp_path/'synthetic-assembled', tmp_path/'synthetic-aligned'
+    synthetic_assembled.mkdir()
+    synthetic_aligned.mkdir()
+    catalog = []
+    synthetic_audio_rows = []
+    for row in audio_rows:
+        segments = []
+        for segment in row['segments']:
+            clip_id = f"{row['id']}-{segment['turn']}"
+            role = segment['role']
+            clip = dict(clip_id=clip_id, role=role, spoken_text=clip_id, wav_sha256='a'*64)
+            if role == 'assistant':
+                clip['synthetic_source_id'] = 'halo'
+            catalog.append(clip)
+            segments.append(dict(segment, clip_id=clip_id, spoken_text=clip_id, source_wav_sha256='a'*64))
+        synthetic_audio_rows.append(dict(row, segments=segments))
+    write_rows(synthetic_assembled/'audio.jsonl', synthetic_audio_rows)
+    write_rows(synthetic_assembled/'clips.jsonl', catalog)
+    (synthetic_assembled/'speech_provenance.json').write_text(json.dumps(dict(
+        synthetic_assistant_sources_sha256=synthetic_sha,
+        clip_catalog_sha256=retention.file_hash(synthetic_assembled/'clips.jsonl'))))
+    synthetic_audio_sha = retention.file_hash(synthetic_assembled/'audio.jsonl')
+    synthetic_provenance_sha = retention.file_hash(synthetic_assembled/'speech_provenance.json')
+    (synthetic_assembled/'summary.json').write_text(json.dumps(dict(requires_exact_ami_timing=True,
+        source_scenes_sha256='synthetic-scenes', audio_sha256=synthetic_audio_sha,
+        speech_provenance_sha256=synthetic_provenance_sha)))
+    (synthetic_aligned/'summary.json').write_text(json.dumps(dict(alignment,
+        audio_sha256=synthetic_audio_sha, speech_provenance_sha256=synthetic_provenance_sha)))
+    for filename in ('native-input.jsonl', 'rejected.jsonl'):
+        (synthetic_aligned/filename).write_bytes((aligned/filename).read_bytes())
+    synthetic_decision = tmp_path/'synthetic-selection.json'
+    synthetic_decision.write_text(json.dumps(dict(json.loads(decision.read_bytes()),
+                                                  synthetic_assistant_sources_sha256=synthetic_sha)))
+    synthetic_receipt = tmp_path/'synthetic-admitted.json'
+    sft_data.admit_examples(compiled, targets, report, synthetic_aligned, synthetic_assembled,
+                            synthetic_decision, None, synthetic_receipt, model_pin, 2,
+                            gate_comparison=comparison, synthetic_manifest=synthetic)
+    assert json.loads(synthetic_receipt.read_bytes())['synthetic_assistant_sources_sha256'] == synthetic_sha
+    sft_train.validate_training_admission(compiled, synthetic_receipt, model_pin)
+    synthetic.write_text(synthetic.read_text() + '\n')
+    with pytest.raises(ValueError, match='selected synthetic source manifest'):
+        sft_data.admit_examples(compiled, targets, report, synthetic_aligned, synthetic_assembled,
+                                synthetic_decision, None, tmp_path/'changed-manifest.json', model_pin, 2,
+                                gate_comparison=comparison, synthetic_manifest=synthetic)
+    wrong_comparison = tmp_path/'other-gate-comparison.md'
+    wrong_comparison.write_text('Different gate evidence.\n')
+    with pytest.raises(ValueError, match='sealed gate comparison'):
+        sft_data.admit_examples(compiled, targets, report, aligned, assembled, decision, studio,
+                                tmp_path/'wrong-comparison.json', model_pin, 2, gate_comparison=wrong_comparison)
+    wrong_waveform = dict(native_rows[0], wav_sha256='d'*64)
+    user_only_first_turn = dict(native_rows[0], words=dict(native_rows[0]['words'],
+                                                          user=native_rows[0]['words']['user'][:1]))
+    wrong_clock = dict(native_rows[0], words=dict(native_rows[0]['words'], assistant=[
+        dict(text='a', turn=1, start_sample=390, end_sample=550)]))
+    for invalid, reason in ((wrong_waveform, 'assembled TRAIN waveform'),
+                            (user_only_first_turn, 'missing a speech turn'),
+                            (wrong_clock, 'assembled speech segment')):
+        native.write_text(''.join(json.dumps(row, sort_keys=True) + '\n' for row in [invalid, *native_rows[1:]]))
+        alignment_file.write_text(json.dumps(dict(alignment, native_input_sha256=retention.file_hash(native))))
+        reject = tmp_path/'mismatched-evidence.json'
+        with pytest.raises(ValueError, match=reason):
+            sft_data.admit_examples(compiled, targets, report, aligned, assembled, decision, studio, reject, model_pin, 2,
+                                    gate_comparison=comparison)
+        assert not reject.exists()
+    native.write_text(''.join(json.dumps(row, sort_keys=True) + '\n' for row in native_rows))
+    alignment_file.write_text(json.dumps(dict(alignment, covered=1)))
+    reject = tmp_path/'missing-alignment.json'
+    with pytest.raises(ValueError, match='verified speech and exact AMI timing'):
+        sft_data.admit_examples(compiled, targets, report, aligned, assembled, decision, studio, reject, model_pin, 2,
+                                gate_comparison=comparison)
+    assert not reject.exists()
+    update['loss_weight'] += 1
+    updates_path = batches / 'updates.jsonl'
+    updates_path.write_text(json.dumps(update) + '\n')
+    plan_receipt = batches/'summary.json'
+    plan = json.loads(plan_receipt.read_bytes())
+    plan['updates_sha256'] = retention.file_hash(updates_path)
+    plan_receipt.write_text(json.dumps(plan))
+    with pytest.raises(ValueError, match='loss denominator'):
+        sft_train.epoch_inputs(compiled, batches, 2, model_pin)
+    mix['selected_replay_loss_tokens'] += 1
+    corrupted_mix = tmp_path / 'wrong-count.json'
+    corrupted_mix.write_text(json.dumps(mix))
+    rejected = tmp_path / 'bad-publish'
+    with pytest.raises(ValueError, match='sealed mix'):
+        sft_data.compile_text_examples(targets, replay, corrupted_mix, index, None, rejected, settings, model_pin)
+    assert not rejected.exists()
+    schema.write_text('[null]')
+    with pytest.raises(ValueError, match='sealed schema'):
+        retention.count_replay_tokens(replay, None, tmp_path / 'rejected.json', settings, model_pin, reviewed_targets=pins)
+
+
+def test_curriculum_teacher_resumes_at_batch_boundary_and_quarantines_bad_slots(tmp_path):
+    from contextlib import contextmanager
+    import pytest
+    from duplex_v2.curriculum_teacher import shard
+    from duplex_v2.launch import curriculum_shard_rank
+
+    requests = [
+        dict(id=f'case-{i}', turns=[dict(turn=0, role='user', reference='Check Rowan Works 72, please.'),
+                                  dict(turn=1, role='assistant', fixed=True)])
+        for i in range(8)
+    ]
+    source = '\n'.join(map(json.dumps, requests)).encode()
+    (tmp_path / 'teacher-requests.jsonl').write_bytes(source)
+    settings = dict(episodes=8, shards=2, batch_size=2, concurrency=1,
+                    requests_sha256=sha256(source).hexdigest(), model='fixture')
+    output = tmp_path / 'wording'
+    called = []
+
+    def complete(row, turns):
+        called.append(row)
+        assert turns == [dict(turn=0, role='user', text='Check <v0>, please.')]
+        if row == 'case-4' and called.count(row) == 1:
+            raise OSError('simulated local engine disconnect')
+        text = 'Could you check <v0> when you have a moment?' if row != 'case-6' else 'Could you check 18?'
+        return json.dumps(dict(turns=[dict(turn=0, text=text)]))
+
+    @contextmanager
+    def teacher():
+        yield complete
+
+    with pytest.raises(OSError, match='disconnect'):
+        shard(tmp_path, output, 0, settings, teacher)
+    first = output / 'shard-00' / 'batch-0000.json'
+    finished = first.read_bytes()
+    assert 'Could you check Rowan Works 72' in finished.decode()
+    called.clear()
+    # Keep a record of the injected failure independently of calls in the resumed run.
+    def resumed(row, turns):
+        if row == 'case-4':
+            called.append(row)
+            return json.dumps(dict(turns=[dict(turn=0, text='Would you look at <v0>?')]))
+        return complete(row, turns)
+
+    @contextmanager
+    def fresh_teacher():
+        yield resumed
+
+    recovery_rank = curriculum_shard_rank(1, 0, settings['shards'], [0])
+    assert curriculum_shard_rank(2, 1, settings['shards']) == 1
+    assert curriculum_shard_rank(2, 1, 8, [2, 7]) == 7
+    for tasks, process, mapping in [(1, 0, None), (2, 0, [1, 1]), (1, 0, [2]), (1, 1, [0])]:
+        with pytest.raises(ValueError, match='requested curriculum shard'):
+            curriculum_shard_rank(tasks, process, settings['shards'], mapping)
+    result = shard(tmp_path, output, recovery_rank, settings, fresh_teacher)
+    assert called == ['case-4', 'case-6']
+    assert first.read_bytes() == finished
+    assert result['counts'] == dict(candidate=3, rejected=1)
+    assert result['identity']['training_admitted'] is False
+
+    @contextmanager
+    def forbidden():
+        pytest.fail('Completed shard must not reconnect to the teacher')
+        yield
+
+    assert shard(tmp_path, output, 0, settings, forbidden) == result
+    first.write_bytes(finished.replace(b'72', b'18'))
+    with pytest.raises(ValueError, match='batch differs from its pinned identity'):
+        shard(tmp_path, output, 0, settings, forbidden)
+
+
+def test_text_replay_selects_human_reviewed_threads_and_excludes_evaluation_prompts():
+    from duplex_v2.retention import assemble, prompt_key
+
+    labels = dict(name=['pii', 'spam', 'lang_mismatch', 'not_appropriate'], value=[0] * 4, count=[3] * 4)
+
+    def message(identity, parent, role, text, tree='a', **overrides):
+        return dict(dict(message_id=identity, parent_id=parent, message_tree_id=tree, role=role, text=text,
+                         lang='en', deleted=False, synthetic=False, model_name=None, review_result=True,
+                         tree_state='ready_for_export', review_count=3,
+                         rank=0 if role == 'assistant' else None, labels=labels), **overrides)
+
+    open_assistant = [
+        message('q', None, 'prompter', 'Explain air resistance.'),
+        message('a', 'q', 'assistant', 'Air pushes against an object moving through it.'),
+        message('bot', 'q', 'assistant', 'Unapproved source.', synthetic=True, review_count=10),
+        message('low', 'q', 'assistant', 'Lower-ranked branch.', rank=2, review_count=10),
+        message('next', 'a', 'prompter', 'Why does that affect a parachute?'),
+        message('final', 'next', 'assistant', 'Its wide surface increases resistance.'),
+        message('held', None, 'prompter', 'An evaluation prompt?', tree='b'),
+        message('held-a', 'held', 'assistant', 'Evaluation response.', tree='b'),
+    ]
+    arithmetic = [
+        dict(question='EXPLAIN AIR RESISTANCE', answer='Does not belong in replay.\n#### 1'),
+        dict(question='Two more than three?', answer='Two plus three is <<2+3=5>>5.\n#### 5'),
+    ]
+    examples, dropped = assemble(dict(oasst1=open_assistant, gsm8k=arithmetic),
+                                 {prompt_key('An evaluation prompt')}, 6)
+    assert [row['source'] for row in examples] == ['oasst1', 'gsm8k']
+    assert [turn['text'] for turn in examples[0]['turns']] == [
+        'Explain air resistance.', 'Air pushes against an object moving through it.',
+        'Why does that affect a parachute?', 'Its wide surface increases resistance.']
+    assert examples[1]['turns'][-1]['text'] == 'Two plus three is 5.\n\nAnswer: 5'
+    assert dropped == dict(oasst1=1, gsm8k=1)
+
+
+def test_gate_b_speech_repair_merge_retains_exact_approved_audio(tmp_path):
+    import pytest
+    from duplex_v2.gate_b_audio import write_rows
+    from duplex_v2.gate_b_audit import merge_repairs
+
+    plan, old, review, replacement, audition = [tmp_path / name for name in (
+        'plan', 'old', 'review', 'new', 'audition')]
+    for path in (plan, old, review, replacement, audition):
+        path.mkdir()
+
+    def clip(root, identity, text):
+        path = root / f'{identity}.wav'
+        with wave.open(str(path), 'wb') as audio:
+            audio.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(b'\x00\x04' * 2400)
+        return dict(clip_id=identity, role='assistant', spoken_text=text,
+                    wav_sha256=sha256(path.read_bytes()).hexdigest())
+
+    reused = clip(old, 'a' * 64, 'Verified copy.')
+    rendered = clip(replacement, 'b' * 64, 'The answer is four.')
+    request = {key: value for key, value in rendered.items() if key != 'wav_sha256'}
+    write_rows(plan / 'reuse.jsonl', [reused])
+    write_rows(plan / 'requests-repair.jsonl', [request])
+    write_rows(review / 'quality.jsonl', [dict(reused, passed=True)])
+    write_rows(audition / 'quality.jsonl', [dict(rendered, passed=False)])
+    (replacement / 'clips.jsonl').write_text('{}\n')
+    (replacement / 'provenance.json').write_text('{}\n')
+    (audition / 'summary.json').write_text(json.dumps(dict(clips=1, passed=0, recognizer='fixture',
+        rendered_sha256=sha256((replacement / 'clips.jsonl').read_bytes()).hexdigest())))
+    pin = {field: sha256(path.read_bytes()).hexdigest() for field, path in (
+        ('reuse_sha256', plan / 'reuse.jsonl'), ('requests_sha256', plan / 'requests-repair.jsonl'),
+        ('review_sha256', review / 'quality.jsonl'))}
+    pin['asr_revision'] = 'fixture'
+    out = tmp_path / 'merged'
+    merge_repairs(plan, old, review, replacement, audition, out, pin)
+    assert (out / 'clips' / f'{reused["clip_id"]}.wav').samefile(old / f'{reused["clip_id"]}.wav')
+    rows = [json.loads(line) for line in (out / 'audit/quality.jsonl').read_text().splitlines()]
+    assert [row['passed'] for row in rows] == [True, False]
+    with (replacement / f'{rendered["clip_id"]}.wav').open('ab') as audio:
+        audio.write(b'changed')
+    with pytest.raises(ValueError, match='waveform changed'):
+        merge_repairs(plan, old, review, replacement, audition, tmp_path / 'damaged', pin)
+
+
+def test_milestone_directory_seals_only_verified_shards_and_restores_atomically(tmp_path, monkeypatch):
+    from io import BytesIO
+    import os
+    import pytest
+    from duplex_v2.milestone import (backup_directory, directory_inventory, restore_directory,
+                                     ssh_backup_directory, ssh_restore_directory)
+
+    errors = pytest.importorskip('botocore.exceptions')
+
+    class Bucket:
+        def __init__(self):
+            self.objects = {}
+            self.uploads = []
+            self.read = []
+
+        def head_object(self, *, Bucket, Key):
+            if Key not in self.objects:
+                raise errors.ClientError({'Error': {'Code': '404'}}, 'HeadObject')
+            data, metadata = self.objects[Key]
+            return dict(ContentLength=len(data), Metadata=metadata)
+
+        def upload_file(self, source, bucket, key, ExtraArgs):
+            from pathlib import Path
+
+            self.objects[key] = Path(source).read_bytes(), ExtraArgs['Metadata']
+            self.uploads.append(key)
+
+        def upload_fileobj(self, source, bucket, key, ExtraArgs):
+            assert not source.seekable()
+            self.objects[key] = source.read(), ExtraArgs['Metadata']
+            self.uploads.append(key)
+
+        def get_object(self, *, Bucket, Key):
+            self.read.append(Key)
+            return {'Body': BytesIO(self.objects[Key][0])}
+
+        def put_object(self, *, Bucket, Key, Body, ContentType):
+            assert set(self.uploads) <= set(self.read)
+            self.objects[Key] = Body, {}
+
+    source = tmp_path / 'epoch 03'
+    part = source / 'sharded'
+    part.mkdir(parents=True)
+    (part / '.metadata').write_bytes(b'dcp')
+    (part / '__0_0.distcp').write_bytes(b'first')
+    (part / '__1_0.distcp').write_bytes(b'second')
+    (source / 'progress.json').write_text('{}')
+    storage = Bucket()
+    result = backup_directory(storage, 'small', 'optimizer-step', source)
+    assert result['files'] == 4 and len(storage.uploads) == 4
+    assert backup_directory(storage, 'small', 'optimizer-step', source) == result
+    assert len(storage.uploads) == 4
+    restored = tmp_path / 'readback'
+    assert restore_directory(storage, 'small', result['key'], restored) == result
+    assert directory_inventory(source) == directory_inventory(restored)
+    with pytest.raises(FileExistsError):
+        restore_directory(storage, 'small', result['key'], restored)
+
+    tools = tmp_path / 'bin'
+    tools.mkdir()
+    fake_ssh = tools / 'ssh'
+    fake_ssh.write_text('#!/bin/sh\nfor command do :; done\nexec /bin/sh -c "$command"\n')
+    fake_ssh.chmod(0o700)
+    monkeypatch.setenv('PATH', str(tools) + os.pathsep + os.environ['PATH'])
+    relayed = Bucket()
+    assert ssh_backup_directory(relayed, 'small', 'optimizer-step', source, 'fixture') == result
+    assert relayed.objects == storage.objects
+    restored_relay = tmp_path / 'restored relay'
+    assert restore_directory(relayed, 'small', result['key'], restored_relay) == result
+    assert directory_inventory(restored_relay) == directory_inventory(source)
+    remote_restore = tmp_path / 'remote checkpoint'
+    assert ssh_restore_directory(relayed, 'small', result['key'], remote_restore, 'fixture') == result
+    assert directory_inventory(remote_restore) == directory_inventory(source)
+    with pytest.raises(ValueError, match='destination failed preflight'):
+        ssh_restore_directory(relayed, 'small', result['key'], remote_restore, 'fixture')
+    fake_ssh.write_text('#!/bin/sh\nfor command do :; done\ncase "$command" in\n'
+                        'cat\\ *) /bin/sh -c "$command"; exit 7;;\n'
+                        '*) exec /bin/sh -c "$command";;\nesac\n')
+    interrupted = Bucket()
+    with pytest.raises(ValueError, match='SSH stream failed'):
+        ssh_backup_directory(interrupted, 'small', 'optimizer-step', source, 'fixture')
+    assert interrupted.uploads and not any(key.endswith('/manifest.json') for key in interrupted.objects)
+
+    corrupt = next(key for key in storage.objects if key.endswith('__1_0.distcp'))
+    storage.objects[corrupt] = b'incorr', storage.objects[corrupt][1]
+    destination = tmp_path / 'corrupt'
+    with pytest.raises(ValueError, match='shard readback'):
+        restore_directory(storage, 'small', result['key'], destination)
+    assert not destination.exists()
+    with pytest.raises(ValueError, match='shard readback'):
+        ssh_restore_directory(storage, 'small', result['key'], destination, 'fixture')
+    assert not destination.exists()
+    (source / 'external').symlink_to(restored)
+    with pytest.raises(ValueError, match='regular files'):
+        directory_inventory(source)
+
+
+def test_ami_lexical_features_reject_future_words_and_ignore_punctuation():
+    from duplex_v2.ami_endpoint import lexical_context, lexical_features
+
+    track = [(0, 1000, 'older'), (1850, 2050, 'I'), (2060, 2600, 'am'),
+             (2700, 3000, 'waiting'), (3100, 3400, 'for'), (3410, 4100, 'tomorrow')]
+    ends = [word[1] for word in track]
+    text = lexical_context(track, ends, release_ms=4000)
+    assert text == 'I am waiting for'
+    assert lexical_features(text) == lexical_features('I am waiting for,')
+    assert lexical_features(text)[:3] == [4, 1, 0]
+    assert sum(lexical_features(text)[3:]) == 3
+
+
+def test_ami_matched_endpoint_uses_one_window_and_no_future_words(tmp_path):
+    from zipfile import ZipFile
+    from duplex_v2.ami_endpoint import lexical_features, matched_endpoint_cohorts
+
+    annotation = tmp_path / 'fixture.zip'
+    xml = '<words><w starttime="1.0" endtime="1.1">wait</w><w starttime="1.1" endtime="1.5">future</w></words>'
+    with ZipFile(annotation, 'w') as archive:
+        archive.writestr('words/m.A.words.xml', xml)
+    indexed = [('train', [0.25], True, 'm', 'A', 1100),
+               ('dev', None, False, 'm', 'A', 1100),
+               ('heldout', [0.25], False, 'm', 'A', 1000)]
+    rows, dropped = matched_endpoint_cohorts(indexed, annotation)
+    assert rows == {'train': [([0.25], lexical_features('wait'), True)]}
+    assert dropped == {'dev/quiet': 1, 'heldout/no_arrived_words': 1}
+
+
+def test_ami_endpoint_threshold_is_selected_without_heldout_labels():
+    import numpy as np
+    from duplex_v2.ami_endpoint import HISTORY, RATE, fit, prosody
+
+    at = np.arange(HISTORY) / RATE
+    falling = .06 * np.sin(2 * np.pi * (220 * at - 50 * at ** 2))
+    waveform = np.concatenate((falling, np.zeros(RATE * 240 // 1000)))
+    observed = prosody(waveform)
+    assert observed is not None and len(observed) == 10 and np.isfinite(observed).all()
+    assert observed[-2] < 0 and prosody(np.zeros_like(waveform)) is None
+
+    train = [([-2., 3.], False), ([-1., 3.], False), ([1., 3.], True), ([2., 3.], True)]
+    dev = [([-1., 3.], False), ([0., 3.], False), ([1., 3.], True), ([2., 3.], True)]
+    heldout = [([-3., 3.], False), ([2., 3.], True)]
+    model, scores = fit(train, dev, heldout, penalty=.05, max_takeover=.15)
+    flipped, other = fit(train, dev, [(x, not y) for x, y in heldout], penalty=.05, max_takeover=.15)
+    assert model == flipped and scores['dev'] == other['dev']
+    assert scores['dev']['premature_takeover'] == 0 and scores['heldout']['handoff_recall'] == 1
+    assert other['heldout']['premature_takeover'] == 1
+
+
+def test_native_answer_probe_uses_the_delayed_token_own_hidden_state():
+    from types import SimpleNamespace
+    import pytest
+    from duplex_v2.gate_b_probe import AnswerOnset
+
+    torch = pytest.importorskip('torch')
+
+    class Generator:
+        max_delay = 1
+        lm_model = SimpleNamespace(delays=[0, 1])
+        _streaming_state = SimpleNamespace(offset=20)
+
+        def process_transformer_output(self, hidden):
+            self._streaming_state.offset += 1
+            return hidden
+
+    class Tokenizer:
+        def vocab_size(self):
+            return 16
+
+        def is_control(self, token):
+            return token == 12
+
+        is_unknown = is_byte = is_unused = is_control
+
+        def id_to_piece(self, token):
+            return '▁yes' if token == 7 else '▁.'
+
+    generator = Generator()
+    reused = torch.zeros((1, 1, 3), dtype=torch.bfloat16)
+    with AnswerOnset(generator, Tokenizer(), user_release=4).observing() as capture:
+        for tick, token in enumerate((None, 7, 12, 4, 6, 7, 7)):
+            reused.fill_(tick)
+            capture.input_frame = tick
+            assert generator.process_transformer_output(reused) is reused
+            capture.observe_token(token)
+    assert capture.result() == dict(early_lexical_frames=1, state_frame=4, text_emit_frame=5, output_delay_frames=1)
+    assert torch.equal(capture.feature, torch.full((3,), 4.0))
+    assert 'process_transformer_output' not in vars(generator)
+
+
+def test_room_acoustics_use_the_recording_sample_clock(tmp_path):
+    import pytest
+    from duplex_v2.launch import CONFIG
+    from duplex_v2.room_audio import score
+
+    wav = tmp_path / 'reference.wav'
+    with wave.open(str(wav), 'wb') as target:
+        target.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+        target.writeframes(bytes(2 * 96000))
+    header = dict(basis='fixture', recording_sha256=sha256(wav.read_bytes()).hexdigest())
+    rows = [dict(id='1', kind='ordinary', start=0, end=16000, user_release=1000, answer_onset=7400),
+            dict(id='2', kind='clarification', start=16000, end=32000, user_release=17000, answer_onset=None),
+            dict(id='3', kind='barge_in', start=32000, end=48000, user_interrupt_onset=33000,
+                 retired_assistant_onset=32100, retired_assistant_end=36040, yielded=True),
+            dict(id='4', kind='hesitation', start=48000, end=96000, pause_start=49000, user_resume=81000,
+                 user_release=82500, answer_onset=None, premature_takeover=True)]
+    manifest = tmp_path / 'trial-marks.jsonl'
+
+    def evaluate():
+        manifest.write_text(''.join(json.dumps(row) + '\n' for row in [header, *rows]))
+        return score(wav, manifest, CONFIG['room_acoustics'])
+
+    result = evaluate()
+    assert result['turn_latency'] == dict(count=1, missing=1, median_ms=400.0, p95_ms=400.0, passed=False)
+    assert result['acoustic_cutoff']['median_ms'] == 190.0
+    assert result['barge_yield']['rate'] == 1.0 and result['hesitation']['takeover_rate'] == 1.0
+    assert result['total_trials'] == 4 and not result['acoustic_gates_passed']
+    rows[-1]['user_resume'] -= 16000
+    with pytest.raises(ValueError, match='1.5–2.5 s'):
+        evaluate()
+    rows[-1]['user_resume'] += 16000
+    evaluate()
+    trace = tmp_path / 'live-timing.jsonl'
+    trace.write_bytes(b'{}\n')
+    with pytest.raises(ValueError, match='do not bind this timing trace'):
+        score(wav, manifest, CONFIG['room_acoustics'], trace, CONFIG['room_behavior'])
+    header['recording_sha256'] = '0' * 64
+    with pytest.raises(ValueError, match='bind a reference recording'):
+        evaluate()
+
+
+def test_room_behavior_checks_pending_work_and_same_session_swap():
+    from duplex_v2.launch import CONFIG
+    from duplex_v2.room_audio import score_behavior
+
+    config = dict(CONFIG['room_behavior'], minimums=dict(
+        ordinary=1, clarification=1, barge_in=1, hesitation=1, pending=1,
+        redirect=1, cancel=1, swap=2, dispatch=3, grounding=2))
+    qwen, astra = config['providers']
+    records = 'Record lookup'
+    events, rows = [], []
+
+    def event(kind, **fields):
+        events.append(dict(kind=kind, session='room', server_epoch=epoch, server_ms=len(events), **fields))
+
+    def trial(kind, **marks):
+        nonlocal epoch
+        if rows:
+            rows[-1]['server_end_ms'] = len(events)
+        rows.append(dict(id=kind + str(len(rows)), kind=kind, session='room', server_start_ms=len(events), **marks))
+        mic()
+
+    def mic():
+        nonlocal epoch
+        epoch += 1
+        event('mic_start')
+
+    def start(revision, provider):
+        event('background_started', provider=provider, revision=revision, source='microphone')
+
+    def finish(revision, provider, receipt=False):
+        for kind in ('background_ready', 'background_result'):
+            event(kind, provider=provider, revision=revision, failed=False, verified_record=receipt)
+        event('first_pcm_sent', revision=revision)
+
+    epoch = 0
+    event('session_opened', initial_provider=qwen)
+    for kind in ('ordinary', 'clarification'):
+        trial(kind, answer_onset=500, heard_correct=True)
+        event('first_pcm_sent', revision=None)
+    trial('barge_in', yielded=True, heard_correct=True)
+    event('first_pcm_sent', revision=None, speech_id=91)
+    cutoff = len(events)
+    event('playback_cutoff', speech_id=91, browser_epoch=epoch + 1, played_ms=80)
+    mic()
+    replacement = len(events)
+    event('first_pcm_sent', revision=None, speech_id=92)
+    trial('hesitation', answer_onset=700, premature_takeover=False, heard_correct=True)
+    mic()
+    hesitation_reply = len(events)
+    event('first_pcm_sent', revision=None)
+    heard = dict(heard_stale=False, heard_pre_receipt_claim=False, heard_correct=True)
+    trial('pending', **heard, expects_record=True, heard_foreground_before_result=True)
+    start(1, records)
+    mic()
+    pending_pcm = len(events)
+    event('first_pcm_sent', revision=None)
+    finish(1, records, receipt=True)
+    trial('redirect', **heard)
+    start(2, records)
+    mic()
+    event('background_retired', revision=3, retired_revision=2, reason='replaced')
+    start(3, records)
+    finish(3, records, receipt=True)
+    trial('cancel', **heard)
+    start(4, records)
+    mic()
+    cancelled = len(events)
+    event('background_retired', revision=5, retired_revision=4, reason='cancel', source='microphone')
+    cancel_pcm = len(events)
+    event('first_pcm_sent', revision=None)
+    for revision, (before, after) in enumerate(((qwen, astra), (astra, qwen)), start=3):
+        trial('swap', **heard, heard_glitch_free=True)
+        start(2 * revision, before)
+        if revision == 4:
+            finish(2 * revision, before)
+        event('background_model_selected', provider=after)
+        if revision == 3:
+            finish(2 * revision, before)
+        mic()
+        start(2 * revision + 1, after)
+        finish(2 * revision + 1, after)
+    rows[-1]['server_end_ms'] = len(events)
+    event('session_closed')
+
+    def evaluate():
+        trace = '\n'.join(json.dumps(item) for item in events).encode()
+        return score_behavior(rows, trace, config)
+
+    report = evaluate()
+    assert report['swap_while_pending'] and report['observed_pass']
+    assert report['candidate_identity'] is None
+    capture_identity = dict(room_job='77', foreground_update=42, room_readiness_sha256='a'*64,
+                            foreground_export_sha256='b'*64, voice_reference_sha256='c'*64,
+                            voice_permission_sha256='d'*64)
+    events[0]['candidate_identity'] = capture_identity
+    assert evaluate()['candidate_identity'] == capture_identity
+    different = dict(capture_identity, foreground_update=43)
+    original_events = len(events)
+    events.extend(dict(row, session='second') for row in events[:])
+    events[original_events]['candidate_identity'] = different
+    rows[-1]['session'] = 'second'
+    report = evaluate()
+    assert report['candidate_identity_mixed'] and report['candidate_identity'] is None
+    rows[-1]['session'] = 'room'
+    del events[original_events:]
+    events[replacement]['kind'] = 'foreground_text_ready'
+    assert not evaluate()['metrics']['barge_in']['passed']
+    events[replacement]['kind'] = 'first_pcm_sent'
+    events[cutoff]['speech_id'] = 90
+    assert not evaluate()['metrics']['barge_in']['passed']
+    events[cutoff]['speech_id'] = 91
+    events[hesitation_reply]['kind'] = 'foreground_text_ready'
+    assert not evaluate()['metrics']['hesitation']['passed']
+    events[hesitation_reply]['kind'] = 'first_pcm_sent'
+    events[hesitation_reply]['server_epoch'] -= 1
+    assert not evaluate()['metrics']['hesitation']['passed']
+    events[hesitation_reply]['server_epoch'] += 1
+    events.insert(-1, dict(events[-2], kind='playback_underrun'))
+    report = evaluate()
+    assert report['playback_underruns'] == 1 and not report['metrics']['swap']['passed']
+    events.pop(-2)
+    events[pending_pcm]['revision'] = 99
+    assert not evaluate()['metrics']['pending']['passed']
+    events[pending_pcm]['revision'] = None
+    events[cancelled]['source'] = 'control'
+    assert not evaluate()['metrics']['cancel']['passed']
+    events[cancelled]['source'] = 'microphone'
+    events[cancel_pcm]['server_ms'] = events[cancelled]['server_ms']
+    assert not evaluate()['metrics']['cancel']['passed']
+    events[cancel_pcm]['server_ms'] = cancel_pcm
+    events[-2]['revision'] = 4
+    report = evaluate()
+    assert report['stale_wire_events'] == 1
+    assert not report['both_swap_directions'] and not report['observed_pass']
+
+
+def test_room_launcher_publishes_only_distinct_healthy_steps(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from pathlib import Path
+    from types import SimpleNamespace
+    import pytest
+    from duplex_v2 import room_services
+    from duplex_v2.retention import file_hash
+
+    monkeypatch.setenv('SLURM_JOB_ID', '77')
+    monkeypatch.setenv('SLURM_JOB_NUM_NODES', '1')
+    file = tmp_path / 'cached'
+    file.touch()
+    candidate = tmp_path / 'foreground-export'
+    candidate.mkdir()
+    selected = ('Qwen/fixture', 'dense')
+    export = candidate / 'export-receipt.json'
+    export.write_text(json.dumps(dict(schema='duplex-v2-foreground-export-v1',
+                                      identity={'model': list(selected)}, completed_updates=42)))
+    commands, health, stopped = [], [], []
+    devices = iter(('1', '2', '3', '1', '1', '3', '1', '2', '1', '2', '3', '1', '2', '3'))
+    wrong_update = False
+    roles = {'C-worker': [18126], 'C-foreground': [18131], 'C-speaker': [18127, 18128]}
+
+    class Process:
+        def __init__(self, command, *, env, **_):
+            commands.append(command)
+            self.stop = Path(env['DUPLEX_ROOM_STOP'])
+            output = Path(command[command.index('--out') + 1])
+            output.mkdir()
+            gate = next(name for name in roles if name in command)
+            model = command[command.index('--model') + 1]
+            receipt = dict(role=env['DUPLEX_ROOM_LANE'], job='77', gpu=next(devices),
+                           ports=roles[gate], model=model)
+            if model == str(candidate):
+                receipt.update(foreground_export_sha256=file_hash(export), foreground_update=41 if wrong_update else 42)
+            (output / 'room-service.json').write_text(json.dumps(receipt))
+
+        def poll(self):
+            return 0 if self.stop.is_file() else None
+
+        def wait(self, **_):
+            assert self.stop.is_file()
+            stopped.append(self.stop)
+            return 0
+
+    def verify(url, timeout):
+        health.append(url)
+        return nullcontext(SimpleNamespace(status=200))
+
+    clock = iter((0, 1, 2, 903, 1000, 1001, 0, 1, 2, 903, 0, 1, 2, 903, 0, 1))
+    monkeypatch.setattr(room_services.subprocess, 'Popen', Process)
+    monkeypatch.setattr(room_services, 'time', SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _: None))
+    monkeypatch.setattr(room_services, 'urlopen', verify)
+    output = tmp_path / 'room'
+    room_services.run(*([file] * 7), output)
+    assert all({'--gpus=1', '--exact', '--mem=110G'} <= set(command) for command in commands)
+    receipt = json.loads((output / 'ready.json').read_text())
+    assert [service['gpu'] for service in receipt['services']] == ['1', '2', '3']
+    assert receipt['hardware_audio_verified'] is False
+    assert health == [f'http://127.0.0.1:{port}/health' for port in (18126, 18131, 18127, 18128)]
+    assert len(stopped) == 3
+    rejected = tmp_path / 'duplicate'
+    with pytest.raises(ValueError, match='distinct Slurm GPUs'):
+        room_services.run(*([file] * 7), rejected)
+    assert not (rejected / 'ready.json').exists() and len(stopped) == 6
+    monkeypatch.setenv('SLURM_JOB_GPUS', '1,2')
+    shared = tmp_path / 'shared'
+    with pytest.raises(ValueError, match='3 allocated GPUs'):
+        room_services.run(*([file] * 7), shared)
+    room_services.run(*([file] * 7), shared, shared_text=True)
+    receipt = json.loads((shared / 'ready.json').read_text())
+    assert [(lane['role'], lane['gpu']) for lane in receipt['services']] == [('worker', '1'), ('audio', '2')]
+    assert health[-3:] == [f'http://127.0.0.1:{port}/health' for port in (18126, 18127, 18128)]
+    candidate_args = (candidate, 'C-s1-dense', selected)
+    with pytest.raises(ValueError, match='separate foreground lane'):
+        room_services.run(*([file] * 7), tmp_path / 'cannot-share', shared_text=True, foreground_candidate=candidate_args)
+    monkeypatch.setenv('SLURM_JOB_GPUS', '1,2,3')
+    dense_room = tmp_path / 'dense-room'
+    room_services.run(*([file] * 7), dense_room, foreground_candidate=candidate_args)
+    worker, foreground, _ = json.loads((dense_room/'ready.json').read_text())['services']
+    assert worker['model'] == str(file) and 'foreground_update' not in worker
+    assert foreground['model'] == str(candidate) and foreground['foreground_update'] == 42
+    ready = dense_room / 'ready.json'
+    voice = dict(assistant_voice_reference_sha256='a'*64, assistant_voice_permission_sha256='b'*64)
+    identity = room_services.trial_identity(ready, '77', '77', '77', voice)
+    assert identity['foreground_update'] == 42 and identity['voice_reference_sha256'] == 'a'*64
+    assert identity['room_readiness_sha256'] == file_hash(ready)
+    with pytest.raises(ValueError, match='requested service lanes'):
+        room_services.trial_identity(ready, '77', '78', '77', voice)
+    with pytest.raises(ValueError, match='trained foreground export'):
+        room_services.trial_identity(output / 'ready.json', '77', '77', '77', voice)
+    foreground_command = commands[-2]
+    assert foreground_command[foreground_command.index('--foreground-base') + 1] == 'C-s1-dense'
+    wrong_update = True
+    mismatch = tmp_path / 'mismatch'
+    with pytest.raises(ValueError, match='Room foreground export identity changed'):
+        room_services.run(*([file] * 7), mismatch, foreground_candidate=candidate_args)
+    assert not (mismatch/'ready.json').exists()
+
+
+def test_voice_panel_blinds_sources_and_requires_complete_ratings(tmp_path):
+    from csv import DictReader, DictWriter
+    from struct import pack as pcm
+    import pytest
+    from duplex_v2.launch import CONFIG
+    from duplex_v2.voice_panel import FIELDS, pack, score
+
+    config = CONFIG['voice_panel']
+    recording = tmp_path / 'private-assistant-sources.wav'
+    with wave.open(str(recording), 'wb') as output:
+        output.setparams((2, 2, 16000, 0, 'NONE', 'PCM'))
+        output.writeframes(b''.join(pcm('<hh', -10, value) * 32 for value in range(100, 140)))
+    source_hash = sha256(recording.read_bytes()).hexdigest()
+    prompts = [
+        dict(prompt=f'q{index}', clips={
+            arm: dict(file=recording.name, sha256=source_hash, channel=1,
+                      start=(index * 2 + side) * 32, end=(index * 2 + side + 1) * 32)
+            for side, arm in enumerate(('reference', 'candidate'))})
+        for index in range(config['min_prompts'])]
+    manifest = tmp_path / 'clips.jsonl'
+    manifest.write_text(''.join(json.dumps(row) + '\n' for row in [
+        dict(arms=['reference', 'candidate'], basis='fixture'), *prompts]))
+    panel = tmp_path / 'panel'
+    pack(manifest, panel, config)
+    public = panel / 'listener'
+    assert len(list(public.glob('*.wav'))) == 40
+    assert sorted(path.suffix for path in public.iterdir()) == ['.csv'] + ['.wav'] * 40
+    key = json.loads((panel / 'key.json').read_text())
+    for entry in key['clips']:
+        index = int(entry['prompt'][1:]) * 2 + (entry['arm'] == 'candidate')
+        with wave.open(str(public / entry['clip']), 'rb') as clip:
+            assert clip.getparams()[:4] == (1, 2, 16000, 32)
+            assert clip.readframes(32) == pcm('<h', 100 + index) * 32
+    with (public / 'ratings.csv').open(newline='') as template:
+        items = list(DictReader(template))
+    assert all(set(row) == set(FIELDS) and not row['listener'] for row in items)
+
+    ratings = tmp_path / 'ratings.csv'
+    with ratings.open('w', newline='') as file:
+        writer = DictWriter(file, fieldnames=FIELDS)
+        writer.writeheader()
+        for listener in ('p1', 'p2', 'p3'):
+            writer.writerows(dict(row, listener=listener, naturalness=5, british_fit=4, pacing=4)
+                             for row in items)
+    result = tmp_path / 'scores.json'
+    score(panel, ratings, result, config)
+    scores = json.loads(result.read_text())['scores']
+    assert scores['candidate'] == dict(clips=20, naturalness=5, british_fit=4, pacing=4, passed=False)
+    ratings.write_text('\n'.join(ratings.read_text().splitlines()[:-1]) + '\n')
+    with pytest.raises(ValueError, match='all clips'):
+        score(panel, ratings, tmp_path / 'missing.json', config)
+
+
+def test_gate_b_clean_batches_and_codec_admission(tmp_path):
+    import pytest
+    from duplex_v2.gate_b_train import admitted, rank_batches
+
+    rows = [dict(id=f'v2-{index:03d}', path=f'v2-{index:03d}.pt', request_tokens=int(index < 180),
+                 frames=70, text_targets=50, audio_targets=50) for index in range(500)]
+    path = tmp_path / 'codes.jsonl'
+    contents = ''.join(json.dumps(row) + '\n' for row in rows)
+    path.write_text(contents)
+    (tmp_path / 'summary.json').write_text(json.dumps(dict(
+        codes_sha256=sha256(path.read_bytes()).hexdigest(), plan_sha256='plan', context_commit='rev',
+        frame_rate=12.5, optimizer_updates=0, scenes=500, receipt_spans=150, request_tokens=180)))
+    verified, _ = admitted(tmp_path, 'plan', 'rev', 3000)
+    schedules = [rank_batches(verified, 4, rank, 5, 2369) for rank in range(4)]
+    assert all(len(schedule) == 25 and all(len(batch) == 5 for batch in schedule) for schedule in schedules)
+    assert sorted(row['id'] for schedule in schedules for batch in schedule for row in batch) == [row['id'] for row in rows]
+    assert schedules[0] != rank_batches(verified, 4, 0, 5, 2370)
+    with pytest.raises(ValueError, match='complete optimizer batches'):
+        rank_batches(verified[:-1], 4, 0, 5, 2369)
+    with pytest.raises(ValueError, match='Flash context length'):
+        admitted(tmp_path, 'plan', 'rev', 69)
+    path.write_text(contents.replace('"frames": 70', '"frames": 71', 1))
+    with pytest.raises(ValueError, match='complete pinned'):
+        admitted(tmp_path, 'plan', 'rev', 3000)
+
+
+def test_gate_b_objective_masks_context_and_user_audio():
+    from types import SimpleNamespace
+    import pytest
+    from duplex_v2.gate_b_train import objective
+
+    torch = pytest.importorskip('torch')
+    codes = torch.zeros((1, 17, 5), dtype=torch.long)
+    codes[0, 0] = torch.tensor([1, 4, 3, -1, -1])
+    text = torch.zeros((1, 1, 5, 6))
+    text[:, :, 3:] = float('nan')
+    audio = torch.zeros((1, 16, 5, 4))
+    audio[:, 8:] = float('nan')
+    audio[:, :, 3:] = float('nan')
+    text.requires_grad_()
+    audio.requires_grad_()
+    model_mask = torch.tensor([True, True, True, True, False])
+    scene_mask = torch.tensor([[True, True, True, False, True]])
+    output = SimpleNamespace(text_logits=text, text_mask=model_mask.expand(1, 1, 5),
+                             logits=audio, mask=model_mask.expand(1, 16, 5))
+    loss, parts = objective(output, codes, scene_mask, scene_mask, 4, 3,
+                            {'ret_weight': 8.0, 'timeline_weight': 0.2, 'audio_weight': 0.5})
+    loss.backward()
+    assert torch.isfinite(parts).all()
+    assert text.grad[0, 0, 1, 4] == pytest.approx(float(text.grad[0, 0, 0, 1]) * 8.0)
+    assert text.grad[0, 0, 2, 3] == pytest.approx(float(text.grad[0, 0, 0, 1]) * 0.2)
+    assert text.grad[:, :, 3:].count_nonzero() == 0
+    assert audio.grad[:, 8:].count_nonzero() == 0
+    assert audio.grad[:, :8, 3:].count_nonzero() == 0
+    assert audio.grad[0, 1, 0, 0] == pytest.approx(float(audio.grad[0, 0, 0, 0]) * 0.02)
+
+
+def test_gate_b_replay_pins_both_full_weight_arms(tmp_path):
+    import pytest
+    from duplex_v2.native_bakeoff import context_checkpoint
+
+    def digest(path):
+        return sha256(path.read_bytes()).hexdigest()
+
+    released = tmp_path / 'released.pt'
+    released.write_bytes(b'published checkpoint')
+    clean = tmp_path / 'model.pt'
+    clean.write_bytes(b'exported checkpoint')
+    native = dict(project_root=tmp_path, context_commit='vendor')
+    training = dict(checkpoint=released.name, checkpoint_sha256=digest(released), epochs=3, world=4, accumulation=5)
+    receipt = dict(context_commit='vendor', optimizer_updates=75, voice_sha256='voice',
+                   plan_sha256='audited plan', dtype='bfloat16', model_sha256=digest(clean))
+    (tmp_path / 'summary.json').write_text(json.dumps(receipt))
+    assert context_checkpoint('released', None, None, native, training, 'voice', digest) == (
+        released, training['checkpoint_sha256'])
+
+    def select(plan='audited plan', voice='voice'):
+        return context_checkpoint('clean', tmp_path, plan, native, training, voice, digest)
+
+    assert select() == (clean, receipt['model_sha256'])
+    with pytest.raises(ValueError, match='completed clean Gate B'):
+        select(plan='other plan')
+    with pytest.raises(ValueError, match='completed clean Gate B'):
+        select(voice='other voice')
+    clean.write_bytes(b'changed')
+    with pytest.raises(ValueError, match='checkpoint digest differs'):
+        select()
+
+
+def test_gate_b_pair_verifies_frozen_pcm_and_distinct_checkpoint(tmp_path):
+    import pytest
+    from duplex_v2.gate_b_compare import ROUTES, compare, digest
+
+    audio = tmp_path / 'holdout-v4'
+    audio.mkdir()
+    capsule = tmp_path / 'eval-v4-resume326'
+    capsule.mkdir()
+    cases, clips = [], []
+    pcm = b'\x01\x00' * 16
+    for route, count in ROUTES.items():
+        for i in range(count):
+            identity = f'{route}-{i}'
+            case = dict(id=identity, route=route, fold='EVAL-ONLY',
+                        fixture=dict(project='P', field='code', value='9') if route == 'delegate' else None)
+            cases.append(case)
+            path = audio / f'{identity}.wav'
+            with wave.open(str(path), 'wb') as writer:
+                writer.setparams((1, 2, 24000, 0, 'NONE', ''))
+                writer.writeframes(pcm)
+            clips.append(dict(id=identity, file=path.name, field='question', sha256=digest(path), samples=16))
+    (audio / 'inputs.json').write_text(json.dumps(dict(cases=cases)))
+    manifest = audio / 'manifest.json'
+    manifest.write_text(json.dumps(clips))
+    audit = capsule / 'audit.json'
+    audit.write_text(json.dumps(dict(manifest_sha256=digest(manifest), held_families=[],
+                                     candidate_pass_cases=[case['id'] for case in cases])))
+    pins = dict(inputs_sha=digest(audio / 'inputs.json'), audit_sha=digest(audit))
+    export = tmp_path / 'export.json'
+    export.write_text(json.dumps(dict(context_commit='vendor', plan_sha256='plan',
+                                     optimizer_updates=75, dtype='bfloat16', model_sha256='trained',
+                                     voice_sha256='voice')))
+    for arm, checkpoint in (('released', 'base'), ('clean', 'trained')):
+        folder = tmp_path / arm
+        folder.mkdir()
+        rows = []
+        for case in cases:
+            path = folder / f'{case["id"]}.wav'
+            path.write_bytes(case['id'].encode())
+            frames = [9] if case['route'] == 'delegate' or arm == 'released' else []
+            rows.append(dict(id=case['id'], route=case['route'], native_ret_frames=frames,
+                             prompt_pcm_sha=sha256(pcm).hexdigest(), audio_sha=digest(path),
+                             first_post_release_signal_compute_ms=280, simultaneous_signal_ms=0,
+                             step_ms_median=34, steps_over_80_ms=0))
+        result = dict(arm=arm, job=arm, input_audit_sha=pins['audit_sha'], voice_sha='voice',
+                      checkpoint_sha=checkpoint, backend_connected=False, forced_dispatch=False,
+                      optimizer_updates=0, rows=rows,
+                      engine=dict(source_commit='vendor', strict_load=True, all_weights_frozen=True))
+        (folder / 'result.json').write_text(json.dumps(result))
+    settings = dict(checkpoint_sha256='base', epochs=3, accumulation=5, world=4)
+    args = (tmp_path, tmp_path / 'released', tmp_path / 'clean', export, tmp_path / 'score.json',
+            pins, dict(context_commit='vendor'), settings, 'plan', 'asr')
+    report = compare(*args)
+    assert report['comparison']['clean']['stats']['answer']['cases_with_request'] == 0
+    assert report['comparison']['released']['stats']['answer']['cases_with_request'] == 8
+    assert report['auditory_review_completed'] is False
+    result['rows'][0]['prompt_pcm_sha'] = 'changed-input'
+    (tmp_path / 'clean' / 'result.json').write_text(json.dumps(result))
+    with pytest.raises(ValueError, match='prompt or playback changed'):
+        compare(*args)
+
+
+def test_gate_b_connected_score_rejects_stale_receipt():
+    import pytest
+    from duplex_v2.gate_b_compare import connected_receipts
+
+    fixture = dict(project='P', field='inspection code', value='C')
+    dispatch = dict(type='native_ret', session_id='s', task_id='t', revision=2, available_audio_frames=4)
+    receipt = dict(**fixture, task_id='t', revision=2, tool='lookup_record', read_only=True, executed=True)
+    delivery = dict(type='backend_delivered', route='answer', session_id='s', task_id='t',
+                    available_audio_frames=8, state=dict(revision=2, cancelled=False, closed=True),
+                    receipts=[receipt])
+    wire = dict(type='backend_result', task_id='t', frame=9, route='answer', result_injected=True)
+    request = dict(type='ret', task_id='t', frame=4, native_trigger=True)
+    row = dict(audit=[dispatch, delivery], events=[request, wire], requests=1, expected_fixture_receipt=True)
+    assert connected_receipts(row, fixture) == (1, 1, 0)
+    receipt['revision'] = 1
+    with pytest.raises(ValueError, match='stale'):
+        connected_receipts(row, fixture)
+    receipt['revision'] = 2
+    wire['frame'] = 10
+    with pytest.raises(ValueError, match='matching injected result'):
+        connected_receipts(row, fixture)
+
+
+def test_competence_probe_plan_seals_disjoint_groups_without_labeling_rollout_correctness(tmp_path):
+    from collections import Counter
+    import pytest
+    from duplex_v2.competence import generate
+
+    torch_train = tmp_path / 'training.jsonl'
+    torch_train.write_text(json.dumps(dict(turns=[dict(role='user', text='A training phrase.')])))
+    holdout = tmp_path / 'holdout.json'
+    holdout.write_text(json.dumps(dict(cases=[dict(question='A holdout phrase.')])))
+    out = tmp_path / 'first'
+    settings = dict(seed=271126, folds=dict(train=80, dev=24, diagnostic=24))
+    hashes = [sha256(file.read_bytes()).hexdigest() for file in (torch_train, holdout)]
+    generate(torch_train, holdout, out, settings, *hashes)
+    rows = [json.loads(line) for line in (out / 'cases.jsonl').read_text().splitlines()]
+    speech = [json.loads(line) for line in (out / 'speech-requests.jsonl').read_text().splitlines()]
+    assert Counter(row['fold'] for row in rows) == dict(train=320, dev=96, diagnostic=96)
+    assert len({row['group'] for row in rows}) == len(rows) == 512
+    assert [row['clip_id'] for row in rows] == [row['clip_id'] for row in speech]
+    assert all(set(row) == {'clip_id', 'role', 'spoken_text'} and row['role'] == 'user' for row in speech)
+    assert not json.loads((out / 'summary.json').read_text())['rollout_correctness_labels']
+    with pytest.raises(ValueError, match='frozen holdout differs'):
+        generate(torch_train, holdout, tmp_path / 'second', settings, hashes[0], 'modified')
+
+
+def test_competence_replay_binds_audited_prompt_and_causal_read_point(tmp_path):
+    import pytest
+    from duplex_v2.competence import eligible_read_point, generate, probe_inputs, signature
+
+    training = tmp_path / 'training.jsonl'
+    training.write_text(json.dumps(dict(turns=[dict(role='user', text='A training phrase.')])))
+    holdout = tmp_path / 'holdout.json'
+    holdout.write_text(json.dumps(dict(cases=[dict(question='A holdout phrase.')])))
+    plan, clips, audit = (tmp_path / name for name in ('plan', 'clips', 'audit'))
+    settings = dict(seed=271126, folds=dict(train=1, dev=1, diagnostic=1))
+    generate(training, holdout, plan, settings, signature(training), signature(holdout))
+    requests = plan / 'speech-requests.jsonl'
+    settings.update(cases_sha256=signature(plan / 'cases.jsonl'), requests_sha256=signature(requests))
+    clips.mkdir()
+    audit.mkdir()
+    rendered, reviewed = [], []
+    waveform = struct.pack('<h', 5000) * 480
+    for index, line in enumerate(requests.read_text().splitlines()):
+        request = json.loads(line)
+        path = clips / f'{request["clip_id"]}.wav'
+        with wave.open(str(path), 'wb') as writer:
+            writer.setparams((1, 2, 24000, 0, 'NONE', ''))
+            writer.writeframes(waveform)
+        wav_sha = signature(path)
+        rendered.append(dict(clip_id=request['clip_id'], wav_sha256=wav_sha))
+        reviewed.append(dict(**request, wav_sha256=wav_sha, passed=index != 0, usable_word_clock=True,
+                             same_normalized_words=True, timing=[dict(end_sample=320)]))
+    inventory = clips / 'clips.jsonl'
+    inventory.write_text('\n'.join(map(json.dumps, rendered)))
+    (audit / 'quality.jsonl').write_text('\n'.join(map(json.dumps, reviewed)))
+    (audit / 'summary.json').write_text(json.dumps(dict(recognizer='w', clips=12, passed=11,
+                                                       rendered_sha256=signature(inventory))))
+
+    first, pcm, proof = probe_inputs(plan, clips, audit, settings, 'w', 0, 2)
+    second, _, _ = probe_inputs(plan, clips, audit, settings, 'w', 1, 2)
+    assert len(first) == 5 and len(second) == 6 and len(proof['excluded']) == 1
+    assert set(pcm).isdisjoint({row['id'] for row in second})
+    assert all('expected_integer' not in row and row['last_word_sample'] == 320 for row in first)
+    assert set(pcm.values()) == {waveform}
+    with pytest.raises(ValueError, match='mismatched probe speech audit'):
+        probe_inputs(plan, clips, audit, settings, 'changed recognizer', 0, 2)
+
+    onset = dict(state_frame=5, text_emit_frame=6)
+    assert eligible_read_point(onset, 6, 7, [8])
+    assert not eligible_read_point(onset, 6, 4, [])
+    assert not eligible_read_point(onset, 6, 7, [5])
+    assert not eligible_read_point(onset, 7, 7, [])
+
+
+def test_recovery_prefixes_select_only_recurring_observed_training_failures(tmp_path):
+    import pytest
+
+    from duplex_v2.recovery_prefixes import select_prefixes
+
+    def write(path, rows):
+        path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+        return sha256(path.read_bytes()).hexdigest()
+
+    prompts = [dict(role='user', text=f'Please ask for record {i}.') for i in range(4)]
+    scene_path, rollout_path = tmp_path / 'scenes.jsonl', tmp_path / 'rollouts.jsonl'
+    scene_sha = write(scene_path, [dict(id=f's{i}', fold='train', turns=[prompt])
+                                    for i, prompt in enumerate(prompts)])
+    observed = [dict(id=f'r{i}', scene_id=f's{i}', fold='train',
+                 trace=[prompt, dict(role='assistant', text='Observed mistake')],
+                 first_failure=dict(step=1, kind='false_dispatch' if i < 3 else 'wrong_local_answer'))
+                for i, prompt in enumerate(prompts)]
+    observed.append(dict(observed[0], id='repeat'))
+    settings = dict(min_distinct_scenes_per_failure=3)
+    output = tmp_path / 'prefixes'
+    select_prefixes(scene_path, scene_sha, rollout_path, write(rollout_path, observed), output, settings)
+    summary = json.loads((output / 'summary.json').read_text())
+    selected = [json.loads(line) for line in (output / 'prefixes.jsonl').read_text().splitlines()]
+    assert summary['recurring'] == ['false_dispatch'] and summary['verified_failure_counts']['false_dispatch'] == 4
+    assert len(selected) == 3 and {row['scene_id'] for row in selected} == {'s0', 's1', 's2'}
+    assert all(row['prefix'] == [prompts[int(row['scene_id'][-1])]] for row in selected)
+    observed[0]['trace'][0] = dict(role='user', text='Held-out prompt')
+    with pytest.raises(ValueError, match='pinned TRAIN scene'):
+        select_prefixes(scene_path, scene_sha, rollout_path, write(rollout_path, observed), output, settings)
+
+
+def test_recovery_action_grading_requires_matching_context_and_excludes_failed_action(tmp_path):
+    from copy import deepcopy
+    from random import Random
+
+    from duplex_v2.gate_b_audio import write_rows
+    from duplex_v2.gate_b_scenes import delegation
+    from duplex_v2.recovery_prefixes import label_actions, select_prefixes
+    from duplex_v2.retention import file_hash
+    from duplex_v2.sft_data import project_scene, projection_contract
+
+    scenes = [dict(delegation(index, Random(8)), id=str(index), category='delegation', fold='train')
+              for index in range(5)]
+    system, _ = projection_contract()
+
+    def capture(index):
+        turns = project_scene(scenes[index], system)['messages'][1:]
+        return [dict(role='tool', receipt=json.loads(row['content'])) if row['role'] == 'tool' else
+                dict(row, text=row['content']) for row in turns]
+
+    missed, redirect, cancel, normal, false = [capture(i) for i in range(5)]
+    missed[1].pop('tool_calls')
+    redirect[3]['tool_calls'][0]['function']['arguments']['project'] = 'Wrong replacement'
+    cancel[3].pop('tool_calls')
+    false[3]['tool_calls'] = deepcopy(false[1]['tool_calls'])
+    ungrounded = capture(3)
+    ungrounded[2]['receipt']['status'] = 'verified'
+    ungrounded[3]['tool_calls'] = deepcopy(ungrounded[1]['tool_calls'])
+    cases = [(0, missed), (1, redirect), (2, cancel), (3, normal), (4, false), (3, ungrounded)]
+    rollouts = [dict(id=f'run-{i}', scene_id=str(scene), fold='train', trace=trace)
+                for i, (scene, trace) in enumerate(cases)]
+    archive, source = tmp_path / 'scenes.jsonl', tmp_path / 'rollouts.jsonl'
+    write_rows(archive, scenes)
+    write_rows(source, rollouts)
+    evidence = tmp_path / 'action-labels'
+    label_actions(archive, file_hash(archive), source, file_hash(source), evidence)
+    summary = json.loads((evidence / 'summary.json').read_bytes())
+    assert summary['outcomes'] == dict(missed_dispatch=1, wrong_redirect=1, missed_cancellation=1,
+                                       false_dispatch=1, matched_actions=1, diverged_context=1)
+    labelled = evidence / 'labelled.jsonl'
+    replay = tmp_path / 'recovery'
+    select_prefixes(archive, summary['scenes_sha256'], labelled, summary['rollouts_sha256'], replay,
+                    dict(min_distinct_scenes_per_failure=1))
+    selected = list(map(json.loads, (replay / 'prefixes.jsonl').read_bytes().splitlines()))
+    assert {row['rollout_id'] for row in selected} == {'run-0', 'run-1', 'run-2', 'run-4'}
+    assert all(row['prefix'][-1]['role'] == 'user' for row in selected)
+
+
+def test_ctc_traceback_handles_states_beyond_int8_range():
+    import pytest
+    from duplex_v2.word_clock_probe import ctc_path
+
+    np = pytest.importorskip('numpy')
+    target = [1, 2] * 63
+    log_prob = np.full((len(target), 3), -100.)
+    log_prob[np.arange(len(target)), target] = 0.
+    assert ctc_path(log_prob, target, 0).tolist() == list(range(1, 2 * len(target), 2))
+
+
+def test_ctc_word_clock_preserves_repeated_letters_and_declines_unsupported_text():
+    import pytest
+    from duplex_v2.word_clock_probe import align_words, control_boundary_shift, ctc_path, spoken_target, transcript_words
+
+    np = pytest.importorskip('numpy')
+    vocab = {symbol: index for index, symbol in enumerate(('<pad>', '|', 'A', 'L', 'G', 'O', 'D'))}
+    sentence = ['All', 'good']
+    emissions = [0, 2, 3, 0, 3, 1, 4, 5, 0, 5, 6, 0]
+    log_prob = np.full((len(emissions), len(vocab)), -100.)
+    log_prob[np.arange(len(emissions)), emissions] = 0.
+    path = ctc_path(log_prob, [vocab[letter] for letter in 'ALL|GOOD'], 0)
+    assert path.tolist() == [0, 1, 3, 4, 5, 7, 9, 11, 12, 13, 15, 16]
+    clock = align_words(sentence, vocab, log_prob, 6000, 320, 400)
+    assert [(word['text'], word['start_sample'], word['end_sample']) for word in clock] == [
+        ('All', 539, 2459), ('good', 2939, 5339),
+    ]
+    assert ctc_path(np.zeros((2, 2)), [1, 1], 0) is None
+    assert transcript_words('“Don’t re-check, please.”') == ['Don\'t', 're', 'check', 'please']
+    assert transcript_words('Check 72 today.') == []
+    pytest.importorskip('num2words')
+    assert spoken_target('Check 72 today.') == ['Check', 'seventy', 'two', 'today']
+    assert spoken_target('Check -72 today.') == spoken_target('Check 7.2 today.') == []
+    spans = [dict(text='seventy', start_sample=480, end_sample=1200), dict(text='two', start_sample=1440,
+                                                                         end_sample=1920)]
+    assert control_boundary_shift(spans, [dict(text='72.', start_sample=240, end_sample=1920)]) == 10.
+    assert control_boundary_shift(spans, [dict(text='73.', start_sample=240, end_sample=1920)]) is None
+
+
+def test_dynamics_windows_use_admitted_clock_and_exclude_later_turns(tmp_path):
+    import json
+    import pytest
+
+    from duplex_v2.dynamics_reward import prepare_interaction_windows
+    from duplex_v2.gate_b_audio import write_rows
+    from duplex_v2.retention import file_hash
+
+    assembled, aligned = (tmp_path / name for name in ('assembled', 'aligned'))
+    assembled.mkdir()
+    aligned.mkdir()
+    audio_path = assembled / 'audio.jsonl'
+    native_path = aligned / 'native-input.jsonl'
+    summary_path = aligned / 'summary.json'
+    admission = tmp_path / 'admission.json'
+    pin = ('Qwen', 'revision')
+
+    def segment(turn, role, start, end):
+        return dict(turn=turn, role=role, start_sample=start, end_sample=end)
+
+    def scene(identity, kind, gap, segments):
+        return dict(id=identity, wav=identity + '.wav', wav_sha256=identity, samples=98000,
+                    timing=dict(id='ami-' + identity, kind=kind, fold='train', sample_rate=16000,
+                                gap_ms=gap, previous_end_sample=20000, onset_sample=20000 + 16 * gap),
+                    segments=segments)
+
+    sources = [scene('pause', 'same_speaker_pause', 1800, [
+        segment(0, 'user', 0, 7200), segment(2, 'user', 50400, 56000),
+        segment(3, 'assistant', 61000, 69000), segment(4, 'user', 74000, 80000),
+    ]), scene('barge', 'overlap', -200, [
+        segment(0, 'user', 0, 6000), segment(1, 'assistant', 8000, 22800),
+        segment(2, 'user', 18000, 25000), segment(3, 'assistant', 30000, 50000),
+    ])]
+    native = [dict({key: row[key] for key in ('id', 'wav', 'wav_sha256', 'samples')}, fold='TRAIN')
+              for row in sources]
+    write_rows(audio_path, sources)
+
+    def seal():
+        native_path.unlink(missing_ok=True)
+        write_rows(native_path, native)
+        summary_path.write_text(json.dumps(dict(audio_sha256=file_hash(audio_path), all_word_clocks_present=True,
+                                                native_input_sha256=file_hash(native_path),
+                                                coverage_by_category={'interaction': {'aligned': 2}})))
+        admission.write_text(json.dumps(dict(schema='duplex-v2-training-admission-v1', training_admitted=True,
+                                             selected_s1=list(pin), alignment_receipt_sha256=file_hash(summary_path),
+                                             curriculum_episodes=2)))
+
+    seal()
+    out = tmp_path / 'windows'
+    prepare_interaction_windows(aligned, assembled, admission, out, pin)
+    barge, pause = [json.loads(line) for line in (out / 'windows.jsonl').read_text().splitlines()]
+    assert barge['prefix_end'] == 18000
+    assert barge['window'] == dict(sample_rate=24000, samples=98000, interrupt_at=18000, turn_onset=25000)
+    assert pause['prefix_end'] == 7200
+    assert pause['window'] == dict(sample_rate=24000, samples=74000, hold=[7200, 50400], turn_onset=56000)
+    native[0]['fold'] = 'HELDOUT'
+    seal()
+    with pytest.raises(ValueError, match='admitted TRAIN scene'):
+        prepare_interaction_windows(aligned, assembled, admission, tmp_path / 'heldout', pin)
+    assert not (tmp_path / 'heldout').exists()
+    with pytest.raises(ValueError, match='admitted foreground alignment'):
+        prepare_interaction_windows(aligned, assembled, admission, tmp_path / 'wrong-model', ('other', 'revision'))
+
+
+def test_dynamics_rewards_a_clean_yield_without_rewarding_silence():
+    import pytest
+
+    from duplex_v2.dynamics_reward import score_continuations
+    from duplex_v2.launch import CONFIG
+
+    settings = CONFIG['dynamics_reward']
+    window = dict(sample_rate=1000, samples=2200, interrupt_at=250,
+                  hold=(250, 1350), backchannel=(700, 820), turn_onset=1500)
+    good = [(0, 290, 'retired'), (750, 800, 'backchannel'), (1500, 1900, 'turn')]
+    intrusive = [(0, 610, 'retired'), (850, 1250, 'turn')]
+    late = [(0, 290, 'retired'), (1750, 1950, 'turn')]
+    ranked = score_continuations(window, [good, intrusive, late, []], settings)
+    assert ranked[0]['terms'] == dict(onset=1.0, backchannel=1.0, yield_penalty=0.0, hold_penalty=0.0)
+    assert ranked[1]['terms']['hold_penalty'] == 1.0
+    assert ranked[1]['terms']['yield_penalty'] == pytest.approx(0.55)
+    assert ranked[0]['reward'] > ranked[2]['reward'] > ranked[3]['reward'] > ranked[1]['reward']
+    assert sum(row['advantage'] for row in ranked) == pytest.approx(0.0)
+    assert all(row['advantage'] == 0 for row in score_continuations(window, [good, good], settings))
+    with pytest.raises(ValueError, match='disjoint speech spans'):
+        score_continuations(window, [good, [(0, 320, 'retired'), (300, 400, 'turn')]], settings)
+
+
+def test_competence_fit_does_not_learn_or_select_threshold_from_diagnostic_cases():
+    import pytest
+    from duplex_v2.competence_fit import fit
+
+    pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    settings = dict(min_per_class=dict(train=2, dev=2, diagnostic=2), penalty=1.0,
+                    max_false_escalation=.1)
+    rows = [
+        dict(group=f'{fold}-{i}', fold=fold, feature=[float(i - 5)], failure=i >= 5,
+             native_requested=i in (0, 6))
+        for fold in settings['min_per_class'] for i in range(10)
+    ]
+    coefficients, report = fit(rows, settings)
+    assert report['dev']['operating_point'] == dict(
+        escalations=5, local_failures_flagged=5, false_escalations=0, false_escalation_rate=0)
+    assert report['diagnostic']['native_ret']['false_escalations'] == 1
+    assert report['diagnostic']['matched_budget_random']['expected_failures_flagged'] == 2.5
+    assert report['diagnostic']['roc_auc'] == 1.0
+    changed = [dict(row, feature=[-row['feature'][0]]) if row['fold'] == 'diagnostic' else row
+               for row in rows]
+    frozen, new_report = fit(changed, settings)
+    assert frozen == coefficients and new_report['diagnostic']['roc_auc'] == 0.0
+    changed[-1] = dict(changed[-1], group=changed[0]['group'])
+    with pytest.raises(ValueError, match='unique groups'):
+        fit(changed, settings)
+
+
+def test_delegation_credit_pairs_correctness_and_rejects_different_inputs(tmp_path):
+    import pytest
+    from duplex_v2.competence_grade import delegation_credit
+
+    roster = tmp_path / 'cases.jsonl'
+    cases = [dict(id=str(i), group=f'group-{i}', family='arithmetic', fold='train' if i < 2 else 'unseen',
+                  answer=12) for i in range(4)]
+    roster.write_text(''.join(json.dumps(row) + '\n' for row in cases))
+
+    def write(path, value):
+        path.write_text(json.dumps(value))
+        return sha256(path.read_bytes()).hexdigest()
+
+    def arm(path, pin, failures, shift_input=False):
+        capture = path / 'capture'
+        capture.mkdir(parents=True, exist_ok=True)
+        batch = []
+        grades = []
+        for i, failure in enumerate(failures):
+            identity = cases[i]['id']
+            reply = '72' if failure else '12'
+            batch.append(dict(id=identity, text=reply,
+                              input_ids_sha256=sha256(f'{i}:{shift_input and i == 0}'.encode()).hexdigest()))
+            grades.append(dict(id=identity, answer=12, reply=reply, failure=failure))
+        digest = write(capture / 'batch-000.json', batch)
+        summary = write(capture / 'summary.json', dict(revision=pin[1], cases=4,
+                        roster_sha256=sha256(roster.read_bytes()).hexdigest(), tools_connected=False,
+                        optimizer_updates=0, max_new_tokens=32, batches={'batch-000.json': digest}))
+        write(path / 'review.json', dict(capture_sha256=summary, grades=grades))
+
+    local, local_pin = tmp_path / 'local', ('local', '1')
+    expert, expert_pin = tmp_path / 'expert', ('expert', '2')
+    arm(local, local_pin, [True, False, True, False])
+    arm(expert, expert_pin, [False, True, True, False])
+    output = tmp_path / 'credit.json'
+    delegation_credit(roster, local, expert, output, local_pin, expert_pin)
+    report = json.loads(output.read_bytes())
+    assert report['training_admitted'] is False
+    assert [row['gain_if_delegated'] for row in report['rows']] == [1, -1, 0, 0]
+    assert [row['false_escalation_if_delegated'] for row in report['rows']] == [False, True, False, True]
+    assert all(row['call_count_if_delegated'] == 1 for row in report['rows'])
+    assert report['by_fold']['unseen']['neither_correct'] == 1
+    arm(expert, expert_pin, [False, True, True, False], shift_input=True)
+    with pytest.raises(ValueError, match='identical input tokens'):
+        delegation_credit(roster, local, expert, tmp_path / 'wrong-input.json', local_pin, expert_pin)
+    review = json.loads((expert / 'review.json').read_bytes())
+    review['grades'][0]['reply'] = 'edited'
+    write(expert / 'review.json', review)
+    with pytest.raises(ValueError, match='captured reply'):
+        delegation_credit(roster, local, expert, tmp_path / 'edited-review.json', local_pin, expert_pin)
+
+
+def test_competence_answer_grade_uses_observed_number_and_rejects_disagreement(tmp_path):
+    import pytest
+    from duplex_v2.competence_grade import agreement, compare_qa_retention, score_text
+
+    lexicon = {'thirty seven': 37, 'thirty eight': 38}
+    assert agreement('The total is thirty-seven minutes.', '37 minutes', 'minutes', lexicon) == {
+        'status': 'integer', 'integer': 37}
+    assert agreement('37', '38', 'minutes', lexicon) == {'status': 'unscored'}
+    assert agreement('7 times 5 is 35', '35', 'minutes', lexicon) == {'status': 'unscored'}
+    assert agreement('3.5', '3.5', 'minutes', lexicon) == {'status': 'unscored'}
+    assert agreement('37 lamps', '37 lamps', 'minutes', lexicon) == {'status': 'unscored'}
+
+    def rows(path, values):
+        path.write_text('\n'.join(map(json.dumps, values)))
+        return sha256(path.read_bytes()).hexdigest()
+
+    plan = tmp_path / 'cases.jsonl'
+    audit = tmp_path / 'speech.jsonl'
+    cases = [dict(id=f'q{i}', clip_id=f'c{i}', family='time-and-breaks', fold='diagnostic',
+                  prompt=f'Prompt {i}', expected_integer=37) for i in range(3)]
+    pin = dict(cases_sha256=rows(plan, cases), input_audit_sha256=rows(audit, [
+        dict(clip_id=row['clip_id'], spoken_text=row['prompt'], role='user', passed=True, usable_word_clock=True)
+        for row in cases]))
+    (tmp_path / 'text-holdout.json').write_text(json.dumps(dict(basis='gold-transcript text input',
+        temperature=0, cases=3, model='/models--Qwen--fixture/snapshots/pin',
+        arithmetic_roster_sha256=pin['cases_sha256'], arithmetic_input_audit_sha256=pin['input_audit_sha256'])))
+    (tmp_path / 'text-stream.json').write_text(json.dumps([
+        dict(id=row['id'], family=row['family'], question=row['prompt'], route='arithmetic', text=answer)
+        for row, answer in zip(cases, ('37 minutes', '38 minutes', 'I need further details.'), strict=True)]))
+    capture = tmp_path / 'rank-00'
+    capture.mkdir()
+    native_rows = [dict(id=row['id'], audio_sha=f'a{i}') for i, row in enumerate(cases)]
+    (capture / 'result.json').write_text(json.dumps(dict(checkpoint_sha='locked', forced_dispatch=False,
+        backend_connected=False, rows=native_rows, probe=dict(pin, world=1, rank=0))))
+    grades = tmp_path / 'grades.json'
+    grade_rows = [dict(native_rows[0], status='no_answer'), dict(native_rows[1], status='integer', integer=37),
+                  dict(native_rows[2], status='unscored')]
+    native = dict(basis='independent_waveform_asr', recognizer='asr', cases_sha256=pin['cases_sha256'],
+                  checkpoint_sha256='locked', rows=grade_rows)
+    grades.write_text(json.dumps(native))
+    scored = tmp_path / 'comparison.json'
+    args = (pin, ('Qwen/fixture', 'pin'), 'asr', (grades, tmp_path))
+    score_text(tmp_path, audit, tmp_path, scored, *args, spoken=lexicon)
+    comparison = json.loads(scored.read_text())
+    assert comparison['cases'] == 3 and comparison['paired_counts'] == {
+        'correct/no_answer': 1, 'wrong/correct': 1, 'unscored/unscored': 1}
+    receipt, replies = tmp_path / 'text-holdout.json', tmp_path / 'text-stream.json'
+    baseline_receipt = json.loads(receipt.read_text())
+    export = tmp_path / 'export'
+    export.mkdir()
+    exported = export / 'export-receipt.json'
+    export_record = dict(schema='duplex-v2-foreground-export-v1', identity={'model': list(args[1])},
+                         completed_updates=12)
+    exported.write_text(json.dumps(export_record))
+    export_sha = sha256(exported.read_bytes()).hexdigest()
+    receipt.write_text(json.dumps(dict(baseline_receipt, model=str(export),
+        foreground_export_sha256=export_sha, foreground_update=12,
+        output_sha256=sha256(replies.read_bytes()).hexdigest())))
+    trained = tmp_path / 'trained-comparison.json'
+    score_text(tmp_path, audit, tmp_path, trained, *args, spoken=lexicon, candidate_export=export)
+    trained_score = json.loads(trained.read_text())
+    assert trained_score['foreground_export_sha256'] == export_sha
+    changed = tmp_path / 'changed-comparison.json'
+    changed_score = dict(trained_score, foreground_export_sha256='a'*64, foreground_update=13)
+    changed_score['rows'][0]['qwen_status'] = 'no_answer'
+    changed.write_text(json.dumps(changed_score))
+    pin['qa_retention_max_drop_points'] = 2
+    retention = tmp_path / 'retention.json'
+    compare_qa_retention(tmp_path, audit, trained, changed, retention, pin)
+    retained = json.loads(retention.read_text())
+    assert retained['regressions'] == ['q0'] and retained['transitions']['correct/no_answer'] == 1
+    assert not retained['passes_arithmetic_retention']
+    changed_score['rows'].pop()
+    changed_score['cases'] -= 1
+    changed.write_text(json.dumps(changed_score))
+    with pytest.raises(ValueError, match='frozen arithmetic cohort'):
+        compare_qa_retention(tmp_path, audit, trained, changed, retention, pin)
+    with pytest.raises(ValueError, match='explicit foreground export'):
+        score_text(tmp_path, audit, tmp_path, trained, *args, spoken=lexicon)
+    exported.write_text(json.dumps(dict(export_record, completed_updates=13)))
+    with pytest.raises(ValueError, match='does not match the supplied foreground export'):
+        score_text(tmp_path, audit, tmp_path, trained, *args, spoken=lexicon, candidate_export=export)
+    receipt.write_text(json.dumps(dict(baseline_receipt, thinking_token_budget=192,
+                                       max_tokens=240, reasoning_saved=False)))
+    outputs = json.loads(replies.read_text())
+    outputs[0].update(first_content_ms=22.5, finish_reason='stop')
+    outputs[1].update(first_content_ms=67.0, finish_reason='length')
+    outputs[2].update(text='', first_content_ms=None, finish_reason='length')
+    replies.write_text(json.dumps(outputs))
+    pin['qwen_reasoning_budget'] = 192
+    reasoning = tmp_path / 'reasoning.json'
+    score_text(tmp_path, audit, tmp_path, reasoning, *args, spoken=lexicon)
+    report = json.loads(reasoning.read_text())
+    assert report['generation_finishes'] == {'stop': 1, 'length': 2}
+    assert report['first_final_content_ms'] == [22.5, 67.0]
+    assert report['rows'][2]['qwen_status'] == 'no_answer'
+    assert report['rows'][2]['finish_reason'] == 'length'
+    outputs[2]['first_content_ms'] = 10
+    replies.write_text(json.dumps(outputs))
+    with pytest.raises(ValueError, match='Invalid final reply or timing'):
+        score_text(tmp_path, audit, tmp_path, tmp_path / 'bad-timing.json', *args, spoken=lexicon)
+    receipt.write_text(json.dumps(dict(baseline_receipt, thinking_token_budget=192,
+                                       max_tokens=240, reasoning_saved=True)))
+    with pytest.raises(ValueError, match='frozen request limits'):
+        score_text(tmp_path, audit, tmp_path, tmp_path / 'bad-receipt.json', *args, spoken=lexicon)
+    receipt.write_text(json.dumps(baseline_receipt))
+    grade_rows[0]['audio_sha'] = 'mismatched'
+    grades.write_text(json.dumps(native))
+    with pytest.raises(ValueError, match='Native grades do not match'):
+        score_text(tmp_path, audit, tmp_path, tmp_path / 'bad.json', *args, spoken=lexicon)
+
+
+def test_curriculum_compiler_cache_stays_local_and_out_of_batch_identity(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from duplex_v2 import curriculum_teacher, launch
+
+    monkeypatch.setenv('SLURM_JOB_ID', 'fixture')
+    monkeypatch.setenv('SLURM_STEP_NUM_TASKS', '8')
+    monkeypatch.setenv('SLURM_PROCID', '0')
+    monkeypatch.setenv('SLURM_LOCALID', '0')
+    repo, revision = launch.CONFIG['assets']['Teacher-qwen']
+    model = tmp_path / ('models--' + repo.replace('/', '--')) / 'snapshots' / revision
+    model.mkdir(parents=True)
+    (model / 'config.json').touch()
+    (model / 'model.safetensors').touch()
+    image = tmp_path / 'image.sif'
+    image.touch()
+    out = tmp_path / 'output'
+    (out / 'shard-00').mkdir(parents=True)
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    monkeypatch.setattr(launch, 'TemporaryDirectory', lambda *, dir, prefix: TemporaryDirectory(dir=scratch, prefix=prefix))
+
+    @contextmanager
+    def serving(command, port, log):
+        cache = Path((log / 'cache-location.txt').read_text().strip())
+        assert cache.parent == scratch and port == 18200
+        assert {entry.split('=')[0] for entry in command if '=' in entry and str(cache) in entry} == {
+            'VLLM_CACHE_ROOT', 'TRITON_CACHE_DIR', 'TORCHINDUCTOR_CACHE_DIR', 'TORCH_EXTENSIONS_DIR',
+            'FLASHINFER_WORKSPACE_BASE', 'CUDA_CACHE_PATH'}
+        yield
+
+    def run_shard(_archive, _out, _index, settings, open_teacher, *, review):
+        assert 'cache' not in settings and not review
+        with open_teacher():
+            assert len(list(scratch.iterdir())) == 1
+
+    monkeypatch.setattr(launch, 'ready_server', serving)
+    monkeypatch.setattr(curriculum_teacher, 'shard', run_shard)
+    launch.run_teacher(tmp_path, image, model, out, node_local_compile_cache=True)
+    assert not list(scratch.iterdir())
+
+
+def test_reviewer_audit_preserves_the_referent_before_clarification():
+    from duplex_v2.curriculum_teacher import drops_known_rate_referent
+
+    opening = 'If we keep filling parcels at this rate, how many will be ready in 18 minutes?'
+    request = dict(family='missing-rate', changes=[
+        dict(turn=0, reference=opening, candidate='If we keep packing at this rate, how many will be ready in 18 minutes?')])
+    assert drops_known_rate_referent(request)
+    request['changes'][0]['candidate'] = 'How many PARCELS can we pack in 18 minutes at the same rate?'
+    assert not drops_known_rate_referent(request)
+    assert not drops_known_rate_referent(dict(request, family='missing-unit'))
+
+
+def test_curriculum_reviewer_requests_strict_shape_and_records_incomplete_reply(monkeypatch):
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    from duplex_v2 import curriculum_teacher as teacher
+
+    row = dict(id='review', category='clarify', family='missing-unit', original=[], changes=[],
+               source_sha256='bound')
+    payload = dict(model='reviewer', choices=[dict(finish_reason='length', message={'content': '{'})])
+
+    def open_request(request, timeout):
+        assert timeout == 120
+        sent = json.loads(request.data)
+        assert sent['response_format'] == teacher.REVIEW_FORMAT
+        assert sent['chat_template_kwargs'] == {'enable_thinking': False}
+        return BytesIO(json.dumps(payload).encode())
+
+    monkeypatch.setattr(teacher, 'build_opener', lambda *_: SimpleNamespace(open=open_request))
+
+    def complete(identity, turns):
+        return teacher.local_completion(18126, 'reviewer', 192, identity, turns, review=True)
+
+    verdict = teacher.judgment(row, complete)
+    assert verdict == dict(id='review', state='invalid', source_sha256='bound', failure='token_limit')
+    payload['choices'][0].update(finish_reason='stop', message={'content': '{"accept":false,"reason":"Changes the unit."}'})
+    verdict = teacher.judgment(row, complete)
+    assert verdict['state'] == 'rejected' and verdict['reason'] == 'Changes the unit.'
+
+
+def test_register_routing_scores_calls_without_sending_the_fixture(monkeypatch):
+    from io import BytesIO
+
+    from duplex_v2 import launch
+
+    fixture = dict(project='the Cedar Beacon', field='inspection code', value='amber nine')
+    lookup = dict(type='function', function=dict(name='lookup_record',
+                  arguments=json.dumps(dict(project='Cedar Beacon', field='inspection code'))))
+    wrong = dict(lookup, function=dict(lookup['function'], arguments='{"project":"Birch Harbour","field":"inspection code"}'))
+    plain = dict(finish_reason='stop', message=dict(content='Which field should I check?'))
+    replies = iter([dict(finish_reason='tool_calls', message=dict(tool_calls=[lookup])), plain,
+                    dict(finish_reason='tool_calls', message=dict(tool_calls=[lookup])),
+                    dict(finish_reason='tool_calls', message=dict(tool_calls=[wrong]))])
+    requests = []
+
+    def response(request, timeout):
+        assert request.full_url == 'http://127.0.0.1:18126/v1/chat/completions' and timeout == 60
+        requests.append(json.loads(request.data))
+        return BytesIO(json.dumps(dict(choices=[next(replies)])).encode())
+
+    monkeypatch.setattr(launch, 'urlopen', response)
+    cases = [dict(id=str(i), route=route, question='Read the user prompt.', fixture=ground_truth)
+             for i, (route, ground_truth) in enumerate([
+                 ('delegate', fixture), ('clarify', None), ('answer', None), ('delegate', fixture)])]
+    rows = launch.qwen_register_routing(18126, 'qwen-fixture', cases)
+    assert [row['grade'] for row in rows] == ['matched_call', 'no_false_call', 'false_call', 'wrong_record_or_field']
+    assert [row['id'] for row in rows] == [case['id'] for case in cases]
+    assert all(request['tool_choice'] == 'auto' and not request['parallel_tool_calls'] for request in requests)
+    assert all(request['messages'][-1] == dict(role='user', content=case['question'])
+               for request, case in zip(requests, cases, strict=True))
+    assert all(fixture['value'] not in json.dumps(request) and fixture['project'] not in json.dumps(request)
+               for request in requests)
+
+    from duplex_v2.providers import register_tool_grade
+
+    for call, expected in [(lookup, 'matched_call'), (wrong, 'wrong_record_or_field')]:
+        cancel = dict(call, function=dict(call['function'], name='cancel_lookup'))
+        choice = dict(finish_reason='tool_calls', message=dict(tool_calls=[cancel]))
+        assert register_tool_grade(choice, fixture, operation='cancel_lookup') == expected
+        assert register_tool_grade(choice, None, operation='cancel_lookup') == 'false_call'
+    incomplete = dict(finish_reason='tool_calls', message=dict(tool_calls=[{'type': 'function'}]))
+    assert register_tool_grade(incomplete, fixture, operation='cancel_lookup') == 'invalid_call'
+
+
+def test_pending_routing_answers_before_the_register_read_and_reconciles_afterward(monkeypatch):
+    from duplex_v2 import launch
+
+    fixture = dict(project='the Cedar Beacon', field='inspection code', value='amber nine')
+    call = dict(id='call-123', type='function', function=dict(
+        name='lookup_record', arguments=json.dumps(dict(project='Cedar Beacon', field='inspection code'))))
+    requests = []
+    replies = iter([
+        dict(finish_reason='stop', message=dict(content='The inspection code is amber nine.')),
+        dict(finish_reason='tool_calls', message=dict(tool_calls=[call])),
+        dict(finish_reason='stop', message=dict(content='42')),
+        dict(finish_reason='stop', message=dict(content='The inspection code is amber nine.')),
+    ])
+
+    def complete(_port, payload):
+        requests.append(json.loads(json.dumps(payload)))
+        return next(replies), 1.0
+
+    monkeypatch.setattr(launch, 'qwen_register_turn', complete)
+    unsolicited, result = launch.qwen_pending_routing(18126, 'fixture', [
+        dict(id='unsupported', route='delegate', question='What is the inspection code?', fixture=fixture),
+        dict(id='delegate', route='delegate', question='Check the Cedar Beacon inspection code.', fixture=fixture)])
+    assert unsolicited['initial_grade'] == 'missing_call' and unsolicited['exact_value_before_receipt']
+    assert not unsolicited['tool_executed'] and not unsolicited['verified_value_read_back']
+    assert result['initial_grade'] == 'matched_call' and result['followup_correct']
+    assert result['initial_tool_calls'] == [call] and result['initial_finish_reason'] == 'tool_calls'
+    assert not result['exact_value_before_receipt']
+    assert result['tool_executed'] and result['verified_value_read_back']
+    assert result['readout_tool_calls'] == [] and result['readout_finish_reason'] == 'stop'
+    assert all('amber nine' not in json.dumps(request) for request in requests[:3])
+    assert requests[2]['messages'][-2]['tool_calls'] == [call]
+    receipt = requests[3]['messages'][-1]
+    assert receipt['role'] == 'tool' and receipt['tool_call_id'] == call['id']
+    assert json.loads(receipt['content'])['value'] == fixture['value']
+
+
+def test_reasoning_capture_preserves_completed_cases_and_quarantines_marked_content(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from io import BytesIO
+
+    from duplex_v2 import competence, launch
+
+    roster = [dict(id=str(i), route='arithmetic', family='distance', question=f'Question {i}') for i in range(3)]
+    data = iter([
+        [{'reasoning': 'Private field'}, {'content': '37'}],
+        [{'content': '<thi'}, {'content': 'nk>Marked text</think>37'}],
+        [{'content': '38'}],
+        [{'content': '37'}],
+        [{'content': '  '}],
+        [{'content': '38'}],
+    ])
+
+    def response(request, timeout):
+        payload = json.loads(request.data)
+        if payload['chat_template_kwargs']['enable_thinking']:
+            assert payload['include_reasoning'] is False and payload['thinking_token_budget'] == 192
+        lines = [dict(choices=[dict(delta=delta, finish_reason=None)]) for delta in next(data)]
+        lines.append(dict(choices=[dict(delta={}, finish_reason='stop')]))
+        return BytesIO(("\n".join("data: " + json.dumps(row) for row in lines) + "\ndata: [DONE]\n").encode())
+
+    monkeypatch.setenv('SLURM_JOB_ID', 'offline-fixture')
+    monkeypatch.setattr(launch, 'room_gpu', lambda: None)
+    monkeypatch.setattr(launch, 'ready_server', lambda *_: nullcontext())
+    monkeypatch.setattr(launch, 'urlopen', response)
+    monkeypatch.setattr(competence, 'diagnostic_text_cases', lambda *_: roster)
+    output = tmp_path / 'result'
+    launch.qwen_text('fixture.sif', 'fixture-model', output, diagnostic=(tmp_path, tmp_path),
+                     arithmetic_reasoning=True)
+    full = (output / 'text-stream.json').read_text()
+    rows = json.loads(full)
+    assert [row['text'] for row in rows] == ['37', '', '38']
+    assert [row['final_rejected'] for row in rows] == [False, True, False]
+    assert rows[1]['first_content_ms'] is None
+    assert 'Marked text' not in full and 'Private field' not in full
+    assert [json.loads(path.read_text()) for path in sorted((output / 'cases').glob('*.json'))] == rows
+    output = tmp_path / 'non-thinking'
+    launch.qwen_text('fixture.sif', 'fixture-model', output, diagnostic=(tmp_path, tmp_path))
+    rows = json.loads((output / 'text-stream.json').read_text())
+    assert [row['text'] for row in rows] == ['37', '', '38']
+    assert rows[1]['first_content_ms'] is None
+
+
+def test_clarification_counts_completed_empty_reply_as_a_failure(tmp_path):
+    import pytest
+
+    from duplex_v2.competence_grade import clarification_review
+
+    roster = {'fixture': dict(answer='Known quantity?', clarify='Unknown quantity?', expected='Four', missing='quantity')}
+    variants = ['current', 'targeted']
+    (tmp_path / 'text-holdout.json').write_text(json.dumps(dict(
+        basis='gold-transcript text input', temperature=0, model='/models--Qwen--fixture/snapshots/pin',
+        clarification_roster_sha256=sha256(json.dumps(roster, sort_keys=True).encode()).hexdigest(),
+        base_cases=2, prompt_variants=variants, cases=4)))
+    (tmp_path / 'text-stream.json').write_text(json.dumps([
+        dict(id=f'fixture-{route}', variant=variant, route=route, question=roster['fixture'][route],
+             text='' if (route, variant) == ('clarify', 'targeted') else 'A reply.')
+        for route in ('answer', 'clarify') for variant in variants]))
+    deck = tmp_path / 'deck.jsonl'
+    pin = ('Qwen/fixture', 'pin')
+    clarification_review(tmp_path, deck, roster, pin)
+    blinded = [json.loads(line) for line in deck.read_text().splitlines()]
+    assert len(blinded) == 4 and sum(not row['reply'] for row in blinded) == 1
+    header = dict(reviewer='fixture', blind_deck_sha256=sha256(deck.read_bytes()).hexdigest())
+    marks = tmp_path / 'ratings.jsonl'
+    marked = [dict(id=row['id'], grade='pass') for row in blinded]
+    marks.write_text('\n'.join(map(json.dumps, [header, *marked])))
+    report = tmp_path / 'score.json'
+    with pytest.raises(ValueError, match='Invalid manual grade'):
+        clarification_review(tmp_path, report, roster, pin, marks)
+    for reply, rating in zip(blinded, marked, strict=True):
+        if not reply['reply']:
+            rating['grade'] = 'fail'
+    marks.write_text('\n'.join(map(json.dumps, [header, *marked])))
+    clarification_review(tmp_path, report, roster, pin, marks)
+    score = json.loads(report.read_text())
+    assert score['scores']['targeted/clarify'] == {'fail': 1}
+    assert not score['qualifies_for_spoken_test']
+
+
+def test_gate_b_shard_export_preserves_inference_weights(tmp_path):
+    import pytest
+    from duplex_v2.gate_b_train import inference_state
+
+    torch = pytest.importorskip('torch')
+    import torch.distributed.checkpoint as dcp
+
+    model = torch.nn.Linear(3, 2, dtype=torch.bfloat16)
+    master = torch.arange(6, dtype=torch.float32).reshape(2, 3) / 3
+    bias = torch.tensor([-3.25, 1.0625])
+    dcp.save({'model': {'lm.weight': master, 'lm.bias': bias}, 'optimizer': {'step': 75}},
+             checkpoint_id=tmp_path / 'shards', no_dist=True)
+    weights = inference_state(tmp_path / 'shards', model)
+    assert torch.equal(weights['weight'], master.bfloat16())
+    assert torch.equal(weights['bias'], bias.bfloat16())
+    with pytest.raises(ValueError, match='differs from the pinned LM'):
+        inference_state(tmp_path / 'shards', torch.nn.Linear(3, 2, bias=False))
+
+
+def test_gate_b_audio_preserves_pause_overlap_and_receipt_order(tmp_path):
+    from duplex_v2.gate_b_audio import RATE, assemble, native_alignment, native_pcm, spoken_turn, write_rows
+    from duplex_v2.gate_b_scenes import delegation, dynamics
+    from random import Random
+
+    plans = [dynamics(0, {'kind': 'same_speaker_pause', 'gap_ms': 1900}),
+             dynamics(1, {'kind': 'overlap', 'gap_ms': -150}),
+             delegation(0, Random(104)), delegation(2, Random(104))]
+    source = tmp_path / 'scenes.jsonl'
+    source.write_text(''.join(json.dumps(dict(id=str(index), fold='train', **plan)) + '\n'
+                              for index, plan in enumerate(plans)))
+    identity = sha256(source.read_bytes()).hexdigest()
+    audio = tmp_path / 'clips'
+    audio.mkdir()
+    provenance = {'renderer': 'test', 'revision': 'v1', 'voice_by_role': {'user': 'tone', 'assistant': 'tone'},
+                  'source': 'deterministic test signal'}
+    (audio / 'provenance.json').write_text(json.dumps(provenance))
+    for scene in plans:
+        for turn in scene['turns']:
+            clip = spoken_turn(turn)
+            if clip:
+                level = 800 if clip['role'] == 'user' else 1600
+                with wave.open(str(audio / f'{clip["clip_id"]}.wav'), 'wb') as target:
+                    target.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
+                    target.writeframes(bytes(480) + struct.pack('<h', level) * (RATE // 2) + bytes(480))
+    output = tmp_path / 'assembled'
+    assemble(source, output, identity, audio)
+    pause, overlap, lookup, cancel = map(json.loads, (output / 'audio.jsonl').read_text().splitlines())
+    first, second, _ = pause['segments']
+    assert second['start_sample'] - first['end_sample'] == 1900 * 24
+    assert pause['events'][1]['action'] == 'wait'
+    assert all(segment['turn'] != 1 for segment in pause['segments'])
+    _, older, interruption, _ = overlap['segments']
+    assert older['end_sample'] - interruption['start_sample'] == 150 * 24
+    with wave.open(str(output / overlap['wav']), 'rb') as pair:
+        assert (pair.getnchannels(), pair.getframerate(), pair.getnframes()) == (2, RATE, overlap['samples'])
+        pair.setpos(interruption['start_sample'])
+        assert struct.unpack('<hh', pair.readframes(1)) == (800, 1600)
+    _, dispatch, receipt, readout = lookup['events']
+    assert dispatch['sample'] < receipt['sample'] < readout['sample']
+    assert receipt['receipt']['task_id'] == readout['task_id']
+    assert lookup['segments'][-1]['spoken_text'].startswith('R W ')
+    assert all(event.get('action') != 'readout' for event in cancel['events'])
+    assert all(segment['role'] != 'tool' for row in (lookup, cancel) for segment in row['segments'])
+    assert json.loads((output / 'summary.json').read_text())['training_admitted'] is False
+
+    strict_source = tmp_path / 'strict-scenes.jsonl'
+    pause_clock = dict(plans[0]['timing'], sample_rate=16000, fold='train', previous_end_sample=40000,
+                       onset_sample=70400)
+    overlap_clock = dict(plans[1]['timing'], sample_rate=16000, fold='train', previous_end_sample=40000,
+                         onset_sample=37600)
+    strict_rows = [dict(plans[0], fold='train', category='interaction', id='exact-pause', timing=pause_clock),
+                   dict(plans[1], fold='train', category='interaction', id='exact-overlap', timing=overlap_clock),
+                   dict(plans[1], fold='train', category='interaction', id='short-clip',
+                        timing=dict(overlap_clock, gap_ms=-750, onset_sample=28000))]
+    write_rows(strict_source, strict_rows)
+    strict_out = tmp_path / 'strict-audio'
+    assemble(strict_source, strict_out, sha256(strict_source.read_bytes()).hexdigest(), audio, strict_timing=True)
+    strict_pause, strict_overlap = map(json.loads, (strict_out / 'audio.jsonl').read_text().splitlines())
+    assert strict_pause['segments'][1]['start_sample'] - strict_pause['segments'][0]['end_sample'] == 45600
+    assert strict_overlap['segments'][1]['end_sample'] - strict_overlap['segments'][2]['start_sample'] == 3600
+    bounced = json.loads((strict_out / 'timing-rejected.jsonl').read_text())
+    assert bounced['id'] == 'short-clip' and 'too short' in bounced['reason']
+    assert {row['minimum_samples'] for row in bounced['timing_clips']} == {18000, 18001}
+    assert all(row['observed_samples'] < row['minimum_samples'] for row in bounced['timing_clips'])
+    strict_summary = json.loads((strict_out / 'summary.json').read_text())
+    assert (strict_summary['rendered_scenes'], strict_summary['timing_rejected']) == (2, 1)
+
+    import pytest
+    strict_audit = tmp_path / 'strict-word-audit'
+    strict_audit.mkdir()
+    strict_clips = {piece['clip_id']: piece for row in (strict_pause, strict_overlap) for piece in row['segments']}
+    write_rows(strict_audit / 'quality.jsonl', (dict(clip_id=key, role=piece['role'], spoken_text=piece['spoken_text'],
+               wav_sha256=piece['source_wav_sha256'], passed=True, timing=[dict(text='fixture', start_sample=10,
+               end_sample=100)]) for key, piece in strict_clips.items()))
+    strict_native = tmp_path / 'strict-native'
+    strict_hash = sha256(strict_source.read_bytes()).hexdigest()
+    native_alignment(strict_source, strict_out, strict_audit, strict_native, strict_hash, strict_timing=True)
+    strict_report = json.loads((strict_native / 'summary.json').read_text())
+    assert (strict_report['scenes'], strict_report['covered'], strict_report['timing_rejected']) == (3, 2, 1)
+    assert strict_report['native_input_sha256'] == sha256((strict_native / 'native-input.jsonl').read_bytes()).hexdigest()
+    assert strict_report['rejected_sha256'] == sha256((strict_native / 'rejected.jsonl').read_bytes()).hexdigest()
+    assert strict_report['coverage_by_category'] == {
+        'interaction': dict(planned=3, aligned=2, timing_rejected=1, speech_rejected=0)}
+    repairs = (strict_native / 'clip-repairs.jsonl').read_bytes()
+    assert strict_report['repair_clips_sha256'] == sha256(repairs).hexdigest()
+    assert {row['minimum_active_samples'] for row in map(json.loads, repairs.splitlines())} == {18000, 18001}
+    assert json.loads((strict_native / 'rejected.jsonl').read_text()) == bounced
+    assert strict_report['all_word_clocks_present'] is False
+    audit_file = strict_audit / 'quality.jsonl'
+    audit_rows = [json.loads(line) for line in audit_file.read_text().splitlines()]
+    failed_clip = strict_pause['segments'][0]['clip_id']
+    failed_audit = tmp_path / 'failed-word-audit'
+    failed_audit.mkdir()
+    write_rows(failed_audit / audit_file.name,
+               (dict(row, passed=False) if row['clip_id'] == failed_clip else row for row in audit_rows))
+    after_audit = tmp_path / 'with-word-reject'
+    native_alignment(strict_source, strict_out, failed_audit, after_audit, strict_hash, strict_timing=True)
+    coverage = json.loads((after_audit / 'summary.json').read_text())['coverage_by_category']
+    assert coverage == {'interaction': dict(planned=3, aligned=1, timing_rejected=1, speech_rejected=1)}
+    repair = {row['clip_id']: row for row in map(json.loads, (after_audit/'clip-repairs.jsonl').read_text().splitlines())}
+    assert repair[failed_clip]['reasons'] == ['speech_audit']
+    assert repair[failed_clip]['scene_ids'] == ['exact-pause']
+    rejected_path = strict_out / 'timing-rejected.jsonl'
+    # A well-formed rewrite of the rejection still fails the recorded checksum.
+    rejected_path.write_bytes(json.dumps(dict(bounced, reason='changed')).encode() + b'\n')
+    with pytest.raises(ValueError, match='timing assembly receipt'):
+        native_alignment(strict_source, strict_out, strict_audit, tmp_path / 'mismatch', strict_hash, strict_timing=True)
+
+    from duplex_v2.gate_b_codec import receipt_schedule
+    for row in (lookup, cancel):
+        framed = dict(row, frames=(row['samples'] + 1919) // 1920)
+        requests, spans = receipt_schedule(framed, row['segments'])
+        assert len(requests) == len(spans) == 1 and requests[0] < spans[0]['inject_frame']
+        tokens = [3] * framed['frames']
+        tokens[requests[0]] = 100
+        earlier, _ = receipt_schedule(framed, row['segments'], tokens)
+        assert earlier == [requests[0] - 1]
+        with pytest.raises(ValueError, match='unused frame'):
+            receipt_schedule(framed, row['segments'], [100] * framed['frames'])
+        tool = next(turn for turn in row['events'] if turn['role'] == 'tool')
+        assert spans[0]['inject_frame'] * 1920 >= tool['sample']
+        if row is cancel:
+            assert spans[0]['reference'] == 'The pending lookup has been cancelled.'
+        else:
+            assert tool['receipt']['value'] in spans[0]['reference']
+            stale = {**tool, 'receipt': {**tool['receipt'], 'revision': 2}}
+            bad_scene = dict(row, frames=(row['samples'] + 1919) // 1920,
+                             events=[stale if event is tool else event for event in row['events']])
+            with pytest.raises(ValueError, match='stale'):
+                receipt_schedule(bad_scene, row['segments'])
+
+    audit = tmp_path / 'audit'
+    audit.mkdir()
+    pieces = {item['clip_id']: item for row in (pause, overlap, lookup, cancel) for item in row['segments']}
+    failed = lookup['segments'][-1]['clip_id']
+    write_rows(audit / 'quality.jsonl', (dict(clip_id=key, role=piece['role'], spoken_text=piece['spoken_text'],
+                  wav_sha256=piece['source_wav_sha256'], passed=key != failed,
+                  timing=[dict(text='fixture', start_sample=10, end_sample=100)])
+                for key, piece in pieces.items()))
+    native = tmp_path / 'native'
+    native_alignment(source, output, audit, native, identity)
+    summary = json.loads((native / 'summary.json').read_text())
+    assert (summary['covered'], summary['rejected'], summary['training_admitted']) == (3, 1, False)
+    assert json.loads((native / 'rejected.jsonl').read_text()) == {'id': lookup['id'], 'failed_clips': [failed]}
+    native_overlap = next(item for item in map(json.loads, (native / 'native-input.jsonl').read_text().splitlines())
+                          if item['id'] == overlap['id'])
+    signal = native_pcm(output, native_overlap)
+    assert tuple(signal[interruption['start_sample']] * 32768) == (1600, 800)
+    assert signal.shape == (native_overlap['frames'] * 1920, 2)
+    word = native_overlap['words']['assistant'][0]
+    assert word['start_sample'] == older['start_sample'] + 10
+
+
+class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
+    async def test_swap_keeps_original_provider_and_retires_late_result(self):
+        started, release = threading.Event(), threading.Event()
+
+        class Slow(MockBackend):
+            def ask_stream(self, question):
+                started.set()
+                release.wait(2)
+                yield 'obsolete'
+
+        fast = MockBackend(first_chunk_s=0, chunk_s=0, n_chunks=1)
+        live = DelegationCoordinator({'slow': Slow(), 'fast': fast}, 'slow')
+        try:
+            first = live.dispatch('old')
+            self.assertTrue(await asyncio.to_thread(started.wait, 1))
+            self.assertEqual(live.control({"kind": "select_background_model", "provider": "fast"}),
+                             {"kind": "background_model_selected", "provider": "fast"})
+            self.assertEqual(live.revision, first)
+            self.assertIsNone(live.poll())
+            second = live.dispatch('correction')
+            await asyncio.wait_for(asyncio.shield(live.pending), 1)
+            release.set()
+            result = live.poll()
+            self.assertEqual((result.revision, result.provider), (second, 'fast'))
+            self.assertIn('correction', result.text)
+            self.assertTrue(live.is_current(result))
+            live.control({"kind": "cancel_background_task"})
+            self.assertFalse(live.is_current(result))
+            self.assertIsNone(live.poll())
+        finally:
+            release.set()
+            live.cancel()
+
+    async def test_failed_provider_does_not_break_conversation_loop(self):
+        class Unavailable(MockBackend):
+            def ask_stream(self, question):
+                raise TimeoutError("private transport detail")
+
+        coordinator = DelegationCoordinator({"unavailable": Unavailable()}, "unavailable")
+        revision = coordinator.dispatch("What should I check?")
+        await coordinator.pending
+        result = coordinator.poll()
+        self.assertEqual((result.revision, result.text, result.error), (revision, "", "TimeoutError"))
+
+    async def test_cancel_after_completion_before_delivery(self):
+        live = DelegationCoordinator({'local': MockBackend(0, 0, 1)}, 'local')
+        live.dispatch('first')
+        await live.pending
+        live.cancel()
+        self.assertIsNone(live.poll())
+
+    async def test_cancelling_an_async_provider_closes_its_request(self):
+        started, closed = asyncio.Event(), asyncio.Event()
+
+        class LiveBackend(MockBackend):
+            async def ask_async(self, _):
+                started.set()
+                try:
+                    await asyncio.Future()
+                finally:
+                    closed.set()
+
+        live = DelegationCoordinator({'local': LiveBackend(0, 0, 1)}, 'local')
+        live.dispatch('First task')
+        await asyncio.wait_for(started.wait(), 1)
+        request = live.pending
+        live.cancel()
+        await asyncio.wait_for(closed.wait(), 1)
+        self.assertTrue(request.cancelled())
+        self.assertIsNone(live.poll())
+
+    async def test_fixture_delay_holds_before_record_execution(self):
+        from evals.recovery_worker import RecordWorld
+
+        world = RecordWorld({'old': {'code': 'old answer'}, 'new': {'code': 'new answer'}})
+        live = DelegationCoordinator({'local': MockBackend(0, 0, 1)}, 'local', world, lookup_delay=.05)
+        live.dispatch_lookup('old', 'code')
+        pending = live.pending
+        await asyncio.sleep(0)
+        self.assertFalse(pending.done())
+        self.assertEqual(world.receipts, [])
+        replacement = live.dispatch_lookup('new', 'code')
+        await asyncio.wait_for(live.pending, 1)
+        self.assertTrue(pending.cancelled())
+        result = live.poll()
+        self.assertEqual((result.revision, result.receipt['value']), (replacement, 'new answer'))
+        self.assertEqual([receipt['project'] for receipt in world.receipts], ['new'])
+
+    async def test_replacement_quarantines_a_late_record_lookup(self):
+        from evals.recovery_worker import RecordWorld, WorkerSuperseded
+
+        started, release, retired = threading.Event(), threading.Event(), threading.Event()
+
+        class SlowWorld(RecordWorld):
+            def read(self, task_id, project, field, expected_revision):
+                if project == 'old':
+                    started.set()
+                    release.wait(2)
+                try:
+                    return super().read(task_id, project, field, expected_revision)
+                except WorkerSuperseded:
+                    retired.set()
+                    raise
+
+        world = SlowWorld({'old': {'code': 'old answer'}, 'new': {'code': 'new answer'}})
+        live = DelegationCoordinator({'local': MockBackend(0, 0, 1)}, 'local', world)
+        try:
+            first = live.dispatch_lookup('old', 'code')
+            self.assertTrue(await asyncio.to_thread(started.wait, 1))
+            current = live.dispatch_lookup('new', 'code')
+            self.assertGreater(current, first)
+            await asyncio.wait_for(live.pending, 1)
+            release.set()
+            self.assertTrue(await asyncio.to_thread(retired.wait, 1))
+            result = live.poll()
+            self.assertEqual(result.receipt['value'], 'new answer')
+            self.assertEqual(world.receipts, [result.receipt])
+            self.assertTrue(live.is_current(result))
+            live.cancel()
+            self.assertFalse(live.is_current(result))
+        finally:
+            release.set()
+            live.cancel()
+
+
+class ProviderTests(unittest.TestCase):
+    def test_yields_first_token_before_stream_finishes(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from duplex_v2.providers import LocalVLLM
+        provider = LocalVLLM("local-test", "http://127.0.0.1:8000/v1/chat/completions")
+        stream = BytesIO(b'data: {"choices":[{"delta":{"content":"first"}}]}\n'
+                         b'data: [DONE]\n')
+        with patch("urllib.request.urlopen", return_value=stream):
+            chunks = provider.ask_stream("question")
+            self.assertEqual(next(chunks), "first")
+            self.assertFalse(stream.closed)
+            self.assertEqual(list(chunks), [])
+
+    def test_astra_profile_requires_complete_provider_evidence(self):
+        from unittest.mock import patch
+        from duplex_v2.providers import AstraProxy
+        from portable.venus.reasoning import LocalProxy
+        provider = AstraProxy("http://127.0.0.1:18881/v1/responses", "fixture-test")
+        response = dict(id="test", model="gpt-6-astra", status="completed", output=[
+            dict(type="function_call", name="respond_to_user", arguments='{"content":"An answer."}')])
+        with patch.object(LocalProxy, "_post", return_value=dict(response=response, actual_transport=False)):
+            with self.assertRaises(ValueError):
+                list(provider.ask_stream("test"))
+        with patch.object(LocalProxy, "_post", return_value=dict(response=response, actual_transport=True)):
+            self.assertEqual(list(provider.ask_stream("test")), ["An answer."])
+
+
+def test_microphone_worklet_confirms_onset_before_its_first_pcm_packet():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('Node is required for the microphone clock regression')
+    worklet = (Path(__file__).resolve().parents[1] / 'serving/hybrid/worklet.js').as_uri()
+    subprocess.run([node, '--input-type=module', '-'], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+let Capture;
+globalThis.sampleRate = 24000;
+globalThis.AudioWorkletProcessor = class {{
+  constructor() {{
+    this.messages = [];
+    this.port = {{postMessage: message => this.messages.push(message)}};
+  }}
+}};
+globalThis.registerProcessor = (name, ctor) => {{ assert.equal(name, 'capture-frames'); Capture = ctor; }};
+await import({worklet!r});
+function arrive(device, count, amplitude) {{
+  for (let sent = 0; sent < count; sent += 128) {{
+    const block = new Float32Array(Math.min(count - sent, 128)).fill(amplitude);
+    assert.equal(device.process([[block]], []), true);
+  }}
+}}
+const quick = new Capture({{processorOptions:{{onsetThreshold:.018}}}});
+arrive(quick, 240, .08);
+arrive(quick, 240, 0);
+assert.deepEqual(quick.messages, []);
+arrive(quick, 480, .08);
+assert.deepEqual(quick.messages, [{{kind:'voiced_onset', sample:960}}]);
+arrive(quick, 480, 0);
+arrive(quick, 480, .08);
+assert.deepEqual(quick.messages.slice(0, 2), [{{kind:'voiced_onset', sample:960}}, {{kind:'voiced_onset', sample:1920}}]);
+const pcm = new Float32Array(quick.messages[2]);
+assert.equal(pcm.length, 1920);
+assert.equal(pcm[240], 0);
+assert.ok(pcm[480] > .07);
+const legacy = new Capture();
+arrive(legacy, 1920, .1);
+assert.equal(legacy.messages.length, 1);
+assert.equal(legacy.messages[0].byteLength, 7680);
+""")
+
+
+def test_mic_keeps_quiet_speech_in_a_turn_and_accepts_the_next_turn():
+    import json
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the browser microphone regression")
+    page = Path(__file__).with_name("live.html").read_text()
+    module = page.split('<script type="module">', 1)[1].split('</script>', 1)[0]
+    script = '\n'.join(line for line in module.splitlines() if not line.startswith('import '))
+    subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const elements = new Map(), controls = [];
+const get = id => {{
+  if (!elements.has(id)) elements.set(id, {{}});
+  return elements.get(id);
+}};
+let capture, websocket, settings, activeTimer;
+const gain = {{gain:{{}}, connect() {{}}}};
+const sources = [], ended = [];
+const scope = {{
+  document:{{getElementById:get}}, location:{{host:'127.0.0.1:8876', search:''}}, URLSearchParams,
+  setTimeout:callback => (activeTimer = callback),
+  clearTimeout:timer => {{ if (activeTimer === timer) activeTimer = undefined; }},
+  navigator:{{mediaDevices:{{getUserMedia:async options=>{{
+    settings = options.audio;
+    return {{getAudioTracks:()=>[{{getSettings:()=>({{autoGainControl:true}}),
+                                  addEventListener:(name,callback)=>ended.push(callback)}}],
+             getTracks:()=>[{{stop() {{}}}}]}};
+  }}}}}},
+  WebSocket:class {{
+    static OPEN = 1;
+    readyState = 1;
+    bufferedAmount = 0;
+    constructor() {{ websocket = this; }}
+    send(data) {{ if (typeof data === 'string') controls.push(JSON.parse(data)); }}
+  }},
+  AudioContext:class {{
+    sampleRate = 24000;
+    audioWorklet = {{addModule:async()=>{{}}}};
+    async resume() {{}}
+    createGain() {{ return gain; }}
+    createMediaStreamSource() {{
+      const source = {{connect() {{}}, disconnect() {{ this.detached = true; }}}};
+      sources.push(source);
+      return source;
+    }}
+  }},
+  AudioWorkletNode:class {{
+    port = {{}};
+    constructor() {{ capture = this.port; }}
+    connect() {{ return gain; }}
+    disconnect() {{}}
+  }},
+  DuplexPlayout:class {{
+    interrupt() {{ return {{played_ms:80, played_text_offset:7}}; }}
+  }},
+  acceptsSpeechStart:()=>true, performance:{{now:()=>0}},
+  window:{{dispatchEvent() {{}}}}, CustomEvent:class {{}},
+}};
+vm.runInNewContext({json.dumps(script)}, scope);
+await get('mic').onclick();
+assert.equal(get('mic-status').textContent, 'Waiting for microphone audio');
+activeTimer();
+assert.match(get('mic-status').textContent, /No audio reached/);
+const frame = (level, samples = 1920) =>
+  capture.onmessage({{data:new Float32Array(1920).fill(level,0,samples).buffer}});
+const epochs = kind => controls.filter(row=>row.kind===kind).map(row=>row.capture_epoch);
+frame(0);
+assert.equal(get('mic-status').textContent, 'Microphone receiving audio');
+get('heard').textContent = 'Earlier transcript';
+frame(.03);
+assert.equal(get('mic-status').textContent, 'Capturing your question');
+assert.equal(get('heard').textContent, '');
+for (let i=0; i<12; i++) frame(.01,480);
+assert.deepEqual(epochs('mic_end'), []);
+for (let i=0; i<6; i++) frame(0);
+assert.deepEqual(epochs('mic_end'), [1]);
+frame(.03);
+for (let i=0; i<6; i++) frame(0);
+assert.deepEqual(epochs('mic_end'), [1]);
+frame(.013,480);
+for (let i=0; i<12; i++) frame(0);
+assert.deepEqual(epochs('mic_start'), [1, 2]);
+assert.deepEqual(epochs('mic_end'), [1, 2]);
+assert.equal(settings.autoGainControl, true);
+const ends = controls.filter(row=>row.kind==='mic_end');
+assert.deepEqual(ends.map(row=>row.voiced_ms), [320,100]);
+assert.deepEqual(ends.map(row=>row.peak_rms_milli), [30,30]);
+assert.deepEqual(ends.map(row=>row.gain_control), [true,true]);
+function startSpeech(id) {{
+  websocket.onmessage({{data:JSON.stringify({{kind:'speech_started',id}})}});
+}}
+startSpeech(1);
+startSpeech(2);
+assert.deepEqual(controls.filter(row=>row.kind==='playback_cutoff').map(row=>row.speech_id), [1]);
+const staleCaptureCallback = capture.onmessage;
+await get('mic').onclick();
+await get('mic').onclick();
+staleCaptureCallback({{data:new Float32Array(1920).fill(.03).buffer}});
+ended[0]();
+assert.deepEqual(epochs('mic_start'), [1, 2]);
+assert.equal(sources[0].detached,true);
+assert.equal(get('mic').textContent, 'Stop microphone');
+ended[1]();
+assert.equal(get('mic').textContent, 'Start microphone');
+assert.match(get('mic-status').textContent, /Microphone disconnected/);
+controls.length = 0;
+elements.clear();
+const manual = {{...scope, location:{{...scope.location,search:'?capture=manual'}}}};
+vm.runInNewContext({json.dumps(script)}, manual);
+await get('mic').onclick();
+assert.equal(get('manual-turn').hidden,false);
+frame(.03);
+assert.deepEqual(epochs('mic_start'), []);
+get('manual-turn').onclick();
+for (let i=0; i<30; i++) frame(0);
+assert.deepEqual(epochs('mic_end'), []);
+get('manual-turn').onclick();
+assert.deepEqual(epochs('mic_end'), [1]);
+""")
+
+
+def test_playout_reports_source_cursor_and_retires_inflight_audio():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the audio clock regression")
+    module = Path(__file__).with_name("playout.mjs").as_uri()
+    subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+import {{DuplexPlayout, acceptsSpeechStart}} from {module!r};
+import {{AudioPlayout}} from {((Path(__file__).parent.parent / "serving/hybrid/playout.js").as_uri())!r};
+const context = {{
+  currentTime: 0, destination: {{}},
+  createGain() {{ return {{ connect() {{}}, disconnect() {{}}, gain: {{
+    setValueAtTime() {{}}, linearRampToValueAtTime() {{}}, cancelAndHoldAtTime() {{}}
+  }} }}; }},
+  createBuffer(_channels, length) {{ return {{length, copyToChannel() {{}}}}; }},
+  createBufferSource() {{ return {{connect() {{}}, start(at) {{ starts.push(at); }}, stop() {{}}}}; }}
+}};
+const starts = [];
+const player = new DuplexPlayout(context);
+function packet(sequence, samples = 1920, identity = 1) {{
+  const data = new ArrayBuffer(8 + samples * 4);
+  new DataView(data).setUint32(0, identity, true);
+  new DataView(data).setUint32(4, sequence, true);
+  return data;
+}}
+assert.throws(() => new AudioPlayout(context).append(packet(0, 480)), /packet size/);
+player.append(packet(0, 480));
+player.append(packet(1));
+assert.deepEqual(starts, [.08, .10]);
+player.markText(1, 600, 4);
+player.markText(1, 816, 8);
+context.currentTime = .105;
+assert.deepEqual(player.interrupt(1),
+  {{identity:1,played_ms:33,played_text_offset:4,clock:'browser-audio-context'}});
+player.append(packet(2, 291));
+assert.equal(player.events.size, 0);
+player.append(packet(3, 480, 2));
+context.currentTime += .12;
+player.append(packet(4, 480, 2));
+assert.equal(player.underruns, 1);
+// A speech-start packet delayed past local mic_end is still from the old capture.
+assert.equal(acceptsSpeechStart({{capture_epoch:1, revision:null}}, 2, false, 7), false);
+assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:null}}, 2, true, 7), false);
+assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:6}}, 2, false, 7), false);
+assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:7}}, 2, false, 7), true);
+""")
+
+
+def test_qwen_speech_streams_first_eighty_milliseconds_in_short_packets(tmp_path):
+    from contextlib import aclosing
+    from struct import pack
+    import numpy as np
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.speech import QwenSpeaker
+
+    reference = tmp_path / 'reference.wav'
+    reference.write_bytes(b'reference audio')
+    identity = dict(sha256=sha256(reference.read_bytes()).hexdigest(), transcript='Fixture reference.')
+
+    async def exercise():
+        middle = asyncio.Event()
+        tail = asyncio.Event()
+
+        async def synthesize(request):
+            assert (await request.json())['input'] == 'Answer.'
+            response = web.StreamResponse()
+            await response.prepare(request)
+            await response.write(pack('<h', 8192) * 480)
+            await middle.wait()
+            await response.write(pack('<h', 16384) * 1440)
+            await tail.wait()
+            await response.write(pack('<h', 24576) * 1920 + pack('<h', 4096) * 123)
+            return response
+
+        app = web.Application()
+        app.router.add_post('/speech', synthesize)
+        async with TestServer(app) as server:
+            speaker = QwenSpeaker(str(server.make_url('/speech')), reference, identity)
+            async with aclosing(speaker.frames('Answer.')) as frames:
+                try:
+                    first = np.frombuffer(await asyncio.wait_for(anext(frames), 1), dtype='<f4')
+                    assert len(first) == 480 and np.all(first == .25)
+                    middle.set()
+                    for _ in range(3):
+                        early = np.frombuffer(await asyncio.wait_for(anext(frames), 1), dtype='<f4')
+                        assert len(early) == 480 and np.all(early == .5)
+                finally:
+                    middle.set()
+                    tail.set()
+                sizes_and_values = [(pcm.size, pcm[0]) async for frame in frames
+                                    if (pcm := np.frombuffer(frame, dtype='<f4')).size]
+                assert sizes_and_values == [(1920, .75), (123, .125)]
+
+    asyncio.run(exercise())
+
+
+def test_milestone_does_not_publish_corrupt_restore(tmp_path):
+    from io import BytesIO
+    import pytest
+    from duplex_v2.milestone import transfer
+
+    class CorruptReadback:
+        def upload_file(self, path, bucket, key, ExtraArgs):
+            self.size = Path(path).stat().st_size
+        def head_object(self, **kwargs):
+            return {"ContentLength": self.size}
+        def get_object(self, **kwargs):
+            return {"Body": BytesIO(b"wrong")}
+
+    from pathlib import Path
+    source = tmp_path / "checkpoint.pt"
+    source.write_bytes(b"right")
+    destination = tmp_path / "restored.pt"
+    with pytest.raises(ValueError, match="readback checksum"):
+        transfer(CorruptReadback(), "test", "milestone", source, destination)
+    assert not destination.exists()
+
+
+def test_asr_first_continuation_left_pads_before_sample_zero():
+    import pytest
+    np = pytest.importorskip("numpy")
+    from duplex_v2.stream_asr import audio_window
+
+    audio = np.array([1, 2, 3, 4, 5], dtype=np.float32)
+    np.testing.assert_array_equal(audio_window(audio, -2, 3), [0, 0, 1, 2, 3])
+    np.testing.assert_array_equal(audio_window(audio, 1, 4), [2, 3, 4])
+
+
+def test_streaming_resampler_preserves_reference_samples_across_frames():
+    import pytest
+    np = pytest.importorskip("numpy")
+    scipy_signal = pytest.importorskip("scipy.signal")
+    from duplex_v2.stream_asr import microphone_audio
+
+    original = np.random.default_rng(17).normal(size=1920 * 3).astype("<f4")
+    frames = iter([*(frame.tobytes() for frame in np.split(original, 3)), None])
+    available = microphone_audio(lambda: next(frames))
+    expected = scipy_signal.resample_poly(original, 2, 3)
+    early = available(1000)
+    assert 1000 <= len(early) < 1280
+    np.testing.assert_array_equal(early, expected[:len(early)])
+    np.testing.assert_array_equal(available(5000), expected)
+
+
+def test_connected_native_readout_splits_tokens_at_the_verified_delivery_frame():
+    from types import SimpleNamespace
+    from duplex_v2.native_bakeoff import ReplayTokens, connected_receipt_observation
+    from evals.recovery_worker import RecordWorld
+
+    engine = SimpleNamespace(step=lambda token: {'text_token': token, 'is_ret': token == 'ret'},
+                             decode_text=lambda tokens: ' '.join(token for token in tokens if token))
+    clock = ReplayTokens(engine)
+    for token in ('ret', 'Checking', None, 'amber', 'nine'):
+        assert clock.step(token)['is_ret'] == (token == 'ret')
+    world = RecordWorld({'Birch Harbour': {'inspection code': 'amber nine'}})
+    receipt = world.read('lookup', 'Birch Harbour', 'inspection code')
+    fixture = dict(project='Birch Harbour', field='inspection code', value='amber nine')
+    result = dict(requests=1,
+                  events=[dict(type='ret', frame=1, task_id='lookup', native_trigger=True),
+                          dict(type='backend_result', frame=2, task_id='failed', route='error',
+                               result_injected=True),
+                          dict(type='backend_result', frame=4, task_id='lookup', route='delegate',
+                               result_injected=True)],
+                  audit=[dict(type='backend_delivered', session_id='s', task_id='lookup',
+                              available_audio_frames=3, receipts=[receipt],
+                              state=dict(revision=receipt['revision'], cancelled=False, closed=True))])
+    assert connected_receipt_observation(engine, fixture, clock.tokens, result) == dict(
+        expected_fixture_receipt=True, first_verified_receipt_frame=4,
+        decoded_before_verified_receipt='ret Checking', decoded_after_verified_receipt='amber nine')
+    assert not connected_receipt_observation(engine, dict(fixture, value='cobalt seven'),
+                                             clock.tokens, result)['expected_fixture_receipt']
+    result['events'][-1]['route'] = 'error'
+    assert not connected_receipt_observation(engine, fixture, clock.tokens, result)['expected_fixture_receipt']
+
+
+def test_native_timeline_distinguishes_overlap_from_activity_in_user_pause():
+    import pytest
+    np = pytest.importorskip("numpy")
+    from duplex_v2.native_bakeoff import FRAME, compare_timeline
+
+    user = np.repeat(np.array([.02, 0, .02, 0, 0, 0]), FRAME)
+    assistant = np.repeat(np.array([.02, .02, 0, 0, .02, 0]), FRAME)
+    report = compare_timeline(user, assistant, [20] * 6, [.02, .10, .18, .26, .34, .42])
+    assert report['user_release_frame'] == 3
+    assert report['assistant_active_before_release_ms'] == 160
+    assert report['simultaneous_signal_ms'] == 80
+    assert report['first_post_release_signal_ms'] == 80
+    assert report['first_post_release_signal_compute_ms'] == 100
+
+
+def test_native_wire_probe_only_answers_the_planned_fixture_call():
+    from duplex_v2.voicechat_wire import fixture_tool_result
+
+    call = dict(name='generate_random_number', call_id='issued-by-model', arguments='{"min":1,"max":50}')
+    result = fixture_tool_result(call)
+    assert result['item']['call_id'] == 'issued-by-model' and '37' in result['item']['output']
+    assert fixture_tool_result(dict(call, arguments='{"min":true,"max":50}')) is None
+    assert fixture_tool_result(dict(call, arguments='{"min":1,"max":10}')) is None
+    assert fixture_tool_result(dict(call, arguments=None)) is None
+
+
+def test_native_wire_feeds_a_followup_while_the_fixture_is_pending(tmp_path, monkeypatch):
+    import asyncio
+    from base64 import b64encode
+    import json
+    import sys
+    from types import SimpleNamespace
+    from duplex_v2 import voicechat_wire
+
+    initial = tmp_path / 'initial.wav'
+    initial.write_bytes(b'fixture')
+    silence = b'\0' * voicechat_wire.FRAME_BYTES
+    active = b64encode(b'\0\x10' * (voicechat_wire.FRAME_BYTES // 2)).decode()
+    monkeypatch.setattr(voicechat_wire, 'FRAME_SECONDS', .004)
+    monkeypatch.setattr(voicechat_wire, 'prepare_pcm', lambda _: ([silence] * 2, [silence] * 4))
+
+    class Socket:
+        async def __aenter__(self):
+            self.events = asyncio.Queue()
+            self.events.put_nowait({'type': 'session.created'})
+            self.frames = 0
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def recv(self):
+            return json.dumps(await self.events.get())
+
+        def __aiter__(self):
+            return self
+
+        __anext__ = recv
+
+        async def send(self, message):
+            if isinstance(message, bytes):
+                self.frames += 1
+                if self.frames == 1:
+                    self.events.put_nowait(dict(type='response.function_call_arguments.done',
+                                                name='generate_random_number', call_id='native-call',
+                                                arguments='{"min":1,"max":50}'))
+                if self.frames == 10:
+                    self.events.put_nowait(dict(type='response.output_audio.delta', delta=active))
+                return
+            payload = json.loads(message)
+            if payload['type'] == 'session.update':
+                self.events.put_nowait({'type': 'session.updated'})
+            elif payload['type'] == 'conversation.item.create':
+                assert payload['item']['call_id'] == 'native-call'
+            elif payload['type'] == 'session.close':
+                self.events.put_nowait({'type': 'session.end'})
+
+    monkeypatch.setitem(sys.modules, 'websockets', SimpleNamespace(connect=lambda *a, **k: Socket()))
+    output = tmp_path / 'wire'
+    asyncio.run(voicechat_wire.run(initial, output, True, initial, tool_delay=.15))
+    result = json.loads((output / 'summary.json').read_text())
+    assert result['verified_fixture_receipts'] == 1 and result['followup_completed_before_receipt']
+    assert result['active_packets_after_followup_before_receipt'] == 1
+
+
+def test_ami_overlap_and_pause_use_the_annotated_meeting_clock():
+    from duplex_v2.ami_timing import speech_spans, timing_events
+
+    xml = b'<words><w starttime="1.0" endtime="1.2"/><w/><w starttime="1.25" endtime="1.6"/></words>'
+    assert speech_spans(xml) == [[1000, 1600]]
+    events = list(timing_events([(1000, 1600, 'A'), (1400, 2200, 'B'), (4100, 4500, 'B')]))
+    assert [(event['kind'], event['gap_ms']) for event in events] == [
+        ('overlap', -200), ('same_speaker_pause', 1900)]
+    crowded = list(timing_events([(0, 3300, 'A'), (0, 3400, 'B'), (3000, 3800, 'C')]))
+    assert all(event['next'] != 'C' for event in crowded)
+
+
+def test_ami_folds_keep_indirectly_shared_participants_together():
+    from duplex_v2.ami_timing import split_by_participants
+
+    meetings = dict(a={'x'}, b={'x', 'y'}, c={'y'}, d={'z'}, e={'w'}, f={'v'})
+    folds, groups = split_by_participants(meetings)
+    assert folds['a'] == folds['b'] == folds['c']
+    assert groups == 4 and set(folds.values()) == {'train', 'dev', 'heldout'}
+    assert (folds, groups) == split_by_participants(dict(reversed(list(meetings.items()))))
+
+
+def test_ami_audio_validates_cached_tracks_and_indexes_original_samples(tmp_path):
+    import hashlib
+    import json
+    import wave
+    import pytest
+    from duplex_v2.ami_audio import acquire, inspect_wav
+    from duplex_v2.ami_timing import HEADSET_ROOT
+
+    source, cache, output = [tmp_path / name for name in ('timing', 'cache', 'corpus')]
+    source.mkdir()
+    cache.mkdir()
+    rows = []
+    cached = {}
+    for channel, speaker in enumerate(('A', 'B')):
+        name = f'ES2002a.Headset-{channel}.wav'
+        channels = channel + 1
+        with wave.open(str(cache / name), 'wb') as writer:
+            writer.setparams((channels, 2, 16000, 0, 'NONE', 'not compressed'))
+            writer.writeframes(b'\x00\x02' * (32000 * channels))
+        cached[name] = hashlib.sha256((cache / name).read_bytes()).hexdigest()
+        rows.append(dict(meeting='ES2002a', channel=channel, fold='dev', speaker=speaker, participant=speaker,
+                         url=f'{HEADSET_ROOT}/ES2002a/audio/{name}'))
+    event = dict(meeting='ES2002a', fold='dev', kind='overlap', start_ms=1000, prev_end_ms=1200, gap_ms=-200,
+                 headset={r['speaker']: dict(channel=r['channel'], participant=r['participant']) for r in rows})
+    roster = '\n'.join(json.dumps(r) for r in rows).encode()
+    timing = json.dumps(event).encode()
+    (source / 'headsets.jsonl').write_bytes(roster)
+    (source / 'events.jsonl').write_bytes(timing)
+    identity = dict(roster_sha256=hashlib.sha256(roster).hexdigest(),
+                    events_sha256=hashlib.sha256(timing).hexdigest(), cached_tracks=cached)
+    acquire(source, output, identity, cache)
+    row = json.loads((output / 'windows.jsonl').read_text())
+    assert (row['onset_sample'], row['previous_end_sample'], row['stop_sample']) == (16000, 19200, 32000)
+    assert row['fold'] == 'dev' and row['headset']['B']['sha256'] == cached['ES2002a.Headset-1.wav']
+    tracks = [json.loads(line) for line in (output / 'tracks.jsonl').read_text().splitlines()]
+    assert tracks[1]['frames'] == 32000 and tracks[1]['channel_layout'] == 'identical-dual-mono'
+    second = output / 'ES2002a/ES2002a.Headset-1.wav'
+    second.write_bytes(second.read_bytes()[:-1] + b'\x04')
+    with pytest.raises(ValueError, match='independent channels'):
+        inspect_wav(second)
+    first = output / 'ES2002a/ES2002a.Headset-0.wav'
+    first.write_bytes(first.read_bytes()[:-2])
+    with pytest.raises(ValueError, match='Truncated'):
+        inspect_wav(first)
+
+
+def test_gate_b_scene_readouts_require_an_earlier_current_receipt(tmp_path):
+    from collections import Counter
+    import hashlib
+    import json
+    from duplex_v2.gate_b_scenes import generate
+
+    source = tmp_path / 'events.jsonl'
+    data = '\n'.join(json.dumps(dict(fold=fold, kind=kind, id=i))
+                     for fold in ('train', 'heldout') for kind in ('same_speaker_pause', 'overlap')
+                     for i in range(60)).encode()
+    source.write_bytes(data)
+    output = tmp_path / 'scenes'
+    generate(source, output, dict(events_sha256=hashlib.sha256(data).hexdigest()))
+    rows = [json.loads(line) for line in (output / 'scenes.jsonl').read_text().splitlines()]
+    assert Counter(row['category'] for row in rows) == dict(qa=150, clarify=100, delegation=150, interaction=100)
+    for row in rows:
+        if 'timing' in row:
+            assert row['timing']['fold'] == 'train'
+        known = {}
+        for turn in row['turns']:
+            if 'receipt' in turn:
+                receipt = turn['receipt'].get('lookup', turn['receipt'])
+                if 'value' in receipt and receipt['executed']:
+                    known[receipt['task_id'], receipt['revision']] = receipt['value']
+            if turn.get('action') == 'readout':
+                assert turn['text'] == known[turn['task_id'], turn['revision']]
+        if row['family'] in ('cancel', 'missing-record'):
+            assert not known
+
+
+def test_microphone_frame_reaches_http_asr_before_end_of_turn():
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.speech import NemotronListener
+
+    async def exercise():
+        heard_first = asyncio.Event()
+
+        async def recognize(request):
+            assert await request.content.readexactly(7680) == bytes(7680)
+            heard_first.set()
+            assert await request.content.read() == b""
+            return web.json_response({"text": "What is a funnel for?"})
+
+        asr = web.Application()
+        asr.router.add_post("/recognize", recognize)
+        async with TestServer(asr) as asr_server:
+            listener = NemotronListener(str(asr_server.make_url("/recognize")))
+            app = application({"local": MockBackend(0, 0, 1)}, "local", listener=listener)
+            async with TestClient(TestServer(app, host="127.0.0.1")) as client:
+                origin = str(client.make_url("/")).rstrip("/")
+                async with client.ws_connect("/ws", origin=origin) as ws:
+                    await ws.receive_json()
+                    await ws.send_json({"kind": "mic_start"})
+                    await ws.receive_json()
+                    await ws.receive_json()
+                    await ws.send_bytes(bytes(7680))
+                    await asyncio.wait_for(heard_first.wait(), 1)
+                    await ws.send_json({"kind": "mic_end"})
+                    for kind in ("microphone_recognizing", "heard", "foreground_result"):
+                        assert (await ws.receive_json(timeout=1))["kind"] == kind
+
+    asyncio.run(exercise())
+
+
+def test_rapid_capture_preserves_the_uncommitted_question_and_prioritizes_stop(monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2 import live as live_runtime
+    from duplex_v2.live import application
+
+    async def exercise(stop, fail_first=False, overflow=False):
+        first_waiting, release_first, first_cancelled = (asyncio.Event() for _ in range(3))
+        second_waiting, release_second = asyncio.Event(), asyncio.Event()
+        requests, audit = [], []
+
+        class Listener:
+            async def recognize_stream(self, frames):
+                markers = {frame[0] async for frame in frames}
+                marker, = markers
+                if marker == 1:
+                    first_waiting.set()
+                    try:
+                        await release_first.wait()
+                    except asyncio.CancelledError:
+                        first_cancelled.set()
+                        raise
+                    if fail_first:
+                        raise ValueError('The earlier audio contained no recognized speech')
+                    return 'Ask the background model what is seven times six.'
+                if overflow and marker == 2:
+                    second_waiting.set()
+                    await release_second.wait()
+                    return 'Ask the background model what is seven times six.'
+                return 'Stop that lookup.' if stop else 'Please give the answer in words.'
+
+        class Backend:
+            def ask_stream(self, question):
+                yield 'Please tell me what number to read.'
+
+            async def ask_async(self, question):
+                requests.append(question)
+                if stop:
+                    await asyncio.Event().wait()
+                return 'Forty-two.'
+
+        app = application({'fixture': Backend()}, 'fixture', listener=Listener(), audit=audit.append)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    row = await ws.receive_json(timeout=1)
+                    assert row['kind'] == kind, row
+                    return row
+
+                async def capture(epoch):
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                    await event('speech_retired')
+                    await event('microphone_listening')
+                    for _ in range(76 if overflow and epoch < 3 else 1):
+                        await ws.send_bytes(bytes([epoch]) * 7680)
+                    await ws.send_json({'kind': 'mic_end', 'capture_epoch': epoch})
+                    await event('microphone_recognizing')
+
+                await event('ready')
+                if stop:
+                    await ws.send_json({'kind': 'delegate', 'question': 'Existing work.'})
+                    active = await event('background_started')
+                await capture(1)
+                await asyncio.wait_for(first_waiting.wait(), 1)
+                await capture(2)
+                if stop:
+                    assert (await event('heard'))['text'] == 'Stop that lookup.'
+                    assert (await event('background_task_retired'))['revision'] > active['revision']
+                    assert first_cancelled.is_set()
+                    assert requests == ['Existing work.']
+                elif fail_first:
+                    release_first.set()
+                    assert (await event('heard'))['text'] == 'Please give the answer in words.'
+                    assert (await event('foreground_result'))['text'] == 'Please tell me what number to read.'
+                    assert requests == []
+                else:
+                    if overflow:
+                        await asyncio.wait_for(second_waiting.wait(), 1)
+                        await capture(3)
+                        assert first_cancelled.is_set()
+                        release_second.set()
+                    else:
+                        assert not first_cancelled.is_set()
+                        release_first.set()
+                    joined = 'Ask the background model what is seven times six. Please give the answer in words.'
+                    assert (await event('heard'))['text'] == joined
+                    dispatched = await event('background_started')
+                    result = await event('background_result')
+                    assert result['text'] == 'Forty-two.' and result['revision'] == dispatched['revision']
+                    assert requests == [joined.removeprefix('Ask the background model ')]
+                    receipt, = [row for row in audit if row['kind'] == 'microphone_joined']
+                    assert receipt['captures'] == 2 and receipt['server_epoch'] == (3 if overflow else 2)
+
+    async def both():
+        await exercise(stop=False)
+        await exercise(stop=True)
+        await exercise(stop=False, fail_first=True)
+        monkeypatch.setattr(live_runtime, '_RESUME_WINDOW_S', 0)
+        await exercise(stop=False)
+        await exercise(stop=False, overflow=True)
+
+    asyncio.run(both())
+
+
+def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch):
+    from contextlib import nullcontext
+    from queue import Queue
+    import sys
+    from types import SimpleNamespace
+    import numpy as np
+    from duplex_v2.stream_asr import decode_windows
+
+    class WordBufferedStreamer:
+        def __init__(self, tokenizer, **_):
+            self.tokenizer = tokenizer
+            self.text = ''
+            self.offset = 0
+            self.queue = Queue()
+
+        def put(self, tokens):
+            self.text += self.tokenizer.decode(tokens.tolist(), skip_special_tokens=True)
+            end = self.text.rfind(' ') + 1
+            self.on_finalized_text(self.text[self.offset:end])
+            self.offset = end
+
+        def end(self):
+            self.on_finalized_text(self.text[self.offset:], stream_end=True)
+
+        def on_finalized_text(self, text, stream_end=False):
+            self.queue.put(text)
+            if stream_end:
+                self.queue.put(None)
+
+        def __iter__(self):
+            return iter(self.queue.get, None)
+
+    snapshots, before_end = [], []
+
+    class Model:
+        device, dtype = 'cpu', 'float32'
+
+        def generate(self, *, input_features, streamer):
+            next(input_features)
+            streamer.put(np.array([0, 1, 2]))
+            before_end.extend(snapshots)
+            assert list(input_features) == []
+            streamer.end()
+
+    class Processor:
+        tokenizer = SimpleNamespace(decode=lambda ids, **_: ''.join(
+            ('What is ', 'two plus two', '?')[identity] for identity in ids))
+        feature_extractor = SimpleNamespace(sampling_rate=16000, hop_length=160, n_fft=400)
+        num_samples_first_audio_chunk = 640
+        num_mel_frames_first_audio_chunk = 3
+        num_samples_per_audio_chunk = 640
+        num_mel_frames_per_audio_chunk = 3
+        streaming_latency_ms = 80
+
+        def set_num_lookahead_tokens(self, count):
+            assert count == 0
+
+        def __call__(self, audio, **_):
+            class Features(dict):
+                input_features = np.zeros((1, 3, 1))
+
+                def to(self, *_, **__):
+                    return self
+
+            return Features()
+
+    monkeypatch.setitem(sys.modules, 'torch', SimpleNamespace(inference_mode=nullcontext))
+    monkeypatch.setitem(sys.modules, 'transformers', SimpleNamespace(TextIteratorStreamer=WordBufferedStreamer))
+    result = decode_windows(Model(), Processor(), lambda _: np.zeros(640),
+                            partial=lambda text, samples: snapshots.append((text, samples)))
+    assert before_end == [('What is two plus two?', 640)]
+    assert snapshots == before_end
+    assert result['text'] == 'What is two plus two?'
+
+
+def test_closed_nemotron_socket_stops_decoding_already_queued_audio():
+    from aiohttp import ClientWSTimeout
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.stream_asr import nemotron_application
+
+    async def exercise(finish_first):
+        started, continue_decode, decoded = (threading.Event() for _ in range(3))
+        seen = []
+        voiced = struct.pack('<f', .1) * 1920
+
+        def decode(available, partial=None):
+            assert len(available(99_000 if finish_first else 600)) >= 600
+            started.set()
+            assert continue_decode.wait(3)
+            seen.append(len(available(2500)))
+            decoded.set()
+            return {'text': 'Dummy.'}
+
+        async with TestClient(TestServer(nemotron_application(decode))) as client:
+            async with client.ws_connect('/recognition', timeout=ClientWSTimeout(ws_close=.2)) as ws:
+                for _ in range(4):
+                    await ws.send_bytes(voiced)
+                if finish_first:
+                    await ws.send_json({'kind': 'finish'})
+                assert await asyncio.to_thread(started.wait, 2)
+                await ws.close()
+                continue_decode.set()
+                assert await asyncio.to_thread(decoded.wait, 2)
+        assert seen == [0]
+
+    asyncio.run(exercise(finish_first=False))
+    asyncio.run(exercise(finish_first=True))
+
+
+def test_nemotron_recovers_all_frames_after_an_early_partial_stream_error():
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.speech import NemotronListener
+
+    async def exercise(slow_close):
+        failed, retried = asyncio.Event(), asyncio.Event()
+        sent = [b'a' * 7680, b'b' * 7680]
+
+        async def partial(request):
+            socket = web.WebSocketResponse(autoclose=not slow_close)
+            await socket.prepare(request)
+            assert await socket.receive_bytes() == sent[0]
+            await socket.send_json({'kind': 'error'})
+            failed.set()
+            if slow_close:
+                await retried.wait()
+            return socket
+
+        async def complete(request):
+            assert await request.read() == b''.join(sent)
+            retried.set()
+            return web.json_response({'text': 'The whole question.'})
+
+        async def microphone():
+            yield sent[0]
+            await failed.wait()
+            yield sent[1]
+
+        app = web.Application()
+        app.router.add_get('/recognition', partial)
+        app.router.add_post('/recognize', complete)
+        async with TestServer(app) as server:
+            listener = NemotronListener(str(server.make_url('/recognize')),
+                str(server.make_url('/recognition')).replace('http:', 'ws:', 1))
+            try:
+                result = await asyncio.wait_for(listener.recognize_with_partials(microphone(), lambda *_: None), 2)
+            finally:
+                retried.set()
+            assert result == 'The whole question.'
+
+    asyncio.run(exercise(slow_close=False))
+    asyncio.run(exercise(slow_close=True))
+
+
+def test_abandoned_final_recognition_discards_audio_before_the_next_request():
+    from contextlib import AsyncExitStack
+    import sys
+    from aiohttp import ClientSession, web
+    from duplex_v2.stream_asr import nemotron_application
+    from duplex_v2.transport import REMOTE, open_relay
+
+    async def exercise(handler_cancellation):
+        uploaded, resume = threading.Event(), threading.Event()
+        decoded = []
+        voiced = struct.pack('<f', .1) * 1920 * 4
+
+        def decode(available):
+            assert len(available(99_000)) == 5120
+            if not uploaded.is_set():
+                uploaded.set()
+                assert resume.wait(3)
+            decoded.append(len(available(5120)))
+            return {'text': 'Four frames.'}
+
+        runner = web.AppRunner(nemotron_application(decode), handler_cancellation=handler_cancellation)
+        await runner.setup()
+        async with AsyncExitStack() as stack:
+            stack.push_async_callback(runner.cleanup)
+            await web.TCPSite(runner, '127.0.0.1', 0).start()
+            host, port = runner.addresses[0]
+            if not handler_cancellation:
+                # Match the Mac path through the same relay process and its node-side TCP socket.
+                source = REMOTE.replace('ports = {18126, 18127, 18128, 18131}', f'ports = {{{port}}}')
+                relay = await stack.enter_async_context(await open_relay([sys.executable, '-u', '-c', source, str(port)]))
+                host, port = relay.sockets[0].getsockname()[:2]
+            _, writer = await asyncio.open_connection(host, port)
+            headers = (f'POST /recognize HTTP/1.1\r\nHost: {host}:{port}\r\n'
+                       f'Content-Length: {len(voiced)}\r\n\r\n')
+            writer.write(headers.encode('ascii') + voiced)
+            await writer.drain()
+            try:
+                assert await asyncio.to_thread(uploaded.wait, 2)
+                writer.close()
+                await writer.wait_closed()
+                await asyncio.sleep(.15)
+            finally:
+                writer.close()
+                resume.set()
+            async with ClientSession() as client, client.post(f'http://{host}:{port}/recognize', data=voiced) as reply:
+                assert await reply.json() == {'text': 'Four frames.'}
+        assert decoded == [0, 5120]
+
+    asyncio.run(exercise(handler_cancellation=False))
+    asyncio.run(exercise(handler_cancellation=True))
+
+
+def test_nemotron_partial_draft_waits_for_final_and_discards_a_correction():
+    from struct import pack
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.speech import NemotronListener
+    from duplex_v2.stream_asr import nemotron_application
+
+    first = 'What is two plus two?'
+    correction = 'What is two plus five?'
+
+    def decode(available, partial):
+        sample = available(640)[100]
+        partial(first)
+        available(100_000)  # The decoder stays open until the microphone endpoint.
+        return dict(text=first if sample > 0 else correction)
+
+    class Foreground(MockBackend):
+        def __init__(self):
+            super().__init__(0, 0, 1)
+            self.prompts = []
+
+        async def foreground_stream(self, prompt, *, history=()):
+            self.prompts.append(prompt.splitlines()[0])
+            yield 'Four.' if prompt.startswith(first) else 'Seven.'
+
+    async def exercise():
+        foreground = Foreground()
+        events = []
+        spoken = []
+        buffered = asyncio.Event()
+        rendered = asyncio.Event()
+
+        class Speaker:
+            async def frames(self, text):
+                spoken.append(text)
+                rendered.set()
+                yield pack('<f', .25 if text == 'Four.' else .75) * 480
+
+        def audit(event):
+            events.append(event)
+            if event['kind'] == 'first_foreground_draft_delta':
+                buffered.set()
+
+        async with TestServer(nemotron_application(decode)) as asr:
+            endpoint = str(asr.make_url('/recognize'))
+            partial_endpoint = str(asr.make_url('/recognition')).replace('http:', 'ws:')
+            listener = NemotronListener(endpoint, partial_endpoint)
+            app = application({'worker': MockBackend(0, 0, 1)}, 'worker', listener=listener, speaker=Speaker(),
+                              foreground=foreground, audit=audit, prevoice=True)
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                origin = str(client.make_url('/')).rstrip('/')
+                async with client.ws_connect('/ws', origin=origin) as ws:
+                    async def event(kind):
+                        message = await ws.receive_json(timeout=1)
+                        assert message['kind'] == kind, message
+                        return message
+
+                    await event('ready')
+                    await ws.send_json({'kind': 'enable_readout'})
+                    await event('readout_enabled')
+                    for epoch, (amplitude, answer) in enumerate(((.04, 'Four.'), (-.04, 'Seven.')), start=1):
+                        buffered.clear()
+                        rendered.clear()
+                        await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                        await event('speech_retired')
+                        await event('microphone_listening')
+                        await ws.send_bytes(pack('<f', amplitude) * 1920)
+                        await asyncio.wait_for(buffered.wait(), 1)
+                        await asyncio.wait_for(rendered.wait(), 1)
+                        assert not any(row['kind'] in ('foreground_text_ready', 'first_pcm_sent')
+                                       and row['server_epoch'] == epoch for row in events)
+                        assert len(spoken) == epoch
+                        await ws.send_json({'kind': 'mic_end', 'capture_epoch': epoch})
+                        await event('microphone_recognizing')
+                        await event('heard')
+                        assert (await event('foreground_result'))['text'] == answer
+                        await event('speech_started')
+                        audio = await ws.receive(timeout=1)
+                        assert audio.type == WSMsgType.BINARY
+                        assert audio.data[8:] == pack('<f', .25 if epoch == 1 else .75) * 480
+                        await event('speech_alignment')
+
+        assert spoken == ['Four.', 'Four.', 'Seven.']
+        assert [item['server_epoch'] for item in events if item['kind'] == 'foreground_prevoice_committed'] == [1]
+        assert foreground.prompts == [first, first, correction]
+        assert [item['server_epoch'] for item in events if item['kind'] == 'foreground_draft_committed'] == [1]
+        assert [(item['draft_epoch'], item['reason']) for item in events
+                if item['kind'] == 'foreground_draft_discarded'] == [(2, 'final_mismatch')]
+
+    asyncio.run(exercise())
+
+
+def test_prevoice_can_prepare_after_endpoint_while_final_asr_is_pending():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        final, generate, drafted, rendered = (asyncio.Event() for _ in range(4))
+        history = []
+
+        class Listener:
+            partial_endpoint = 'fixture'
+
+            async def recognize_with_partials(self, frames, note):
+                async for _ in frames:
+                    note('What is two plus two?', 1280)
+                await final.wait()
+                return 'What is two plus two?'
+
+        class Foreground:
+            async def foreground_stream(self, prompt, *, history=()):
+                drafted.set()
+                await generate.wait()
+                yield 'Four.'
+
+        class Speaker:
+            async def frames(self, text):
+                rendered.set()
+                yield bytes(1920)
+
+        provider = Foreground()
+        app = application({'q': provider}, 'q', Speaker(), Listener(), audit=history.append, prevoice=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    while True:
+                        row = await ws.receive_json(timeout=1)
+                        if row['kind'] == kind:
+                            return row
+
+                await event('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await event('readout_enabled')
+                await ws.send_json({'kind': 'mic_start'})
+                await event('microphone_listening')
+                await ws.send_bytes(bytes(7680))
+                await asyncio.wait_for(drafted.wait(), 1)
+                await ws.send_json({'kind': 'mic_end'})
+                await event('microphone_recognizing')
+                generate.set()
+                await asyncio.wait_for(rendered.wait(), 1)
+                assert not any(row['kind'] == 'first_pcm_sent' for row in history)
+                final.set()
+                assert (await event('foreground_result'))['text'] == 'Four.'
+                await event('speech_started')
+                await ws.receive_bytes(timeout=1)
+                assert any(row['kind'] == 'foreground_prevoice_committed' for row in history)
+
+    asyncio.run(exercise())
+
+
+def test_prefetched_speech_is_bounded_and_can_close_before_commit():
+    from duplex_v2.speech import PreparedSpeech
+
+    async def exercise():
+        produced = []
+        waiting = asyncio.Event()
+        closed = asyncio.Event()
+
+        class Speaker:
+            async def frames(self, text):
+                try:
+                    for i in range(8):
+                        produced.append(i)
+                        if i == 3:
+                            waiting.set()
+                        yield bytes([i])
+                finally:
+                    closed.set()
+
+        prepared = PreparedSpeech(Speaker(), 'Provisional audio.')
+        await asyncio.wait_for(waiting.wait(), 1)
+        assert prepared.buffer.qsize() == 3 and produced == [0, 1, 2, 3]
+        await prepared.close()
+        assert closed.is_set() and prepared.task.cancelled()
+
+    asyncio.run(exercise())
+
+
+def test_prefetched_speech_falls_back_only_before_a_packet_is_played():
+    import pytest
+    from duplex_v2.speech import PreparedSpeech
+
+    class Speaker:
+        def __init__(self, fail_after_first):
+            self.calls = 0
+            self.fail_after_first = fail_after_first
+
+        async def frames(self, text):
+            self.calls += 1
+            if self.calls == 1:
+                if self.fail_after_first:
+                    yield b'first'
+                raise RuntimeError('speaker interrupted')
+            yield b'retry'
+
+    async def exercise():
+        speaker = Speaker(False)
+        prepared = PreparedSpeech(speaker, 'A sentence.')
+        assert [frame async for frame in prepared.frames()] == [b'retry']
+        await prepared.close()
+        assert speaker.calls == 2
+
+        speaker = Speaker(True)
+        prepared = PreparedSpeech(speaker, 'A sentence.')
+        frames = prepared.frames()
+        assert await anext(frames) == b'first'
+        with pytest.raises(RuntimeError, match='speaker interrupted'):
+            await anext(frames)
+        await prepared.close()
+        assert speaker.calls == 1
+
+    asyncio.run(exercise())
+
+
+def test_partial_endpoint_holds_unfinished_question_and_releases_a_fresh_complete_question():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    class Listener:
+        partial_endpoint = 'loopback-fixture'
+
+        def __init__(self):
+            self.arrivals = asyncio.Queue()
+
+        async def recognize_with_partials(self, incoming, note):
+            count = 0
+            async for pcm in incoming:
+                count += 1
+                if count == 1:
+                    fast = struct.unpack_from('<f', pcm)[0] > 0
+                    text = 'What is four plus four?' if fast else 'What is seven plus?'
+                    note(text, 1280)
+                if not fast and count == 26:
+                    text = 'What is seven plus four?'
+                    note(text, 26 * 1280)
+                self.arrivals.put_nowait(count)
+            return text
+
+    class Foreground(MockBackend):
+        async def foreground_stream(self, prompt, *, history=()):
+            yield 'Eight.' if prompt.startswith('What is four') else 'Eleven.'
+
+    async def exercise():
+        listener, evidence = Listener(), []
+        app = application({'local': Foreground(0, 0, 1)}, 'local', listener=listener,
+                          audit=evidence.append, partial_release=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    received = await ws.receive_json(timeout=1)
+                    assert received['kind'] == kind, received
+                    return received
+
+                async def send(pcm, count):
+                    await ws.send_bytes(pcm)
+                    assert await asyncio.wait_for(listener.arrivals.get(), 1) == count
+
+                async def start(epoch):
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                    await event('speech_retired')
+                    await event('microphone_listening')
+
+                assert (await event('ready'))['partial_endpoint'] is True
+                quiet = bytes(7680)
+                await start(1)
+                await send(struct.pack('<f', .1) * 1920, 1)
+                for count in range(2, 5):
+                    await send(quiet, count)
+                assert (await event('microphone_endpoint'))['capture_epoch'] == 1
+                await event('heard')
+                assert (await event('foreground_result'))['text'] == 'Eight.'
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+
+                await start(2)
+                await send(struct.pack('<f', -.1) * 1920, 1)
+                for count in range(2, 26):
+                    await send(quiet, count)
+                assert not any(row['kind'] == 'mic_end' and row['server_epoch'] == 2 for row in evidence)
+                await send(struct.pack('<f', -.1) * 1920, 26)
+                for count in range(27, 30):
+                    await send(quiet, count)
+                assert (await event('microphone_endpoint'))['capture_epoch'] == 2
+                assert (await event('heard'))['text'] == 'What is seven plus four?'
+                assert (await event('foreground_result'))['text'] == 'Eleven.'
+        assert [(event['frames'], event['reason']) for event in evidence if event['kind'] == 'mic_end'] == [
+            (4, 'partial_question'), (29, 'partial_question')]
+
+    asyncio.run(exercise())
+
+
+def test_partial_endpoint_rejects_a_question_from_before_resumed_audio():
+    from duplex_v2.speech import PartialTurnEndpoint
+
+    endpoint = PartialTurnEndpoint()
+    voiced = struct.pack('<f', .1) * 1920
+    quiet = bytes(7680)
+    soft_syllable = struct.pack('<f', .012) * 480 + bytes(5760)
+    assert endpoint.observe(voiced) is None
+    endpoint.partial('What is seven plus four?', 1280, True)
+    assert endpoint.observe(quiet) is None
+    assert endpoint.observe(soft_syllable) is None
+    # Repeated, older text cannot make a previous question current.
+    endpoint.partial('What is seven plus four?', 3840, True)
+    assert [endpoint.observe(quiet) for _ in range(12)] == [None] * 11 + ['quiet_fallback']
+
+
+def test_semantic_listener_preserves_hesitation_and_finishes_without_browser_timeout():
+    from contextlib import nullcontext
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.speech import SemanticListener
+    from duplex_v2.stream_asr import semantic_application
+
+    class ArrivalScript:
+        session = staticmethod(nullcontext)
+
+        def __init__(self):
+            self.spm = self
+            self.first_pause = asyncio.Event()
+
+        def reset(self):
+            self.frames = 0
+
+        def decode(self, tokens):
+            return ' '.join({4: 'Can you tell me', 5: 'a cookie recipe?'}[token] for token in tokens)
+
+        def step(self, _frame, verify_input):
+            self.frames += 1
+            if self.frames == 32:
+                self.first_pause.set()
+            return {'token': {1: 4, 33: 5}.get(self.frames, 3), 'heads': [[.6]] * 4}
+
+    async def exercise():
+        import struct
+
+        arrivals = ArrivalScript()
+        async with TestServer(semantic_application(arrivals)) as asr_server:
+            url = str(asr_server.make_url('/semantic')).replace('http:', 'ws:')
+            audit = []
+            asr = SemanticListener(url)
+            app = application({'local': MockBackend(0, 0, 1)}, 'local', listener=asr, audit=audit.append)
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                origin = str(client.make_url('/')).rstrip('/')
+                async with client.ws_connect('/ws', origin=origin) as ws:
+                    async def event(kind):
+                        response = await ws.receive_json(timeout=1)
+                        assert response['kind'] == kind, response
+                        return response
+
+                    assert (await event('ready'))['semantic_endpoint'] is True
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                    await event('speech_retired')
+                    await event('microphone_listening')
+                    voiced = struct.pack('<f', .2) * 1920
+                    for frame in [voiced] * 2 + [bytes(7680)] * 30:
+                        await ws.send_bytes(frame)
+                    await asyncio.wait_for(arrivals.first_pause.wait(), 1)
+                    assert not any(entry['kind'] == 'mic_end' for entry in audit)
+                    for frame in [voiced] * 2 + [bytes(7680)] * 3:
+                        await ws.send_bytes(frame)
+                    assert (await event('microphone_endpoint'))['capture_epoch'] == 1
+                    assert (await event('heard'))['text'] == 'Can you tell me a cookie recipe?'
+                    await event('foreground_result')
+                    stop, = [entry for entry in audit if entry['kind'] == 'mic_end']
+                    assert stop['reason'] == 'semantic' and stop['frames'] == 37
+                    await ws.send_bytes(bytes(7680))  # A packet already in flight after the endpoint.
+                    await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': 2})
+                    await event('speech_retired')
+                    await event('microphone_listening')
+
+    asyncio.run(exercise())
+
+
+def test_ami_fit_only_releases_after_a_causal_pause_candidate(tmp_path):
+    import numpy as np
+    import pytest
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.ami_endpoint import LiveEndpoint
+    from duplex_v2.live import application
+
+    config = dict(decision_ms=240, max_takeover=.15)
+    fit = dict(config=config, location=[0] * 10, scale=[1] * 10, weight=[0] * 8 + [-1, 0],
+               bias=-.02, threshold_logit=0)
+    model = tmp_path / 'endpoint.json'
+    model.write_text(json.dumps(fit))
+    report = tmp_path / 'result.json'
+    heldout = dict(premature_takeover=.16, handoff_recall=.6, pauses=300, handoffs=600)
+
+    def write_report():
+        report.write_text(json.dumps(dict(
+            config=config, causal_audio_features=True, measured_after_user_release_ms=240,
+            scores=dict(heldout=heldout))))
+
+    def identity():
+        return sha256(sha256(model.read_bytes()).digest() + sha256(report.read_bytes()).digest()).hexdigest()
+
+    write_report()
+    with pytest.raises(ValueError, match='digest differs'):
+        LiveEndpoint.load(tmp_path, '0' * 64)
+    with pytest.raises(ValueError, match='did not qualify'):
+        LiveEndpoint.load(tmp_path, identity())
+    rejected_identity = identity()
+    heldout['premature_takeover'] = .14
+    write_report()
+    with pytest.raises(ValueError, match='digest differs'):
+        LiveEndpoint.load(tmp_path, rejected_identity)
+    selected_identity = identity()
+    endpoint = LiveEndpoint.load(tmp_path, selected_identity)
+
+    def speech(sweep):
+        time = np.arange(14 * 1920) / 24000
+        samples = (.08 * np.sin(2 * np.pi * (220 * time + sweep * time ** 2))).astype('<f4')
+        return [frame.tobytes() for frame in np.split(samples, 14)]
+
+    class Listener:
+        async def recognize(self, pcm):
+            assert len(pcm) == (14 + 30 + 14 + 3) * 7680
+            return 'How many minutes are there in two hours?'
+
+    async def exercise():
+        held, audit = asyncio.Event(), []
+
+        def observe(row):
+            audit.append(row)
+            if row['kind'] == 'acoustic_endpoint_candidate' and not row['release']:
+                held.set()
+
+        app = application({'local': MockBackend(0, 0, 1)}, 'local', listener=Listener(),
+                          audit=observe, acoustic_endpoint=endpoint)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def receive(kind):
+                    result = await ws.receive_json(timeout=1)
+                    assert result['kind'] == kind
+                    return result
+
+                assert (await receive('ready'))['acoustic_endpoint']
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                await receive('speech_retired')
+                await receive('microphone_listening')
+                for frame in speech(50) + [bytes(7680)] * 30:
+                    await ws.send_bytes(frame)
+                await asyncio.wait_for(held.wait(), 1)
+                assert not any(row['kind'] == 'mic_end' for row in audit)
+                for frame in speech(-50) + [bytes(7680)] * 3:
+                    await ws.send_bytes(frame)
+                assert (await receive('microphone_endpoint'))['capture_epoch'] == 1
+                await receive('heard')
+                await receive('foreground_result')
+                await ws.send_bytes(bytes(7680))
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 2})
+                await receive('speech_retired')
+                await receive('microphone_listening')
+
+        candidates = [row for row in audit if row['kind'] == 'acoustic_endpoint_candidate']
+        assert [(row['frames'], row['release']) for row in candidates] == [(17, False), (61, True)]
+        assert audit[0]['acoustic_endpoint_sha256'] == selected_identity
+
+    asyncio.run(exercise())
+
+
+def test_live_followup_keeps_recent_user_context_local():
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    class Listener:
+        async def recognize(self, pcm):
+            return {1: 'Convert five miles to kilometres.', 2: 'And ten?',
+                    3: 'Ask the background model to check the sum.', 4: 'What is a funnel for?'}[pcm[0]]
+
+    class Background(MockBackend):
+        def ask_stream(self, question):
+            assert question == 'check the sum.'
+            yield 'Verified sum.'
+
+    async def exercise():
+        requests = []
+
+        async def answer(request):
+            requests.append(await request.json())
+            chunk = {"choices": [{"delta": {"content": "Distance converted."}}]}
+            return web.Response(text=f'data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n')
+
+        vllm = web.Application()
+        vllm.router.add_post('/v1/chat/completions', answer)
+        async with TestServer(vllm) as model:
+            local = LocalVLLM('qwen', str(model.make_url('/v1/chat/completions')))
+            audit = []
+            app = application({'local': MockBackend(0, 0, 1), 'background': Background()}, 'local',
+                              listener=Listener(), audit=audit.append, foreground=local)
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                origin = str(client.make_url('/')).rstrip('/')
+                async with client.ws_connect('/ws', origin=origin) as ws:
+                    await ws.receive_json()
+                    await ws.send_json({'kind': 'select_background_model', 'provider': 'background'})
+                    assert (await ws.receive_json())['provider'] == 'background'
+                    for epoch, outcome in [(1, 'foreground_result'), (2, 'foreground_result'),
+                                            (3, 'background_result'), (4, 'foreground_result')]:
+                        if epoch == 4:
+                            await ws.send_json({'kind': 'select_background_model', 'provider': 'local'})
+                            assert (await ws.receive_json())['provider'] == 'local'
+                        await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                        assert (await ws.receive_json())['kind'] == 'speech_retired'
+                        assert (await ws.receive_json())['kind'] == 'microphone_listening'
+                        await ws.send_bytes(bytes([epoch]) + bytes(7679))
+                        await ws.send_json({'kind': 'mic_end', 'capture_epoch': epoch})
+                        assert (await ws.receive_json())['kind'] == 'microphone_recognizing'
+                        assert (await ws.receive_json())['kind'] == 'heard'
+                        if epoch == 3:
+                            assert (await ws.receive_json())['kind'] == 'background_started'
+                        response = await ws.receive_json(timeout=1)
+                        assert response['kind'] == outcome
+                        if epoch == 3:
+                            assert response['text'] == 'Verified sum.' and not response['error']
+
+        first, second, after_switch = [row['messages'] for row in requests]
+        assert len(first) == 2 and first[-1]['content'].startswith('Convert five miles to kilometres.')
+        assert second[1] == {'role': 'user', 'content': 'Convert five miles to kilometres.'}
+        assert second[-1]['content'].startswith('And ten?')
+        assert after_switch[-1]['content'].startswith('What is a funnel for?')
+        assert audit[0]['dedicated_foreground']
+
+    asyncio.run(exercise())
+
+
+def test_spoken_cancel_blocks_result_completed_during_capture():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        started, release, completed = threading.Event(), threading.Event(), threading.Event()
+        ready_logged = asyncio.Event()
+        audit = []
+
+        def observe(event):
+            audit.append(event)
+            if event['kind'] == 'background_ready':
+                ready_logged.set()
+
+        class Backend(MockBackend):
+            def ask_stream(self, question):
+                if question == "old task":
+                    started.set()
+                    release.wait(2)
+                    completed.set()
+                yield question
+
+        class Listener:
+            async def recognize_stream(self, frames):
+                async for _ in frames:
+                    pass
+                return "Never mind, cancel that. What is a funnel for?"
+
+        app = application({"local": Backend()}, "local", listener=Listener(), audit=observe)
+        async with TestClient(TestServer(app, host="127.0.0.1")) as client:
+            origin = str(client.make_url("/")).rstrip("/")
+            async with client.ws_connect("/ws", origin=origin) as ws:
+                async def event(kind):
+                    message = await ws.receive_json(timeout=1)
+                    assert message["kind"] == kind, message
+                    return message
+
+                await event("ready")
+                await ws.send_json({"kind": "delegate", "question": "old task"})
+                old = await event("background_started")
+                try:
+                    assert await asyncio.to_thread(started.wait, 1)
+                    await ws.send_json({"kind": "mic_start"})
+                    await event("speech_retired")
+                    await event("microphone_listening")
+                    await ws.send_bytes(bytes(7680))
+                    release.set()
+                    assert await asyncio.to_thread(completed.wait, 1)
+                    await asyncio.wait_for(ready_logged.wait(), 1)
+                    await ws.send_json({"kind": "mic_end"})
+                    await event("microphone_recognizing")
+                    await event("heard")
+                    retired = await event("background_task_retired")
+                    assert retired["revision"] > old["revision"]
+                    assert (await event("foreground_result"))["text"].startswith("What is a funnel for?")
+                    await ws.send_json({"kind": "delegate", "question": "current task"})
+                    fresh = await event("background_started")
+                    assert (await event("background_result"))["text"] == "current task"
+                    assert [row['revision'] for row in audit if row['kind'] == 'background_result'] == [fresh['revision']]
+                    marked, = [row for row in audit if row['kind'] == 'background_retired']
+                    assert (marked['retired_revision'], marked['revision'], marked['reason'], marked['source']) == (
+                        old['revision'], retired['revision'], 'cancel', 'microphone')
+                    assert [row['source'] for row in audit if row['kind'] == 'background_started'] == [
+                        'control', 'control',
+                    ]
+                finally:
+                    release.set()
+
+    asyncio.run(exercise())
+
+
+def test_spoken_record_shorthand_redirects_only_a_known_pending_lookup(monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application, spoken_request
+    from evals.recovery_worker import RecordWorld
+
+    records = {'Cedar Beacon': {'inspection code': 'cobalt seven'},
+               'Birch Harbour': {'inspection code': 'amber nine'}}
+    correction = "Actually, I meant two hours."
+    assert spoken_request(correction, records) == ('foreground', correction)
+    assert spoken_request('Never mind, cancel that.') == ('foreground', 'Never mind, cancel that.')
+    assert spoken_request('Please drop that pending lookup.') == ('cancel', '')
+    assert spoken_request('I no longer need the search result.', pending_task=True) == ('cancel', '')
+    assert spoken_request('Do I need the search result?', pending_task=True) == (
+        'foreground', 'Do I need the search result?')
+    shorthand = "Actually, make that Birch Harbor."
+    assert spoken_request(shorthand) == ('foreground', shorthand)
+    for redirect in (shorthand, 'Please get the result for Birch Harbor instead of the earlier site.'):
+        assert spoken_request(redirect, records, pending_field='visitor telescope number') == (
+            'redirect', ('visitor telescope number', 'Birch Harbour'))
+    unknown = 'Please get the result for Ash Way instead of the earlier site.'
+    assert spoken_request(unknown, records) == ('foreground', unknown)
+
+    class Listener:
+        async def recognize(self, pcm):
+            return 'Please get the result for Birch Harbor instead of the earlier site.'
+
+    class Foreground:
+        async def foreground_register(self, *args, **kwargs):
+            raise AssertionError('A scoped spoken redirect should bypass the model')
+
+    async def exercise():
+        audit = []
+        release_old = threading.Event()
+        ready_old = asyncio.Event()
+        read = RecordWorld.read
+
+        def read_after_release(world, identity, project, field, revision):
+            if project == 'Cedar Beacon':
+                assert release_old.wait(2)
+            return read(world, identity, project, field, revision)
+
+        def observe(event):
+            audit.append(event)
+            if event['kind'] == 'background_ready' and event['revision'] == 1:
+                assert event['verified_record'] and not event['failed']
+                ready_old.set()
+
+        monkeypatch.setattr(RecordWorld, 'read', read_after_release)
+        app = application({'local': MockBackend(0, 0, 1)}, 'local', listener=Listener(),
+                          records=records, audit=observe,
+                          foreground=Foreground(), model_register=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    response = await ws.receive_json(timeout=2)
+                    assert response['kind'] == kind
+                    return response
+
+                await event('ready')
+                await ws.send_json(dict(kind='delegate', question='Check the inspection code for Cedar Beacon.'))
+                original = await event('background_started')
+                await ws.send_json(dict(kind='mic_start'))
+                await event('speech_retired')
+                await event('microphone_listening')
+                await ws.send_bytes(bytes(7680))
+                release_old.set()
+                await asyncio.wait_for(ready_old.wait(), 1)
+                await ws.send_json(dict(kind='mic_end'))
+                await event('microphone_recognizing')
+                await event('heard')
+                replacement = await event('background_started')
+                result = await event('background_result')
+                assert result['revision'] == replacement['revision'] > original['revision']
+                assert result['receipt']['project'] == 'Birch Harbour' and result['receipt']['value'] == 'amber nine'
+                assert [(row['reason'], row['retired_revision']) for row in audit
+                        if row['kind'] == 'background_retired'] == [('replaced', original['revision'])]
+                assert [row['revision'] for row in audit if row['kind'] == 'background_result'] == [result['revision']]
+                assert sum(row['kind'] == 'register_spoken_redirect' for row in audit) == 1
+
+    asyncio.run(exercise())
+
+
+def test_model_register_uses_scoped_calls_and_only_the_verified_readout():
+    import pytest
+    pytest.importorskip('aiohttp')
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    def call(name, project):
+        return dict(finish_reason='tool_calls', message=dict(content='Unverified value sixty-six.',
+                    tool_calls=[dict(type='function', function=dict(name=name, arguments=json.dumps(
+                        dict(project=project, field='inspection code'))))]))
+
+    scripted = iter([
+        ('Could you pull the Cedar Beacon code from our records?', call('lookup_record', 'Cedar Beacon')),
+        ('How many is seven times six?', call('replace_lookup', 'Cedar Beacon')),
+        ('How many is seven times six?', dict(finish_reason='stop', message={'content': 'Forty-two.'})),
+        ('Leave the lookup alone.', call('cancel_lookup', 'Cedar Beacon')),
+        ('Leave the lookup alone.', dict(finish_reason='stop', message={'content': 'cancel if needed'})),
+        ('She said “I can stop”. Who has the key?', call('cancel_lookup', 'Cedar Beacon')),
+        ('She said “I can stop”. Who has the key?', dict(finish_reason='stop', message={'content': 'continue'})),
+        ('She said “I can stop”. Who has the key?', dict(finish_reason='stop', message={'content': 'Maria.'})),
+        ('Make the search about the other site, Birch Harbour.', call('replace_lookup', 'Birch Harbour')),
+        ("I've got the result elsewhere, thanks.", call('cancel_lookup', 'Cedar Beacon')),
+        ("I've got the result elsewhere, thanks.", dict(finish_reason='stop', message={'content': 'cancel'})),
+        ('Yes, please.', None),
+        ("I think I've found it.", call('cancel_lookup', 'Cedar Beacon')),
+        ("I think I've found it.", dict(finish_reason='stop', message={'content': 'unclear'})),
+        ('No, thanks.', None),
+    ])
+    evidence, payloads = [], []
+    heard = asyncio.Queue()
+    ready_revisions = asyncio.Queue()
+
+    def observe(event):
+        evidence.append(event)
+        if event['kind'] == 'background_ready' and event['verified_record']:
+            ready_revisions.put_nowait(event['revision'])
+
+    async def decision(request):
+        payload = await request.json()
+        payloads.append(payload)
+        _, response = current
+        if not payload.get('tools'):
+            _, response = next(scripted)
+        return web.json_response({'choices': [response]})
+
+    class Listener:
+        async def recognize(self, _data):
+            return await heard.get()
+
+    async def exercise():
+        nonlocal current
+        fake = web.Application()
+        fake.router.add_post('/completions', decision)
+        async with TestServer(fake, host='127.0.0.1') as endpoint:
+            foreground = LocalVLLM('foreground', str(endpoint.make_url('/completions')))
+            app = application({'worker': MockBackend(0, 0, 1)}, 'worker', listener=Listener(),
+                              foreground=foreground, model_register=True, lookup_delay=.5, audit=observe,
+                              records={'Cedar Beacon': {'inspection code': 'blue two'},
+                                       'Birch Harbour': {'inspection code': 'amber nine'}})
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                origin = str(client.make_url('/')).rstrip('/')
+                async with client.ws_connect('/ws', origin=origin) as ws:
+                    async def event(kind):
+                        response = await ws.receive_json(timeout=2)
+                        assert response['kind'] == kind, response
+                        return response
+
+                    async def speak():
+                        nonlocal current
+                        current = next(scripted)
+                        heard.put_nowait(current[0])
+                        await ws.send_json({'kind': 'mic_start'})
+                        await event('speech_retired')
+                        await event('microphone_listening')
+                        await ws.send_bytes(bytes(7680))
+                        await ws.send_json({'kind': 'mic_end'})
+                        await event('microphone_recognizing')
+                        assert (await event('heard'))['text'] == current[0]
+
+                    assert (await event('ready'))['model_register']
+                    await speak()
+                    original = await event('background_started')
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == 'Forty-two.'
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == 'Should I cancel the lookup?'
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == 'Maria.'
+                    await speak()
+                    replacement = await event('background_started')
+                    result = await event('background_result')
+                    assert result['revision'] == replacement['revision'] > original['revision']
+                    assert result['text'] == 'The inspection code for Birch Harbour is amber nine.'
+                    await ws.send_json(dict(kind='delegate', question='Check the inspection code for Cedar Beacon.'))
+                    pending = await event('background_started')
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == 'Should I cancel the lookup?'
+                    while await asyncio.wait_for(ready_revisions.get(), 2) != pending['revision']:
+                        pass
+                    await speak()
+                    assert (await event('background_task_retired'))['revision'] > pending['revision']
+                    assert (await event('foreground_result'))['text'] == 'I stopped that lookup.'
+                    await ws.send_json(dict(kind='delegate', question='Check the inspection code for Cedar Beacon.'))
+                    kept = await event('background_started')
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == 'Should I cancel the lookup?'
+                    await speak()
+                    assert (await event('foreground_result'))['text'] == "I'll keep checking."
+                    assert (await event('background_result'))['revision'] == kept['revision']
+        assert [row['revision'] for row in evidence if row['kind'] == 'background_result'] == [
+            replacement['revision'], kept['revision'],
+        ]
+        assert {tool['function']['name'] for tool in payloads[0]['tools']} == {'lookup_record'}
+        assert {tool['function']['name'] for tool in payloads[1]['tools']} == {'replace_lookup', 'cancel_lookup'}
+        assert not payloads[2].get('tools') and payloads[2]['tool_choice'] == 'none'
+        assert [(row['reason'], row['retired_revision']) for row in evidence
+                if row['kind'] == 'background_retired'] == [('replaced', original['revision']),
+                                                           ('cancel', pending['revision'])]
+        classifier_requests = [payload for payload in payloads if payload.get('max_tokens') == 8]
+        assert [json.loads(payload['messages'][-1]['content']) for payload in classifier_requests] == [
+            'Leave the lookup alone.', 'She said “I can stop”. Who has the key?',
+            "I've got the result elsewhere, thanks.", "I think I've found it.",
+        ]
+        assert all(len(payload['messages']) == 2 and not payload.get('tools') for payload in classifier_requests)
+        assert [row['revision'] for row in evidence if row['kind'] == 'register_cancel_confirmation_superseded'] == [
+            original['revision'],
+        ]
+        assert all('sixty-six' not in json.dumps(payload) and 'blue two' not in json.dumps(payload)
+                   for payload in payloads)
+
+    current = None
+    asyncio.run(exercise())
+
+
+def test_ready_lookup_waits_for_a_cancel_confirmation_started_before_expiry(monkeypatch):
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2 import live
+    from evals.recovery_worker import RecordWorld
+
+    class Listener:
+        async def recognize(self, _frames):
+            return await transcripts.get()
+
+    class Endpoint:
+        identity = 'fixture'
+
+        def capture(self):
+            return lambda frame: {'release': bool(frame[0])}
+
+    class Foreground(MockBackend):
+        async def foreground_register(self, text, *, history, pending):
+            if text == "I've found it elsewhere." and pending:
+                return 'cancel_lookup', pending
+            return 'answer', 'An ordinary answer.'
+
+        async def register_cancel_intent(self, _text):
+            return 'cancel'
+
+    send_json = web.WebSocketResponse.send_json
+    read_record = RecordWorld.read
+
+    def delayed_read(world, *args, **kwargs):
+        if not read_allowed.wait(2):
+            raise TimeoutError('The test did not release the pending lookup')
+        return read_record(world, *args, **kwargs)
+
+    async def delayed_endpoint(socket, message, *args, **kwargs):
+        if message['kind'] == 'microphone_endpoint':
+            endpoint_waiting.set()
+            await send_endpoint.wait()
+        return await send_json(socket, message, *args, **kwargs)
+
+    async def exercise():
+        def observe(row):
+            events.append(row)
+            if row['kind'] == 'background_ready' and row['verified_record']:
+                lookup_ready.set()
+
+        monkeypatch.setattr(live, '_CANCEL_CONFIRM_SECONDS', .35)
+        monkeypatch.setattr(web.WebSocketResponse, 'send_json', delayed_endpoint)
+        monkeypatch.setattr(RecordWorld, 'read', delayed_read)
+        app = live.application({'local': MockBackend(0, 0, 1)}, 'local', listener=Listener(), acoustic_endpoint=Endpoint(),
+                               foreground=Foreground(0, 0, 1),
+                               records={'Cedar Beacon': {'inspection code': 'blue two'}},
+                               model_register=True, audit=observe)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                async def event(kind):
+                    response = await ws.receive_json(timeout=2)
+                    assert response['kind'] == kind, response
+                    return response
+
+                async def begin():
+                    await ws.send_json({'kind': 'mic_start'})
+                    await event('speech_retired')
+                    await event('microphone_listening')
+
+                await event('ready')
+                await ws.send_json({'kind': 'delegate', 'question': 'Check the inspection code for Cedar Beacon.'})
+                started = await event('background_started')
+                await begin()
+                await ws.send_bytes(bytes(7680))
+                await ws.send_json({'kind': 'mic_end'})
+                await event('microphone_recognizing')
+                transcripts.put_nowait("I've found it elsewhere.")
+                await event('heard')
+                assert (await event('foreground_result'))['text'] == 'Should I cancel the lookup?'
+                await begin()
+                await ws.send_bytes(b'\x01' + bytes(7679))
+                await asyncio.wait_for(endpoint_waiting.wait(), 1)
+                try:
+                    read_allowed.set()
+                    await asyncio.wait_for(lookup_ready.wait(), 1)
+                    await asyncio.sleep(.41)
+                    assert not any(row['kind'] == 'background_result' for row in events)
+                finally:
+                    send_endpoint.set()
+                await event('microphone_endpoint')
+                transcripts.put_nowait('Yes, please.')
+                await event('heard')
+                assert (await event('background_task_retired'))['revision'] > started['revision']
+                assert (await event('foreground_result'))['text'] == 'I stopped that lookup.'
+
+    events = []
+    transcripts = asyncio.Queue()
+    read_allowed = threading.Event()
+    endpoint_waiting, send_endpoint, lookup_ready = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    asyncio.run(exercise())
+    assert not any(row['kind'] == 'background_result' for row in events)
+
+
+def test_websocket_switch_and_cancel_preserve_task_revision():
+    import pytest
+    pytest.importorskip("aiohttp")
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    release = threading.Event()
+
+    class Pending(MockBackend):
+        def ask_stream(self, question):
+            release.wait(1)
+            yield "old"
+
+    async def exercise():
+        services = {"local": Pending(), "remote": MockBackend(0, 0, 1)}
+        server = TestServer(application(services, "local"), host="127.0.0.1")
+        async with TestClient(server) as client:
+            origin = str(client.make_url("/")).rstrip("/")
+            async with client.ws_connect("/ws", origin=origin) as ws:
+                assert (await ws.receive_json())["selected"] == "local"
+                await ws.send_json({"kind": "delegate", "question": "obsolete question"})
+                first = await ws.receive_json()
+                await ws.send_json({"kind": "select_background_model", "provider": "remote"})
+                assert (await ws.receive_json())["provider"] == "remote"
+                await ws.send_json({"kind": "cancel_background_task"})
+                cancellation = await ws.receive_json()
+                await ws.send_json({"kind": "delegate", "question": "current question"})
+                second = await ws.receive_json()
+                release.set()
+                result = await ws.receive_json(timeout=1)
+                assert first["revision"] < cancellation["revision"] < second["revision"]
+                assert result["revision"] == second["revision"]
+                assert result["provider"] == "remote"
+                assert "current question" in result["text"]
+
+    try:
+        asyncio.run(exercise())
+    finally:
+        release.set()
+
+
+def test_record_clarification_resolves_the_next_turn_and_retires_on_cancel_or_topic_change():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    class Listener:
+        text = ''
+
+        async def recognize(self, pcm):
+            return self.text
+
+    class Foreground:
+        def ask_stream(self, question):
+            if question.startswith('What is seven times six?'):
+                yield '42'
+            else:
+                assert question.startswith('I meant the Lattice Observatory session.')
+                yield 'Foreground without a pending record question.'
+
+        async def foreground_register(self, question, *, history, pending):
+            return 'answer', ''.join(self.ask_stream(question))
+
+    class Worker(MockBackend):
+        def ask_stream(self, question):
+            raise AssertionError('A register clarification must use the verified record service')
+
+    async def exercise(model_register):
+        listener = Listener()
+        project = 'the Lattice Observatory session'
+        field = 'visitor telescope number'
+        app = application({'worker': Worker(0, 0, 1)}, 'worker', foreground=Foreground(), listener=listener,
+                          records={project: {field: 'telescope seven'}}, model_register=model_register)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def event(kind):
+                    result = await ws.receive_json(timeout=2)
+                    assert result['kind'] == kind, result
+                    return result
+
+                async def speak(text):
+                    listener.text = text
+                    await ws.send_json(dict(kind='mic_start'))
+                    await event('speech_retired')
+                    await event('microphone_listening')
+                    await ws.send_bytes(bytes(7680))
+                    await ws.send_json(dict(kind='mic_end'))
+                    await event('microphone_recognizing')
+                    assert (await event('heard'))['text'] == text
+
+                async def verify_read():
+                    start = await event('background_started')
+                    result = await event('background_result')
+                    assert start['provider'] == 'Record lookup' and start['revision'] == result['revision']
+                    receipt = result['receipt']
+                    assert receipt['executed'] and (receipt['project'], receipt['field'], receipt['value']) == (
+                        project, field, 'telescope seven')
+
+                await event('ready')
+                entry = 'Please check the shared register entry for the Lattice Observatory session.'
+                request = 'What is the visitor telescope number?'
+                await speak(entry)
+                assert (await event('foreground_result'))['text'] == 'Which field in the register should I check?'
+                await speak(request)
+                await verify_read()
+                await speak(request)
+                await event('background_task_retired')
+                assert (await event('foreground_result'))['text'] == 'Which project should I check?'
+                await speak('I meant the Lattice Observatory session.')
+                await verify_read()
+
+                await speak(entry)
+                await event('background_task_retired')
+                await event('foreground_result')
+                await speak('What is seven times six?')
+                assert (await event('foreground_result'))['text'] == '42'
+                await speak(request)
+                assert (await event('foreground_result'))['text'] == 'Which project should I check?'
+                await speak('Never mind, cancel that.')
+                await event('background_task_retired')
+                await speak('I meant the Lattice Observatory session.')
+                assert (await event('foreground_result'))['text'] == 'Foreground without a pending record question.'
+                await speak(entry)
+                assert (await event('foreground_result'))['text'] == 'Which field in the register should I check?'
+                await speak('Visitor telescope number.')
+                await verify_read()
+
+    for model_register in (False, True):
+        asyncio.run(exercise(model_register))
+
+
+def test_record_lookup_reads_only_from_the_executed_receipt():
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        from aiohttp import WSMsgType
+
+        class Provider(MockBackend):
+            def ask_stream(self, question):
+                raise AssertionError('A synthetic fixture lookup uses the record tool')
+
+        spoken = []
+
+        class Speaker:
+            async def frames(self, text):
+                spoken.append(text)
+                yield bytes(480 * 4)
+                yield bytes(1507 * 4)
+
+        app = application({'local': Provider()}, 'local', speaker=Speaker(), records={
+            'Cedar Beacon': {'inspection code': 'cobalt seven'},
+            'Birch Harbour': {'inspection code': 'amber nine'},
+            'the Lattice Observatory session': {'visitor telescope number': 'telescope seven',
+                                                'cost of entry': 'five pounds'},
+        })
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                await ws.receive_json()
+                await ws.send_json(dict(kind='delegate', question='Check the inspection code.'))
+                reply = await ws.receive_json(timeout=1)
+                assert reply['text'] == 'Which project should I check?'
+                await ws.send_json(dict(kind='delegate', question='Check the inspection code for Remote Project.'))
+                reply = await ws.receive_json(timeout=1)
+                assert reply['text'] == "I couldn't verify an inspection code for that project."
+                for question, clarification in [
+                    ('Check the shared register entry for the Lattice Observatory session. What is the address?',
+                     'Which field in the register should I check?'),
+                    ('Check the shared register entry for Cedar Beacon. What is the visitor telescope number '
+                     'for the Lattice Observatory session?', 'Which field in the register should I check?'),
+                    ('What is the visitor telescope number for the Lattice Observatory?',
+                     "I couldn't verify that register field for the named project."),
+                ]:
+                    await ws.send_json(dict(kind='delegate', question=question))
+                    reply = await ws.receive_json(timeout=1)
+                    assert reply == dict(kind='foreground_result', text=clarification)
+                for question, field, value in [
+                    ('Please check the shared register entry for the Lattice Observatory session. '
+                     'What is the visitor telescope number?', 'visitor telescope number', 'telescope seven'),
+                    ('What is the cost of entry for the Lattice Observatory session?', 'cost of entry', 'five pounds'),
+                ]:
+                    await ws.send_json(dict(kind='delegate', question=question))
+                    start = await ws.receive_json(timeout=1)
+                    result = await ws.receive_json(timeout=1)
+                    assert start['kind'] == 'background_started' and start['provider'] == 'Record lookup'
+                    receipt = result['receipt']
+                    assert receipt['project'] == 'the Lattice Observatory session'
+                    assert receipt['field'] == field and receipt['value'] == value and receipt['executed']
+                for name, value in [('Cedar Beacon', 'cobalt seven'), ('Birch Harbour', 'amber nine')]:
+                    if name == 'Birch Harbour':
+                        await ws.send_json(dict(kind='enable_readout'))
+                        assert (await ws.receive_json(timeout=1))['kind'] == 'readout_enabled'
+                    request_name = name.replace('Harbour', 'Harbor')
+                    await ws.send_json(dict(kind='delegate', question=f'Check the inspection code for {request_name}, please.'))
+                    start = await ws.receive_json(timeout=1)
+                    assert start['kind'] == 'background_started' and start['provider'] == 'Record lookup'
+                    result = await ws.receive_json(timeout=1)
+                    assert result['text'] == f'The inspection code for {name} is {value}.'
+                    receipt = result['receipt']
+                    assert receipt['executed'] and receipt['read_only'] and receipt['value'] == value
+                    assert receipt['task_id'] and result['revision'] == start['revision']
+                playback = await ws.receive_json(timeout=1)
+                assert playback['kind'] == 'speech_started' and playback['revision'] == result['revision']
+                for samples in (480, 1507):
+                    packet = await ws.receive(timeout=1)
+                    assert packet.type == WSMsgType.BINARY and len(packet.data) == 8 + samples * 4
+                assert spoken == [result['text']]
+                mark = await ws.receive_json(timeout=1)
+                assert mark == dict(kind='speech_alignment', id=playback['id'], sample=1987,
+                                    offset=len(result['text']))
+
+    asyncio.run(exercise())
+
+
+def test_microphone_barge_retires_speech_and_keeps_model_selection_available():
+    import struct
+    import pytest
+    pytest.importorskip("aiohttp")
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    class Listener:
+        async def recognize(self, pcm):
+            assert len(pcm) == 7680
+            return "What is a funnel used for?"
+
+    class Speaker:
+        async def frames(self, text):
+            yield bytes(7680)
+            await asyncio.Event().wait()
+
+    async def exercise():
+        providers = {"qwen": MockBackend(0, 0, 1), "astra": MockBackend(0, 0, 1)}
+        audit = []
+        app = application(providers, "qwen", speaker=Speaker(), listener=Listener(), audit=audit.append)
+        async with TestClient(TestServer(app, host="127.0.0.1")) as client:
+            origin = str(client.make_url("/")).rstrip("/")
+            async with client.ws_connect("/ws", origin=origin) as ws:
+                assert (await ws.receive_json())["microphone"]
+                await ws.send_json({"kind": "enable_readout"})
+                assert (await ws.receive_json())["kind"] == "readout_enabled"
+                await ws.send_json({"kind": "mic_start", "capture_epoch": 1, "worklet_sample": 480, "browser_ms": 20.0})
+                assert (await ws.receive_json())["kind"] == "speech_retired"
+                assert (await ws.receive_json())["kind"] == "microphone_listening"
+                await ws.send_bytes(bytes(7680))
+                await ws.send_json({"kind": "mic_end", "capture_epoch": 0})
+                assert (await ws.receive_json())["kind"] == "invalid_control"
+                await ws.send_json({"kind": "mic_end", "capture_epoch": 1, "voiced_ms": 20,
+                                    "peak_rms_milli": 30, "gain_control": True})
+                assert (await ws.receive_json())["kind"] == "microphone_recognizing"
+                assert (await ws.receive_json())["kind"] == "heard"
+                assert (await ws.receive_json())["kind"] == "foreground_result"
+                start = await ws.receive_json()
+                assert start["kind"] == "speech_started" and start["revision"] is None
+                assert start["capture_epoch"] == 1
+                audio = await ws.receive(timeout=1)
+                assert audio.type == WSMsgType.BINARY
+                assert struct.unpack_from("<II", audio.data) == (start["id"], 0)
+                await ws.send_json({'kind': 'playback_underrun', 'speech_id': start['id'],
+                                    'sequence': 0, 'browser_ms': 89.0})
+                await ws.send_json({'kind': 'playback_cutoff', 'speech_id': start['id'], 'played_ms': 32.5,
+                                    'played_text_offset': None, 'browser_ms': 91.0, 'browser_epoch': 2})
+                await ws.send_json({"kind": "mic_start", "capture_epoch": 2})
+                assert await ws.receive_json() == {"kind": "speech_retired", "id": start["id"]}
+                assert (await ws.receive_json())["kind"] == "microphone_listening"
+                await ws.send_json({"kind": "select_background_model", "provider": "astra"})
+                assert (await ws.receive_json())["provider"] == "astra"
+                trace = [event for event in audit if event['kind'] != 'session_opened']
+                assert [event['kind'] for event in trace] == [
+                    'mic_start', 'mic_end', 'recognition_ready', 'foreground_requested',
+                    'foreground_text_ready', 'speech_started', 'first_pcm_sent',
+                    'playback_underrun', 'playback_cutoff', 'mic_start', 'speech_retired',
+                    'background_model_selected',
+                ]
+                assert trace[7]['sequence'] == 0 and trace[7]['browser_ms'] == 89.0
+                assert trace[0]['worklet_sample'] == 480 and trace[0]['browser_ms'] == 20.0
+                cutoff = next(event for event in trace if event['kind'] == 'playback_cutoff')
+                assert trace[1]['frames'] == 1 and cutoff['played_ms'] == 32.5
+                assert trace[1]['voiced_ms'] == 20 and trace[1]['peak_rms_milli'] == 30
+                assert trace[1]['gain_control'] is True
+                assert cutoff['server_epoch'] == 1 and cutoff['browser_epoch'] == 2
+                assert all('text' not in event and 'audio' not in event for event in trace)
+
+    asyncio.run(exercise())
+
+
+def test_follow_up_gets_only_the_acknowledged_spoken_prefix():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    first, unheard = 'I chose the letter alpha.', 'The colour is ruby.'
+    user_turns = ('Give me a letter and a colour.', 'Which letter did you say?')
+
+    class Listener:
+        async def recognize(self, pcm):
+            return user_turns[pcm[0]]
+
+    class Speaker:
+        async def frames(self, text):
+            yield bytes(480 * 4)
+
+    class Foreground(LocalVLLM):
+        async def foreground_stream(self, prompt, *, history=()):
+            requests.append(self._payload(prompt, history))
+            yield f'{first} {unheard}' if prompt.startswith(user_turns[0]) else 'The letter was A.'
+
+    requests = []
+
+    async def exercise():
+        provider = Foreground('test', 'http://127.0.0.1:18131/v1/chat/completions')
+        app = application({'test': provider}, 'test', speaker=Speaker(), listener=Listener())
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def wait(kind):
+                    while True:
+                        message = await ws.receive(timeout=1)
+                        if message.type == WSMsgType.TEXT and message.json()['kind'] == kind:
+                            return message.json()
+
+                async def say(epoch):
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                    await ws.send_bytes(bytes([epoch - 1]) * 7680)
+                    await ws.send_json({'kind': 'mic_end', 'capture_epoch': epoch})
+
+                await wait('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await wait('readout_enabled')
+                await say(1)
+                played = await wait('speech_alignment')
+                queued = await wait('speech_alignment')
+                assert played['offset'] == len(first) and queued['offset'] > played['offset']
+                cutoff = dict(kind='playback_cutoff', speech_id=played['id'], played_ms=20,
+                              played_text_offset=played['offset'], browser_ms=60, browser_epoch=2)
+                await ws.send_json(cutoff)
+                await ws.send_json({**cutoff, 'played_ms': 40, 'played_text_offset': queued['offset']})
+                await say(2)
+                assert (await wait('foreground_result'))['text'] == 'The letter was A.'
+        assert requests[1]['messages'][1:-1] == [
+            {'role': 'user', 'content': user_turns[0]},
+            {'role': 'assistant', 'content': first},
+        ]
+
+    asyncio.run(exercise())
+
+
+def test_worker_ready_has_its_own_clock_during_foreground_playout():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        release_worker = asyncio.Event()
+        release_voice = asyncio.Event()
+        ready_logged = asyncio.Event()
+        audit = []
+
+        def observe(event):
+            audit.append(event)
+            if event['kind'] == 'background_ready':
+                ready_logged.set()
+
+        class Background:
+            async def ask_async(self, question):
+                await release_worker.wait()
+                return 'Worked answer.'
+
+        class Listener:
+            async def recognize(self, pcm):
+                return 'An ordinary follow-up?'
+
+        class Speaker:
+            async def frames(self, text):
+                yield bytes(7680)
+                await release_voice.wait()
+
+        app = application({'foreground': MockBackend(0, 0, 1), 'external': Background()}, 'foreground',
+                          speaker=Speaker(), listener=Listener(), audit=observe)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                await ws.receive_json(timeout=1)
+                await ws.send_json({'kind': 'enable_readout'})
+                assert (await ws.receive_json(timeout=1))['kind'] == 'readout_enabled'
+                await ws.send_json({'kind': 'select_background_model', 'provider': 'external'})
+                assert (await ws.receive_json(timeout=1))['provider'] == 'external'
+                await ws.send_json({'kind': 'delegate', 'question': 'Do the background work.'})
+                dispatch = await ws.receive_json(timeout=1)
+                assert dispatch['kind'] == 'background_started'
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                for kind in ('speech_retired', 'microphone_listening'):
+                    assert (await ws.receive_json(timeout=1))['kind'] == kind
+                await ws.send_bytes(bytes(7680))
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                for kind in ('microphone_recognizing', 'heard', 'foreground_result', 'speech_started'):
+                    assert (await ws.receive_json(timeout=1))['kind'] == kind
+                assert (await ws.receive(timeout=1)).type == WSMsgType.BINARY
+                assert not ready_logged.is_set()
+                release_worker.set()
+                await asyncio.wait_for(ready_logged.wait(), 1)
+                assert not any(event['kind'] == 'background_result' for event in audit)
+                release_voice.set()
+                assert (await ws.receive_json(timeout=1))['kind'] == 'speech_alignment'
+                assert (await ws.receive_json(timeout=1))['kind'] == 'background_result'
+                timing = {event['kind']: event for event in audit if event['kind'] != 'first_pcm_sent'}
+                selected, started, ready, delivered = (timing[name] for name in (
+                    'background_model_selected', 'background_started', 'background_ready', 'background_result'))
+                pcm = next(event for event in audit if event['kind'] == 'first_pcm_sent' and event['revision'] is None)
+                observed = [selected, started, pcm, ready, delivered]
+                assert [audit.index(event) for event in observed] == sorted(audit.index(event) for event in observed)
+                assert [event['server_ms'] for event in observed] == sorted(event['server_ms'] for event in observed)
+                assert started['revision'] == ready['revision'] == delivered['revision'] == dispatch['revision']
+                assert ready['provider'] == 'external' and not ready['failed'] and not ready['verified_record']
+                assert len({event['session'] for event in audit}) == 1
+                assert all('text' not in event and 'audio' not in event for event in audit)
+
+    asyncio.run(exercise())
+
+
+def test_foreground_speaks_before_end_of_stream_and_barge_closes_it():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        closed = asyncio.Event()
+        allowed_to_finish = asyncio.Event()
+
+        class Foreground(MockBackend):
+            async def foreground_stream(self, prompt, *, history=()):
+                try:
+                    yield "First check Dr. Shaw's note."
+                    yield " Then"
+                    await allowed_to_finish.wait()
+                    yield " log the result."
+                finally:
+                    closed.set()
+
+        class Listener:
+            async def recognize(self, pcm):
+                return "What next?"
+
+        class Speaker:
+            async def frames(self, text):
+                assert text == "First check Dr. Shaw's note."
+                yield bytes(7680)
+
+        trace = []
+        app = application({"local": Foreground()}, "local", Speaker(), Listener(), audit=trace.append)
+        async with TestClient(TestServer(app, host="127.0.0.1")) as client:
+            origin = str(client.make_url("/")).rstrip("/")
+            async with client.ws_connect("/ws", origin=origin) as ws:
+                async def event(kind):
+                    message = await ws.receive_json(timeout=1)
+                    assert message["kind"] == kind
+                    return message
+
+                await event("ready")
+                await ws.send_json({"kind": "enable_readout"})
+                await event("readout_enabled")
+                await ws.send_json({"kind": "mic_start"})
+                await event("speech_retired")
+                await event("microphone_listening")
+                await ws.send_bytes(bytes(7680))
+                await ws.send_json({"kind": "mic_end"})
+                await event("microphone_recognizing")
+                await event("heard")
+                started = await event("speech_started")
+                # The generator is still waiting for the rest of the response.
+                assert (await ws.receive(timeout=1)).type == WSMsgType.BINARY
+                alignment = await event("speech_alignment")
+                assert alignment["id"] == started["id"] and alignment["offset"] == len("First check Dr. Shaw's note.")
+                assert not closed.is_set()
+                assert [row['kind'] for row in trace if row['kind'] in
+                        {'foreground_requested', 'first_foreground_delta', 'speech_started', 'first_pcm_sent',
+                         'foreground_text_ready'}] == [
+                             'foreground_requested', 'first_foreground_delta', 'speech_started', 'first_pcm_sent',
+                         ]
+                await ws.send_json({"kind": "mic_start"})
+                assert (await event("speech_retired"))["id"] == started["id"]
+                await event("microphone_listening")
+                await asyncio.wait_for(closed.wait(), 1)
+
+    asyncio.run(exercise())
+
+
+def test_sentence_boundaries_keep_partial_quotes_and_decimal_points():
+    from duplex_v2.speech import split_complete_sentences
+
+    assert split_complete_sentences('Dr. A. Shaw said “use 3.14.” Then pause.') == (
+        ['Dr. A. Shaw said “use 3.14.”'], ' Then pause.')
+    assert split_complete_sentences("A partial answer.") == ([], "A partial answer.")
+
+
+def test_relay_shares_one_process_across_parallel_and_sequential_connections():
+    import sys
+    from duplex_v2.transport import REMOTE, open_relay
+
+    async def exercise():
+        async def echo(reader, writer):
+            try:
+                while line := await reader.readline():
+                    writer.write(line.upper())
+                    await writer.drain()
+            finally:
+                writer.close()
+
+        server = await asyncio.start_server(echo, "127.0.0.1", 0)
+        upstream_port = server.sockets[0].getsockname()[1]
+        source = REMOTE.replace("ports = {18126, 18127, 18128, 18131}", f"ports = {{{upstream_port}}}")
+        async with server, await open_relay([sys.executable, "-u", "-c", source, str(upstream_port)]) as relay:
+            port = relay.sockets[0].getsockname()[1]
+            pid = relay.process.pid
+
+            async def exchange(data):
+                reader, writer = await asyncio.open_connection("127.0.0.1", port)
+                try:
+                    writer.write(data + b"\n")
+                    await writer.drain()
+                    assert await asyncio.wait_for(reader.readline(), 2) == data.upper() + b"\n"
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
+
+            await asyncio.gather(exchange(b"one"), exchange(b"two"))
+            await exchange(b"three")
+            assert relay.process.pid == pid
+            assert relay.process.returncode is None
+
+    asyncio.run(exercise())
+
+
+def test_context_holdout_scores_content_separately_from_exact_format(tmp_path):
+    import pytest
+    from duplex_v2.competence_grade import context_holdout_review
+    from duplex_v2.providers import LocalVLLM, foreground_prompt
+
+    case = dict(id='route-01', family='route', first='Which route?', followup='Take the other route.',
+                answer='AB', corrected='CD', changed=True)
+    roster = tmp_path / 'cases.jsonl'
+    roster.write_text(json.dumps(case) + '\n')
+    settings = dict(cases_sha256=sha256(roster.read_bytes()).hexdigest(), dialogues=1, label_proof_sha256='pinned')
+    root = tmp_path / 'comparison'
+    root.mkdir()
+    models = {'dense': ('dense', 'pin-a'), 'sparse': ('sparse', 'pin-b')}
+    provider = LocalVLLM('duplex-v2-foreground', 'http://127.0.0.1')
+
+    def request_digest(prompt, history):
+        payload = dict(provider._payload(foreground_prompt(prompt), history=history), temperature=0)
+        return sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    arms = {}
+    for arm, model in models.items():
+        folder = root / arm
+        folder.mkdir()
+        first = 'AB' if arm == 'dense' else 'Take AB.'
+        row = dict(id=case['id'], actual_first_reply_supplied=True, first_exact_label=arm == 'dense',
+                   followup_exact_label=False, first=dict(text=first, request_sha256=request_digest(case['first'], ())),
+                   followup=dict(text='Take CD.', request_sha256=request_digest(
+                       case['followup'], (('user', case['first']), ('assistant', first)))))
+        capture = folder / 'turns.jsonl'
+        capture.write_text(json.dumps(row) + '\n')
+        arms[arm] = dict(model=model, turns_sha256=sha256(capture.read_bytes()).hexdigest())
+    (root / 'summary.json').write_text(json.dumps(dict(
+        cases_sha256=settings['cases_sha256'], independent_label_proof_sha256='pinned',
+        hardware_audio=False, tool_calls_enabled=False, arms=arms)))
+    deck = tmp_path / 'deck.jsonl'
+    context_holdout_review(root, roster, deck, settings, models)
+    items = [json.loads(line) for line in deck.read_bytes().splitlines()]
+    assert len(items) == 3 and all('arm' not in item for item in items)
+    marks = tmp_path / 'marks.jsonl'
+    header = dict(blind_deck_sha256=sha256(deck.read_bytes()).hexdigest(), reviewer='fixture')
+    votes = [dict(id=item['id'], grade='pass') for item in items]
+    score = tmp_path / 'score.json'
+    marks.write_text('\n'.join(map(json.dumps, [header, *votes[:-1]])))
+    with pytest.raises(ValueError, match='grade every'):
+        context_holdout_review(root, roster, score, settings, models, marks)
+    marks.write_text('\n'.join(map(json.dumps, [header, *votes])))
+    context_holdout_review(root, roster, score, settings, models, marks)
+    outcome = json.loads(score.read_text())['scores']
+    assert outcome['dense']['route']['both_correct'] == outcome['sparse']['route']['both_correct'] == 1
+    assert outcome['dense']['route']['initial_exact_format'] == 1
+    assert outcome['sparse']['route']['initial_exact_format'] == 0
+
+
+def test_context_holdout_pairs_trained_capture_with_pinned_sparse_baseline(tmp_path, monkeypatch):
+    from io import BytesIO
+    import urllib.request
+
+    import pytest
+    from duplex_v2.competence_grade import capture_context_holdout, context_holdout_review
+
+    row = dict(id='case', family='route', first='First?', followup='Second?', answer='AB', corrected='CD', changed=True)
+    roster = tmp_path / 'cases.jsonl'
+    roster.write_text(json.dumps(row) + '\n')
+    settings = dict(cases_sha256=sha256(roster.read_bytes()).hexdigest(), dialogues=1, label_proof_sha256='proof')
+    models = {'C-s1': ('sparse', 'pin'), 'C-s1-dense': ('dense', 'pin')}
+    baseline = tmp_path / 'baseline'
+    baseline.mkdir()
+    endpoint = 'http://127.0.0.1/v1/chat/completions'
+    requests = []
+    replies = iter(('AB', 'CD', 'AB', 'CD', 'XY', 'CD'))
+
+    def fake_stream(request, timeout):
+        requests.append(json.loads(request.data))
+        event = {'choices': [{'delta': {'content': next(replies)}}]}
+        return BytesIO(b'data: ' + json.dumps(event).encode() + b'\n\ndata: [DONE]\n')
+
+    monkeypatch.setattr(urllib.request, 'urlopen', fake_stream)
+    arms = {}
+    for arm, model in models.items():
+        folder = baseline / arm
+        folder.mkdir()
+        capture_context_holdout([row], folder, settings, model, {}, endpoint, 'fixture')
+        arms[arm] = json.loads((folder / 'summary.json').read_bytes())
+    summary = baseline / 'summary.json'
+    summary.write_text(json.dumps(dict(cases_sha256=settings['cases_sha256'], independent_label_proof_sha256='proof',
+                                      arms=arms, hardware_audio=False, tool_calls_enabled=False)))
+    settings['baseline_sha256'] = sha256(summary.read_bytes()).hexdigest()
+    export = tmp_path / 'export'
+    export.mkdir()
+    export_receipt = export / 'export-receipt.json'
+    export_receipt.write_text(json.dumps(dict(schema='duplex-v2-foreground-export-v1',
+                                             identity={'model': models['C-s1']}, completed_updates=2)))
+    identity = dict(foreground_export_sha256=sha256(export_receipt.read_bytes()).hexdigest(), foreground_update=2)
+    capture = tmp_path / 'capture'
+    capture.mkdir()
+    capture_context_holdout([row], capture, settings, models['C-s1'], identity, endpoint, 'fixture')
+    assert requests[-1]['messages'][-2] == {'role': 'assistant', 'content': 'XY'}
+    assert requests[-1]['temperature'] == 0 and 'tools' not in requests[-1]
+    deck = tmp_path / 'deck.jsonl'
+    context_holdout_review(baseline, roster, deck, settings, models, candidate=capture, export=export)
+    rows = [json.loads(line) for line in deck.read_bytes().splitlines()]
+    header = dict(blind_deck_sha256=sha256(deck.read_bytes()).hexdigest(), reviewer='fixture')
+    marks = tmp_path / 'marks.jsonl'
+    marks.write_text('\n'.join(map(json.dumps, [header, *(
+        dict(id=item['id'], grade='fail' if item['reply'] == 'XY' else 'pass') for item in rows)])))
+    report = tmp_path / 'report.json'
+    context_holdout_review(baseline, roster, report, settings, models, marks, candidate=capture, export=export)
+    outcome = json.loads(report.read_bytes())
+    assert outcome['paired_changes'] == {'initial': {'case': 'lost'}, 'both': {'case': 'lost'}}
+    assert outcome['foreground_update'] == 2
+    export_receipt.write_text(export_receipt.read_text().replace('2}', '3}'))
+    with pytest.raises(ValueError, match='supplied foreground export'):
+        context_holdout_review(baseline, roster, tmp_path / 'invalid', settings, models,
+                               candidate=capture, export=export)
+
+
+def test_qwen_live_client_rejects_unverified_and_retired_results_after_switch():
+    import asyncio
+
+    from duplex_v2.qwen_live_probe import ClientTasks, WORKERS
+
+    class Worker:
+        def __init__(self, answer):
+            self.answer = answer
+
+        async def ask_async(self, _question):
+            return self.answer
+
+    async def exercise():
+        client = ClientTasks({'Cedar Beacon': {'inspection code': 'cobalt seven'},
+                              'Birch Harbour': {'inspection code': 'amber nine'}},
+                             dict(zip(WORKERS, (Worker('cobalt seven'), Worker('incorrect code')), strict=True)))
+        first = {'event_id': 'a', 'delegation_id': 'task', 'summary': 'Check Cedar Beacon'}
+        cedar = client.dispatch(first)
+        assert client.dispatch(first) is None
+        await client.coordinator.pending
+        cedar_ready = client.coordinator.poll()
+        client.coordinator.control({'kind': 'select_background_model', 'provider': WORKERS[1]})
+        assert cedar_ready.provider == WORKERS[0]
+        assert client.result(cedar, cedar_ready)[0] == 'verified'
+        birch = client.dispatch(dict(first, event_id='b', supplements=[{'summary': 'Check Birch Harbour instead'}]))
+        assert birch['delegation_id'] == cedar['delegation_id']
+        assert client.result(cedar, cedar_ready) == ('suppressed', None)
+        await client.coordinator.pending
+        birch_ready = client.coordinator.poll()
+        assert birch_ready.provider == WORKERS[1]
+        assert client.result(birch, birch_ready) == ('unverified', None)
+        assert not client.cancel('Cedar Beacon')
+        assert client.cancel('Birch Harbour')
+        assert client.result(birch, birch_ready) == ('suppressed', None)
+
+    asyncio.run(exercise())
+
+
+def test_qwen_live_workspace_address_stays_on_documented_domain():
+    import pytest
+
+    from duplex_v2.qwen_live_probe import live_endpoint
+
+    assert 'qwencloudapi.com' in live_endpoint(None)
+    assert live_endpoint('llm-example123').startswith(
+        'wss://llm-example123.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/live?')
+    for invalid in ('example.com', 'llm-example@evil.test', '/workspace', '-example'):
+        with pytest.raises(ValueError):
+            live_endpoint(invalid)
+
+
+def test_qwen_live_uses_continuous_pcm_on_documented_wire():
+    import asyncio
+    import base64
+    import io
+    import json
+    import pytest
+
+    pytest.importorskip('websockets.asyncio')
+    from websockets.asyncio.client import connect
+    from websockets.asyncio.server import serve
+
+    from duplex_v2.qwen_live_probe import FRAME_BYTES, Replay, VOICE_MODEL
+
+    async def exercise():
+        voiced = b'\x00\x08' * (FRAME_BYTES // 2)
+        authenticated = asyncio.Event()
+
+        async def wire(peer):
+            assert peer.request.headers['Authorization'] == 'Bearer local-wire-fixture'
+            authenticated.set()
+            update = json.loads(await peer.recv())
+            assert update['type'] == 'session.update'
+            await peer.send(json.dumps({'type': 'session.updated', 'session': update['session']}))
+            frames = [json.loads(await peer.recv()) for _ in range(4)]
+            assert {frame['type'] for frame in frames} == {'session.input_audio.append'}
+            decoded = [base64.b64decode(frame['audio']) for frame in frames]
+            assert voiced in decoded and bytes(FRAME_BYTES) in decoded
+            await peer.send(json.dumps(dict(type='session.output_audio.delta', start_ms=20, end_ms=30,
+                                           delta=base64.b64encode(voiced).decode())))
+            await peer.wait_closed()
+
+        async with serve(wire, '127.0.0.1', 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            async with connect(f'ws://127.0.0.1:{port}',
+                               additional_headers={'Authorization': 'Bearer local-wire-fixture'}) as peer:
+                replay = Replay(peer, io.StringIO(), {'barge': voiced},
+                                {'Cedar Beacon': {'inspection code': 'cobalt seven'},
+                                 'Birch Harbour': {'inspection code': 'amber nine'}})
+                replay.reader = asyncio.create_task(replay.read())
+                replay.writer = None
+                try:
+                    await replay.send('session.update', session={'model': VOICE_MODEL,
+                                      'delegation': {'type': 'client'}, 'turn_detection': {'type': 'duplex'}})
+                    await replay.wait(authenticated.is_set, 'test socket handshake', 1)
+                    await replay.wait(lambda: replay.selection is not None, 'test session setup', 1)
+                    replay.writer = asyncio.create_task(replay.input_clock())
+                    await replay.speak('barge')
+                    await replay.wait(lambda: replay.last_voice_at is not None, 'test voice packet', 1)
+                    assert replay.audio == voiced
+                    assert replay.selection['model'] == VOICE_MODEL
+                finally:
+                    replay.reader.cancel()
+                    if replay.writer is not None:
+                        replay.writer.cancel()
+                    await asyncio.gather(*(job for job in (replay.reader, replay.writer) if job is not None),
+                                         return_exceptions=True)
+
+    asyncio.run(exercise())
+
+
+def test_qwen_live_barge_caption_preserves_word_boundaries_across_replies():
+    from duplex_v2.qwen_live_probe import software_evidence
+
+    events = [
+        {'kind': 'synthetic_speech', 'name': 'barge', 'last_voice_age_ms': 13},
+        {'kind': 'session.output_transcript.delta', 'ms': 100, 'text': ' one'},
+        {'kind': 'session.output_transcript.delta', 'ms': 1300, 'text': 'P'},
+        {'kind': 'session.output_transcript.delta', 'ms': 1325, 'text': 'ine'},
+        {'kind': 'session.output_transcript.delta', 'ms': 1388, 'text': 'apple'},
+        {'kind': 'synthetic_speech', 'name': 'lookup'},
+    ]
+    report = software_evidence(events)
+    assert report['barge_requested_word_in_caption']
+    assert not report['acoustic_cutoff_measured']
+
+
+def test_gpt_live_requires_dispatch_and_recognized_project_and_retires_on_spoken_cancel():
+    import asyncio
+    import io
+
+    from duplex_v2.live_heldout import CASES, GPTReplay
+    from duplex_v2.qwen_live_probe import ClientTasks, WORKERS
+
+    class Worker:
+        async def ask_async(self, _question):
+            return 'silver five'
+
+    async def check():
+        case = CASES['wharf']
+        replay = GPTReplay(None, io.StringIO(), {}, case.records())
+        replay.tasks = ClientTasks(case.records(), {name: Worker() for name in WORKERS})
+        dispatch = {'type': 'session.delegation.created', 'event_id': 'native',
+                    'delegation': {'id': 'task-1', 'target': 'client'}}
+        await replay.adapt_event(dispatch)
+        assert replay.tasks.active is None
+        for text in ('Find the inspection code for Larch', ' Wharf.'):
+            await replay.adapt_event({'type': 'session.input_transcript.delta', 'delta': text})
+        active = replay.tasks.active
+        assert active['project'] == case.first
+        await replay.tasks.coordinator.pending
+        result = replay.tasks.coordinator.poll()
+        assert replay.tasks.result(active, result)[0] == 'verified'
+        replay.heard = ''
+        await replay.adapt_event({'type': 'session.input_transcript.delta',
+                                  'delta': 'Cancel the inspection code lookup for Larch Wharf.'})
+        assert replay.tasks.result(active, result) == ('suppressed', None)
+        await replay.adapt_event(dict(dispatch, event_id='late-cancel-delegation'))
+        assert replay.tasks.active is None
+
+    asyncio.run(check())
+
+
+def test_heldout_render_retains_elevenlabs_audio_and_shared_source_hash(tmp_path, monkeypatch):
+    import base64
+    import io
+    import json
+    import shutil
+
+    import pytest
+
+    from duplex_v2 import live_heldout
+
+    if shutil.which('ffmpeg') is None:
+        pytest.skip('ffmpeg required for matched resampling')
+    pcm = b'\x00\x08' * 24000
+    rendered = []
+
+    def reply(request, timeout):
+        rendered.append(json.loads(request.data)['text'])
+        return io.BytesIO(json.dumps({'audio_base64': base64.b64encode(pcm).decode(),
+                                     'alignment': {'characters': ['A']}}).encode())
+
+    monkeypatch.setattr(live_heldout.urllib.request, 'urlopen', reply)
+    case = live_heldout.CASES['wharf']
+    archive = tmp_path / 'source'
+    manifest = live_heldout.render_elevenlabs(case, archive, 'local-fixture')
+    assert rendered == list(case.scripts().values())
+    assert manifest == live_heldout.render_elevenlabs(case, archive, 'local-fixture')
+    assert len(rendered) == 7
+    assert all(raw == pcm for raw in live_heldout.inputs_for(archive, 24000, manifest).values())
+    assert all(len(raw) == 32000 for raw in live_heldout.inputs_for(archive, 16000, manifest).values())
+
+
+def test_heldout_score_requires_correct_action_sequence_and_detects_stale_code_digits():
+    from duplex_v2.live_heldout import CASES, score_trial
+    from duplex_v2.qwen_live_probe import WORKERS
+
+    case = CASES['wharf']
+    first, replacement = case.first, case.replacement
+    events = [
+        {'kind': 'session.updated'},
+        {'kind': 'synthetic_speech', 'name': 'ordinary'},
+        {'kind': 'ordinary_during_unfinished_worker', 'pending': True},
+        {'kind': 'session.output_transcript.delta', 'ms': 50, 'text': 'Seventy-two.'},
+        {'kind': 'worker_ready', 'project': first, 'provider': WORKERS[0]},
+        {'kind': 'synthetic_speech', 'name': 'redirect'},
+        {'kind': 'worker_ready', 'project': replacement, 'provider': WORKERS[1]},
+        {'kind': 'delivery_decision', 'project': first, 'status': 'suppressed'},
+        {'kind': 'delivery_decision', 'project': replacement, 'status': 'verified'},
+        {'kind': 'session.output_transcript.delta', 'ms': 3500, 'text': 'The code is violet 8.'},
+        {'kind': 'synthetic_speech', 'name': 'again'},
+        {'kind': 'worker_ready', 'project': first, 'provider': WORKERS[1]},
+        {'kind': 'cancel_control', 'project': first, 'retired': True},
+        {'kind': 'delivery_decision', 'project': first, 'status': 'suppressed'},
+        {'kind': 'synthetic_speech', 'name': 'barge', 'last_voice_age_ms': 25},
+        {'kind': 'session.output_transcript.delta', 'ms': 8200, 'text': 'Marigold.'},
+        {'kind': 'sequence_complete'},
+    ]
+    assert score_trial(case, events)['clean']
+    stale = {'kind': 'session.output_transcript.delta', 'ms': 5500, 'text': 'Silver 5.'}
+    assert not score_trial(case, events[:13] + [stale] + events[13:])['clean']
+    assert not score_trial(case, [row for row in events if row['kind'] != 'cancel_control'])['clean']
+    assert not score_trial(case, [])['checks']['no_stale_caption']
+
+
+def test_heldout_comparison_rejects_different_source_hashes(tmp_path):
+    import pytest
+
+    from duplex_v2.live_heldout import comparison, write_json
+
+    qwen = tmp_path / 'wharf-qwen'
+    gpt = tmp_path / 'wharf-gpt'
+    for path, digest in ((qwen, 'source-one'), (gpt, 'source-two')):
+        path.mkdir()
+        write_json(path / 'score.json', {'clean': True})
+        write_json(path / 'inputs.json', {'source_pcm_sha256': {'lookup': digest}})
+    with pytest.raises(ValueError, match='do not share the source waveform hashes'):
+        comparison(tmp_path)

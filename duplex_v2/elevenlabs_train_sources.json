@@ -1,0 +1,21 @@
+{
+  "schema": "duplex-v2-synthetic-assistant-sources-v1",
+  "sources": [
+    {
+      "id": "charlotte",
+      "provider": "elevenlabs",
+      "model": "eleven_multilingual_v2",
+      "voice": "pLbOPegmoa1zxRcFjAVP",
+      "settings_sha256": "369c69c2d20f90dd9c139f4f6930e884c4592cd693c91bdd78af12ee7abfb736",
+      "permission_sha256": "adaa1a015d41cf6c711a4a98f7b8d69e92da2ee741c9df383ffe57dec21fd4ac"
+    },
+    {
+      "id": "helena",
+      "provider": "elevenlabs",
+      "model": "eleven_multilingual_v2",
+      "voice": "d1PjUBrElTJTH5EkXPZp",
+      "settings_sha256": "369c69c2d20f90dd9c139f4f6930e884c4592cd693c91bdd78af12ee7abfb736",
+      "permission_sha256": "adaa1a015d41cf6c711a4a98f7b8d69e92da2ee741c9df383ffe57dec21fd4ac"
+    }
+  ]
+}

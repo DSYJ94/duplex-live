@@ -1,0 +1,260 @@
+"""Loopback speech synthesis and streaming recognition clients."""
+import asyncio
+import base64
+from contextlib import aclosing
+import hashlib
+import re
+
+import aiohttp
+
+
+_SENTENCE_END = re.compile(r"[.!?][\x22”’)]*(?=\s)")
+_SHORT_FORMS = {"mr.", "mrs.", "ms.", "dr.", "prof.", "st.", "vs.", "etc.", "e.g.", "i.e."}
+_OPEN_TURN_WORDS = frozenset(
+    'a an the of for to and or but with from in by because if than when which that plus minus times um uh er erm'.split())
+
+
+def split_complete_sentences(buffer):
+    """Keep the unfinished tail until a boundary or the explicit stream terminator."""
+    start = 0
+    sentences = []
+    for match in _SENTENCE_END.finditer(buffer):
+        prefix = buffer[start:match.end()].strip()
+        word = prefix.split()[-1].strip("\"”’)")
+        if match[0].startswith(".") and (word.lower() in _SHORT_FORMS
+                or re.fullmatch(r"(?:[A-Za-z]\.)+", word)):
+            continue
+        sentences.append(prefix)
+        start = match.end()
+    return sentences, buffer[start:]
+
+
+class PartialTurnEndpoint:
+    """Experimental release policy on already-received microphone and recognizer frames."""
+
+    def __init__(self):
+        self.frames = self.quiet = self.last_voice = 0
+        self.text = ''
+        self.input_samples = None
+        self.foreground = False
+
+    def partial(self, text, input_samples, foreground):
+        text = text.strip()
+        if text and text != self.text:
+            self.text, self.input_samples, self.foreground = text, input_samples, foreground
+
+    def observe(self, raw):
+        import numpy as np
+
+        frame = np.frombuffer(raw, dtype='<f4')
+        if len(frame) != 1920 or not np.isfinite(frame).all() or np.abs(frame).max() > 1:
+            raise ValueError('Invalid microphone frame for the partial recognition endpoint')
+        self.frames += 1
+        # Match the browser's sustain detector so a soft syllable invalidates old text.
+        window_energy = np.mean(frame.reshape(8, 240)**2, axis=1)
+        if np.count_nonzero(window_energy >= .008**2) >= 2:
+            self.quiet, self.last_voice = 0, self.frames
+            return None
+        self.quiet += 1
+        if not self.last_voice or self.quiet < 3:
+            return None
+
+        words = re.findall(r"[a-z0-9]+", self.text.casefold())
+        fresh = (type(self.input_samples) is int and 0 < self.input_samples <= self.frames * 1280
+                 and self.input_samples > (self.last_voice - 1) * 1280)
+        unfinished = bool(words and (words[-1] in _OPEN_TURN_WORDS or not self.text.endswith(('.', '?', '!'))))
+        if fresh and unfinished and self.quiet < 34:
+            return None
+        if fresh and self.foreground and len(words) >= 4 and not unfinished and self.text.endswith('?'):
+            return 'partial_question'
+        return 'quiet_fallback' if self.quiet >= 12 else None
+
+
+class PreparedSpeech:
+    """Hold the first packets of one provisional sentence without publishing them."""
+
+    def __init__(self, speaker, text):
+        self.speaker, self.text = speaker, text
+        self.buffer = asyncio.Queue(maxsize=3)
+        self.task = asyncio.create_task(self._produce())
+
+    async def _produce(self):
+        try:
+            async with aclosing(self.speaker.frames(self.text)) as frames:
+                async for frame in frames:
+                    await self.buffer.put(frame)
+        except Exception as error:
+            await self.buffer.put(error)
+        else:
+            await self.buffer.put(None)
+
+    async def frames(self):
+        emitted = False
+        while (item := await self.buffer.get()) is not None:
+            if isinstance(item, Exception):
+                if emitted:
+                    raise item
+                break
+            emitted = True
+            yield item
+        if not emitted:
+            async with aclosing(self.speaker.frames(self.text)) as frames:
+                async for frame in frames:
+                    yield frame
+
+    def cancel(self):
+        self.task.cancel()
+
+    async def close(self):
+        self.cancel()
+        await asyncio.gather(self.task, return_exceptions=True)
+
+
+class QwenSpeaker:
+    def __init__(self, endpoint, reference, identity):
+        source = reference.read_bytes()
+        if hashlib.sha256(source).hexdigest() != identity["sha256"]:
+            raise ValueError("TTS reference changed")
+        self.endpoint = endpoint
+        self.request = {
+            "model": "duplex-v2-tts", "language": "English", "task_type": "Base",
+            "response_format": "pcm", "stream_format": "audio", "stream": True,
+            "ref_audio": "data:audio/wav;base64," + base64.b64encode(source).decode("ascii"),
+            "ref_text": identity["transcript"], "max_new_tokens": 512,
+        }
+
+    async def frames(self, text):
+        import numpy as np
+
+        full_packet = 1920 * 2
+        startup_packet = 480 * 2
+        size = startup_packet
+        emitted = 0
+        pending = bytearray()
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=75)) as session:
+            async with session.post(self.endpoint, json={**self.request, "input": text},
+                                    allow_redirects=False) as response:
+                response.raise_for_status()
+                async for chunk in response.content.iter_chunked(full_packet):
+                    pending.extend(chunk)
+                    while len(pending) >= size:
+                        samples = np.frombuffer(bytes(pending[:size]), dtype="<i2")
+                        del pending[:size]
+                        emitted += size
+                        yield (samples.astype("<f4") / 32768).tobytes()
+                        if emitted >= full_packet:
+                            size = full_packet
+        if pending:
+            if len(pending) % 2:
+                raise ValueError("Incomplete signed PCM sample")
+            samples = np.frombuffer(bytes(pending), dtype="<i2")
+            yield (samples.astype("<f4") / 32768).tobytes()
+
+
+class NemotronListener:
+    def __init__(self, endpoint, partial_endpoint=None):
+        self.endpoint = endpoint
+        self.partial_endpoint = partial_endpoint
+
+    async def recognize_stream(self, frames):
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+            async with session.post(self.endpoint, data=frames, allow_redirects=False) as response:
+                response.raise_for_status()
+                result = await response.json()
+        return result["text"]
+
+    async def recognize_with_partials(self, frames, on_partial):
+        received = []
+        pending = asyncio.Queue()
+
+        async def collect():
+            try:
+                async for frame in frames:
+                    received.append(frame)
+                    pending.put_nowait(frame)
+            finally:
+                pending.put_nowait(None)
+
+        async def incremental_frames():
+            while (frame := await pending.get()) is not None:
+                yield frame
+
+        async def replay_frames():
+            for frame in received:
+                yield frame
+
+        collecting = asyncio.create_task(collect())
+        try:
+            try:
+                return await self._recognize_incrementally(incremental_frames(), on_partial)
+            except (aiohttp.ClientError, TimeoutError, ValueError):
+                # Keep collecting until release, even when provisional recognition disconnects.
+                await collecting
+                return await self.recognize_stream(replay_frames())
+        finally:
+            collecting.cancel()
+            await asyncio.gather(collecting, return_exceptions=True)
+
+    async def _recognize_incrementally(self, frames, on_partial):
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+            # The final-only retry must not wait for an unresponsive recognizer to close.
+            close_budget = aiohttp.ClientWSTimeout(ws_close=.35)
+            async with session.ws_connect(self.partial_endpoint, timeout=close_budget, max_msg_size=16_384) as socket:
+                async with asyncio.timeout(16) as timeout:
+                    async def upload():
+                        async for frame in frames:
+                            await socket.send_bytes(frame)
+                        await socket.send_json({'kind': 'finish'})
+                        timeout.reschedule(asyncio.get_running_loop().time() + 2.5)
+
+                    sending = asyncio.create_task(upload())
+                    try:
+                        async for message in socket:
+                            if message.type != aiohttp.WSMsgType.TEXT:
+                                break
+                            event = message.json()
+                            if event.get('kind') == 'partial' and isinstance(event.get('text'), str):
+                                on_partial(event['text'], event.get('input_samples'))
+                            elif event.get('kind') == 'recognized' and isinstance(event.get('text'), str):
+                                await sending
+                                return event['text']
+                            else:
+                                break
+                    finally:
+                        sending.cancel()
+                        await asyncio.gather(sending, return_exceptions=True)
+        raise ValueError('Invalid incremental ASR response')
+
+
+class SemanticListener:
+    semantic_endpoint = True
+
+    def __init__(self, endpoint):
+        self.endpoint = endpoint
+
+    async def recognize_stream(self, frames):
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+            async with session.ws_connect(self.endpoint, max_msg_size=16_384) as socket:
+                async def upload():
+                    async for frame in frames:
+                        await socket.send_bytes(frame)
+                    await socket.send_json({'kind': 'finish'})
+
+                send = asyncio.create_task(upload())
+                receive = asyncio.create_task(socket.receive_json())
+                try:
+                    async with asyncio.timeout(16):
+                        done, _ = await asyncio.wait((send, receive), return_when=asyncio.FIRST_COMPLETED)
+                        if send in done:
+                            await send
+                        result = await receive
+                finally:
+                    for task in (send, receive):
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(send, receive, return_exceptions=True)
+                if (not isinstance(result, dict) or result.get('kind') != 'recognized'
+                        or not isinstance(result.get('text'), str)
+                        or result.get('endpoint') not in ('semantic', 'capture_end')):
+                    raise ValueError('Invalid semantic listener result')
+                return result

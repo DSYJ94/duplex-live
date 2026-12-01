@@ -1,0 +1,312 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duplex Live · model switch</title>
+<style>
+body {margin:0;background:#f5f4ef;color:#232923;font:16px/1.55 system-ui}
+main {max-width:42rem;margin:8vh auto;padding:0 1.4rem}
+h1 {line-height:1.1;font-size:clamp(1.8rem,5vw,3rem);letter-spacing:-.04em}
+label {display:block;font-weight:600;margin-top:1.2rem}
+textarea,select,button {font:inherit;padding:.6rem;margin:.3rem 0;background:#fff;border:1px solid #8b958b;border-radius:6px}
+textarea {width:100%;resize:vertical;box-sizing:border-box}
+button {padding:.6rem 1rem} button[type=submit] {color:#fff;background:#23563f}
+output {display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1.2rem}
+</style>
+<main>
+<h1>Switch the background model</h1>
+<p>Use test questions. Selecting Astra sends only the question you delegate to OpenAI.</p>
+<form id="task">
+<label for="provider">Background model</label>
+<select id="provider" disabled></select>
+<label for="question">Question</label>
+<textarea id="question" rows="3" maxlength="4000" required>What is seven times six? Answer in one sentence.</textarea>
+<button type="submit" id="send" disabled>Delegate</button>
+<button type="button" id="cancel" disabled>Cancel task</button>
+</form>
+<button type="button" id="readout" hidden>Read replies aloud</button>
+<button type="button" id="mic" hidden>Start microphone</button>
+<button type="button" id="manual-turn" hidden>Start question</button>
+<p id="mic-help" hidden>Try “Check the inspection code for Cedar Beacon.” To redirect, say “Actually, check the inspection code for Birch Harbour.” To cancel, say “Stop that lookup.”</p>
+<p id="mic-status" role="status" hidden></p>
+<p id="heard" aria-live="polite"></p>
+<p id="status" role="status">Connecting…</p>
+<output id="result"></output>
+</main>
+<script type="module">
+import { DuplexPlayout, acceptsSpeechStart } from "/assets/playout.mjs";
+const el = id => document.getElementById(id);
+const ws = new WebSocket('ws://' + location.host + '/ws');
+const send = message => ws.send(JSON.stringify(message));
+const manualCapture = new URLSearchParams(location.search).get('capture') === 'manual';
+const MIC_LEVEL = .018;
+const MIC_HOLD_LEVEL = .008;
+const WINDOW_SAMPLES = 240;
+let revision, player, activeSpeech, context, inputStream, microphone, microphoneSource, captureFrames, quietFrames;
+let micStartupTimer;
+let voicedWindows = 0, peakRms = 0, gainControl = null, preRoll = [];
+let captureEpoch = 0;
+let capturing = false;
+let extendedEndpoint = false;
+function endCapture() {
+  send({kind:'mic_end', capture_epoch:captureEpoch, voiced_ms:voicedWindows * 10,
+    peak_rms_milli:Math.round(peakRms * 1000), gain_control:gainControl});
+  el('mic-status').textContent = 'Microphone receiving audio';
+}
+ws.binaryType = 'arraybuffer';
+function retireSpeech(identity) {
+  if (player && identity) {
+    const receipt = player.interrupt(identity);
+    if (ws.readyState === WebSocket.OPEN) {
+      send({kind:'playback_cutoff', speech_id:identity, played_ms:receipt.played_ms,
+            played_text_offset:receipt.played_text_offset, browser_ms:performance.now(), browser_epoch:captureEpoch});
+    }
+    window.dispatchEvent(new CustomEvent('duplex-playback-cutoff', {detail: receipt}));
+  }
+}
+function stopSpeech() {
+  retireSpeech(activeSpeech);
+  activeSpeech = undefined;
+}
+function startCapture(onsetSample) {
+  if (capturing) return;
+  const onset = onsetSample === undefined ? {} : {worklet_sample:onsetSample, browser_ms:performance.now()};
+  capturing = true;
+  captureEpoch++;
+  stopSpeech();
+  el('heard').textContent = '';
+  el('mic-status').textContent = 'Capturing your question';
+  send({kind:'mic_start', capture_epoch:captureEpoch, ...onset});
+  for (const frame of preRoll) ws.send(frame);
+  captureFrames += preRoll.length;
+  preRoll = [];
+}
+function resetCapture() {
+  capturing = false;
+  captureFrames = quietFrames = voicedWindows = peakRms = 0;
+  preRoll = [];
+  el('manual-turn').textContent = 'Start question';
+}
+function closeMicrophone() {
+  const stream = inputStream;
+  inputStream = undefined;
+  clearTimeout(micStartupTimer);
+  micStartupTimer = undefined;
+  if (microphone) microphone.port.onmessage = null;
+  microphoneSource?.disconnect();
+  microphone?.disconnect();
+  microphoneSource = microphone = undefined;
+  stream?.getTracks().forEach(track => track.stop());
+  if (capturing && ws.readyState === WebSocket.OPEN) endCapture();
+  resetCapture();
+  el('mic').textContent = 'Start microphone';
+  el('mic-status').textContent = 'Microphone off';
+  el('manual-turn').hidden = true;
+}
+async function enableAudio() {
+  if (player) return;
+  context = new AudioContext({sampleRate:24000});
+  await context.resume();
+  if (context.sampleRate !== 24000) throw Error('Expected a 24 kHz audio context');
+  player = new DuplexPlayout(context);
+  send({kind:'enable_readout'});
+  el('readout').disabled = true;
+}
+el('readout').onclick = () => enableAudio().catch(() => el('status').textContent = 'Audio unavailable');
+el('manual-turn').onclick = () => {
+  if (!inputStream || ws.readyState !== WebSocket.OPEN) return;
+  if (capturing) {
+    endCapture();
+    resetCapture();
+  } else {
+    startCapture();
+    el('manual-turn').textContent = 'Finish question';
+  }
+};
+el('mic').onclick = async () => {
+  if (el('mic').disabled) return;
+  if (inputStream) {
+    closeMicrophone();
+    return;
+  }
+  el('mic').disabled = true;
+  try {
+    await enableAudio();
+    await context.audioWorklet.addModule('/assets/worklet.js');
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+      channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true
+    }});
+    inputStream = stream;
+    if (ws.readyState !== WebSocket.OPEN) {
+      closeMicrophone();
+      return;
+    }
+    const track = stream.getAudioTracks()[0];
+    gainControl = track?.getSettings?.()?.autoGainControl ?? null;
+    track?.addEventListener('ended', () => {
+      if (inputStream !== stream) return;
+      closeMicrophone();
+      el('mic-status').textContent = 'Microphone disconnected. Start it again.';
+    });
+    const node = new AudioWorkletNode(context, 'capture-frames', {processorOptions:{onsetThreshold:MIC_LEVEL}});
+    microphone = node;
+    const mute = context.createGain(); mute.gain.value = 0;
+    node.connect(mute).connect(context.destination);
+    microphoneSource = context.createMediaStreamSource(stream);
+    microphoneSource.connect(node);
+    resetCapture();
+    el('mic-status').textContent = 'Waiting for microphone audio';
+    micStartupTimer = setTimeout(() => {
+      if (inputStream === stream) el('mic-status').textContent = 'No audio reached the preview. Try restarting the microphone.';
+    }, 2000);
+    node.port.onmessage = ({data}) => {
+      if (inputStream !== stream || microphone !== node || ws.readyState !== WebSocket.OPEN) return;
+      if (ws.bufferedAmount > 131072) {
+        closeMicrophone();
+        el('status').textContent = 'Microphone connection fell behind';
+        return;
+      }
+      if (data?.kind === 'voiced_onset') {
+        if (!manualCapture) startCapture(data.sample);
+        return;
+      }
+      const samples = new Float32Array(data);
+      if (micStartupTimer !== undefined) {
+        clearTimeout(micStartupTimer);
+        micStartupTimer = undefined;
+        if (!capturing) el('mic-status').textContent = 'Microphone receiving audio';
+      }
+      let power = 0, windowPower = 0, voice = 0, loudest = 0;
+      for (let i = 0; i < samples.length; i++) {
+        windowPower += samples[i] ** 2;
+        if ((i + 1) % WINDOW_SAMPLES === 0) {
+          power += windowPower;
+          loudest = Math.max(loudest, windowPower);
+          if (windowPower >= WINDOW_SAMPLES * MIC_HOLD_LEVEL ** 2) voice++;
+          windowPower = 0;
+        }
+      }
+      const meanPower = power / samples.length;
+      if (!capturing && !manualCapture && meanPower >= MIC_LEVEL ** 2) startCapture();
+      if (!capturing) {
+        preRoll.push(data);
+        if (preRoll.length > 3) preRoll.shift();
+        return;
+      }
+      ws.send(data);
+      captureFrames++;
+      voicedWindows += voice;
+      peakRms = Math.max(peakRms, Math.min(1, Math.sqrt(loudest / WINDOW_SAMPLES)));
+      quietFrames = voice >= 2 ? 0 : quietFrames + 1;
+      const quietLimit = extendedEndpoint ? 34 : voicedWindows >= 20 ? 6 : 12;
+      if ((!manualCapture && quietFrames >= quietLimit) || captureFrames >= 146) {
+        endCapture();
+        resetCapture();
+      }
+    };
+    el('mic').textContent = 'Stop microphone';
+    el('manual-turn').hidden = !manualCapture;
+  } catch {
+    closeMicrophone();
+    el('status').textContent = 'Microphone unavailable';
+  } finally {
+    el('mic').disabled = ws.readyState !== WebSocket.OPEN;
+  }
+};
+el('provider').onchange = () => send({kind:'select_background_model',provider:el('provider').value});
+el('task').onsubmit = e => {
+  e.preventDefault(); stopSpeech(); revision = undefined; el('result').textContent = '';
+  send({kind:'delegate',question:el('question').value});
+};
+el('cancel').onclick = () => {
+  stopSpeech(); revision = undefined; el('result').textContent = '';
+  send({kind:'cancel_background_task'});
+};
+ws.onmessage = ({data}) => {
+  if (data instanceof ArrayBuffer) {
+    if (player) {
+      const before = player.underruns;
+      player.append(data);
+      if (player.underruns > before) {
+        const header = new DataView(data);
+        send({kind:'playback_underrun', speech_id:header.getUint32(0, true),
+          sequence:header.getUint32(4, true), browser_ms:performance.now()});
+      }
+    }
+    return;
+  }
+  const message = JSON.parse(data);
+  switch (message.kind) {
+    case 'ready':
+      extendedEndpoint = message.semantic_endpoint === true || message.acoustic_endpoint === true
+        || message.partial_endpoint === true;
+      for (const provider of message.providers) el('provider').add(new Option(provider, provider));
+      el('provider').value = message.selected; el('readout').hidden = !message.speaker;
+      el('mic').hidden = el('mic-help').hidden = el('mic-status').hidden = !message.microphone;
+      if (message.microphone) el('mic-status').textContent = 'Microphone off';
+      if (message.lookup_delay_ms > 0) {
+        el('mic-help').append(` The test register waits ${message.lookup_delay_ms / 1000} seconds before reading.`);
+      }
+      el('provider').disabled = el('send').disabled = el('cancel').disabled = false;
+      el('status').textContent = 'Connected'; break;
+    case 'background_model_selected':
+      el('status').textContent = 'Next request will use ' + message.provider; break;
+    case 'background_started':
+      revision = message.revision; el('status').textContent = 'Working with ' + message.provider; break;
+    case 'background_task_retired':
+      revision = undefined; el('status').textContent = 'Task cancelled'; break;
+    case 'background_result':
+      if (message.revision !== revision) break;
+      el('status').textContent = message.error ? 'Request failed' : 'Answered by ' + message.provider;
+      el('result').textContent = message.text; break;
+    case 'speech_started':
+      if (!acceptsSpeechStart(message, captureEpoch, capturing, revision)) retireSpeech(message.id);
+      else {
+        stopSpeech();
+        activeSpeech = message.id;
+      }
+      break;
+    case 'speech_alignment':
+      player?.markText(message.id, message.sample, message.offset);
+      break;
+    case 'speech_retired':
+      if (message.id && activeSpeech === message.id) retireSpeech(message.id);
+      else if (message.id) player?.interrupt(message.id);
+      if (activeSpeech === message.id) activeSpeech = undefined;
+      break;
+    case 'heard':
+      el('heard').textContent = 'Heard: ' + message.text; break;
+    case 'foreground_result':
+      el('status').textContent = 'Answered by the foreground model';
+      el('result').textContent = message.text; break;
+    case 'microphone_listening':
+      el('status').textContent = 'Listening'; break;
+    case 'microphone_recognizing':
+      el('status').textContent = 'Recognizing speech'; break;
+    case 'microphone_endpoint':
+      if (message.capture_epoch === captureEpoch) {
+        resetCapture();
+        if (inputStream) el('mic-status').textContent = 'Microphone receiving audio';
+        el('status').textContent = 'Recognizing speech';
+      }
+      break;
+    case 'recognition_empty':
+      el('status').textContent = 'No words came through. Try the question again.'; break;
+    case 'foreground_failed':
+      el('status').textContent = message.stage === 'recognition' ? 'Speech recognition missed that turn.' :
+        'The reply failed. Try the question again.';
+      break;
+    case 'speech_failed':
+      if (message.revision === null || message.revision === revision) el('status').textContent = 'Readout unavailable';
+      break;
+    case 'invalid_control':
+      el('status').textContent = 'Check the question and model selection'; break;
+  }
+};
+ws.onclose = event => {
+  stopSpeech();
+  closeMicrophone();
+  context?.close();
+  el('mic').disabled = true;
+  el('provider').disabled = el('send').disabled = el('cancel').disabled = true;
+  el('status').textContent = event.code === 1001 ? 'Preview ended' : 'Disconnected';
+};
+</script></html>

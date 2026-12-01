@@ -1,0 +1,250 @@
+"""Streaming text provider for a locally forwarded vLLM endpoint."""
+import json
+import urllib.request
+from urllib.parse import urlsplit
+
+from duplex_v2.runtime import BackgroundModelProvider
+
+
+def foreground_prompt(text):
+    return (text + "\nRespond to the latest user turn in one or two short sentences. "
+            "Use earlier conversation to resolve a clear reference. Ask a short question if it is ambiguous.")
+
+
+def targeted_foreground_prompt(text):
+    return (text + "\nUse the facts already given, including earlier turns. If they suffice, give the direct answer "
+            "in one or two short sentences and stop. If one missing fact or referent blocks the answer, ask one "
+            "short question naming exactly what is missing. Do not guess or ask for generic extra information.")
+
+
+def register_tool_request(model, question):
+    parameters = dict(type="object", properties={
+        "project": {"type": "string", "description": "The named register entry."},
+        "field": {"type": "string", "description": "The requested field of that entry."},
+    }, required=["project", "field"], additionalProperties=False)
+    function = dict(name="lookup_record", parameters=parameters,
+                    description="Check a named entry and field in the shared register. Requires both details.")
+    messages = [
+        dict(role="system", content="Answer in one or two short sentences when the conversation gives enough "
+             "information. Ask for the specific missing detail when needed. Use the register only when its "
+             "information is needed, and do not state an unverified register value."),
+        dict(role="user", content=question),
+    ]
+    return dict(model=model, messages=messages, tools=[dict(type="function", function=function)],
+                tool_choice="auto", parallel_tool_calls=False, stream=False, max_tokens=240, temperature=0,
+                chat_template_kwargs={"enable_thinking": False})
+
+
+def register_contract():
+    request = register_tool_request('', '')
+    lookup = request['tools'][0]['function']
+    tools = request['tools'] + [
+        dict(type='function', function=dict(lookup, name='replace_lookup',
+             description='Replace the pending lookup with a check of a named entry and field.')),
+        dict(type='function', function=dict(lookup, name='cancel_lookup',
+             description='Cancel the pending lookup. Its project and field must match the active lookup.')),
+    ]
+    return request['messages'][0], tools
+
+
+def register_decision(choice, allowed):
+    message, finish = choice['message'], choice['finish_reason']
+    calls = message.get('tool_calls') or []
+    if not calls and finish == 'stop' and (text := message.get('content') or '').strip():
+        return 'answer', text.strip()
+    if (finish != 'tool_calls' or not isinstance(calls, list) or len(calls) != 1
+            or not isinstance(calls[0], dict) or calls[0].get('type') != 'function'):
+        raise ValueError('Expected one complete foreground tool call or answer')
+    function = calls[0].get('function')
+    if not isinstance(function, dict) or function.get('name') not in allowed:
+        raise ValueError('Foreground tool call is outside its permitted operations')
+    arguments = json.loads(function.get('arguments', ''))
+    if (not isinstance(arguments, dict) or set(arguments) != {'project', 'field'}
+            or any(not isinstance(value, str) or not 0 < len(value.strip()) <= 100 for value in arguments.values())):
+        raise ValueError('Foreground register call needs an exact project and field')
+    return function['name'], (arguments['field'], arguments['project'])
+
+
+def register_tool_grade(choice, fixture, *, operation="lookup_record"):
+    message = choice["message"]
+    calls = message.get("tool_calls") or []
+    finish = choice["finish_reason"]
+    text = message.get("content") or ""
+    if not calls:
+        if fixture:
+            return "missing_call"
+        return "no_false_call" if finish == "stop" and text.strip() else "invalid_reply"
+    if not fixture:
+        return "false_call"
+    if (finish != "tool_calls" or not isinstance(calls, list) or len(calls) != 1
+            or not isinstance(calls[0], dict) or calls[0].get("type") != "function"):
+        return "invalid_call"
+    function = calls[0].get("function")
+    if not isinstance(function, dict) or function.get("name") != operation:
+        return "invalid_call"
+    try:
+        arguments = json.loads(function.get("arguments"))
+    except (TypeError, ValueError):
+        return "invalid_call"
+    if (not isinstance(arguments, dict)
+            or set(arguments) != {"project", "field"} or any(not isinstance(value, str) for value in arguments.values())):
+        return "invalid_call"
+
+    def normalise(value):
+        return " ".join(value.casefold().split()).removeprefix("the ")
+    return ("matched_call" if all(normalise(arguments[key]) == normalise(fixture[key]) for key in arguments)
+            else "wrong_record_or_field")
+
+
+class LocalVLLM(BackgroundModelProvider):
+    name = "local-vllm"
+
+    def __init__(self, model, endpoint):
+        url = urlsplit(endpoint)
+        if url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("Expected a loopback vLLM endpoint")
+        self.model, self.endpoint = model, endpoint
+        self.context = ""
+
+    def prewarm(self, context):
+        self.context = context
+        return 0.0
+
+    def _payload(self, question, history=()):
+        messages = [{"role": "system", "content": self.context}]
+        messages.extend({"role": role, "content": turn} for role, turn in history)
+        messages.append({"role": "user", "content": question})
+        return dict(model=self.model, messages=messages, stream=True, max_tokens=240,
+                    chat_template_kwargs={"enable_thinking": False})
+
+    @staticmethod
+    def _event(line):
+        if not line.startswith(b"data:"):
+            return False, []
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            return True, []
+        return False, [text for choice in json.loads(data)["choices"]
+                       if (text := choice["delta"].get("content"))]
+
+    def ask_stream(self, question):
+        request = urllib.request.Request(self.endpoint, json.dumps(self._payload(question)).encode(),
+            headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
+        with urllib.request.urlopen(request, timeout=60) as stream:
+            for line in stream:
+                done, chunks = self._event(line)
+                if done:
+                    return
+                yield from chunks
+        raise RuntimeError("vLLM stream ended before completion")
+
+    async def foreground_stream(self, question, *, history=()):
+        """Read SSE without a blocked worker thread when a new utterance preempts it."""
+        import aiohttp
+
+        timeout = aiohttp.ClientTimeout(total=60)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(self.endpoint, json=self._payload(question, history),
+                                    headers={"Accept": "text/event-stream"},
+                                    allow_redirects=False) as response:
+                response.raise_for_status()
+                async for line in response.content:
+                    done, chunks = self._event(line)
+                    if done:
+                        return
+                    for text in chunks:
+                        yield text
+        raise RuntimeError("vLLM stream ended before completion")
+
+    def foreground_register_payload(self, question, *, history=(), pending=None, allow_tools=True):
+        """Build the prompt and allowed tools shared by live and offline foreground decisions."""
+        system, tools = register_contract()
+        names = ({'replace_lookup', 'cancel_lookup'} if pending else {'lookup_record'}) if allow_tools else set()
+        instructions = system['content']
+        if pending:
+            field, project = pending
+            instructions += (f' An active register lookup is pending for field {field!r} of project {project!r}. '
+                             'Answer unrelated questions while waiting. Replace it only on a redirect.')
+        if not allow_tools:
+            instructions += (' Answer only the latest question using the conversation. Do not state or guess '
+                             'a register value, or say that a lookup was changed or cancelled.')
+        payload = self._payload(question, history)
+        payload['messages'][0]['content'] = instructions
+        payload.update(stream=False, temperature=0, tool_choice='auto' if names else 'none')
+        if names:
+            payload.update(tools=[tool for tool in tools if tool['function']['name'] in names],
+                           parallel_tool_calls=False)
+        return payload, names
+
+    async def foreground_register(self, question, *, history=(), pending=None, allow_tools=True):
+        import aiohttp
+
+        payload, names = self.foreground_register_payload(question, history=history, pending=pending,
+                                                          allow_tools=allow_tools)
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
+            async with session.post(self.endpoint, json=payload, allow_redirects=False) as response:
+                response.raise_for_status()
+                result = await response.json()
+        return register_decision(result['choices'][0], names)
+
+    async def register_cancel_intent(self, utterance):
+        """Check a proposed stop without tool names, task details or earlier turns."""
+        import aiohttp
+
+        payload = self._payload(json.dumps(utterance, ensure_ascii=False))
+        payload['messages'][0]['content'] = (
+            "A lookup is already running. Classify the user's latest utterance, supplied as a JSON string. "
+            "Return cancel only if the user asks to stop the active lookup or clearly says they already have "
+            "the result or no longer need it. Return continue for ordinary questions, reported or quoted speech, "
+            "hypotheticals, or requests to leave the lookup running. Return unclear if the intent is ambiguous. "
+            "Return exactly one label: cancel, continue, or unclear."
+        )
+        payload.update(stream=False, temperature=0, max_tokens=8, tool_choice='none')
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as session:
+                async with session.post(self.endpoint, json=payload, allow_redirects=False) as response:
+                    response.raise_for_status()
+                    result = await response.json()
+            _, label = register_decision(result['choices'][0], set())
+        except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+            return 'unclear'
+        return label if label in {'cancel', 'continue'} else 'unclear'
+
+    async def ask_async(self, question):
+        from contextlib import aclosing
+
+        async with aclosing(self.foreground_stream(question)) as stream:
+            return "".join([delta async for delta in stream])
+
+
+class AstraProxy(BackgroundModelProvider):
+    """Use the existing bounded Venus reasoning proxy profile."""
+
+    name = "gpt-6-astra"
+
+    def __init__(self, endpoint, run_id):
+        from portable.venus.reasoning import LocalProxy
+        self.proxy = LocalProxy(endpoint, run_id)
+
+    def prewarm(self, context):
+        if context:
+            raise ValueError("Pass only the selected task description to the proxy")
+        return 0.0
+
+    def ask_stream(self, question):
+        from portable.venus.reasoning import MODEL, payload, validate_payload
+
+        request = payload(question, {})
+        validate_payload(request)
+        reply = self.proxy._post(request)
+        response = reply["response"]
+        calls = [item for item in response.get("output", []) if item.get("type") == "function_call"]
+        if (reply["actual_transport"] is not True or response.get("status") != "completed"
+                or response.get("model") != MODEL or not response.get("id")
+                or len(calls) != 1 or calls[0].get("name") != "respond_to_user"):
+            raise ValueError("Expected one complete Astra response from the live proxy")
+        arguments = json.loads(calls[0]["arguments"])
+        text = arguments.get("content")
+        if set(arguments) != {"content"} or not isinstance(text, str) or not 0 < len(text.split()) <= 60:
+            raise ValueError("Expected bounded spoken text")
+        yield text

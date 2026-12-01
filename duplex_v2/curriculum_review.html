@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duplex curriculum review</title>
+<style>
+  body { margin: 0; background: #f6f5ef; color: #20251f; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 36px 24px; }
+  button, input { font: inherit; padding: 7px 12px; border: 1px solid #687165; border-radius: 5px; background: white; color: inherit; }
+  button { cursor: pointer; margin: 3px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button[aria-pressed="true"] { background: #245641; color: white; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; background: white; margin: 14px 0; border: 1px solid #d5d9d0; border-radius: 8px; }
+  section { padding: 12px 16px; overflow-wrap: anywhere; }
+  section + section { border-left: 1px solid #d5d9d0; }
+  details { margin: 12px 0; }
+  @media(max-width: 580px) { .pair { grid-template-columns: 1fr; } section + section { border-left: 0; border-top: 1px solid #d5d9d0; } }
+</style>
+<main>
+  <h1>Review dialogue rewrites</h1>
+  <p>Accept a rewrite if it preserves the speaker’s meaning, quantities and intent. For a clarification, check that the assistant only uses details the user has already given.</p>
+  <label>Reviewer name <input id="reviewer" autocomplete="name"></label>
+  <button id="download" disabled>Download ratings</button>
+  <p id="progress" aria-live="polite"></p>
+  <article id="case"></article>
+  <nav aria-label="Review controls">
+    <button id="previous">Previous</button><button id="next">Next</button>
+    <button id="unreviewed">Next unreviewed</button>
+    <button id="accept" aria-pressed="false">Accept rewrite</button>
+    <button id="reject" aria-pressed="false">Reject rewrite</button>
+  </nav>
+  <noscript>Enable JavaScript to record ratings in this offline page.</noscript>
+</main>
+<script>
+"use strict";
+const audit = /*AUDIT_DATA*/;
+const byId = id => document.getElementById(id);
+const storeKey = "duplex-review:" + audit.audit_sha256;
+let stored = {};
+try { stored = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch {}
+const ratings = Object.fromEntries(audit.rows.filter(row => typeof stored.ratings?.[row.id] === "boolean")
+  .map(row => [row.id, stored.ratings[row.id]]));
+const labels = {qa: "Ordinary answers", clarify: "Clarification", delegation: "Delegation", interaction: "Hesitation and interruption"};
+let index = 0;
+byId("reviewer").value = typeof stored.reviewer === "string" ? stored.reviewer : "";
+function add(parent, tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+function show() {
+  const row = audit.rows[index];
+  const panel = byId("case");
+  panel.replaceChildren();
+  const total = audit.rows.length;
+  const done = Object.keys(ratings).length;
+  byId("progress").textContent = done + " of " + total + " reviewed · Example " + (index + 1);
+  byId("download").disabled = done !== total || !byId("reviewer").value.trim();
+  byId("previous").disabled = index === 0;
+  byId("next").disabled = index + 1 === total;
+  byId("unreviewed").disabled = done === total;
+  byId("accept").setAttribute("aria-pressed", String(ratings[row.id] === true));
+  byId("reject").setAttribute("aria-pressed", String(ratings[row.id] === false));
+  add(panel, "h2", labels[row.category] || row.category);
+  for (const change of row.changes) {
+    const pair = add(panel, "div", "");
+    pair.className = "pair";
+    for (const [name, text] of [["Original", change.reference], ["Rewrite", change.candidate]]) {
+      const section = add(pair, "section", "");
+      add(section, "strong", change.role + " · " + name);
+      add(section, "p", text);
+    }
+  }
+  const context = add(panel, "details", "");
+  add(context, "summary", "Full original dialogue");
+  for (const turn of row.original) {
+    const text = turn.text || (turn.role === "tool" ? JSON.stringify(turn.receipt) : turn.action);
+    add(context, "p", turn.role + ": " + (text || "(silence)"));
+  }
+}
+function save() {
+  try { localStorage.setItem(storeKey, JSON.stringify({ratings, reviewer: byId("reviewer").value})); } catch {}
+}
+function mark(value) {
+  ratings[audit.rows[index].id] = value;
+  save();
+  index = Math.min(index + 1, audit.rows.length - 1);
+  show();
+}
+byId("previous").onclick = () => { if (index > 0) { index--; show(); } };
+byId("next").onclick = () => { if (index + 1 < audit.rows.length) { index++; show(); } };
+byId("unreviewed").onclick = () => {
+  const found = audit.rows.findIndex(row => !Object.hasOwn(ratings, row.id));
+  if (found >= 0) { index = found; show(); }
+};
+byId("accept").onclick = () => mark(true);
+byId("reject").onclick = () => mark(false);
+byId("reviewer").oninput = () => { save(); show(); };
+byId("download").onclick = () => {
+  const reviewer = byId("reviewer").value.trim();
+  if (!reviewer || Object.keys(ratings).length !== audit.rows.length) return;
+  const lines = [{reviewer, audit_sha256: audit.audit_sha256}, ...audit.rows.map(row =>
+    ({id: row.id, source_sha256: row.source_sha256, accept: ratings[row.id]}))];
+  const url = URL.createObjectURL(new Blob([lines.map(line => JSON.stringify(line)).join("\n") + "\n"],
+    {type: "application/x-ndjson"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "duplex-ratings-" + audit.audit_sha256.slice(0, 8) + ".jsonl";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+show();
+</script>
+</html>

@@ -1,0 +1,139 @@
+"""Render one ElevenLabs voice over a sealed, reviewed assistant request roster."""
+
+import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import fcntl
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+import wave
+
+from duplex_v2.ami_audio import pinned_rows
+from duplex_v2.curriculum_teacher import atomic_json
+from duplex_v2.curriculum_voice import curriculum_requests, synthetic_sources
+from duplex_v2.gate_b_audio import RATE, load_clip, spoken_turn
+from duplex_v2.live_heldout import ELEVEN_MODEL, load_key
+from duplex_v2.retention import file_hash
+
+
+VOICES = {'charlotte': 'pLbOPegmoa1zxRcFjAVP', 'helena': 'd1PjUBrElTJTH5EkXPZp'}
+OUTPUT_FORMAT = 'pcm_24000'
+SETTINGS = dict(model_id=ELEVEN_MODEL, output_format=OUTPUT_FORMAT)
+SETTINGS_SHA = sha256(json.dumps(SETTINGS, sort_keys=True).encode()).hexdigest()
+
+
+def reviewed_requests(reviewed, plan):
+    receipt_path = reviewed / 'summary.json'
+    receipt_bytes = receipt_path.read_bytes()
+    composed = json.loads(receipt_bytes)
+    pins = ('original_merge_sha256', 'qualitative_merge_sha256', 'human_ratings_sha256', 'scenes_sha256')
+    if (composed.get('training_admitted') is not False
+            or any(not re.fullmatch(r'[a-f0-9]{64}', composed.get(key, '')) for key in pins)):
+        raise ValueError('Both reviewed merges and their ratings are needed before sending speech requests')
+    scenes = pinned_rows(reviewed / 'scenes.jsonl', composed['scenes_sha256'])
+    if len(scenes) != composed['episodes'] or len({scene['id'] for scene in scenes}) != len(scenes):
+        raise ValueError('Composed curriculum scene coverage changed')
+    rows, digest = curriculum_requests(plan)
+    expected = {}
+    for scene in scenes:
+        for turn in scene['turns']:
+            if clip := spoken_turn(turn):
+                expected[clip['clip_id']] = clip
+    if {row['clip_id']: row for row in rows} != expected:
+        raise ValueError('Speech requests differ from the reviewed scenes')
+    return [row for row in rows if row['role'] == 'assistant'], digest, sha256(receipt_bytes).hexdigest()
+
+
+def elevenlabs_pcm(text, voice_id, key):
+    url = f'https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps?output_format={OUTPUT_FORMAT}'
+    body = json.dumps(dict(text=text, model_id=ELEVEN_MODEL)).encode()
+    request = Request(url, body, {'xi-api-key': key, 'Content-Type': 'application/json'})
+    try:
+        with urlopen(request, timeout=45) as response:
+            return base64.b64decode(json.load(response)['audio_base64'], validate=True)
+    except HTTPError as error:
+        raise RuntimeError(f'ElevenLabs render returned HTTP {error.code}') from None
+
+
+def render(reviewed, plan, manifest, voice, output, *, workers=4, fetch_pcm=elevenlabs_pcm):
+    rows, requests_sha, review_sha = reviewed_requests(reviewed, plan)
+    manifest_bytes = manifest.read_bytes()
+    source = synthetic_sources(json.loads(manifest_bytes)).get(voice)
+    if not rows or not source or (source['provider'], source['model'], source['voice'], source['settings_sha256']) != (
+            'elevenlabs', ELEVEN_MODEL, VOICES.get(voice), SETTINGS_SHA):
+        raise ValueError('ElevenLabs voice, model and settings must match the approved source')
+    if not 1 <= workers <= 4:
+        raise ValueError('Use between one and four concurrent renders')
+    provenance = dict(renderer='ElevenLabs', revision=ELEVEN_MODEL, voice_by_role={'assistant': voice},
+                      speech_requests_sha256=requests_sha, reviewed_corpus_sha256=review_sha,
+                      synthetic_assistant_sources_sha256=sha256(manifest_bytes).hexdigest())
+    output.mkdir(exist_ok=True, mode=0o700)
+    provenance_path = output / 'provenance.json'
+    receipts = output / 'receipts'
+    with (output / '.render.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if provenance_path.exists():
+            if json.loads(provenance_path.read_bytes()) != provenance:
+                raise ValueError('Existing render belongs to a different corpus or source')
+        else:
+            atomic_json(provenance_path, provenance)
+        receipts.mkdir(exist_ok=True)
+        pending = []
+        for row in rows:
+            clip_id = row['clip_id']
+            wav, receipt = output / f'{clip_id}.wav', receipts / f'{clip_id}.json'
+            if not receipt.exists():
+                if wav.exists():
+                    raise ValueError(f'Unsealed speech clip requires inspection: {clip_id}')
+                pending.append(row)
+                continue
+            saved = json.loads(receipt.read_bytes())
+            if any(saved.get(field) != value for field, value in row.items()) or saved.get('synthetic_source_id') != voice:
+                raise ValueError('Existing clip request or source changed')
+            _, digest = load_clip(wav)
+            with wave.open(str(wav), 'rb') as audio:
+                if digest != saved['wav_sha256'] or audio.getnframes() != saved['samples']:
+                    raise ValueError('Existing clip differs from its sealed receipt')
+        if pending:
+            key = load_key('ELEVENLABS_API_KEY', 'duplex-elevenlabs')
+            if not key:
+                raise ValueError('ElevenLabs key is unavailable')
+
+            def render_one(row):
+                pcm = fetch_pcm(row['spoken_text'], VOICES[voice], key)
+                if not pcm or len(pcm) % 2 or pcm.startswith((b'RIFF', b'ID3')):
+                    raise ValueError('Expected raw 24 kHz mono PCM from ElevenLabs')
+                clip_id = row['clip_id']
+                with TemporaryDirectory(dir=output) as work:
+                    staged = Path(work) / f'{clip_id}.wav'
+                    with wave.open(str(staged), 'wb') as audio:
+                        audio.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
+                        audio.writeframes(pcm)
+                    _, digest = load_clip(staged)
+                    staged.replace(output / staged.name)
+                    atomic_json(receipts / f'{clip_id}.json', dict(row, synthetic_source_id=voice,
+                                wav_sha256=digest, samples=len(pcm) // 2))
+
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for start in range(0, len(pending), workers):
+                    list(pool.map(render_one, pending[start:start + workers]))
+        result = dict(assistant_clips=len(rows), requests_sha256=requests_sha,
+                      provenance_sha256=file_hash(provenance_path), closed_api_requests=len(rows),
+                      training_admitted=False)
+        atomic_json(output / 'summary.json', result)
+        return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ('reviewed', 'plan', 'manifest', 'out'):
+        parser.add_argument(f'--{flag}', type=Path, required=True)
+    parser.add_argument('--voice', choices=VOICES, required=True)
+    parser.add_argument('--workers', type=int, default=4)
+    args = parser.parse_args()
+    print(json.dumps(render(args.reviewed, args.plan, args.manifest, args.voice, args.out, workers=args.workers)))
