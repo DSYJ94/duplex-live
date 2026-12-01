@@ -2299,7 +2299,7 @@ def test_scene_replay_preserves_the_audited_ami_clock_and_exclusions(tmp_path):
 
 
 def test_ami_backchannels_use_annotated_act_and_keep_the_other_speaker_on_the_floor():
-    from duplex_v2.ami_backchannels import annotation_intervals, find_primary
+    from duplex_v2.ami_backchannels import annotation_intervals, control_candidates, find_primary
 
     words = b'''<root xmlns:nite="http://nite.sourceforge.net/">
       <w nite:id="first" starttime="1.0" endtime="1.1">Mm</w>
@@ -2321,6 +2321,10 @@ def test_ami_backchannels_use_annotated_act_and_keep_the_other_speaker_on_the_fl
     assert find_primary(tracks, 'listener', 1000, 1200) == 'primary'
     assert find_primary(dict(tracks, third=[(800, 850)]), 'listener', 1000, 1200) is None
     assert find_primary(dict(tracks, primary=[(100, 1210)]), 'listener', 1000, 1200) is None
+    long_floor = dict(tracks, primary=[(100, 4500)], third=[(1940, 2200)])
+    controls = list(control_candidates(long_floor, 'primary', 1000, 1200))
+    assert controls[0] == 2360 * 16
+    assert all(sample >= 2200 * 16 for sample in controls)
 
 
 def test_dynamics_rollout_hides_future_boundaries_and_preserves_retired_speech():

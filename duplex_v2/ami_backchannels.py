@@ -63,6 +63,22 @@ def find_primary(spans, listener, onset, offset):
     return None
 
 
+def control_candidates(spans, primary, onset, offset):
+    """Propose equally long windows with the same primary and no annotated peer speech."""
+    width = CONTEXT_MS + (offset - onset) + CONTINUATION_MS
+    origin = onset - CONTEXT_MS
+    for shift in range(1600, 6401, 400):
+        if shift < width:
+            continue
+        for first in (origin - shift, origin + shift):
+            end = first + width
+            if (not any(start <= first and stop >= end for start, stop in spans[primary])
+                    or any(start < end and stop > first for agent, intervals in spans.items()
+                           if agent != primary for start, stop in intervals)):
+                continue
+            yield first * (RATE // 1000)
+
+
 def track_samples(folder, track, first, end):
     import numpy as np
 
@@ -79,7 +95,7 @@ def track_samples(folder, track, first, end):
     return pcm
 
 
-def collect(annotations, headsets, output, pins):
+def collect(annotations, headsets, output, pins, *, match_controls=False):
     import numpy as np
 
     source_index = headsets / 'audio-index.json'
@@ -103,6 +119,7 @@ def collect(annotations, headsets, output, pins):
             word_files = by_meeting[meeting]
             words = {speaker: source.read(name) for speaker, name in word_files.items()}
             spans = {speaker: speech_spans(contents) for speaker, contents in words.items()}
+            used_controls = defaultdict(list)
             for listener, track in indexed_tracks.items():
                 acts = f'dialogueActs/{meeting}.{listener}.dialog-act.xml'
                 if acts not in names:
@@ -128,6 +145,21 @@ def collect(annotations, headsets, output, pins):
                                user_track=host['file'], user_track_sha256=host['sha256'],
                                listener_track=track['file'], listener_track_sha256=track['sha256'],
                                first_sample=first, backchannel=(start - first, stop - first), samples=end - first)
+                    if match_controls:
+                        width = end - first
+                        for control in control_candidates(spans, primary, onset, offset):
+                            if (control + width > host['frames']
+                                    or any(start < control + width and stop > control
+                                           for start, stop in used_controls[primary])):
+                                continue
+                            peer_quiet = track_samples(headsets, host, control, control + width)
+                            if np.mean((peer_quiet.astype(np.float32) / 32768) ** 2) >= .008**2:
+                                row['control_first_sample'] = control
+                                used_controls[primary].append((control, control + width))
+                                counts[f"{track['fold']}_matched_controls"] += 1
+                                break
+                        if 'control_first_sample' not in row:
+                            continue
                     stream.write(json.dumps(row) + '\n')
                     counts[f"{track['fold']}_windows"] += 1
                     meetings[track['fold']].add(meeting)
@@ -139,6 +171,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('annotations', 'headsets', 'output'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--match-controls', action='store_true')
     args = parser.parse_args()
     pins = json.loads(Path(__file__).with_name('sprint.yaml').read_bytes())
-    print(json.dumps(collect(args.annotations, args.headsets, args.output, pins)), flush=True)
+    print(json.dumps(collect(args.annotations, args.headsets, args.output, pins,
+                             match_controls=args.match_controls)), flush=True)
