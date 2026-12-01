@@ -4,7 +4,7 @@ Use the same physical microphone, speakers, foreground model, voice and browser 
 
 The 50 prompts below cover the required acoustic and behaviour conditions. Text in quotes is spoken into the microphone. Cues outside quotes are actions for the operator. Keep the expected answers away from the person scoring the first listening pass. Use the [recording and marking instructions](README.md#room-audition) to bind the audio and server clocks.
 
-For the trained candidate, copy `ready.json` from the running room allocation and supply it to `Mac-switch --room-ready READY --studio-reference REFERENCE`. Use that allocation for the worker, foreground and audio services. The trace records the foreground update and the digests of the export, readiness receipt, studio WAV and permission record. A scored room result counts toward trained-candidate acceptance only when every scored trial refers to the same candidate. The separate British voice panel still has to pass.
+For the trained candidate, copy `ready.json` from the running room allocation and supply it to `Mac-switch --room-ready READY --studio-reference REFERENCE`. For the approved synthetic voice, supply `--input-audio WAV --synthetic-reference RENDER_RECEIPT --synthetic-voice-manifest MANIFEST` in place of `--studio-reference`. Use that allocation for the worker, foreground and audio services. The trace records the foreground update and the digests of the export, readiness receipt, reference WAV and permission record. A scored room result counts toward trained-candidate acceptance only when every scored trial refers to the same candidate. The separate British voice panel still has to pass.
 
 ## Ordinary and clarification
 

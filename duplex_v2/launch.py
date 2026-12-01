@@ -522,10 +522,18 @@ def qwen_tts(image, model, input_audio, out, serve_seconds=0, listener=None, lis
     from urllib.request import Request
     import array
 
+    if serve_seconds:
+        if not input_audio.is_file():
+            raise ValueError("Speech service reference is missing")
+    else:
+        fixture = CONFIG["tts_smoke_reference"]
+        reference = input_audio.read_bytes()
+        if hashlib.sha256(reference).hexdigest() != fixture["sha256"]:
+            raise ValueError("TTS reference has changed")
+        ref = "data:audio/wav;base64," + b64encode(reference).decode("ascii")
     gpu = room_gpu()
     out.mkdir(exist_ok=False)
     port, name = 18127, "duplex-v2-tts"
-    ref = "data:audio/wav;base64," + b64encode(input_audio.read_bytes()).decode("ascii")
     command = ["apptainer", "exec", "--nv", "--bind", "/projects,/lus",
                "--env", "HF_HUB_OFFLINE=1",
                "--env", f"VLLM_CACHE_ROOT={out.parent / 'vllm-cache'}", str(image),
@@ -535,9 +543,6 @@ def qwen_tts(image, model, input_audio, out, serve_seconds=0, listener=None, lis
         deploy = out.resolve() / "tts-ramp.yaml"
         write_tts_ramp_deploy(image, deploy)
         command.extend(("--deploy-config", str(deploy)))
-    fixture = CONFIG["tts_smoke_reference"]
-    if hashlib.sha256(input_audio.read_bytes()).hexdigest() != fixture["sha256"]:
-        raise ValueError("TTS reference has changed")
     with ExitStack() as servers:
         servers.enter_context(ready_server(command, port, out))
         if serve_seconds:
@@ -738,6 +743,7 @@ if __name__ == "__main__":
     parser.add_argument("--model-register", action="store_true",
                         help="Trial model-generated tool calls against the synthetic register")
     parser.add_argument("--studio-reference", type=Path)
+    parser.add_argument("--synthetic-reference", type=Path)
     parser.add_argument("--synthetic-voice-manifest", type=Path)
     parser.add_argument("--mix-receipt", type=Path)
     parser.add_argument("--resume-checkpoint", type=Path)
@@ -869,6 +875,8 @@ if __name__ == "__main__":
             speech_pin = dict(speech_pin, requests_sha256=repair_pin["requests_sha256"])
     if args.capture_probe_features and args.gate != "B-native":
         parser.error("--capture-probe-features is only available for B-native held-out replays")
+    if args.synthetic_reference and args.gate != "Mac-switch":
+        parser.error("--synthetic-reference requires Mac-switch")
     if args.asr_partials and (args.gate != "Mac-switch" or not args.with_microphone or args.semantic_listener):
         parser.error("--asr-partials requires Mac-switch with the Nemotron microphone listener")
     if args.prevoice and (args.gate != "Mac-switch" or not args.asr_partials):
@@ -1544,8 +1552,11 @@ if __name__ == "__main__":
             parser.error("Semantic recognition requires --with-microphone")
         if args.studio_reference and (not args.speaker_job or args.input_audio):
             parser.error("Use --studio-reference with the audio service in place of --input-audio")
-        if args.room_ready and (not args.with_microphone or not args.foreground_job or not args.studio_reference):
-            parser.error("--room-ready needs the dedicated foreground, microphone and studio reference")
+        if args.synthetic_reference and not all((args.speaker_job, args.input_audio, args.synthetic_voice_manifest)):
+            parser.error("Use --synthetic-reference with its WAV, approved source manifest and audio service")
+        if args.room_ready and (not args.with_microphone or not args.foreground_job
+                                or not (args.studio_reference or args.synthetic_reference)):
+            parser.error("--room-ready needs the dedicated foreground, microphone and verified voice reference")
         if args.speaker_job and not (args.input_audio or args.studio_reference):
             parser.error("A speech preview requires the approved reference WAV")
         if not 0 <= args.tool_delay <= 10:
@@ -1558,9 +1569,14 @@ if __name__ == "__main__":
         reference = args.input_audio
         reference_identity = CONFIG.get("tts_smoke_reference")
         candidate = None
+        voice = None
         if args.studio_reference:
             from duplex_v2.curriculum_voice import studio_voice
             reference, voice = studio_voice(args.studio_reference)
+        elif args.synthetic_reference:
+            from duplex_v2.curriculum_voice import synthetic_reference_voice
+            voice = synthetic_reference_voice(reference, args.synthetic_reference, args.synthetic_voice_manifest)
+        if voice:
             reference_identity = dict(sha256=voice['assistant_voice_reference_sha256'],
                                       transcript=voice['reference_transcript'])
             if args.room_ready:

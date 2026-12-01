@@ -297,6 +297,37 @@ def test_studio_reference_uses_only_a_verified_training_take(tmp_path):
         prepare_reference(index, tmp_path, permission, tmp_path/'wrong-permission', duration_seconds=(1, 2))
 
 
+def test_synthetic_reference_matches_approved_voice_and_exact_waveform(tmp_path):
+    import json
+    import wave
+    import pytest
+
+    from duplex_v2.curriculum_voice import synthetic_reference_voice
+    from duplex_v2.retention import file_hash
+
+    reference, receipt, manifest = (tmp_path / name for name in ('voice.wav', 'render.json', 'sources.json'))
+    with wave.open(str(reference), 'wb') as audio:
+        audio.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+        audio.writeframes(b'\0\0' * 240000)
+    source = dict(id='charlotte', provider='elevenlabs', model='model', voice='approved-id',
+                  permission_sha256='b'*64, settings_sha256='a'*64)
+    manifest.write_text(json.dumps(dict(schema='duplex-v2-synthetic-assistant-sources-v1', sources=[source])))
+    proof = dict(provider='elevenlabs', model='model', voice_id='approved-id', submitted_script='Hello.',
+                 wav_sha256=file_hash(reference), full_scale_samples=0)
+    receipt.write_text(json.dumps(proof))
+    assert synthetic_reference_voice(reference, receipt, manifest) == dict(
+        assistant_voice_reference_sha256=proof['wav_sha256'],
+        assistant_voice_permission_sha256=source['permission_sha256'], reference_transcript='Hello.')
+    receipt.write_text(json.dumps(dict(proof, voice_id='different-id')))
+    with pytest.raises(ValueError, match='approved voice'):
+        synthetic_reference_voice(reference, receipt, manifest)
+    receipt.write_text(json.dumps(proof))
+    with reference.open('ab') as audio:
+        audio.write(b'x')
+    with pytest.raises(ValueError, match='render receipt'):
+        synthetic_reference_voice(reference, receipt, manifest)
+
+
 def test_curriculum_assistant_render_resumes_with_the_same_studio_reference(tmp_path, monkeypatch):
     from contextlib import contextmanager
 
@@ -1368,6 +1399,36 @@ def test_room_behavior_checks_pending_work_and_same_session_swap():
     report = evaluate()
     assert report['stale_wire_events'] == 1
     assert not report['both_swap_directions'] and not report['observed_pass']
+
+
+def test_tts_service_accepts_the_room_reference_without_weakening_the_smoke_pin(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    import pytest
+
+    from duplex_v2 import launch
+
+    wav = tmp_path / 'room-reference.wav'
+    wav.write_bytes(b'the separately verified room reference')
+    events = []
+
+    @contextmanager
+    def ready(command, port, output):
+        events.append((command[-1], port))
+        yield
+
+    monkeypatch.setenv('SLURM_JOB_ID', '1')
+    monkeypatch.setattr(launch, 'room_gpu', lambda: 2)
+    monkeypatch.setattr(launch, 'ready_server', ready)
+    monkeypatch.setattr(launch, 'write_tts_ramp_deploy', lambda image, path: path.write_text('{}'))
+    monkeypatch.setattr(launch, 'publish_service', lambda out, ports, model, seconds, gpu:
+                        events.append((ports, seconds, gpu)))
+    out = tmp_path / 'service'
+    launch.qwen_tts(tmp_path / 'image', tmp_path / 'model', wav, out, serve_seconds=900, chunk_ramp=True)
+    assert events == [(str(out / 'tts-ramp.yaml'), 18127), ((18127,), 900, 2)]
+    with pytest.raises(ValueError, match='TTS reference has changed'):
+        launch.qwen_tts(tmp_path / 'image', tmp_path / 'model', wav, tmp_path / 'smoke')
+    assert len(events) == 2
+    assert not (tmp_path / 'smoke').exists()
 
 
 def test_room_launcher_publishes_only_distinct_healthy_steps(tmp_path, monkeypatch):

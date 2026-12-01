@@ -44,6 +44,24 @@ def studio_voice(studio):
     return reference, receipt
 
 
+def synthetic_reference_voice(reference, receipt, manifest):
+    row = json.loads(receipt.read_bytes())
+    sources = synthetic_sources(json.loads(manifest.read_bytes()))
+    approved = [source for source in sources.values()
+                if (row['provider'], row['model'], row['voice_id']) ==
+                (source['provider'], source['model'], source['voice'])]
+    if (len(approved) != 1 or row['wav_sha256'] != file_hash(reference)
+            or not row['submitted_script'].strip() or row['full_scale_samples'] != 0):
+        raise ValueError('Synthetic reference does not match its approved voice and render receipt')
+    with wave.open(str(reference), 'rb') as audio:
+        if ((audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) != (1, 2, RATE)
+                or not 10 * RATE <= audio.getnframes() <= 30 * RATE):
+            raise ValueError('Expected a 10–30 second synthetic mono reference at 24 kHz')
+    return dict(assistant_voice_reference_sha256=row['wav_sha256'],
+                assistant_voice_permission_sha256=approved[0]['permission_sha256'],
+                reference_transcript=row['submitted_script'])
+
+
 async def render_clip(speaker, row, folder):
     import numpy as np
 
