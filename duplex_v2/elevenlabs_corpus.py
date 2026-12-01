@@ -62,6 +62,29 @@ def elevenlabs_pcm(text, voice_id, key):
 
 def render(reviewed, plan, manifest, voice, output, *, workers=4, fetch_pcm=elevenlabs_pcm):
     rows, requests_sha, review_sha = reviewed_requests(reviewed, plan)
+    return render_requests(rows, requests_sha, review_sha, manifest, voice, output,
+                           workers=workers, fetch_pcm=fetch_pcm)
+
+
+def render_conditioning(selection, manifest, output, *, workers=4, fetch_pcm=elevenlabs_pcm):
+    path = selection / 'charlotte-utterances.jsonl'
+    report_path = selection / 'summary.json'
+    report = json.loads(report_path.read_bytes())
+    payload = path.read_bytes()
+    selected = [json.loads(line) for line in payload.splitlines()]
+    rows = [{key: row[key] for key in ('clip_id', 'role', 'spoken_text')} for row in selected]
+    if (not 300 <= len(rows) == report['charlotte_utterances'] <= 500
+            or len({row['clip_id'] for row in rows}) != len(rows)
+            or any(row['role'] != 'assistant' or not row['spoken_text'].strip()
+                   or row['clip_id'] != sha256(f'assistant\n{row["spoken_text"]}'.encode()).hexdigest()
+                   for row in rows)
+            or sum(len(row['spoken_text']) for row in rows) != report['voice_characters']):
+        raise ValueError('Expected the compact Charlotte conditioning roster')
+    return render_requests(rows, sha256(payload).hexdigest(), file_hash(report_path),
+                           manifest, 'charlotte', output, workers=workers, fetch_pcm=fetch_pcm)
+
+
+def render_requests(rows, requests_sha, review_sha, manifest, voice, output, *, workers, fetch_pcm):
     manifest_bytes = manifest.read_bytes()
     source = synthetic_sources(json.loads(manifest_bytes)).get(voice)
     if not rows or not source or (source['provider'], source['model'], source['voice'], source['settings_sha256']) != (
@@ -131,9 +154,20 @@ def render(reviewed, plan, manifest, voice, output, *, workers=4, fetch_pcm=elev
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ('reviewed', 'plan', 'manifest', 'out'):
+    for flag in ('manifest', 'out'):
         parser.add_argument(f'--{flag}', type=Path, required=True)
-    parser.add_argument('--voice', choices=VOICES, required=True)
+    parser.add_argument('--reviewed', type=Path)
+    parser.add_argument('--plan', type=Path)
+    parser.add_argument('--voice', choices=VOICES)
+    parser.add_argument('--conditioning', type=Path)
     parser.add_argument('--workers', type=int, default=4)
     args = parser.parse_args()
-    print(json.dumps(render(args.reviewed, args.plan, args.manifest, args.voice, args.out, workers=args.workers)))
+    if args.conditioning:
+        if args.reviewed or args.plan or args.voice:
+            parser.error('--conditioning selects the compact Charlotte roster on its own')
+        result = render_conditioning(args.conditioning, args.manifest, args.out, workers=args.workers)
+    else:
+        if not all((args.reviewed, args.plan, args.voice)):
+            parser.error('A full render needs --reviewed, --plan and --voice')
+        result = render(args.reviewed, args.plan, args.manifest, args.voice, args.out, workers=args.workers)
+    print(json.dumps(result))
