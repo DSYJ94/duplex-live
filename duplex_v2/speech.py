@@ -152,6 +152,9 @@ class QwenSpeaker:
 
 
 class NemotronListener:
+    finish_idle_seconds = 2.5
+    finish_max_seconds = 8
+
     def __init__(self, endpoint, partial_endpoint=None):
         self.endpoint = endpoint
         self.partial_endpoint = partial_endpoint
@@ -201,11 +204,18 @@ class NemotronListener:
             close_budget = aiohttp.ClientWSTimeout(ws_close=.35)
             async with session.ws_connect(self.partial_endpoint, timeout=close_budget, max_msg_size=16_384) as socket:
                 async with asyncio.timeout(16) as timeout:
+                    loop = asyncio.get_running_loop()
+                    finish_deadline = None
+                    last_sample = 0
+
                     async def upload():
+                        nonlocal finish_deadline
                         async for frame in frames:
                             await socket.send_bytes(frame)
+                        finished_at = loop.time()
+                        finish_deadline = finished_at + self.finish_max_seconds
+                        timeout.reschedule(finished_at + self.finish_idle_seconds)
                         await socket.send_json({'kind': 'finish'})
-                        timeout.reschedule(asyncio.get_running_loop().time() + 2.5)
 
                     sending = asyncio.create_task(upload())
                     try:
@@ -214,7 +224,12 @@ class NemotronListener:
                                 break
                             event = message.json()
                             if event.get('kind') == 'partial' and isinstance(event.get('text'), str):
-                                on_partial(event['text'], event.get('input_samples'))
+                                sample = event.get('input_samples')
+                                if type(sample) is int and sample > last_sample:
+                                    last_sample = sample
+                                    if finish_deadline is not None:
+                                        timeout.reschedule(min(finish_deadline, loop.time() + self.finish_idle_seconds))
+                                on_partial(event['text'], sample)
                             elif event.get('kind') == 'recognized' and isinstance(event.get('text'), str):
                                 await sending
                                 return event['text']

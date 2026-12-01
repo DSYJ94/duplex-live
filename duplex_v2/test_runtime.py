@@ -3573,6 +3573,60 @@ def test_nemotron_recovers_all_frames_after_an_early_partial_stream_error():
     asyncio.run(exercise(slow_close=True))
 
 
+def test_nemotron_finish_timeout_tracks_decoded_sample_progress():
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.speech import NemotronListener
+
+    async def exercise(advancing):
+        frame = b"\0" * 7680
+        fallback = asyncio.Event()
+
+        async def stream(request):
+            socket = web.WebSocketResponse()
+            await socket.prepare(request)
+            assert await socket.receive_bytes() == frame
+            assert await socket.receive_json() == {"kind": "finish"}
+            for sample in (640, 1280, 1920):
+                if socket.closed or request.transport is None or request.transport.is_closing():
+                    return socket
+                await socket.send_json({
+                    "kind": "partial", "text": "The question",
+                    "input_samples": sample if advancing else 640,
+                })
+                await asyncio.sleep(.07)
+            if not socket.closed and request.transport and not request.transport.is_closing():
+                await socket.send_json({"kind": "recognized", "text": "Streaming result"})
+            return socket
+
+        async def complete(request):
+            assert await request.read() == frame
+            fallback.set()
+            return web.json_response({"text": "Fallback result"})
+
+        async def microphone():
+            yield frame
+
+        app = web.Application()
+        app.router.add_get("/recognition", stream)
+        app.router.add_post("/recognize", complete)
+        async with TestServer(app) as server:
+            listener = NemotronListener(
+                str(server.make_url("/recognize")),
+                str(server.make_url("/recognition")).replace("http:", "ws:", 1),
+            )
+            listener.finish_idle_seconds = .15
+            listener.finish_max_seconds = .60
+            result = await asyncio.wait_for(
+                listener.recognize_with_partials(microphone(), lambda *_: None), 2
+            )
+            assert result == ("Streaming result" if advancing else "Fallback result")
+            assert fallback.is_set() == (not advancing)
+
+    asyncio.run(exercise(advancing=True))
+    asyncio.run(exercise(advancing=False))
+
+
 def test_abandoned_final_recognition_discards_audio_before_the_next_request():
     from contextlib import AsyncExitStack
     import sys
