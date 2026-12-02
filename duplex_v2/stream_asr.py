@@ -23,7 +23,7 @@ def decode(model, processor, audio, language="en-US", pace=False):
     return decode_windows(model, processor, available, language)
 
 
-def decode_windows(model, processor, available, language="en-US", partial=None):
+def decode_windows(model, processor, available, language="en-US", partial=None, *, report_coverage=False):
     """Consume overlapping feature windows while retaining one RNNT state per turn."""
     import torch
     from transformers import TextIteratorStreamer
@@ -53,6 +53,8 @@ def decode_windows(model, processor, available, language="en-US", partial=None):
     def stream():
         nonlocal total_samples, consumed_samples
         yield first.input_features[:, :first_frames, :]
+        if report_coverage:
+            streamer.snapshot(coverage=True)
         start = first_frames * hop - half_fft
         count = processor.num_samples_per_audio_chunk
         advance = processor.num_mel_frames_per_audio_chunk * hop
@@ -64,6 +66,8 @@ def decode_windows(model, processor, available, language="en-US", partial=None):
                 return
             consumed_samples = end
             yield features(audio, start, end).input_features
+            if report_coverage:
+                streamer.snapshot(coverage=True)
             start += advance
 
     class ArrivalStreamer(TextIteratorStreamer):
@@ -71,17 +75,24 @@ def decode_windows(model, processor, available, language="en-US", partial=None):
             super().__init__(processor.tokenizer, skip_special_tokens=True, timeout=90)
             self.arrived_tokens = []
             self.last_snapshot = ""
+            self.reported_samples = 0
 
         def put(self, value):
             super().put(value)
+            if partial is not None:
+                tokens = value[0] if len(value.shape) > 1 else value
+                self.arrived_tokens.extend(tokens.tolist())
+                self.snapshot()
+
+        def snapshot(self, *, coverage=False):
             if partial is None:
                 return
-            tokens = value[0] if len(value.shape) > 1 else value
-            self.arrived_tokens.extend(tokens.tolist())
             # Display streaming can withhold the last word and punctuation until end().
             text = self.tokenizer.decode(self.arrived_tokens, skip_special_tokens=True).strip()
-            if text and text != self.last_snapshot and "\ufffd" not in text:
+            changed = text != self.last_snapshot or (coverage and consumed_samples > self.reported_samples)
+            if text and changed and "\ufffd" not in text:
                 self.last_snapshot = text
+                self.reported_samples = consumed_samples
                 partial(text, consumed_samples)
 
     streamer = ArrivalStreamer()
@@ -315,7 +326,7 @@ def serve(model_path, port=18128):
     def audit(receipt):
         print(json.dumps(receipt, separators=(',', ':')), flush=True)
 
-    web.run_app(nemotron_application(partial(decode_windows, model, processor), audit=audit),
+    web.run_app(nemotron_application(partial(decode_windows, model, processor, report_coverage=True), audit=audit),
                 host="127.0.0.1", port=port, access_log=None)
 
 

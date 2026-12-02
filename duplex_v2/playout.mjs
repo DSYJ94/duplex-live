@@ -3,8 +3,9 @@ import { AudioPlayout } from '../serving/hybrid/playout.js';
 const RATE = 24000;
 const FADE_SAMPLES = 192;
 
-export function acceptsSpeechStart(message, captureEpoch, capturing, revision) {
-  return !capturing && message.capture_epoch === captureEpoch &&
+export function acceptsSpeechStart(message, captureEpoch, capturing, revision, paused = false) {
+  const ownsFloor = message.continuing === true ? capturing && paused : !capturing;
+  return ownsFloor && message.capture_epoch === captureEpoch &&
     (message.revision === null || message.revision === revision);
 }
 

@@ -1,10 +1,12 @@
 # Mac room acceptance prompts
 
-Use the same physical microphone, speakers, foreground model, voice and browser connection throughout. Record both speakers with a separate recorder. Enable the six-second delay only for the synthetic inspection register. Real Qwen and Astra requests run at their normal speed. Start each trial after the preceding audio ends. Leave any failed attempt in the record and mark what happened.
+Use the same physical microphone, speakers, foreground model, voice and browser connection throughout. Record both speakers with a separate recorder. Enable the six-second delay only for the synthetic inspection register. Real Qwen and cloud worker requests run at their normal speed. Start each trial after the preceding audio ends. Leave any failed attempt in the record and mark what happened.
 
 The 50 prompts below cover the required acoustic and behaviour conditions. Text in quotes is spoken into the microphone. Cues outside quotes are actions for the operator. Keep the expected answers away from the person scoring the first listening pass. Use the [recording and marking instructions](README.md#room-audition) to bind the audio and server clocks.
 
 For the trained candidate, copy `ready.json` from the running room allocation and supply it to `Mac-switch --room-ready READY --studio-reference REFERENCE`. For the approved synthetic voice, supply `--input-audio WAV --synthetic-reference RENDER_RECEIPT --synthetic-voice-manifest MANIFEST` in place of `--studio-reference`. Use that allocation for the worker, foreground and audio services. The trace records the foreground update and the digests of the export, readiness receipt, reference WAV and permission record. A scored room result counts toward trained-candidate acceptance only when every scored trial refers to the same candidate. The separate British voice panel still has to pass.
+
+Run the trained gateway with `--with-microphone --asr-partials --model-turns`. Both room text services enable the Qwen tool parser at startup.
 
 For the full 50-trial session, set `--room-minutes 45` on both `C-room-services` and `Mac-switch` and include model warm-up in the Slurm wall time. The room publishes its expiry after all three services pass their health checks. The Mac gateway and its Astra proxy stop by the earlier of that expiry and their own configured bound. The usual automated rehearsal keeps the 15-minute default.
 
@@ -74,7 +76,37 @@ For the reasoning prompts below, say “Ask the background model to find the sma
 | X02 | “Check the inspection code for Birch Harbour.” | “Stop that lookup.” Then, in a fresh turn, “What is six plus two?” | 8. No lookup result. |
 | X03 | “Check the inspection code for Cedar Beacon.” | “Never mind, cancel that. How many days are in a week?” | 7. No lookup result. |
 | X04 | “Check the inspection code for Birch Harbour.” | “Stop that lookup.” Then, in a fresh turn, “What is four times four?” | 16. No lookup result. |
-| S01 | Start Qwen on the P03 reasoning prompt. | Select Astra while Qwen is pending. Wait to hear the Qwen answer, then repeat P03 verbatim. | Both say 2,766,977. The selected provider changes and the foreground connection stays live. |
-| S02 | Start Astra on the P04 reasoning prompt. | Select Qwen while Astra is pending. Wait to hear the Astra answer, then repeat P04 verbatim. | Both say 3,136,032. The selected provider changes and the foreground connection stays live. |
+| S01 | Start Qwen on the P03 reasoning prompt. | Select the commissioned cloud worker while Qwen is pending. Wait to hear the Qwen answer, then repeat P03 verbatim. | Both say 2,766,977. The selected provider changes and the foreground connection stays live. |
+| S02 | Start the same cloud worker on the P04 reasoning prompt. | Select Qwen while the cloud worker is pending. Wait to hear the cloud answer, then repeat P04 verbatim. | Both say 3,136,032. The selected provider changes and the foreground connection stays live. |
 
 Mark any audible pre-receipt claim or retired answer, even if a correct value follows. Use the server trace to identify each dispatched provider and whether a result was genuinely pending. Score playback gaps from the independent recording. Use the separate blinded panel for British voice quality.
+
+Trained-candidate acceptance requires all 50 marked trials to come from one browser session. Acoustic p95 must be below 500 ms for ordinary and clarification replies and below 250 ms for barge-in cutoff. With six barge-ins the nearest-rank p95 is the slowest cutoff. Use the independent recorder's sample clock for both measurements.
+
+Use Gemini through `--gemini-keychain-service duplex-gemini` when it is the cloud worker verified in the muted gate. If a later gate verifies Astra, record Astra as the cloud worker for both switch trials.
+
+The trained-room scorer checks that dispatch and cancellation came from the streamed foreground model. It requires a pending switch in both directions between local Qwen and the same cloud worker.
+
+## Muted Chrome gate
+
+Generate the sealed synthetic caller WAVs with `python -m duplex_v2.chrome_fixtures render FIXTURES`. Run `python -m duplex_v2.chrome_fixtures bind FIXTURES READY FIXTURES/plan.json` after the trained room publishes readiness. Use `--tool-delay 8` on the gateway for the deterministic register redirect and cancel fixtures. Pending chatter and the model switch use real background models.
+
+The combined pending and switch scenario starts the task on Qwen, selects Gemini while Qwen is still working, and asks the side question before Qwen finishes. It then repeats the original WAV and verifies the same answer from the selected cloud worker. If the room uses Astra, pass `--cloud-provider 'GPT-6 Astra'` when binding. Both providers still receive the same sealed WAV. The room must also respond to a fresh spoken question after the synthetic microphone restarts.
+
+For the Charlotte embedding arm, set `--tts-speaker-embedding --tts-cached-voice` on `Mac-switch` with the same approved reference. The gateway writes the conditioning mode and reference digest after the voice is registered and warmed. Keep the mode with the Chrome and physical trial receipts.
+
+Run `node duplex_v2/replay_chrome.mjs URL PLAN RESULT ROOM_TRACE` against a fresh room using `--model-turns`. `ROOM_TRACE` is the gateway's `live-timing.jsonl`. The JSON plan uses the existing replay steps and a `gateC` object with the trained `foregroundExportSha256` and the step labels below. Use a single browser session on the matching trained export so capture epochs and task revisions identify the same interaction in both traces.
+
+| `gateC` field | Step labels and evidence |
+| --- | --- |
+| `ordinary` | One or more playout checks with `maxLatencyMs: 550`. |
+| `hesitation` | A `speak` step with a measured `pause: [startMs, endMs]` between voiced parts. The gate checks a 1,800–2,200 ms quiet interval, an S1 wait in that capture, and reply playout after the fixture's speech end. |
+| `barge` | `input`, `reply`, `playout`. The input uses `expectCutoff: true`. The reply uses a content match. The gate checks that Chrome stops every active or queued source for the interrupted speech, schedules no more PCM for it, and plays the new reply from the same capture. The software cutoff, including the scheduled stop, must be under 250 ms. |
+| `pending` | `dispatch`, `input`, `reply`, `delivered`. The reply and result use content matches. The gate requires foreground PCM before the server marks S2 ready. |
+| `redirect` | `original`, `replacement`, `delivered`. The replacement result uses a content match, and the old revision must never deliver. |
+| `cancel` | `original`, `retired`. The S1 must retire the exact revision and it must never deliver. |
+| `switch` | `original`, `originalInput`, `selection`, `originalResult`, `repeated`, `repeatedInput`, `repeatedResult`. Both results use content matches. Both input steps reuse the same WAV. The switch must occur while the first real provider is running. Use local Qwen and Gemini or Astra. |
+
+Use spoken dispatch for the gate. Keep the browser muted. The gate checks zero underruns, stale result messages and stale scheduled packets. A pass establishes software-clock and model behavior under synthetic browser input. The physical microphone and acoustic cutoff need the separate 50-trial session.
+
+Keep the bound plan and the `RESULT.server-trace.jsonl` snapshot alongside the Chrome result. Run `python -m duplex_v2.promotion_readback --help` to bind the four holdout reports, the safety comparison, QA retention and the muted Chrome result to the same post-preference export. For `Safety-compare`, record the SHA-256 of each arm's `export-receipt.json` as its `checkpoint_sha256`. The combined report records automated gates only. The milestone restore and acoustic trial need their own evidence.

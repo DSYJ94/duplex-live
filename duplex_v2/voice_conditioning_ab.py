@@ -56,9 +56,8 @@ async def compare(endpoint, wav, receipt, prompts, output, voice, panel):
             or len(set(scripts)) != len(scripts)):
         raise ValueError('Expected a complete matched script roster')
     identity = dict(sha256=source['wav_sha256'], transcript=source['submitted_script'])
-    speakers = {arm: QwenSpeaker(endpoint, wav, identity) for arm in ARMS}
-    speakers['speaker_embedding'].request.pop('ref_text')
-    speakers['speaker_embedding'].request['x_vector_only_mode'] = True
+    speakers = {arm: QwenSpeaker(endpoint, wav, identity, speaker_embedding=arm == 'speaker_embedding')
+                for arm in ARMS}
     output.mkdir(mode=0o700, exist_ok=False)
     all_rows = []
     for arm in ARMS:

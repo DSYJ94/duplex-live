@@ -196,33 +196,38 @@ def ssh_command(host, path, config):
     return ssh
 
 
-def ssh_backup_directory(client, bucket, name, source, host, config=None):
-    """Relay a sealed Lustre directory without staging it on the transfer host."""
-    if not re.fullmatch(NAME, name):
-        raise ValueError('Expected a single milestone name')
-    ssh = ssh_command(host, source, config)
+def ssh_inventory(ssh, source):
     source_code = ("import hashlib, json, stat, sys\nfrom pathlib import Path, PurePosixPath\n"
                    + '\n'.join(getsource(fn) for fn in (digest, relative_file, directory_inventory))
                    + "\nprint(json.dumps(directory_inventory(Path(sys.argv[1]))))\n")
     inventory = subprocess.run(ssh + [shlex.join(('python3.11', '-B', '-', str(source)))],
                                input=source_code, text=True, stdout=subprocess.PIPE, check=True)
-    files = json.loads(inventory.stdout)
+    return json.loads(inventory.stdout)
 
-    @contextmanager
-    def open_source(relative):
-        path = str(source / relative_file(relative))
-        command = ssh + [shlex.join(('cat', '--', path))]
-        with subprocess.Popen(command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
-            try:
-                yield process.stdout
-                if process.wait() != 0:
-                    raise ValueError(f'SSH stream failed for milestone shard {relative}')
-            finally:
-                if process.poll() is None:
-                    process.terminate()
+
+@contextmanager
+def ssh_open_file(ssh, source, relative):
+    path = str(source / relative_file(relative))
+    command = ssh + [shlex.join(('cat', '--', path))]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+        try:
+            yield process.stdout
+            if process.wait() != 0:
+                raise ValueError(f'SSH stream failed for milestone shard {relative}')
+        finally:
+            if process.poll() is None:
+                process.terminate()
+
+
+def ssh_backup_directory(client, bucket, name, source, host, config=None):
+    """Relay a sealed Lustre directory without staging it on the transfer host."""
+    if not re.fullmatch(NAME, name):
+        raise ValueError('Expected a single milestone name')
+    ssh = ssh_command(host, source, config)
+    files = ssh_inventory(ssh, source)
 
     def upload(row, key):
-        with open_source(row['path']) as stream:
+        with ssh_open_file(ssh, source, row['path']) as stream:
             client.upload_fileobj(stream, bucket, key, ExtraArgs={'Metadata': {'sha256': row['sha256']}})
 
     return publish_directory(client, bucket, name, files, upload)
@@ -297,12 +302,8 @@ def receive_directory(destination, expected, stream):
     install_directory(destination, files, write_file, finalize)
 
 
-def ssh_restore_directory(client, bucket, key, destination, host, config=None):
-    """Restore to remote storage with checksums verified on both ends of the relay."""
-    ssh = ssh_command(host, destination, config)
-    raw, files = read_manifest(client, bucket, key)
+def ssh_install_directory(ssh, destination, raw, files, write_file):
     expected = hashlib.sha256(raw).hexdigest()
-    prefix = key.rpartition('/')[0]
     code = ('import hashlib, json, os, re, sys, tempfile\nfrom pathlib import Path, PurePosixPath\n'
             f'BLOCK = {BLOCK}\nSHA = {SHA!r}\nRESTORE_ACK = {RESTORE_ACK!r}\n'
             + '\n'.join(getsource(fn) for fn in (relative_file, directory_manifest, manifest_files,
@@ -316,10 +317,23 @@ def ssh_restore_directory(client, bucket, key, destination, host, config=None):
             stream.write(len(raw).to_bytes(8, 'big'))
             stream.write(raw)
             for row in files:
-                verify_object(client, bucket, f'{prefix}/files/{row["path"]}', row, stream)
+                write_file(row, stream)
             stream.write(RESTORE_ACK)
         if process.wait() != 0:
             raise ValueError('Remote restore did not publish the verified checkpoint')
+
+
+def ssh_restore_directory(client, bucket, key, destination, host, config=None):
+    """Restore to remote storage with checksums verified on both ends of the relay."""
+    ssh = ssh_command(host, destination, config)
+    raw, files = read_manifest(client, bucket, key)
+    expected = hashlib.sha256(raw).hexdigest()
+    prefix = key.rpartition('/')[0]
+
+    def write_file(row, stream):
+        verify_object(client, bucket, f'{prefix}/files/{row["path"]}', row, stream)
+
+    ssh_install_directory(ssh, destination, raw, files, write_file)
     return dict(bucket=bucket, key=key, sha256=expected, files=len(files), bytes=sum(row['bytes'] for row in files))
 
 

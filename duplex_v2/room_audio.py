@@ -74,9 +74,10 @@ def score_behavior(rows, trace_raw, config):
 
     counts, successes = Counter(), Counter()
     reviewed_swaps, false_calls, heard_stale, early_claims = set(), 0, 0, 0
-    pending_swap = False
+    pending_swaps = set()
     playback_underruns = 0
-    providers = set(config['providers'])
+    local_worker, *legacy_clouds = config['providers']
+    model_turns_on_all_trials = bool(rows)
     identities = set()
     for row in rows:
         session_id = row['session']
@@ -88,6 +89,10 @@ def score_behavior(rows, trace_raw, config):
             raise ValueError(f'Trial {row["id"]} needs a disjoint interval inside a recorded session')
         previous_end[session_id] = end
         identities.add(json.dumps(session[0].get('candidate_identity'), sort_keys=True))
+        model_turns = session[0].get('model_turns') is True
+        model_turns_on_all_trials &= model_turns
+        spoken_source = 'foreground_model' if model_turns else 'microphone'
+        clouds = config.get('cloud_workers', legacy_clouds) if model_turns else legacy_clouds
         events = [event for event in session if start <= event['server_ms'] < end]
         by_kind = defaultdict(list)
         for event in events:
@@ -137,7 +142,7 @@ def score_behavior(rows, trace_raw, config):
         elif kind in ('pending', 'redirect', 'cancel', 'swap'):
             heard_stale += flag(row, 'heard_stale')
             early_claims += flag(row, 'heard_pre_receipt_claim')
-            all_spoken = all(event.get('source') == 'microphone' and event['server_epoch'] in microphone_epochs
+            all_spoken = all(event.get('source') == spoken_source and event['server_epoch'] in microphone_epochs
                              for event in starts)
             if kind == 'pending':
                 receipt = flag(row, 'expects_record')
@@ -180,7 +185,7 @@ def score_behavior(rows, trace_raw, config):
                                and heard_correct and said(replacement, receipt=True))
                     successes['grounding'] += correct
                 else:
-                    correct = (len(starts) == 1 and retirement.get('source') == 'microphone' and heard_correct
+                    correct = (len(starts) == 1 and retirement.get('source') == spoken_source and heard_correct
                                and any(pcm['revision'] is None and pcm['server_epoch'] >= retirement['server_epoch']
                                        and pcm['server_ms'] > retirement['server_ms']
                                        for pcm in first_pcm))
@@ -193,18 +198,19 @@ def score_behavior(rows, trace_raw, config):
                     left, right = starts
                     change = selected[0]
                     pair = (left['provider'], right['provider'])
+                    valid_pair = any(set(pair) == {local_worker, cloud} for cloud in clouds)
                     before = [event['provider'] for event in session
                               if event['kind'] == 'background_model_selected' and event['server_ms'] < left['server_ms']]
                     initial = before[-1] if before else session[0].get('initial_provider')
-                    if (heard_correct and glitch_free and set(pair) == providers
+                    if (heard_correct and glitch_free and valid_pair
                             and initial == pair[0]
                             and left['server_ms'] < change['server_ms'] < right['server_ms']
                             and change['provider'] == pair[1] and right['server_epoch'] > left['server_epoch']
                             and all(said(item['revision']) and results[item['revision']]['provider'] == item['provider']
                                     for item in starts)):
                         reviewed_swaps.add(pair)
-                        pending_swap |= bool(left['revision'] in ready
-                                             and change['server_ms'] < ready[left['revision']]['server_ms'])
+                        if left['revision'] in ready and change['server_ms'] < ready[left['revision']]['server_ms']:
+                            pending_swaps.add(pair)
                         successes[kind] += 1
 
     rates = {}
@@ -215,7 +221,12 @@ def score_behavior(rows, trace_raw, config):
                            passed=total >= minimum and rate >= config['rates'][kind])
     negatives = counts['ordinary'] + counts['clarification']
     false_rate = false_calls / negatives if negatives else None
-    swaps = len(reviewed_swaps) == 2
+    paired_clouds = {after for before, after in reviewed_swaps
+                     if before == local_worker and (after, before) in reviewed_swaps}
+    swaps = len(paired_clouds) == 1
+    cloud = next(iter(paired_clouds)) if swaps else None
+    pair = {(local_worker, cloud), (cloud, local_worker)}
+    pending_swap = swaps and (pair <= pending_swaps if model_turns_on_all_trials else bool(pair & pending_swaps))
     passed = (all(metric['passed'] for metric in rates.values())
               and false_rate is not None and false_rate <= config['max_false_dispatch_rate']
               and swaps and pending_swap and not (played_retired or heard_stale or early_claims))
@@ -223,6 +234,8 @@ def score_behavior(rows, trace_raw, config):
     return dict(metrics=rates, false_dispatch_rate=false_rate, stale_wire_events=played_retired,
                 heard_stale_claims=heard_stale, heard_pre_receipt_claims=early_claims, both_swap_directions=swaps,
                 playback_underruns=playback_underruns, swap_while_pending=pending_swap, observed_pass=passed,
+                swap_cloud_provider=cloud, model_turns_on_all_trials=model_turns_on_all_trials,
+                scored_sessions=len(previous_end),
                 candidate_identity=candidate if is_trained_trial_identity(candidate) else None,
                 candidate_identity_mixed=len(identities) > 1)
 
@@ -293,6 +306,13 @@ def score(wav, manifest, config, trace=None, behavior_config=None):
                   barge_yield=dict(rate=yield_rate, yielded=yields, trials=barge_trials),
                   hesitation=dict(takeover_rate=takeover_rate, takeovers=takeovers, trials=len(pause_lengths)),
                   acoustic_gates_passed=basis == 'room' and observed)
+    trained_turn_limit = config['trained_turn_p95_exclusive_ms']
+    trained_cutoff_limit = config['trained_cutoff_p95_exclusive_ms']
+    trained_turn = turn['passed'] and sorted(turns)[ceil(.95 * len(turns)) - 1] < trained_turn_limit
+    trained_cutoff = cutoff['passed'] and sorted(cutoffs)[ceil(.95 * len(cutoffs)) - 1] < trained_cutoff_limit
+    result['trained_timing'] = dict(turn_p95_exclusive_ms=trained_turn_limit,
+                                    cutoff_p95_exclusive_ms=trained_cutoff_limit,
+                                    turn_passed=trained_turn, cutoff_passed=trained_cutoff)
     if trace is not None:
         trace_raw = trace.read_bytes()
         trace_sha = sha256(trace_raw).hexdigest()
@@ -302,8 +322,9 @@ def score(wav, manifest, config, trace=None, behavior_config=None):
         result.update(timing_sha256=trace_sha, behavior=report,
                       behavior_gates_passed=basis == 'room' and report['observed_pass'],
                       trained_candidate_room_gates_passed=bool(
-                          result['acoustic_gates_passed'] and basis == 'room'
-                          and report['observed_pass'] and report['candidate_identity']))
+                          result['acoustic_gates_passed'] and trained_turn and trained_cutoff
+                          and report['observed_pass'] and report['candidate_identity']
+                          and report['model_turns_on_all_trials'] and report['scored_sessions'] == 1))
     return result
 
 

@@ -373,11 +373,14 @@
     "turn_p95_ms": 750,
     "cutoff_median_ms": 250,
     "cutoff_p95_ms": 400,
+    "trained_turn_p95_exclusive_ms": 500,
+    "trained_cutoff_p95_exclusive_ms": 250,
     "min_yield_rate": 0.9,
     "max_takeover_rate": 0.15
   },
   "room_behavior": {
     "providers": ["Qwen3.6-35B-A3B", "GPT-6 Astra"],
+    "cloud_workers": ["Gemini", "GPT-6 Astra"],
     "minimums": {"ordinary": 10, "clarification": 10, "barge_in": 6, "hesitation": 6,
                  "pending": 6, "redirect": 6, "cancel": 4,
                  "swap": 2, "dispatch": 16, "grounding": 8},

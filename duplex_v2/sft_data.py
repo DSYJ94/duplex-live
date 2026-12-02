@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from duplex_v2.ami_audio import pinned_rows
+from duplex_v2.foreground_contract import BACKCHANNEL, MAX_HOLD_MS, WAIT, action_token_ids, request_sha256, turn_request
 from duplex_v2.gate_b_audio import write_rows
 from duplex_v2.providers import register_contract
 from duplex_v2.retention import file_hash, masked_counts, masked_examples, pinned_tokenizer, prompt_key
@@ -16,6 +17,50 @@ from duplex_v2.retention import file_hash, masked_counts, masked_examples, pinne
 
 CALLS = {'delegate': 'lookup_record', 'redirect': 'replace_lookup', 'cancel': 'cancel_lookup'}
 TERMINAL = {'readout', 'unavailable'}
+
+
+def compile_foreground_turn(tokenizer, *, text, pause_ms, target, history=(), state='idle', pending=None):
+    """Use the serving generation prompt verbatim and supervise only the next decision."""
+    request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending)
+    if target['role'] != 'assistant':
+        raise ValueError('A foreground target must be an assistant decision')
+    content = target.get('content', '').strip()
+    calls = target.get('tool_calls', ())
+    definitions = {item['function']['name']: item['function']['parameters'] for item in request['tools']}
+    if calls:
+        if len(calls) != 1 or calls[0].get('type') != 'function' or not content:
+            raise ValueError('A tool target requires one function call and a spoken bridge')
+        call = calls[0]['function']
+        arguments = call['arguments']
+        if (call['name'] not in definitions or not isinstance(arguments, dict)
+                or set(arguments) != set(definitions[call['name']]['required'])
+                or any(not isinstance(value, str) or not value.strip() for value in arguments.values())):
+            raise ValueError('Target call does not match the scoped foreground schema')
+    if (not content or WAIT in content and (content != WAIT or calls)
+            or BACKCHANNEL in content and (not content.startswith(BACKCHANNEL)
+                                           or not content[len(BACKCHANNEL):].strip()
+                                           or content.count(BACKCHANNEL) != 1 or calls)):
+        raise ValueError('Invalid foreground action target')
+    if content == WAIT and pause_ms == MAX_HOLD_MS:
+        raise ValueError('A wait target cannot extend the hold limit')
+    messages = request['messages']
+    template = dict(tools=request['tools'], tokenize=False, **request['chat_template_kwargs'])
+    prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, **template)
+    complete = tokenizer.apply_chat_template([*messages, target], add_generation_prompt=False, **template)
+    if not complete.startswith(prompt):
+        raise ValueError('Assistant target changed the serving prompt prefix')
+    prefix = tokenizer.encode(prompt, add_special_tokens=False)
+    if not prefix:
+        raise ValueError('Empty foreground serving prefix')
+    markers = action_token_ids(tokenizer)
+    if content == WAIT:
+        completion = [markers[WAIT]]
+    else:
+        completion = tokenizer.encode(complete[len(prompt):].removesuffix('\n'), add_special_tokens=False)
+        if not completion or (content.startswith(BACKCHANNEL) and completion[0] != markers[BACKCHANNEL]):
+            raise ValueError('Foreground action did not occupy the first generated token')
+    return dict(input_ids=prefix + completion, assistant_positions=list(range(len(prefix), len(prefix) + len(completion))),
+                foreground_request_sha256=request_sha256(request))
 
 
 def projection_contract():

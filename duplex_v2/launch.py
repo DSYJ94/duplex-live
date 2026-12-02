@@ -77,8 +77,13 @@ def voicechat(image, model, tokenizer, probe, out, cudnn_legacy=False):
 
 @contextmanager
 def ready_server(command, port, out, health="/health"):
+    server_env = None
+    if command[0] == "vllm":
+        # Direct vLLM runs inside the pinned image. Client overlays can shadow its transformers.
+        server_env = os.environ.copy()
+        server_env.pop("PYTHONPATH", None)
     with (out / "server.log").open("x") as log:
-        server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+        server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=server_env)
         try:
             deadline = time.monotonic() + 600
             while server.poll() is None and time.monotonic() < deadline:
@@ -297,6 +302,40 @@ def qwen_pending_routing(port, name, cases):
     return rows
 
 
+def warm_foreground_service(name, port, out):
+    """Exercise the trained foreground streaming protocol before publishing readiness."""
+    from urllib.request import Request
+
+    from duplex_v2.foreground_contract import PROBE_PAUSE_MS, foreground_model_payload, turn_request
+
+    turn = turn_request('Name the usual colour of fresh snow', pause_ms=PROBE_PAUSE_MS)
+    payload = foreground_model_payload(name, turn)
+    payload['max_tokens'] = 8
+    request = Request(f'http://127.0.0.1:{port}/v1/chat/completions',
+                      json.dumps(payload).encode(), {'Content-Type': 'application/json', 'Accept': 'text/event-stream'})
+    started = time.monotonic()
+    first_ms, finished, done = None, False, False
+    with urlopen(request, timeout=15) as response:
+        for line in response:
+            if not line.startswith(b'data:'):
+                continue
+            data = line[5:].strip()
+            if data == b'[DONE]':
+                done = True
+                break
+            for choice in json.loads(data)['choices']:
+                if first_ms is None and choice['delta'].get('content'):
+                    first_ms = round((time.monotonic() - started) * 1000, 3)
+                finished |= choice.get('finish_reason') in {'stop', 'length', 'tool_calls'}
+    if first_ms is None or not (finished and done):
+        raise RuntimeError('Trained foreground did not complete its startup stream')
+    receipt = dict(request='scoped foreground text warm-up', first_content_ms=first_ms,
+                   delta_received=True, complete=True, physical_audio=False)
+    with (out / 'foreground-warmup.json').open('x') as stream:
+        json.dump(receipt, stream)
+        stream.write('\n')
+
+
 def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=None, diagnostic=None,
               clarification_check=False, arithmetic_reasoning=False, register_routing=False, pending_routing=False,
               foreground_pin=None, model_register=False, context_inputs=None):
@@ -374,7 +413,7 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
         command += ["--reasoning-parser", "qwen3"]
         case_output = out / "cases"
         case_output.mkdir()
-    if register_routing or pending_routing or model_register:
+    if register_routing or pending_routing or model_register or worker_seconds:
         command += ["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3"]
     with ready_server(command, port, out):
         if context_inputs is not None:
@@ -382,6 +421,8 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
                                     f"http://127.0.0.1:{port}/v1/chat/completions", os.environ["SLURM_JOB_ID"])
             return
         if worker_seconds:
+            if foreground and export:
+                warm_foreground_service(name, port, out)
             publish_service(out, (port,), model, worker_seconds, gpu, export=export)
             return
         if register_routing:
@@ -541,6 +582,10 @@ def qwen_tts(image, model, input_audio, out, serve_seconds=0, listener=None, lis
                "--env", f"VLLM_CACHE_ROOT={out.parent / 'vllm-cache'}", str(image),
                "vllm-omni", "serve", str(model), "--omni", "--host", "127.0.0.1",
                "--port", str(port), "--served-model-name", name]
+    if serve_seconds:
+        samples = out.resolve() / "speaker-samples"
+        samples.mkdir(mode=0o700)
+        command[2:2] = ["--env", f"SPEAKER_SAMPLES_DIR={samples}"]
     if chunk_ramp:
         deploy = out.resolve() / "tts-ramp.yaml"
         write_tts_ramp_deploy(image, deploy)
@@ -724,7 +769,7 @@ def voicechat_cpp_wire(image, client_image, binary, model, tool_audio, input_aud
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("gate", choices=[*CONFIG["assets"], "A1-tokenizer", "A1-realtime", "A1-cpp", "A1-wire", "A1-wire-async", "A1-wire-client", "C-text", "C-arithmetic-score", "C-qa-retention", "C-delegation-credit", "C-clarification-score", "C-context-score", "C-dynamics-windows", "C-train-sft", "C-export-sft", "C-worker", "C-foreground", "C-room-services", "C-qwen-live", "C-live-heldout", "C-asr", "C-tts-stream", "C-speaker", "C-listener", "C-semantic-listener", "A2-build", "A2-compat", "A2-probe-client", "A2-native-client", "A2-native", "A2-runtime", "B-native", "B-native-score", "B-probe-plan", "B-probe-render", "B-probe-audit", "B-probe-replay", "B-probe-grade", "B-probe-fit", "B-scenes", "B-audio", "B-kokoro", "B-audit", "B-audit-review", "B-repair-plan", "B-repair-merge", "B-native-input", "B-native-codes", "B-clean-train", "B-inference-export", "AMI-timing", "AMI-headsets", "AMI-endpoint", "AMI-lexical-endpoint", "AMI-matched-endpoints", "AMI-curriculum", "Curriculum-plan", "Curriculum-balance", "Curriculum-qualitative-delta", "Curriculum-teacher", "Curriculum-qualitative-teacher", "Curriculum-judge-challenge", "Curriculum-review", "Curriculum-judge", "Curriculum-audit", "Curriculum-review-page", "Curriculum-merge", "Curriculum-compose", "Curriculum-text-targets", "Curriculum-text-examples", "Curriculum-batches", "Curriculum-admit", "Curriculum-render-assistant", "Curriculum-render-user", "Curriculum-speech-clips", "Curriculum-speech-audit", "Curriculum-word-clock-probe", "Curriculum-speech-audit-merge", "Curriculum-audio", "Curriculum-align", "Text-replay", "Text-replay-count", "Recovery-label-actions", "Recovery-prefixes", "Safety-compare", "Mac-switch", "Live-room-score", "Voice-reference", "Voice-panel-pack", "Voice-panel-score"])
+    parser.add_argument("gate", choices=[*CONFIG["assets"], "A1-tokenizer", "A1-realtime", "A1-cpp", "A1-wire", "A1-wire-async", "A1-wire-client", "C-text", "C-arithmetic-score", "C-qa-retention", "C-delegation-credit", "C-clarification-score", "C-context-score", "C-dynamics-windows", "C-train-sft", "C-export-sft", "C-admit-foreground", "C-worker", "C-foreground", "C-room-services", "C-qwen-live", "C-live-heldout", "C-asr", "C-tts-stream", "C-speaker", "C-listener", "C-semantic-listener", "A2-build", "A2-compat", "A2-probe-client", "A2-native-client", "A2-native", "A2-runtime", "B-native", "B-native-score", "B-probe-plan", "B-probe-render", "B-probe-audit", "B-probe-replay", "B-probe-grade", "B-probe-fit", "B-scenes", "B-audio", "B-kokoro", "B-audit", "B-audit-review", "B-repair-plan", "B-repair-merge", "B-native-input", "B-native-codes", "B-clean-train", "B-inference-export", "AMI-timing", "AMI-headsets", "AMI-endpoint", "AMI-lexical-endpoint", "AMI-matched-endpoints", "AMI-curriculum", "Curriculum-plan", "Curriculum-balance", "Curriculum-qualitative-delta", "Curriculum-teacher", "Curriculum-qualitative-teacher", "Curriculum-judge-challenge", "Curriculum-review", "Curriculum-judge", "Curriculum-audit", "Curriculum-review-page", "Curriculum-merge", "Curriculum-compose", "Curriculum-text-targets", "Curriculum-text-examples", "Curriculum-batches", "Curriculum-admit", "Curriculum-render-assistant", "Curriculum-render-user", "Curriculum-speech-clips", "Curriculum-speech-audit", "Curriculum-word-clock-probe", "Curriculum-speech-audit-merge", "Curriculum-audio", "Curriculum-align", "Text-replay", "Text-replay-count", "Recovery-label-actions", "Recovery-prefixes", "Safety-compare", "Mac-switch", "Live-room-score", "Voice-reference", "Voice-panel-pack", "Voice-panel-score"])
     parser.add_argument("--cache")
     for name in ("image", "model", "tokenizer", "probe", "out", "input-audio", "binary", "client-image", "runtime"):
         parser.add_argument(f"--{name}", type=Path)
@@ -750,6 +795,7 @@ if __name__ == "__main__":
     parser.add_argument("--mix-receipt", type=Path)
     parser.add_argument("--resume-checkpoint", type=Path)
     parser.add_argument("--checkpoint-every", type=int)
+    parser.add_argument("--lora-rank", type=int)
     parser.add_argument("--activation-checkpointing", action="store_true",
                         help="Recompute each decoder layer during SFT backward to save activation memory")
     parser.add_argument("--qualitative-delta", action="store_true")
@@ -786,7 +832,13 @@ if __name__ == "__main__":
     parser.add_argument("--asr-partials", action="store_true")
     parser.add_argument("--prevoice", action="store_true")
     parser.add_argument("--partial-endpoint", action="store_true")
+    parser.add_argument("--model-turns", action="store_true",
+                        help="Use the trained foreground stream to decide whether to take the floor")
     parser.add_argument("--tts-chunk-ramp", action="store_true")
+    parser.add_argument("--tts-cached-voice", action="store_true",
+                        help="Warm an approved named voice on the current room audio service")
+    parser.add_argument("--tts-speaker-embedding", action="store_true",
+                        help="Use speaker embedding without reference-text conditioning")
     parser.add_argument("--shared-text", action="store_true",
                         help="Use the Qwen worker for both foreground and background text in a two-GPU room")
     parser.add_argument("--ami-endpoint-fit", type=Path)
@@ -800,6 +852,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8876)
     parser.add_argument("--credentials", type=Path)
     parser.add_argument("--astra-keychain-service")
+    parser.add_argument("--gemini-keychain-service")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
@@ -817,9 +870,11 @@ if __name__ == "__main__":
         parser.error("--max-padded-tokens-per-microbatch needs Curriculum-batches and a budget of at least two")
     if args.activation_checkpointing and args.gate != "C-train-sft":
         parser.error("--activation-checkpointing applies to C-train-sft")
+    if args.lora_rank is not None and (args.gate != "C-train-sft" or not 16 <= args.lora_rank <= 32):
+        parser.error("--lora-rank requires C-train-sft and a rank from 16 to 32")
     if args.foreground_base and args.gate not in {
             "C-text", "C-foreground", "C-arithmetic-score", "C-clarification-score", "C-train-sft",
-            "C-export-sft", "C-room-services", "C-dynamics-windows", "Curriculum-text-targets", "Curriculum-text-examples",
+            "C-export-sft", "C-admit-foreground", "C-room-services", "C-dynamics-windows", "Curriculum-text-targets", "Curriculum-text-examples",
             "Curriculum-admit", "Text-replay-count"}:
         parser.error("--foreground-base applies to foreground preparation, training, export or evaluation")
     if args.foreground_model and args.gate != "C-room-services":
@@ -835,6 +890,8 @@ if __name__ == "__main__":
         parser.error(str(error))
     if args.astra_keychain_service and args.gate != "Mac-switch":
         parser.error("--astra-keychain-service requires Mac-switch")
+    if args.gemini_keychain_service and args.gate != "Mac-switch":
+        parser.error("--gemini-keychain-service requires Mac-switch")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
         parser.error("Room foreground selection requires both --foreground-base and --foreground-model")
     if args.model_register and (args.gate not in {"C-foreground", "C-room-services", "Mac-switch"}
@@ -895,8 +952,17 @@ if __name__ == "__main__":
         parser.error("--prevoice requires Mac-switch with --asr-partials")
     if args.partial_endpoint and (args.gate != "Mac-switch" or not args.asr_partials or args.ami_endpoint_fit):
         parser.error("--partial-endpoint requires Mac-switch with --asr-partials in a separate endpoint trial")
+    if args.model_turns and (args.gate != "Mac-switch" or not args.asr_partials or not args.foreground_job
+                             or any((args.prevoice, args.partial_endpoint, args.ami_endpoint_fit, args.model_register))):
+        parser.error("--model-turns requires Mac-switch with dedicated foreground and incremental ASR")
     if args.tts_chunk_ramp and args.gate not in {"C-tts-stream", "C-speaker", "C-room-services"}:
         parser.error("--tts-chunk-ramp requires a Qwen speech service")
+    if args.tts_cached_voice and (args.gate != "Mac-switch" or not args.speaker_job
+                                  or not (args.studio_reference or args.synthetic_reference)):
+        parser.error("--tts-cached-voice requires Mac-switch with a verified voice reference and audio service")
+    if args.tts_speaker_embedding and (args.gate != "Mac-switch" or not args.speaker_job
+                                      or not (args.studio_reference or args.synthetic_reference)):
+        parser.error("--tts-speaker-embedding requires Mac-switch with a verified voice reference and audio service")
     if args.shared_text and args.gate != "C-room-services":
         parser.error("--shared-text requires C-room-services")
     if args.grounded_asr and (args.gate != "B-native" or args.capture_probe_features):
@@ -1003,10 +1069,18 @@ if __name__ == "__main__":
             parser.error("C-train-sft requires compiled --archive, --probe batch plan, --admission, --model and --out")
         from duplex_v2.sft_train import run_slurm
 
+        settings = CONFIG["qwen_sft"]
+        if args.lora_rank is not None:
+            settings = dict(settings, learning_rate=3e-5)
         run_slurm(args.archive, args.probe, args.admission, args.model, args.out, foreground_pin,
-                  CONFIG["qwen_sft"], resume=args.resume_checkpoint, checkpoint_every=args.checkpoint_every,
+                  settings, resume=args.resume_checkpoint, checkpoint_every=args.checkpoint_every,
                   activation_checkpointing=args.activation_checkpointing,
-                  delta_kernel=CONFIG["qwen_delta_kernel"])
+                  delta_kernel=CONFIG["qwen_delta_kernel"], lora_rank=args.lora_rank)
+    elif args.gate == "C-admit-foreground":
+        if not all((args.archive, args.source, args.probe, args.model, args.out)):
+            parser.error("C-admit-foreground needs teacher --archive, replay --source, frozen --probe root, --model and --out")
+        from duplex_v2.foreground_corpus import compile_and_admit
+        compile_and_admit(args.archive, args.source, args.probe, args.model, args.out, replay_settings, foreground_pin)
     elif args.gate == "C-export-sft":
         if not all((args.archive, args.model, args.out)):
             parser.error("C-export-sft needs a published update --archive, pinned base --model and fresh --out")
@@ -1560,8 +1634,9 @@ if __name__ == "__main__":
         count_replay_tokens(args.archive, args.model, args.out, replay_settings, foreground_pin,
                             curriculum, args.replay_index, reviewed_targets=reviewed)
     elif args.gate == "Mac-switch":
-        if not args.ssh_job or not args.out or bool(args.credentials) == bool(args.astra_keychain_service):
-            parser.error("Mac-switch requires --ssh-job, --out and exactly one Astra credential source")
+        if (not args.ssh_job or not args.out or args.credentials and args.astra_keychain_service
+                or not any((args.credentials, args.astra_keychain_service, args.gemini_keychain_service))):
+            parser.error("Mac-switch requires --ssh-job, --out and a cloud credential. Select at most one Astra source.")
         import asyncio
         from duplex_v2.live import run
         if args.with_microphone and not args.speaker_job:
@@ -1597,7 +1672,8 @@ if __name__ == "__main__":
             voice = synthetic_reference_voice(reference, args.synthetic_reference, args.synthetic_voice_manifest)
         if voice:
             reference_identity = dict(sha256=voice['assistant_voice_reference_sha256'],
-                                      transcript=voice['reference_transcript'])
+                                      transcript=voice['reference_transcript'],
+                                      permission_sha256=voice['assistant_voice_permission_sha256'])
             if args.room_ready:
                 from duplex_v2.room_services import trial_identity
                 candidate = trial_identity(args.room_ready, args.ssh_job, args.foreground_job, args.speaker_job, voice)
@@ -1609,7 +1685,9 @@ if __name__ == "__main__":
                         asr_partials=args.asr_partials, prevoice=args.prevoice,
                         partial_release=args.partial_endpoint, model_register=args.model_register,
                         trial_identity=candidate, astra_keychain_service=args.astra_keychain_service,
-                        room_minutes=room_minutes, room_expiry=expiry))
+                        room_minutes=room_minutes, room_expiry=expiry, tts_cached_voice=args.tts_cached_voice,
+                        model_turns=args.model_turns, gemini_keychain_service=args.gemini_keychain_service,
+                        tts_speaker_embedding=args.tts_speaker_embedding))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):
             parser.error("C-live-heldout requires --qwen-workspace-id and --out")

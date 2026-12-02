@@ -1,11 +1,12 @@
 """Loopback speech synthesis and streaming recognition clients."""
 import asyncio
 import base64
-from contextlib import aclosing
+from contextlib import aclosing, nullcontext
 import hashlib
 import re
 
 import aiohttp
+from duplex_v2.foreground_contract import BACKCHANNEL, MAX_HOLD_MS, PROBE_PAUSE_MS, WAIT
 
 
 _SENTENCE_END = re.compile(r"[.!?][\x22”’)]*(?=\s)")
@@ -43,7 +44,8 @@ def microphone_energy(frame):
 class PartialTurnEndpoint:
     """Experimental release policy on already-received microphone and recognizer frames."""
 
-    def __init__(self):
+    def __init__(self, *, model_driven=False):
+        self.model_driven = model_driven
         self.frames = self.quiet = self.last_voice = 0
         self.text = ''
         self.input_samples = None
@@ -54,6 +56,10 @@ class PartialTurnEndpoint:
 
     def partial(self, text, input_samples, foreground):
         text = text.strip()
+        if self.model_driven:
+            if text and type(input_samples) is int and (self.input_samples is None or input_samples >= self.input_samples):
+                self.text, self.input_samples = text, input_samples
+            return
         if text and text != self.text:
             self.text, self.input_samples, self.foreground = text, input_samples, foreground
             words = re.findall(r"[a-z0-9]+", text.casefold())
@@ -79,6 +85,14 @@ class PartialTurnEndpoint:
     def can_prepare(self):
         return self.foreground and self.quiet >= 2 and self.fresh() and self.unpunctuated_question
 
+    def model_probe(self):
+        if not self.last_voice or self.quiet * 80 < PROBE_PAUSE_MS:
+            return None
+        at_limit = self.quiet * 80 >= MAX_HOLD_MS
+        if self.input_samples is None or not self.last_voice * 1280 <= self.input_samples <= self.frames * 1280:
+            return None
+        return (self.last_voice, self.text, min(self.quiet * 80, MAX_HOLD_MS)) if self.text else None
+
     def observe(self, raw):
         import numpy as np
 
@@ -90,7 +104,7 @@ class PartialTurnEndpoint:
             self.quiet, self.last_voice = 0, self.frames
             return None
         self.quiet += 1
-        if not self.last_voice or self.quiet < 3:
+        if self.model_driven or not self.last_voice or self.quiet < 3:
             return None
 
         if self.fresh():
@@ -99,6 +113,55 @@ class PartialTurnEndpoint:
             if self.foreground and self.word_count >= 4 and not self.open_tail and self.text.endswith('?'):
                 return 'partial_question'
         return 'quiet_fallback' if self.quiet >= 12 else None
+
+
+async def foreground_events(stream, *, allow_live_fallbacks=False):
+    """Decode action markers before exposing content and assemble one complete tool call."""
+    prefix, mode, tool_name, arguments = '', None, '', ''
+    tool_seen, finish = False, None
+    async with aclosing(stream):
+        async for choice in stream:
+            if finish is not None:
+                raise ValueError('Foreground choice continued after its terminal event')
+            delta = choice['delta']
+            text = delta.get('content') or ''
+            if mode is None and text:
+                prefix = (prefix + text).lstrip()
+                if prefix.startswith(WAIT):
+                    normalized_wait = prefix.rstrip(' \t\r\n.,!?;:') if allow_live_fallbacks else prefix
+                    if normalized_wait != WAIT or tool_seen or delta.get('tool_calls'):
+                        raise ValueError('Wait action included extra output')
+                    yield 'wait', None
+                    return
+                if prefix.startswith(BACKCHANNEL):
+                    mode, text = 'backchannel', prefix[len(BACKCHANNEL):].lstrip()
+                    yield 'backchannel', None
+                elif prefix and not any(marker.startswith(prefix) for marker in (WAIT, BACKCHANNEL)):
+                    mode, text = 'speak', prefix
+                else:
+                    text = ''
+            if text:
+                if tool_seen or WAIT in text or BACKCHANNEL in text:
+                    raise ValueError('Unexpected foreground text after the action')
+                yield 'text', text
+            for item in delta.get('tool_calls') or ():
+                if allow_live_fallbacks and item.get('index') == 0 and mode is None and not tool_seen:
+                    mode = 'speak'
+                    bridge = prefix or 'Let me check that.'
+                    prefix = ''
+                    yield 'text', bridge
+                if item.get('index') != 0 or mode == 'backchannel' or not mode:
+                    raise ValueError('Expected one tool call after a spoken bridge')
+                tool_seen = True
+                tool_name += item.get('function', {}).get('name') or ''
+                arguments += item.get('function', {}).get('arguments') or ''
+                if len(arguments) > 8192 or len(tool_name) > 64:
+                    raise ValueError('Foreground tool exceeded bounds')
+            finish = choice.get('finish_reason')
+    if finish == 'tool_calls' and tool_seen:
+        yield 'tool', (tool_name, arguments)
+    elif finish != 'stop' or mode is None or tool_seen:
+        raise ValueError('Incomplete foreground decision')
 
 
 class PreparedSpeech:
@@ -142,17 +205,62 @@ class PreparedSpeech:
 
 
 class QwenSpeaker:
-    def __init__(self, endpoint, reference, identity):
+    def __init__(self, endpoint, reference, identity, *, session=None, speaker_embedding=False):
         source = reference.read_bytes()
         if hashlib.sha256(source).hexdigest() != identity["sha256"]:
             raise ValueError("TTS reference changed")
         self.endpoint = endpoint
+        self.session = session
         self.request = {
             "model": "duplex-v2-tts", "language": "English", "task_type": "Base",
             "response_format": "pcm", "stream_format": "audio", "stream": True,
             "ref_audio": "data:audio/wav;base64," + base64.b64encode(source).decode("ascii"),
             "ref_text": identity["transcript"], "max_new_tokens": 512,
         }
+        if speaker_embedding:
+            self.request.pop("ref_text")
+            self.request["x_vector_only_mode"] = True
+
+    @classmethod
+    async def cached(cls, endpoint, reference, identity, *, session, speaker_embedding=False):
+        from yarl import URL
+
+        speaker = cls(endpoint, reference, identity, session=session, speaker_embedding=speaker_embedding)
+        consent = identity["permission_sha256"]
+        if not re.fullmatch(r"[a-f0-9]{64}", consent):
+            raise ValueError("Named speech conditioning requires a verified permission receipt")
+        transcript = speaker.request.pop("ref_text", "").strip()
+        if not speaker_embedding and not transcript:
+            raise ValueError("Named in-context conditioning requires a transcript")
+        encoded_audio = speaker.request.pop("ref_audio").partition(",")[2]
+        source = base64.b64decode(encoded_audio)
+        # The pinned upload API selects embedding-only from absence of a stored transcript.
+        mode = b"\0speaker-embedding\0" if speaker_embedding else b""
+        version = hashlib.sha256(source + mode + transcript.encode() + consent.encode()).hexdigest()
+        name = f"duplex-{version[:24]}"
+        form = aiohttp.FormData()
+        form.add_field("audio_sample", source, filename="reference.wav", content_type="audio/wav")
+        form.add_field("consent", consent)
+        form.add_field("name", name)
+        if transcript:
+            form.add_field("ref_text", transcript)
+        voices = URL(endpoint).with_path("/v1/audio/voices")
+        async with session.post(voices, data=form, allow_redirects=False) as response:
+            response.raise_for_status()
+            receipt = await response.json()
+        voice = receipt.get("voice", {})
+        if (receipt.get("success") is not True or voice.get("name") != name
+                or voice.get("consent") != consent or voice.get("ref_text") != (transcript or None)
+                or voice.get("file_size") != len(source)):
+            raise RuntimeError("TTS voice registration did not confirm the submitted reference")
+        speaker.request["voice"] = name
+        # Drain synthesis so the model has built the conditioning before the room opens.
+        non_silent = False
+        async for packet in speaker.frames("Hello."):
+            non_silent |= any(packet)
+        if not non_silent:
+            raise RuntimeError("Named TTS voice warm-up returned silent PCM")
+        return speaker
 
     async def frames(self, text):
         import numpy as np
@@ -162,7 +270,9 @@ class QwenSpeaker:
         size = startup_packet
         emitted = 0
         pending = bytearray()
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=75)) as session:
+        pool = (nullcontext(self.session) if self.session is not None
+                else aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=75)))
+        async with pool as session:
             async with session.post(self.endpoint, json={**self.request, "input": text},
                                     allow_redirects=False) as response:
                 response.raise_for_status()

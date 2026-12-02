@@ -220,7 +220,7 @@ def save_update_checkpoint(output, model, optimizer, scheduler, identity, comple
     import torch
     import torch.distributed as dist
     import torch.distributed.checkpoint as dcp
-    from torch.distributed.checkpoint.state_dict import get_state_dict
+    from torch.distributed.checkpoint.state_dict import StateDictOptions, get_state_dict
 
     if completed_updates < 1 or attempt < 0:
         raise ValueError('Checkpoint requires a completed update and nonnegative attempt')
@@ -238,7 +238,8 @@ def save_update_checkpoint(output, model, optimizer, scheduler, identity, comple
     dist.broadcast_object_list(setup, src=0, device=device)
     if setup[0] is not None:
         raise OSError(setup[0])
-    weights, moments = get_state_dict(model, optimizer)
+    options = StateDictOptions(ignore_frozen_params=True, strict=False) if identity.get('lora') else None
+    weights, moments = get_state_dict(model, optimizer, options=options)
     dcp.save(dict(model=weights, optimizer=moments), checkpoint_id=pending / 'sharded')
     rng = dict(cpu=torch.get_rng_state())
     if device.type == 'cuda':
@@ -259,7 +260,7 @@ def restore_update_checkpoint(checkpoint, model, optimizer, scheduler, identity,
     import torch
     import torch.distributed as dist
     import torch.distributed.checkpoint as dcp
-    from torch.distributed.checkpoint.state_dict import get_state_dict, set_state_dict
+    from torch.distributed.checkpoint.state_dict import StateDictOptions, get_state_dict, set_state_dict
 
     if checkpoint.name.endswith('.incomplete'):
         raise ValueError('Only published optimizer checkpoints can be restored')
@@ -271,10 +272,12 @@ def restore_update_checkpoint(checkpoint, model, optimizer, scheduler, identity,
             or not (checkpoint / 'sharded/.metadata').is_file()
             or {path.name for path in checkpoint.glob('rng-*.pt')} != {f'rng-{index:02d}.pt' for index in range(world)}):
         raise ValueError('Checkpoint does not match the run lineage and complete rank inventory')
-    weights, moments = get_state_dict(model, optimizer)
+    options = StateDictOptions(ignore_frozen_params=True, strict=False) if identity.get('lora') else None
+    weights, moments = get_state_dict(model, optimizer, options=options)
     state = dict(model=weights, optimizer=moments)
     dcp.load(state, checkpoint_id=checkpoint / 'sharded')
-    set_state_dict(model, optimizer, model_state_dict=state['model'], optim_state_dict=state['optimizer'])
+    set_state_dict(model, optimizer, model_state_dict=state['model'], optim_state_dict=state['optimizer'],
+                   options=options)
     scheduler.load_state_dict(metadata['scheduler'])
     rng = torch.load(checkpoint / f'rng-{rank:02d}.pt', map_location='cpu', weights_only=True)
     torch.set_rng_state(rng['cpu'])
@@ -328,9 +331,27 @@ def export_foreground(checkpoint, snapshot, output, model_pin):
     reader = dcp.FileSystemReader(checkpoint / 'sharded')
     metadata = reader.read_metadata().state_dict_metadata
     names = {key: key.replace('model.language_model.', 'model.', 1) for keys in source_groups.values() for key in keys}
-    expected = {'model.language_model.' + name for name in names.values()}
+    lora = identity.get('lora')
+    if lora is None:
+        expected = {'model.language_model.' + name for name in names.values()}
+    else:
+        from duplex_v2.sft_lora import adapter_merge_plan, merge_adapter_weight
+
+        merged_targets = adapter_merge_plan(lora)
+        if not merged_targets.keys() <= set(names.values()):
+            raise ValueError('Adapter plans to merge tensors outside the pinned Qwen inventory')
+        keys = {key for pair in merged_targets.values() for key in pair}
+        expected = {'model.language_model.' + key for key in keys}
     if not expected or expected != {key for key in metadata if key.startswith('model.')}:
         raise ValueError('Checkpoint text tensor inventory differs from the pinned snapshot')
+    if lora is not None:
+        saved = {key: metadata['model.language_model.' + key] for key in keys}
+        if (any(row.properties.dtype != torch.float32 for row in saved.values())
+                or sum(row.size.numel() for row in saved.values()) != lora['trainable_parameters']):
+            raise ValueError('Adapter checkpoint has an unexpected dtype or parameter count')
+        tensors = {'language_model.' + key: torch.empty(row.size, dtype=torch.float32) for key, row in saved.items()}
+        dcp.load({'model': tensors}, storage_reader=reader, no_dist=True)
+        adapter = {key: tensors['language_model.' + key] for key in saved}
 
     with TemporaryDirectory(dir=output.parent, prefix=f'.{output.name}-') as temporary:
         staged = Path(temporary) / 'model'
@@ -341,12 +362,20 @@ def export_foreground(checkpoint, snapshot, output, model_pin):
             with safe_open(snapshot / source_name, framework='pt', device='cpu') as source:
                 for key in keys:
                     name = names[key]
+                    if lora is not None:
+                        value = source.get_tensor(key)
+                        if value.dtype != torch.bfloat16:
+                            raise ValueError(f'Base Qwen tensor {name} differs from its pinned BF16 dtype')
+                        deltas = [adapter[item] for item in merged_targets.get(name, ())]
+                        tensors['language_model.' + name] = merge_adapter_weight(value, deltas, lora) if deltas else value
+                        continue
                     saved = metadata['model.language_model.' + name]
                     original = source.get_slice(key)
                     if list(saved.size) != original.get_shape() or saved.properties.dtype != torch.float32:
                         raise ValueError(f'Checkpoint tensor shape or master dtype differs for {name}')
                     tensors['language_model.' + name] = torch.empty(saved.size, dtype=torch.float32)
-            dcp.load({'model': tensors}, storage_reader=reader, no_dist=True)
+            if lora is None:
+                dcp.load({'model': tensors}, storage_reader=reader, no_dist=True)
             shard = f'model-{index:05d}-of-{len(source_groups):05d}.safetensors'
             weights = {key.removeprefix('language_model.'): tensor.to(torch.bfloat16)
                        for key, tensor in tensors.items()}
@@ -357,6 +386,24 @@ def export_foreground(checkpoint, snapshot, output, model_pin):
         for name in ('tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja', 'generation_config.json'):
             copyfile(snapshot / name, staged / name)
             inventory[name] = file_hash(staged / name)
+        if lora is not None:
+            from transformers import AutoTokenizer
+            from duplex_v2.foreground_contract import prepare_action_tokens, action_token_ids
+
+            tokenizer = AutoTokenizer.from_pretrained(snapshot, local_files_only=True)
+            action_tokens = prepare_action_tokens(tokenizer, config['vocab_size'])
+            if action_tokens != identity['foreground_contract']['action_tokens']:
+                raise ValueError('The export action tokenizer differs from the admitted training contract')
+            augmented = Path(temporary) / 'tokenizer'
+            tokenizer.save_pretrained(augmented)
+            for name in ('tokenizer.json', 'tokenizer_config.json'):
+                copyfile(augmented / name, staged / name)
+                inventory[name] = file_hash(staged / name)
+            reloaded = AutoTokenizer.from_pretrained(staged, local_files_only=True)
+            if (action_token_ids(reloaded) != action_tokens
+                    or json.loads(reloaded.backend_tokenizer.to_str()) !=
+                    json.loads(tokenizer.backend_tokenizer.to_str())):
+                raise ValueError('Saved action tokenizer did not preserve the trained embedding rows')
         (staged / 'config.json').write_text(json.dumps(config, sort_keys=True) + '\n')
         (staged / 'model.safetensors.index.json').write_text(
             json.dumps(dict(metadata={'total_size': total_bytes}, weight_map=exported), sort_keys=True) + '\n')
@@ -389,8 +436,23 @@ def foreground_export_identity(model, model_pin, *, verify_weights=False):
     return dict(foreground_export_sha256=file_hash(path), foreground_update=receipt['completed_updates'])
 
 
+def sft_adapter_reference(checkpoint, export, anchor):
+    """Bind the published SFT checkpoint metadata to its serving export."""
+    receipt = json.loads((export / 'export-receipt.json').read_bytes())
+    progress_path = checkpoint / 'progress.json'
+    progress = json.loads(progress_path.read_bytes())
+    updates = anchor['foreground_update']
+    if (checkpoint.name != f'update-{updates:06d}' or progress.get('schema') != 1
+            or progress.get('completed_updates') != updates or receipt['identity'] != progress['identity']
+            or not progress['identity'].get('lora')
+            or receipt['checkpoint_progress_sha256'] != file_hash(progress_path)
+            or receipt['checkpoint_metadata_sha256'] != file_hash(checkpoint / 'sharded/.metadata')):
+        raise ValueError('Expected the SFT adapter that produced the frozen reference export')
+    return progress['identity']
+
+
 def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing=False,
-                 objective=qwen_assistant_loss, weights_export=None):
+                 objective=qwen_assistant_loss, weights_export=None, lora=None):
     import torch
     import torch.distributed.checkpoint as dcp
     from torch.distributed.device_mesh import init_device_mesh
@@ -404,6 +466,17 @@ def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing
         config._experts_implementation = QWEN_MOE_EXPERT_IMPLEMENTATION
     with torch.device('meta'):
         core = AutoModelForCausalLM.from_config(config, dtype=torch.float32)
+        aliases_by_name = None
+        if lora is not None:
+            from duplex_v2.sft_lora import install_qwen_lora
+
+            original = {id(parameter): name for name, parameter in core.named_parameters()}
+            installed = install_qwen_lora(core, lora['rank'], lora['action_rows'])
+            lora.update(installed)
+            aliases_by_name = {name: original[id(parameter)] for name, parameter in core.named_parameters()
+                               if not parameter.requires_grad}
+            if set(aliases_by_name.values()) != set(original.values()):
+                raise ValueError('LoRA changed the frozen Qwen tensor inventory')
     model = objective(core)
     mesh = init_device_mesh(device.type, (world,))
     policy = MixedPrecisionPolicy(param_dtype=torch.bfloat16, reduce_dtype=torch.float32)
@@ -425,16 +498,21 @@ def prepare_qwen(snapshot, device, world, *, load_base, activation_checkpointing
         reader = dcp.HuggingFaceStorageReader(path=snapshot if weights_export is None else weights_export)
         metadata = reader.read_metadata().state_dict_metadata
         state = core.state_dict()
+        canonical = state if aliases_by_name is None else {alias: state[key] for key, alias in aliases_by_name.items()}
         aliases = {key.replace('model.', 'model.language_model.', 1) if key.startswith('model.') else key: value
-                   for key, value in state.items()}
+                   for key, value in canonical.items()}
         text_keys = {key for key in metadata if key.startswith(('model.language_model.', 'lm_head.'))}
         if weights_export is not None:
             # Standalone exports already use the unprefixed causal model inventory.
-            aliases, text_keys = state, set(metadata)
+            aliases, text_keys = canonical, set(metadata)
         if (aliases.keys() != text_keys or any(value.shape != metadata[key].size
                 or metadata[key].properties.dtype != torch.bfloat16 for key, value in aliases.items())):
             raise ValueError('Qwen checkpoint language tensor inventory does not match the text model')
         dcp.load(aliases, storage_reader=reader)
+    if lora is not None:
+        from duplex_v2.sft_lora import initialise_qwen_lora
+
+        initialise_qwen_lora(core)
     return model, config.eos_token_id
 
 
@@ -496,7 +574,7 @@ def run_epoch(model, optimizer, scheduler, updates, examples, weights, pad, devi
 
 
 def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *, resume=None, checkpoint_every=None,
-              activation_checkpointing=False, delta_kernel=None):
+              activation_checkpointing=False, delta_kernel=None, lora_rank=None):
     """Train the selected model for the sealed epoch from a bounded Slurm allocation."""
     validate_training_admission(archive, admission, model_pin)
     if not all(os.environ.get(key) for key in ('SLURM_JOB_ID', 'MASTER_ADDR', 'MASTER_PORT')):
@@ -509,6 +587,19 @@ def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *
     if world not in settings['world_sizes'] or checkpoint_every is not None and checkpoint_every < 1:
         raise ValueError('Invalid worker count or checkpoint interval for the SFT run')
     examples, updates, weights = epoch_inputs(archive, plan, world, model_pin)
+    lora = None
+    if lora_rank is not None:
+        from duplex_v2.foreground_contract import BACKCHANNEL, WAIT
+
+        data = json.loads((archive / 'summary.json').read_bytes())
+        admitted = json.loads(admission.read_bytes())
+        contract = data.get('foreground_contract')
+        if not (type(contract) is dict and contract == admitted.get('foreground_contract')
+                and contract.get('version') == 1 and contract.get('action_tokens') ==
+                {WAIT: 248077, BACKCHANNEL: 248078} and world in (4, 8) and 16 <= lora_rank <= 32
+                and 2e-5 <= settings['learning_rate'] <= 5e-5):
+            raise ValueError('LoRA requires the admitted shared foreground contract, 4–8 GPUs and the pinned LR band')
+        lora = dict(rank=lora_rank, action_rows=[248077, 248078])
     identity = dict(model=list(model_pin), config_sha256=file_hash(snapshot / 'config.json'),
                     admission_sha256=file_hash(admission), plan_sha256=file_hash(plan / 'summary.json'),
                     training_settings=settings)
@@ -538,14 +629,19 @@ def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *
     previous_handler = signal.signal(signal.SIGUSR1, request_wall_time_checkpoint)
     try:
         dist.init_process_group('nccl', rank=rank, world_size=world, device_id=device)
-        torch.manual_seed(settings['seed'] + rank)
-        model, pad = prepare_qwen(snapshot, device, world, load_base=resume is None,
-                                  activation_checkpointing=activation_checkpointing)
+        torch.manual_seed(settings['seed'] + (rank if lora is None else 0))
+        model, pad = prepare_qwen(snapshot, device, world, load_base=lora is not None or resume is None,
+                                  activation_checkpointing=activation_checkpointing, lora=lora)
+        if lora is not None:
+            identity['lora'] = lora
+            identity['foreground_contract'] = contract
+            torch.manual_seed(settings['seed'] + rank)
         core = model.language_model
         gpu = torch.cuda.get_device_name(device)
         profile = qwen_flop_profile(core) if 'GH200' in gpu else None
         profile_kind = 'moe' if core.config.model_type == 'qwen3_5_moe_text' else 'dense'
-        optimizer = torch.optim.AdamW(model.parameters(), lr=settings['learning_rate'],
+        optimizer = torch.optim.AdamW((param for param in model.parameters() if param.requires_grad),
+                                      lr=settings['learning_rate'],
                                       weight_decay=settings['weight_decay'], fused=True)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=len(updates))
         completed = restore_update_checkpoint(resume, model, optimizer, scheduler, identity, device) if resume else 0

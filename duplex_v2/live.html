@@ -13,7 +13,7 @@ output {display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1.2
 </style>
 <main>
 <h1>Switch the background model</h1>
-<p>Use test questions. Selecting Astra sends only the question you delegate to OpenAI.</p>
+<p>Use test questions. Cloud workers receive the delegated task and relevant conversation context.</p>
 <form id="task">
 <label for="provider">Background model</label>
 <select id="provider" disabled></select>
@@ -46,6 +46,7 @@ let voicedWindows = 0, peakRms = 0, gainControl = null, preRoll = [];
 let captureEpoch = 0;
 let capturing = false;
 let extendedEndpoint = false;
+let modelTurns = false, continuingSpeech = false;
 function endCapture() {
   send({kind:'mic_end', capture_epoch:captureEpoch, voiced_ms:voicedWindows * 10,
     peak_rms_milli:Math.round(peakRms * 1000), gain_control:gainControl});
@@ -65,6 +66,7 @@ function retireSpeech(identity) {
 function stopSpeech() {
   retireSpeech(activeSpeech);
   activeSpeech = undefined;
+  continuingSpeech = false;
 }
 function startCapture(onsetSample) {
   if (capturing) return;
@@ -165,6 +167,7 @@ el('mic').onclick = async () => {
         return;
       }
       if (data?.kind === 'voiced_onset') {
+        if (continuingSpeech) stopSpeech();
         if (!manualCapture) startCapture(data.sample);
         return;
       }
@@ -191,12 +194,13 @@ el('mic').onclick = async () => {
         if (preRoll.length > 3) preRoll.shift();
         return;
       }
+      if (continuingSpeech && voice >= 2) stopSpeech();
       ws.send(data);
       captureFrames++;
       voicedWindows += voice;
       peakRms = Math.max(peakRms, Math.min(1, Math.sqrt(loudest / WINDOW_SAMPLES)));
       quietFrames = voice >= 2 ? 0 : quietFrames + 1;
-      const quietLimit = extendedEndpoint ? 34 : voicedWindows >= 20 ? 6 : 12;
+      const quietLimit = modelTurns ? 40 : extendedEndpoint ? 34 : voicedWindows >= 20 ? 6 : 12;
       if ((!manualCapture && quietFrames >= quietLimit) || captureFrames >= 146) {
         endCapture();
         resetCapture();
@@ -236,6 +240,7 @@ ws.onmessage = ({data}) => {
   const message = JSON.parse(data);
   switch (message.kind) {
     case 'ready':
+      modelTurns = message.model_turns === true;
       extendedEndpoint = message.semantic_endpoint === true || message.acoustic_endpoint === true
         || message.partial_endpoint === true;
       for (const provider of message.providers) el('provider').add(new Option(provider, provider));
@@ -254,14 +259,16 @@ ws.onmessage = ({data}) => {
     case 'background_task_retired':
       revision = undefined; el('status').textContent = 'Task cancelled'; break;
     case 'background_result':
-      if (message.revision !== revision) break;
+      if (message.revision !== revision ||
+          (message.capture_epoch !== undefined && (message.capture_epoch !== captureEpoch || capturing))) break;
       el('status').textContent = message.error ? 'Request failed' : 'Answered by ' + message.provider;
       el('result').textContent = message.text; break;
     case 'speech_started':
-      if (!acceptsSpeechStart(message, captureEpoch, capturing, revision)) retireSpeech(message.id);
+      if (!acceptsSpeechStart(message, captureEpoch, capturing, revision, quietFrames >= 3)) retireSpeech(message.id);
       else {
         stopSpeech();
         activeSpeech = message.id;
+        continuingSpeech = message.continuing === true;
       }
       break;
     case 'speech_alignment':
@@ -270,7 +277,10 @@ ws.onmessage = ({data}) => {
     case 'speech_retired':
       if (message.id && activeSpeech === message.id) retireSpeech(message.id);
       else if (message.id) player?.interrupt(message.id);
-      if (activeSpeech === message.id) activeSpeech = undefined;
+      if (activeSpeech === message.id) {
+        activeSpeech = undefined;
+        continuingSpeech = false;
+      }
       break;
     case 'heard':
       el('heard').textContent = 'Heard: ' + message.text; break;

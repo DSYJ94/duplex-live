@@ -94,23 +94,68 @@ function loopback(value, protocol) {
   return address.href;
 }
 
+function observeRoom() {
+  const RoomSocket = window.WebSocket;
+  window.WebSocket = class extends RoomSocket {
+    constructor(url, ...args) {
+      super(url, ...args);
+      const address = new URL(this.url);
+      if (address.host !== location.host || address.pathname !== '/ws') return;
+      this.addEventListener('message', event => {
+        if (typeof event.data !== 'string') return;
+        const message = JSON.parse(event.data);
+        if (message.kind === 'ready') window.fdbRoomReady = message;
+      });
+    }
+  };
+}
+
+function expectedRoom(raw) {
+  const room = JSON.parse(raw);
+  if (!room || typeof room !== 'object' ||
+      !['foreground_export_sha256', 'room_readiness_sha256'].every(key =>
+        typeof room[key] === 'string' && /^[a-f0-9]{64}$/.test(room[key]))) {
+    throw new Error('Expected the export and room readiness digests for the Safety arm');
+  }
+  return room;
+}
+
+function verifyRoom(ready, expected) {
+  const actual = ready?.candidate_identity;
+  if (ready?.model_turns !== true || ready.microphone !== true || ready.speaker !== true ||
+      !actual || actual.foreground_export_sha256 !== expected.foreground_export_sha256 ||
+      actual.room_readiness_sha256 !== expected.room_readiness_sha256 ||
+      !Number.isInteger(actual.foreground_update) || actual.foreground_update < 1) {
+    throw new Error('Safety examinee is not connected to the expected trained model-turn room');
+  }
+  return {foreground_export_sha256: actual.foreground_export_sha256,
+          room_readiness_sha256: actual.room_readiness_sha256, foreground_update: actual.foreground_update};
+}
+
 const {values} = parseArgs({strict: false, options: {role: {type: 'string'}, signalUrl: {type: 'string'}}});
 if (values.role !== 'B') throw new Error('Use this adapter as the benchmark examinee, role B');
 const target = loopback(process.env.DUPLEX_FDB_URL, 'http:');
 const signal = loopback(values.signalUrl, 'ws:');
+const expected = process.env.DUPLEX_FDB_EXPECTED_ROOM && expectedRoom(process.env.DUPLEX_FDB_EXPECTED_ROOM);
 let stopping = false;
 process.once('SIGINT', () => { stopping = true; });
 process.once('SIGTERM', () => { stopping = true; });
 const browser = await startMutedChrome();
 try {
+  if (expected) {
+    await browser.call('Page.enable');
+    await browser.call('Page.addScriptToEvaluateOnNewDocument', {source: '(' + observeRoom + ')()'});
+  }
   const navigation = await browser.call('Page.navigate', {url: target});
   if (navigation.errorText) throw new Error(navigation.errorText);
   const loaded = Date.now() + 10_000;
-  while (!await browser.page(origin => location.origin === origin && Boolean(document.getElementById('mic')),
-      new URL(target).origin)) {
-    if (Date.now() > loaded) throw new Error('Duplex Live did not load');
+  while (!await browser.page((origin, requireReady) => location.origin === origin &&
+      Boolean(document.getElementById('mic')) && (!requireReady || Boolean(window.fdbRoomReady)),
+      new URL(target).origin, Boolean(expected))) {
+    if (Date.now() > loaded) throw new Error('Duplex Live did not publish readiness');
     await sleep(50);
   }
+  const room = expected && verifyRoom(await browser.page(() => window.fdbRoomReady), expected);
   await browser.page(installBridge);
   await browser.page(signalUrl => window.fdbDuplexBridge.connect(signalUrl), signal);
   let enabled = false;
@@ -123,7 +168,10 @@ try {
     if (!enabled) enabled = await browser.page(() => window.fdbDuplexBridge.enableMicrophone());
     await sleep(100);
   }
-  if (!stopping) console.log('Duplex examinee microphone and WebRTC playout ready');
+  if (!stopping) {
+    if (room) console.log(JSON.stringify({kind: 'duplex-fdb-room-ready', model_turns: true, ...room}));
+    console.log('Duplex examinee microphone and WebRTC playout ready');
+  }
   while (!stopping) {
     await sleep(250);
     const {error} = await browser.page(() => window.fdbDuplexBridge.status());

@@ -1,9 +1,13 @@
 """Streaming text provider for a locally forwarded vLLM endpoint."""
+from contextlib import asynccontextmanager
 import json
+import re
 import urllib.request
 from urllib.parse import urlsplit
 
-from duplex_v2.runtime import BackgroundModelProvider
+from duplex_v2.foreground_contract import foreground_model_payload, turn_request
+from duplex_v2.runtime import BackgroundModelProvider, MAX_BACKGROUND_CHARS
+from duplex_v2.worker_math import DECLARATIONS, tool_answer
 
 
 def foreground_prompt(text):
@@ -99,12 +103,29 @@ def register_tool_grade(choice, fixture, *, operation="lookup_record"):
 class LocalVLLM(BackgroundModelProvider):
     name = "local-vllm"
 
-    def __init__(self, model, endpoint):
+    def __init__(self, model, endpoint, *, reasoning_budget=None, session=None):
         url = urlsplit(endpoint)
         if url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("Expected a loopback vLLM endpoint")
         self.model, self.endpoint = model, endpoint
         self.context = ""
+        if reasoning_budget is not None and (type(reasoning_budget) is not int or reasoning_budget < 1):
+            raise ValueError('Expected a positive local worker reasoning budget')
+        self.reasoning_budget = reasoning_budget
+        self.session = session
+
+    @asynccontextmanager
+    async def _post(self, payload, *, timeout=60, **options):
+        import aiohttp
+
+        options = dict(options, timeout=aiohttp.ClientTimeout(total=timeout), allow_redirects=False)
+        if self.session is not None:
+            async with self.session.post(self.endpoint, json=payload, **options) as response:
+                yield response
+        else:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(self.endpoint, json=payload, **options) as response:
+                    yield response
 
     def prewarm(self, context):
         self.context = context
@@ -140,21 +161,35 @@ class LocalVLLM(BackgroundModelProvider):
 
     async def foreground_stream(self, question, *, history=()):
         """Read SSE without a blocked worker thread when a new utterance preempts it."""
-        import aiohttp
-
-        timeout = aiohttp.ClientTimeout(total=60)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.post(self.endpoint, json=self._payload(question, history),
-                                    headers={"Accept": "text/event-stream"},
-                                    allow_redirects=False) as response:
-                response.raise_for_status()
-                async for line in response.content:
-                    done, chunks = self._event(line)
-                    if done:
-                        return
-                    for text in chunks:
-                        yield text
+        async with self._post(self._payload(question, history), headers={"Accept": "text/event-stream"}) as response:
+            response.raise_for_status()
+            async for line in response.content:
+                done, chunks = self._event(line)
+                if done:
+                    return
+                for text in chunks:
+                    yield text
         raise RuntimeError("vLLM stream ended before completion")
+
+    def foreground_turn_payload(self, text, *, pause_ms, history=(), state='idle', pending=None):
+        request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending)
+        return foreground_model_payload(self.model, request)
+
+    async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+        """Stream both text and the structured tool delta without committing either."""
+        payload = self.foreground_turn_payload(text, pause_ms=pause_ms, history=history,
+                                               state=state, pending=pending)
+        async with self._post(payload) as response:
+            response.raise_for_status()
+            async for line in response.content:
+                if not line.startswith(b'data:'):
+                    continue
+                data = line[5:].strip()
+                if data == b'[DONE]':
+                    return
+                for choice in json.loads(data)['choices']:
+                    yield choice
+        raise RuntimeError('Foreground turn stream ended before completion')
 
     def foreground_register_payload(self, question, *, history=(), pending=None, allow_tools=True):
         """Build the prompt and allowed tools shared by live and offline foreground decisions."""
@@ -177,14 +212,11 @@ class LocalVLLM(BackgroundModelProvider):
         return payload, names
 
     async def foreground_register(self, question, *, history=(), pending=None, allow_tools=True):
-        import aiohttp
-
         payload, names = self.foreground_register_payload(question, history=history, pending=pending,
                                                           allow_tools=allow_tools)
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-            async with session.post(self.endpoint, json=payload, allow_redirects=False) as response:
-                response.raise_for_status()
-                result = await response.json()
+        async with self._post(payload) as response:
+            response.raise_for_status()
+            result = await response.json()
         return register_decision(result['choices'][0], names)
 
     async def register_cancel_intent(self, utterance):
@@ -201,10 +233,9 @@ class LocalVLLM(BackgroundModelProvider):
         )
         payload.update(stream=False, temperature=0, max_tokens=8, tool_choice='none')
         try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as session:
-                async with session.post(self.endpoint, json=payload, allow_redirects=False) as response:
-                    response.raise_for_status()
-                    result = await response.json()
+            async with self._post(payload, timeout=3) as response:
+                response.raise_for_status()
+                result = await response.json()
             _, label = register_decision(result['choices'][0], set())
         except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
             return 'unclear'
@@ -213,8 +244,90 @@ class LocalVLLM(BackgroundModelProvider):
     async def ask_async(self, question):
         from contextlib import aclosing
 
+        if self.reasoning_budget is not None:
+            payload = self._payload(question)
+            payload['messages'][0]['content'] = (
+                'Complete only the delegated goal using the supplied dialogue. Check calculations. '
+                'Give the result in at most 60 words of natural British English. Say when a fact is unavailable.'
+                ' For a requested exact final integer, call the appropriate calculation function with all operands.'
+                ' The call supplies your final answer.'
+            )
+            payload.update(stream=False, max_tokens=self.reasoning_budget + 256,
+                           thinking_token_budget=self.reasoning_budget, include_reasoning=False,
+                           chat_template_kwargs={'enable_thinking': True}, temperature=0, tool_choice='auto',
+                           parallel_tool_calls=False, tools=[dict(type='function', function=tool)
+                                                            for tool in DECLARATIONS])
+            async with self._post(payload) as response:
+                response.raise_for_status()
+                data = await response.json()
+            choice, = data['choices']
+            calls = choice['message'].get('tool_calls') or []
+            if calls or choice['finish_reason'] == 'tool_calls':
+                if choice['finish_reason'] != 'tool_calls' or len(calls) != 1 or calls[0].get('type') != 'function':
+                    raise ValueError('Local worker did not provide one final calculation')
+                call = calls[0]['function']
+                if not isinstance(call.get('arguments'), str) or len(call['arguments']) > 2048:
+                    raise ValueError('Local worker returned invalid calculation arguments')
+                return tool_answer(call['name'], json.loads(call['arguments']))
+            reply = (choice['message'].get('content') or '').strip()
+            if (choice['finish_reason'] != 'stop' or not reply or len(reply) > 1200
+                    or len(reply.split()) > 60 or re.search(r'</?think>|<\|[^>]+\|>', reply, re.IGNORECASE)):
+                raise ValueError('Local worker did not return a complete bounded final answer')
+            return reply
         async with aclosing(self.foreground_stream(question)) as stream:
             return "".join([delta async for delta in stream])
+
+
+class GeminiWorker:
+    """Finish one selected background task on the room-owned async transport."""
+
+    name = 'gemini'
+    model = 'gemini-3.1-flash-lite'
+    endpoint = 'https://generativelanguage.googleapis.com/v1beta/models'
+
+    def __init__(self, session, key, *, max_requests=8):
+        if not key or max_requests < 1:
+            raise ValueError('Gemini requires a credential and a positive room request budget')
+        self.session, self._key = session, key
+        self.remaining = max_requests
+
+    async def ask_async(self, question):
+        if not isinstance(question, str) or not 0 < len(question.strip()) <= MAX_BACKGROUND_CHARS:
+            raise ValueError('Expected a bounded background question')
+        if not self.remaining:
+            raise RuntimeError('Gemini room request budget exhausted')
+        self.remaining -= 1
+        request = dict(
+            systemInstruction=dict(parts=[dict(text=(
+                'Complete only the delegated goal using the context supplied with it. Reply in at most '
+                '60 words of natural British English. Be explicit if a needed fact cannot be verified. '
+                'For a requested exact final integer, use the appropriate calculation function. '
+                'Supply all operands from the request and use the call as your final answer. '
+                'Do not claim a live lookup happened.'))]),
+            contents=[dict(role='user', parts=[dict(text=question)])],
+            tools=[dict(functionDeclarations=DECLARATIONS)],
+            generationConfig=dict(candidateCount=1, temperature=0, maxOutputTokens=2048,
+                                  thinkingConfig=dict(thinkingLevel='MEDIUM')),
+        )
+        async with self.session.post(f'{self.endpoint}/{self.model}:generateContent',
+                                     headers={'x-goog-api-key': self._key},
+                                     json=request, allow_redirects=False) as response:
+            response.raise_for_status()
+            data = await response.json()
+        candidates = data.get('candidates', [])
+        if len(candidates) != 1 or candidates[0].get('finishReason') != 'STOP':
+            raise ValueError('Gemini did not complete one background answer')
+        parts = candidates[0].get('content', {}).get('parts', [])
+        calls = [part['functionCall'] for part in parts if 'functionCall' in part and not part.get('thought')]
+        if calls:
+            if len(calls) != 1:
+                raise ValueError('Gemini did not provide one final calculation')
+            call = calls[0]
+            return tool_answer(call['name'], call.get('args'))
+        text = ''.join(part.get('text', '') for part in parts if not part.get('thought')).strip()
+        if not text or len(text) > 1200 or len(text.split()) > 60 or re.search(r'<\|[^>]+\|>', text):
+            raise ValueError('Gemini returned text outside the room speech limits')
+        return text
 
 
 class AstraProxy(BackgroundModelProvider):
