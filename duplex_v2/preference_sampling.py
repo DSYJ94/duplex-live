@@ -105,6 +105,9 @@ async def sample_prefixes(rows, endpoint, model, wait_token, ledger, *, samples,
         if number:
             payload.update(EXPLORATION)
         async with limit, session.post(endpoint, json=payload, allow_redirects=False) as response:
+            if response.status >= 400:
+                body = await response.text()
+                raise RuntimeError(f'vLLM {response.status} on {prefix["identity"]}: {body[:400]}')
             response.raise_for_status()
             data = await response.json()
         return dict(sample=number, seed=seed, **capture_choice(data, exploration=bool(number), wait_token=wait_token))

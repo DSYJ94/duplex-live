@@ -89,6 +89,8 @@ def foreground_model_payload(model, request):
                    skip_special_tokens=False)
     if request['tools']:
         payload.update(tool_choice='auto', parallel_tool_calls=False)
+    else:
+        payload.pop('tools', None)
     return payload
 
 

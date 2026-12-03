@@ -3723,12 +3723,14 @@ def test_foreground_supervision_uses_the_exact_serving_request(state, pending, e
     target = {'role': 'assistant', 'content': WAIT}
     row = compile_foreground_turn(tokenizer, text='I was thinking about', target=target, **options)
     train_messages, train_settings = tokenizer.calls[0]
-    assert [item['function']['name'] for item in live['tools']] == expected
+    assert ('tools' in live) == bool(expected)
+    assert [item['function']['name'] for item in live.get('tools', [])] == expected
     assert train_messages == live['messages']
-    assert train_settings == dict(tools=live['tools'], tokenize=False, **live['chat_template_kwargs'])
+    assert train_settings == dict(tools=live.get('tools', []), tokenize=False, **live['chat_template_kwargs'])
     assert train_messages[-1]['content'] == '[pause_ms=240]\nI was thinking about'
     assert row == dict(input_ids=[7, 1001], assistant_positions=[1], foreground_request_sha256=request_sha256(
-        {key: live[key] for key in ('messages', 'tools', 'chat_template_kwargs')}))
+        dict(messages=live['messages'], tools=live.get('tools', []),
+             chat_template_kwargs=live['chat_template_kwargs'])))
     row = compile_foreground_turn(tokenizer, text='I was thinking about',
                                   target=dict(target, content=BACKCHANNEL + ' Mm-hm.'), **options)
     assert row['input_ids'] == [7, 1002, 8]
@@ -7470,3 +7472,19 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
     deployed_path.write_text(json.dumps(dict(deployed_payload, content_reviewed=False)))
     with pytest.raises(ValueError, match='reviewed frozen cohort'):
         report_gate(sft_dir, cand_dir, admission, reports, chrome_plan, chrome_trace)
+
+
+def test_foreground_model_payload_omits_empty_tools_for_receipt():
+    from duplex_v2.foreground_contract import PROBE_PAUSE_MS, foreground_model_payload, turn_request
+
+    receipt_req = turn_request('{"status":"ready","task":"check gate","value":"north"}',
+                               pause_ms=PROBE_PAUSE_MS, state='receipt')
+    assert receipt_req['tools'] == []
+    receipt_payload = foreground_model_payload('m', receipt_req)
+    for forbidden in ('tools', 'tool_choice', 'parallel_tool_calls'):
+        assert forbidden not in receipt_payload
+
+    idle_req = turn_request('Check the north gate.', pause_ms=PROBE_PAUSE_MS, state='idle')
+    idle_payload = foreground_model_payload('m', idle_req)
+    assert idle_payload['tools'] and idle_payload['tool_choice'] == 'auto'
+    assert idle_payload['parallel_tool_calls'] is False
