@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import struct
+import sys
 from threading import Event
 from unittest.mock import patch
 
@@ -96,8 +97,10 @@ async def replay(case, foreground):
             origin = str(client.make_url('/')).rstrip('/')
             async with client.ws_connect('/ws', origin=origin) as ws:
                 speech = {}
+                last_alignment = None
 
                 async def receive():
+                    nonlocal last_alignment
                     packet = await ws.receive()
                     if packet.type == WSMsgType.BINARY:
                         identity, _, index = struct.unpack('<III', packet.data)
@@ -108,6 +111,8 @@ async def replay(case, foreground):
                         row = packet.json()
                         if row['kind'] == 'speech_started':
                             speech[row['id']] = {key: row[key] for key in ('revision', 'capture_epoch')}
+                        elif row['kind'] == 'speech_alignment':
+                            last_alignment = row
                     wire.append(row)
                     return row
 
@@ -118,8 +123,9 @@ async def replay(case, foreground):
                         return row
 
                 async def utterance(text, *, make_ready=False):
-                    nonlocal ready_before_control
+                    nonlocal last_alignment, ready_before_control
                     start = len(wire)
+                    last_alignment = None
                     listener.text = text
                     await ws.send_json(dict(kind='mic_start'))
                     await until({'microphone_listening'})
@@ -145,8 +151,22 @@ async def replay(case, foreground):
                     # Drain the fixture's speech before the next microphone onset.
                     try:
                         await until({'speech_alignment'}, .6)
+                        while True:
+                            await until({'speech_alignment'}, .05)
                     except TimeoutError:
                         pass
+                    if last_alignment is not None:
+                        align = last_alignment
+                        last_alignment = None
+                        played_ms = (align['sample'] + 1) / 24
+                        await ws.send_json(dict(
+                            kind='playback_cutoff',
+                            speech_id=align['id'],
+                            played_ms=played_ms,
+                            played_text_offset=align['offset'],
+                            browser_ms=played_ms,
+                            browser_epoch=speech[align['id']]['capture_epoch'],
+                        ))
                     if row['kind'] in {'background_started', 'background_task_retired'}:
                         bridge_checks.append(any(item['kind'] == 'fixture_spoken' and item['revision'] is None
                                                  for item in wire[start:]))
@@ -185,6 +205,14 @@ async def replay(case, foreground):
                                 await receive()
                     except TimeoutError:
                         pass
+                except BaseException as error:
+                    print(json.dumps(dict(
+                        register_replay_error=case['id'],
+                        error=type(error).__name__,
+                        wire_tail=[ev.get('kind') for ev in wire[-12:]],
+                        trace_tail=trace[-8:],
+                    ), default=repr), file=sys.stderr, flush=True)
+                    raise
                 finally:
                     release.set()
 

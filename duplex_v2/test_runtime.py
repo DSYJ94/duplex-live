@@ -7527,3 +7527,51 @@ def test_sft_optimizer_groups_splits_action_delta_lr():
 
     with pytest.raises(ValueError, match='action_delta'):
         sft_optimizer_groups(Toy(with_actions=False), settings, action_lr=2e-3)
+
+
+def test_register_replay_records_spoken_history_on_control_turn():
+    from duplex_v2.providers import LocalVLLM
+    from duplex_v2.register_replay import replay
+
+    seen = []
+
+    class FakeForeground(LocalVLLM):
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+            seen.append((state, text, list(history)))
+            if state == 'idle':
+                yield dict(delta=dict(content='Checking Alton now.'), finish_reason=None)
+                args = dict(project='Alton', field='hours')
+                yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                    name='lookup_record', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+                return
+            if state == 'register_pending' and 'Who' in text:
+                yield dict(delta=dict(content='Ben has the key.'), finish_reason='stop')
+                return
+            if state == 'register_pending':
+                yield dict(delta=dict(content='Checking Calder instead.'), finish_reason=None)
+                args = dict(project='Calder', field='hours')
+                yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                    name='replace_lookup', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+                return
+            yield dict(delta=dict(content='Nine to five.'), finish_reason='stop')
+
+    case = dict(
+        id='reg-hist-01',
+        action='redirect',
+        race=False,
+        project='Alton',
+        replacement='Calder',
+        field='hours',
+        value='ten',
+        new_value='nine to five',
+        prior='Ben has the key.',
+        question='Check Alton hours.',
+        followup='Who has the key?',
+        answer='Ben',
+        control='Actually, Calder instead.',
+    )
+    row = asyncio.run(replay(case, FakeForeground('duplex-v2-foreground', 'http://127.0.0.1:18131/v1/chat/completions')))
+    assert row['initial'] is True and row['pending_answer'] is True and row['action_ok'] is True
+    assert row['spoken_bridges'] is True
+    control_turn = next(hist for state, txt, hist in seen if state == 'register_pending' and 'Calder' in txt)
+    assert {'role': 'assistant', 'content': 'Ben has the key.'} in control_turn
