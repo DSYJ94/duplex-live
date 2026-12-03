@@ -7488,3 +7488,42 @@ def test_foreground_model_payload_omits_empty_tools_for_receipt():
     idle_payload = foreground_model_payload('m', idle_req)
     assert idle_payload['tools'] and idle_payload['tool_choice'] == 'auto'
     assert idle_payload['parallel_tool_calls'] is False
+
+
+def test_sft_optimizer_groups_splits_action_delta_lr():
+    import pytest
+    from duplex_v2.sft_train import sft_optimizer_groups
+
+    class Param:
+        def __init__(self, requires_grad=True):
+            self.requires_grad = requires_grad
+
+    class Toy:
+        def __init__(self, *, with_actions=True):
+            self.lora_A = Param(True)
+            self.frozen = Param(False)
+            self.items = [('language_model.model.layers.0.lora_A.weight', self.lora_A),
+                          ('language_model.model.layers.0.frozen.weight', self.frozen)]
+            if with_actions:
+                self.action_delta = Param(True)
+                self.items.append(('language_model.lm_head.action_delta', self.action_delta))
+
+        def parameters(self):
+            return [param for _, param in self.items]
+
+        def named_parameters(self):
+            return list(self.items)
+
+    settings = dict(learning_rate=3e-5, weight_decay=0.01)
+    model = Toy()
+    flat = sft_optimizer_groups(model, settings)
+    assert flat == [model.lora_A, model.action_delta]
+
+    groups = sft_optimizer_groups(model, settings, action_lr=2e-3)
+    assert groups == [
+        dict(params=[model.lora_A], lr=3e-5, weight_decay=0.01),
+        dict(params=[model.action_delta], lr=2e-3, weight_decay=0.0),
+    ]
+
+    with pytest.raises(ValueError, match='action_delta'):
+        sft_optimizer_groups(Toy(with_actions=False), settings, action_lr=2e-3)

@@ -573,8 +573,24 @@ def run_epoch(model, optimizer, scheduler, updates, examples, weights, pad, devi
             return not final
 
 
+def sft_optimizer_groups(model, settings, *, action_lr=None):
+    if action_lr is None:
+        return [param for param in model.parameters() if param.requires_grad]
+    base, actions = [], []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        (actions if name.endswith('.action_delta') else base).append(param)
+    if not base or not actions:
+        raise ValueError('Action learning rate requires both adapter and action_delta parameters')
+    return [
+        dict(params=base, lr=settings['learning_rate'], weight_decay=settings['weight_decay']),
+        dict(params=actions, lr=action_lr, weight_decay=0.0),
+    ]
+
+
 def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *, resume=None, checkpoint_every=None,
-              activation_checkpointing=False, delta_kernel=None, lora_rank=None):
+              activation_checkpointing=False, delta_kernel=None, lora_rank=None, action_lr=None):
     """Train the selected model for the sealed epoch from a bounded Slurm allocation."""
     validate_training_admission(archive, admission, model_pin)
     if not all(os.environ.get(key) for key in ('SLURM_JOB_ID', 'MASTER_ADDR', 'MASTER_PORT')):
@@ -600,6 +616,10 @@ def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *
                 and 2e-5 <= settings['learning_rate'] <= 5e-5):
             raise ValueError('LoRA requires the admitted shared foreground contract, 4–8 GPUs and the pinned LR band')
         lora = dict(rank=lora_rank, action_rows=[248077, 248078])
+    if action_lr is not None:
+        if lora_rank is None or not 0 < action_lr <= 1e-2:
+            raise ValueError('Action learning rate requires LoRA SFT and a bounded positive step size')
+        settings = dict(settings, action_learning_rate=action_lr)
     identity = dict(model=list(model_pin), config_sha256=file_hash(snapshot / 'config.json'),
                     admission_sha256=file_hash(admission), plan_sha256=file_hash(plan / 'summary.json'),
                     training_settings=settings)
@@ -640,7 +660,7 @@ def run_slurm(archive, plan, admission, snapshot, output, model_pin, settings, *
         gpu = torch.cuda.get_device_name(device)
         profile = qwen_flop_profile(core) if 'GH200' in gpu else None
         profile_kind = 'moe' if core.config.model_type == 'qwen3_5_moe_text' else 'dense'
-        optimizer = torch.optim.AdamW((param for param in model.parameters() if param.requires_grad),
+        optimizer = torch.optim.AdamW(sft_optimizer_groups(model, settings, action_lr=action_lr),
                                       lr=settings['learning_rate'],
                                       weight_decay=settings['weight_decay'], fused=True)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=len(updates))

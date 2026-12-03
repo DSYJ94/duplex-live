@@ -796,6 +796,7 @@ if __name__ == "__main__":
     parser.add_argument("--resume-checkpoint", type=Path)
     parser.add_argument("--checkpoint-every", type=int)
     parser.add_argument("--lora-rank", type=int)
+    parser.add_argument("--action-lr", type=float)
     parser.add_argument("--activation-checkpointing", action="store_true",
                         help="Recompute each decoder layer during SFT backward to save activation memory")
     parser.add_argument("--qualitative-delta", action="store_true")
@@ -872,6 +873,9 @@ if __name__ == "__main__":
         parser.error("--activation-checkpointing applies to C-train-sft")
     if args.lora_rank is not None and (args.gate != "C-train-sft" or not 16 <= args.lora_rank <= 32):
         parser.error("--lora-rank requires C-train-sft and a rank from 16 to 32")
+    if args.action_lr is not None and (
+            args.gate != "C-train-sft" or args.lora_rank is None or not 0 < args.action_lr <= 1e-2):
+        parser.error("--action-lr requires C-train-sft with --lora-rank and a positive learning rate up to 1e-2")
     if args.foreground_base and args.gate not in {
             "C-text", "C-foreground", "C-arithmetic-score", "C-clarification-score", "C-train-sft",
             "C-export-sft", "C-admit-foreground", "C-room-services", "C-dynamics-windows", "Curriculum-text-targets", "Curriculum-text-examples",
@@ -1075,7 +1079,8 @@ if __name__ == "__main__":
         run_slurm(args.archive, args.probe, args.admission, args.model, args.out, foreground_pin,
                   settings, resume=args.resume_checkpoint, checkpoint_every=args.checkpoint_every,
                   activation_checkpointing=args.activation_checkpointing,
-                  delta_kernel=CONFIG["qwen_delta_kernel"], lora_rank=args.lora_rank)
+                  delta_kernel=CONFIG["qwen_delta_kernel"], lora_rank=args.lora_rank,
+                  action_lr=args.action_lr)
     elif args.gate == "C-admit-foreground":
         if not all((args.archive, args.source, args.probe, args.model, args.out)):
             parser.error("C-admit-foreground needs teacher --archive, replay --source, frozen --probe root, --model and --out")
