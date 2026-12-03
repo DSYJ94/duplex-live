@@ -104,12 +104,19 @@ async def sample_prefixes(rows, endpoint, model, wait_token, ledger, *, samples,
         payload.update(stream=False, seed=seed, return_token_ids=True)
         if number:
             payload.update(EXPLORATION)
-        async with limit, session.post(endpoint, json=payload, allow_redirects=False) as response:
-            if response.status >= 400:
-                body = await response.text()
-                raise RuntimeError(f'vLLM {response.status} on {prefix["identity"]}: {body[:400]}')
-            response.raise_for_status()
-            data = await response.json()
+        for attempt in range(3):
+            try:
+                async with limit, session.post(endpoint, json=payload, allow_redirects=False) as response:
+                    if response.status >= 400:
+                        body = await response.text()
+                        raise RuntimeError(f'vLLM {response.status} on {prefix["identity"]}: {body[:400]}')
+                    response.raise_for_status()
+                    data = await response.json()
+                break
+            except aiohttp.ServerDisconnectedError:
+                if attempt == 2:
+                    raise
+                await asyncio.sleep(0.2 * (attempt + 1))
         return dict(sample=number, seed=seed, **capture_choice(data, exploration=bool(number), wait_token=wait_token))
 
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as session:
