@@ -663,6 +663,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 await socket.send_json({'kind': 'microphone_endpoint', 'capture_epoch': epoch})
 
         async def apply_turn_tool(name, raw, options, history, latest):
+            nonlocal cancel_confirmation
             request = turn_request('Current turn', **options)
             fields = {tool['function']['name']: tool['function']['parameters']['required']
                       for tool in request['tools']}
@@ -681,6 +682,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 if name == 'cancel_lookup':
                     if not matches_pending:
                         raise ValueError('Cancellation did not identify the pending lookup')
+                    if route_spoken(latest)[0] != 'cancel':
+                        cancel_confirmation = (live.revision, clock.time() + _CANCEL_CONFIRM_SECONDS)
+                        trace('register_cancel_confirmation_requested', revision=live.revision)
+                        return 'confirm_cancel'
                     await socket.send_json(cancel_background('foreground_model'))
                 elif not matches_pending:
                     await start_background((_record_key(field), project), source='foreground_model')
@@ -690,9 +695,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 goal = arguments['goal']
                 question = background_task_question(goal, arguments['context_summary'], history, latest)
                 await start_background(question, source='foreground_model', general=goal)
+            return None
 
         async def serve_pause(text, pause_ms, epoch, voice_span=None):
-            nonlocal turn
+            nonlocal cancel_confirmation, turn
             revision = live.revision
             history = [dict(role=role, content=content) for role, content in dialogue_history]
             state, pending = 'idle', None
@@ -739,6 +745,31 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 
             trace('foreground_pause_probe', pause_ms=pause_ms, state=state, voiced_frame=voice_span)
             try:
+                if awaiting_cancel(capture_started_at):
+                    if route_spoken(text)[0] == 'foreground' and _CONFIRM_CANCEL.fullmatch(text):
+                        await take_floor()
+                        if not current():
+                            return
+                        answer = 'I stopped that lookup.'
+                        enqueue(answer)
+                        if not played:
+                            dialogue_history.append(('assistant', answer))
+                        await socket.send_json(cancel_background('foreground_model'))
+                        return
+                    if route_spoken(text)[0] == 'foreground' and _KEEP_LOOKUP.fullmatch(text):
+                        await take_floor()
+                        if not current():
+                            return
+                        trace('register_cancel_confirmation_declined', revision=live.revision)
+                        cancel_confirmation = None
+                        answer = "I'll keep checking."
+                        enqueue(answer)
+                        if not played:
+                            dialogue_history.append(('assistant', answer))
+                        await socket.send_json(dict(kind='foreground_result', text=answer, capture_epoch=epoch))
+                        return
+                    trace('register_cancel_confirmation_superseded', revision=live.revision)
+                    cancel_confirmation = None
                 stream = foreground.foreground_turn_stream(text, **options)
                 async with aclosing(foreground_events(stream, allow_live_fallbacks=True)) as events:
                     async for kind, value in events:
@@ -768,9 +799,22 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 for section in complete:
                                     enqueue(section)
                         elif kind == 'tool':
-                            enqueue(tail)
+                            confirming = value[0] == 'cancel_lookup' and route_spoken(text)[0] != 'cancel'
+                            if not confirming:
+                                enqueue(tail)
                             tail = ''
-                            await apply_turn_tool(*value, options, history, text)
+                            outcome = await apply_turn_tool(*value, options, history, text)
+                            if outcome == 'confirm_cancel':
+                                await take_floor()
+                                if not current():
+                                    return
+                                if played:
+                                    await cut_speech()
+                                prompt = 'Should I cancel the lookup?'
+                                if not offer_speech(prompt):
+                                    dialogue_history.append(('assistant', prompt))
+                                await socket.send_json(dict(kind='foreground_result', text=prompt,
+                                                            capture_epoch=epoch))
                             return
                 answer = ''.join(fragments).strip()
                 if not current() or not answer:

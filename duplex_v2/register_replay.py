@@ -15,6 +15,7 @@ from unittest.mock import patch
 from duplex_v2.ami_audio import pinned_rows
 from duplex_v2.foreground_contract import MAX_HOLD_MS, PROBE_PAUSE_MS
 from duplex_v2.launch import CONFIG, ready_server
+from duplex_v2 import live as live_module
 from duplex_v2.live import application
 from duplex_v2.providers import LocalVLLM
 from duplex_v2.retention import prompt_key
@@ -196,7 +197,7 @@ async def replay(case, foreground):
                     if first['kind'] == 'background_started' and not any(
                             row['kind'] in {'background_result', 'background_task_retired'} for row in wire):
                         try:
-                            await until({'background_result'}, 4)
+                            await until({'background_result'}, max(4, live_module._CANCEL_CONFIRM_SECONDS + 2))
                         except TimeoutError:
                             pass
                     try:

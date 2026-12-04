@@ -7575,3 +7575,57 @@ def test_register_replay_records_spoken_history_on_control_turn():
     assert row['spoken_bridges'] is True
     control_turn = next(hist for state, txt, hist in seen if state == 'register_pending' and 'Calder' in txt)
     assert {'role': 'assistant', 'content': 'Ben has the key.'} in control_turn
+
+
+def test_model_turns_confirm_hedged_cancel_lookup(monkeypatch):
+    from duplex_v2 import live
+    from duplex_v2.providers import LocalVLLM
+    from duplex_v2.register_replay import replay
+
+    monkeypatch.setattr(live, '_CANCEL_CONFIRM_SECONDS', .35)
+
+    class FakeForeground(LocalVLLM):
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+            if state == 'idle':
+                yield dict(delta=dict(content='Checking West Lock now.'), finish_reason=None)
+                args = dict(project='West Lock pavilion', field='accessible entrance')
+                yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                    name='lookup_record', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+                return
+            if state == 'register_pending' and 'tickets' in text:
+                yield dict(delta=dict(content='Miro has the tickets.'), finish_reason='stop')
+                return
+            if state == 'register_pending':
+                yield dict(delta=dict(content='I will cancel the lookup.'), finish_reason=None)
+                args = dict(project='West Lock pavilion', field='accessible entrance')
+                yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                    name='cancel_lookup', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+                return
+            yield dict(delta=dict(content='The entrance is maple steps.'), finish_reason='stop')
+
+    base = dict(
+        action='cancel',
+        race=False,
+        project='West Lock pavilion',
+        field='accessible entrance',
+        value='maple steps',
+        prior='Ava has the bus tickets and Miro has the show tickets.',
+        question='Please check the register for the accessible entrance of West Lock pavilion.',
+        followup='Who has the show tickets?',
+        answer='Miro',
+    )
+    fg = FakeForeground('duplex-v2-foreground', 'http://127.0.0.1:18131/v1/chat/completions')
+
+    explicit = asyncio.run(replay(dict(base, id='c-exp', control='Please drop that pending search.', confirmation=None), fg))
+    assert explicit['asked'] is False and explicit['action_ok'] is True and explicit['spoken_bridges'] is True
+
+    hedged_yes = asyncio.run(replay(dict(base, id='c-yes', control='I think we can leave it.', confirmation='Yes.'), fg))
+    assert hedged_yes['asked'] is True and hedged_yes['action_ok'] is True and hedged_yes['spoken_bridges'] is True
+
+    hedged_no = asyncio.run(replay(dict(
+        base, id='c-no', action='wait', control="I don't think I need the lookup anymore.", confirmation='No, thanks.'), fg))
+    assert hedged_no['asked'] is True and hedged_no['action_ok'] is True
+
+    hedged_none = asyncio.run(replay(dict(
+        base, id='c-none', action='wait', control='We can leave the search.', confirmation=None), fg))
+    assert hedged_none['asked'] is True and hedged_none['action_ok'] is True
