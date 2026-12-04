@@ -829,7 +829,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     await socket.send_json(dict(kind='foreground_result', text=answer, capture_epoch=epoch))
             except Exception as error:
                 if current():
-                    trace('foreground_failed', stage='turn_decision', error=type(error).__name__)
+                    trace('foreground_failed', stage='turn_decision', error=type(error).__name__,
+                          detail=str(error)[:160])
                     if committed:
                         await socket.send_json(dict(kind='foreground_failed', stage='generation',
                                                     error=type(error).__name__))
