@@ -7629,3 +7629,96 @@ def test_model_turns_confirm_hedged_cancel_lookup(monkeypatch):
     hedged_none = asyncio.run(replay(dict(
         base, id='c-none', action='wait', control='We can leave the search.', confirmation=None), fg))
     assert hedged_none['asked'] is True and hedged_none['action_ok'] is True
+
+
+def test_model_turns_duplicate_replace_lookup_fails():
+    import struct
+    from threading import Event
+    from unittest.mock import patch
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.foreground_contract import PROBE_PAUSE_MS
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+    from duplex_v2.register_replay import FixtureListener, FixtureSpeaker
+    from evals.recovery_worker import RecordWorld
+
+    class DuplicateReplaceForeground(LocalVLLM):
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+            if state == 'idle':
+                yield dict(delta=dict(content='Checking Alton now.'), finish_reason=None)
+                args = dict(project='Alton', field='hours')
+                yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                    name='lookup_record', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+                return
+            yield dict(delta=dict(content='Checking Alton instead.'), finish_reason=None)
+            args = dict(project='Alton', field='hours')
+            yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(
+                name='replace_lookup', arguments=json.dumps(args)))]), finish_reason='tool_calls')
+
+    async def scenario():
+        listener, speaker = FixtureListener(), FixtureSpeaker()
+        trace, wire = [], []
+        release = Event()
+
+        class GatedWorld(RecordWorld):
+            def read(self, task_id, name, key, expected_revision=None):
+                if not release.wait(10):
+                    raise TimeoutError('Test fixture read did not receive release')
+                return super().read(task_id, name, key, expected_revision)
+
+        app = application(
+            {'fixture': DuplicateReplaceForeground('duplex-v2-foreground', 'http://127.0.0.1:18131/v1/chat/completions')},
+            'fixture',
+            listener=listener,
+            speaker=speaker,
+            records={'Alton': {'hours': 'nine to five'}, 'Calder': {'hours': 'ten to six'}},
+            foreground=DuplicateReplaceForeground('duplex-v2-foreground', 'http://127.0.0.1:18131/v1/chat/completions'),
+            model_turns=True,
+            audit=trace.append,
+        )
+        voice = struct.pack('<f', .2) * 1920
+        quiet = bytes(len(voice))
+        with patch('evals.recovery_worker.RecordWorld', GatedWorld):
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                origin = str(client.make_url('/')).rstrip('/')
+                async with client.ws_connect('/ws', origin=origin) as ws:
+                    async def until(kinds):
+                        async with asyncio.timeout(5):
+                            while True:
+                                pkt = await ws.receive()
+                                if pkt.type != WSMsgType.TEXT:
+                                    continue
+                                row = pkt.json()
+                                wire.append(row)
+                                if row['kind'] in kinds:
+                                    return row
+
+                    await until({'ready'})
+                    await ws.send_json(dict(kind='enable_readout'))
+                    await until({'readout_enabled'})
+
+                    listener.text = 'Check Alton hours.'
+                    await ws.send_json(dict(kind='mic_start'))
+                    await until({'microphone_listening'})
+                    await ws.send_bytes(voice)
+                    for _ in range(PROBE_PAUSE_MS // 80 + 2):
+                        await ws.send_bytes(quiet)
+                    first = await until({'background_started'})
+                    assert first['kind'] == 'background_started'
+
+                    listener.text = 'Actually, check Calder hours instead.'
+                    await ws.send_json(dict(kind='mic_start'))
+                    await until({'microphone_listening'})
+                    await ws.send_bytes(voice)
+                    for _ in range(PROBE_PAUSE_MS // 80 + 2):
+                        await ws.send_bytes(quiet)
+                    failed = await until({'foreground_failed'})
+                    release.set()
+                    return failed, trace
+
+    failed, trace = asyncio.run(scenario())
+    assert failed['kind'] == 'foreground_failed' and failed['error'] == 'ValueError'
+    assert any(event.get('kind') == 'foreground_failed'
+               and event.get('detail') == 'Replacement did not change the pending lookup'
+               for event in trace)

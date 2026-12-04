@@ -689,6 +689,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     await socket.send_json(cancel_background('foreground_model'))
                 elif not matches_pending:
                     await start_background((_record_key(field), project), source='foreground_model')
+                elif name == 'replace_lookup':
+                    raise ValueError('Replacement did not change the pending lookup')
             elif name == 'cancel_task':
                 await socket.send_json(cancel_background('foreground_model'))
             else:
