@@ -7722,3 +7722,170 @@ def test_model_turns_duplicate_replace_lookup_fails():
     assert any(event.get('kind') == 'foreground_failed'
                and event.get('detail') == 'Replacement did not change the pending lookup'
                for event in trace)
+
+
+def _preference_fixture(tmp_path, hold_scores):
+    import duplex_v2.preference_admission as pa
+    from duplex_v2.retention import file_hash
+    from hashlib import sha256
+
+    capture = tmp_path / 'capture'
+    graded = tmp_path / 'graded'
+    capture.mkdir()
+    graded.mkdir()
+    (capture / 'summary.json').write_text('{"capture": true}')
+    capture_sha = file_hash(capture / 'summary.json')
+    reviews = tmp_path / 'reviews.jsonl'
+    reviews_bytes = b'{"schema": "duplex-v2-blind-preference-review-v1", "reviewer": "gemini-test", "deck_sha256": "decksha"}\n'
+    reviews.write_bytes(reviews_bytes)
+    reviews_sha = sha256(reviews_bytes).hexdigest()
+
+    def make_prefix(ident, label, lane='semantic', tools=('speak',)):
+        return {
+            'identity': ident,
+            'label': label,
+            'lane': lane,
+            'scene_id': f'scene-{ident}',
+            'request': {'tools': [{'function': {'name': name}} for name in tools]},
+        }
+
+    captured = [
+        make_prefix('p-hold-1', 'hold', lane='timing'),
+        make_prefix('p-hold-2', 'hold', lane='timing'),
+        make_prefix('p-turn', 'answer', lane='timing'),
+        make_prefix('p-pivot', 'pivot'),
+        make_prefix('p-clarify', 'clarify'),
+        make_prefix('p-delegate', 'delegate'),
+        make_prefix('p-chatter', 'answer', lane='semantic', tools=('replace_lookup', 'cancel_lookup')),
+        make_prefix('p-redirect', 'redirect'),
+        make_prefix('p-cancel', 'cancel'),
+    ]
+    basis = {
+        'scene_count': 1075,
+        'exploratory_samples': 4,
+        'foreground_export_sha256': 'e' * 64,
+        'foreground_update': 234,
+    }
+    scores = []
+    for ident, rewards in hold_scores.items():
+        for idx, reward in enumerate(rewards):
+            scores.append({'identity': ident, 'sample': idx, 'reward': reward})
+    rollouts = []
+    for prefix in captured[2:]:
+        ident = prefix['identity']
+        scores.append({'identity': ident, 'sample': 0, 'reward': 1.0})
+        scores.append({'identity': ident, 'sample': 1, 'reward': 0.0})
+        rollouts.append({
+            'scene_id': prefix['scene_id'],
+            'prefix_sha256': f'sha-{ident}',
+            'prefix_identity': ident,
+            'input_ids': [1, 2],
+        })
+    deck = [{'id': 'd0'}]
+
+    def write_jsonl(path, rows):
+        payload = ''.join(json.dumps(row, sort_keys=True) + '\n' for row in rows)
+        path.write_text(payload)
+        return sha256(payload.encode()).hexdigest()
+
+    summary = {
+        'foreground_export_sha256': basis['foreground_export_sha256'],
+        'foreground_update': basis['foreground_update'],
+        'sampling_receipt_sha256': capture_sha,
+        'reviews_sha256': reviews_sha,
+        'reviewer': 'gemini-test',
+        'blind-content_sha256': 'decksha',
+        'scores_sha256': write_jsonl(graded / 'scores.jsonl', scores),
+        'rollouts_sha256': write_jsonl(graded / 'rollouts.jsonl', rollouts),
+        'eligible_rollouts': len(rollouts),
+    }
+    write_jsonl(graded / 'blind-content.jsonl', deck)
+    # Use exact digest produced by write_jsonl for blind-content and patch header deck_sha256 to match
+    summary['blind-content_sha256'] = file_hash(graded / 'blind-content.jsonl')
+    reviews_bytes = json.dumps({
+        'schema': 'duplex-v2-blind-preference-review-v1',
+        'reviewer': 'gemini-test',
+        'deck_sha256': summary['blind-content_sha256'],
+    }).encode() + b'\n'
+    reviews.write_bytes(reviews_bytes)
+    summary['reviews_sha256'] = sha256(reviews_bytes).hexdigest()
+    (graded / 'summary.json').write_text(json.dumps(summary))
+    header = {'reviewer': 'gemini-test', 'deck_sha256': summary['blind-content_sha256']}
+    return pa, capture, graded, reviews, captured, basis, scores, deck, rollouts, summary, header
+
+
+def test_preference_admission_accepts_saturated_passing_category(tmp_path):
+    from unittest.mock import patch
+
+    hold_scores = {'p-hold-1': [1.0] * 5, 'p-hold-2': [1.0] * 5}
+    pa, capture, graded, reviews, captured, basis, scores, deck, rollouts, summary, header = _preference_fixture(
+        tmp_path, hold_scores)
+    with patch.object(pa, 'load_capture', return_value=(captured, basis)), \
+            patch.object(pa, 'review_votes', return_value=(header, {})), \
+            patch.object(pa, 'grade', return_value=(scores, deck, rollouts, summary)):
+        receipt = pa.seal(capture, graded, reviews)
+    assert receipt['preference_training_admitted'] is True
+    assert receipt['saturated_passing_coverage'] == {'hold': 2}
+    assert 'hold' not in receipt['mixed_reward_coverage']
+
+    admission_path = tmp_path / 'preference-admission.json'
+    admission_path.write_text(json.dumps(receipt))
+    anchor = {
+        'foreground_export_sha256': basis['foreground_export_sha256'],
+        'foreground_update': basis['foreground_update'],
+    }
+    admitted_rows, admitted_receipt = pa.admitted_inputs(graded, admission_path, anchor)
+    assert len(admitted_rows) == len(rollouts)
+    assert admitted_receipt['saturated_passing_coverage'] == {'hold': 2}
+
+
+def test_preference_admission_rejects_failing_or_incomplete_missing_category(tmp_path):
+    from unittest.mock import patch
+
+    for bad_scores in (
+        {'p-hold-1': [1.0] * 5, 'p-hold-2': [0.0] * 5},
+        {'p-hold-1': [1.0] * 5, 'p-hold-2': [1.0] * 4},
+    ):
+        case_dir = tmp_path / f'case-{len(bad_scores["p-hold-2"])}-{int(bad_scores["p-hold-2"][0])}'
+        case_dir.mkdir()
+        pa, capture, graded, reviews, captured, basis, scores, deck, rollouts, summary, header = _preference_fixture(
+            case_dir, bad_scores)
+        with patch.object(pa, 'load_capture', return_value=(captured, basis)), \
+                patch.object(pa, 'review_votes', return_value=(header, {})), \
+                patch.object(pa, 'grade', return_value=(scores, deck, rollouts, summary)):
+            with pytest.raises(ValueError, match='No verified sampled reward variation for hold'):
+                pa.seal(capture, graded, reviews)
+
+
+def test_preference_admission_admitted_inputs_validation(tmp_path):
+    from unittest.mock import patch
+
+    hold_scores = {'p-hold-1': [1.0] * 5, 'p-hold-2': [1.0] * 5}
+    pa, capture, graded, reviews, captured, basis, scores, deck, rollouts, summary, header = _preference_fixture(
+        tmp_path, hold_scores)
+    with patch.object(pa, 'load_capture', return_value=(captured, basis)), \
+            patch.object(pa, 'review_votes', return_value=(header, {})), \
+            patch.object(pa, 'grade', return_value=(scores, deck, rollouts, summary)):
+        receipt = pa.seal(capture, graded, reviews)
+
+    anchor = {
+        'foreground_export_sha256': basis['foreground_export_sha256'],
+        'foreground_update': basis['foreground_update'],
+    }
+    legacy = {key: value for key, value in receipt.items() if key != 'saturated_passing_coverage'}
+    legacy['mixed_reward_coverage'] = {**receipt['mixed_reward_coverage'], 'hold': 1}
+    admission_path = tmp_path / 'admission.json'
+    admission_path.write_text(json.dumps(legacy))
+    rows, _ = pa.admitted_inputs(graded, admission_path, anchor)
+    assert len(rows) == len(rollouts)
+
+    for bad_sat in (
+        {'hold': 2, 'cancel': 1},
+        {'hold': 0},
+        {'hold': True},
+        ['hold'],
+    ):
+        bad = dict(receipt, saturated_passing_coverage=bad_sat)
+        admission_path.write_text(json.dumps(bad))
+        with pytest.raises(ValueError, match='Preference run requires the exact admitted groups'):
+            pa.admitted_inputs(graded, admission_path, anchor)

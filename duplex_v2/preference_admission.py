@@ -1,6 +1,6 @@
 """Verify graded S1 rollouts and seal the exact adapter-only optimisation inputs."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -47,14 +47,28 @@ def seal(capture, graded, reviews):
     if any(report.get(key) != value for key, value in summary.items()):
         raise ValueError('Published preference totals differ from the evidence-derived grades')
     groups = {row['prefix_identity'] for row in rollouts}
+    rewards_by_identity = defaultdict(list)
+    for row in scores:
+        rewards_by_identity[row['identity']].append(row['reward'])
+    samples_per_prefix = basis['exploratory_samples'] + 1
+    sampled_by_kind, passing_by_kind = Counter(), Counter()
     coverage, scenes = Counter(), set()
     for prefix in captured:
+        kind = variation_kind(prefix)
+        sampled_by_kind[kind] += 1
+        rewards = rewards_by_identity[prefix['identity']]
+        if len(rewards) == samples_per_prefix and all(reward == 1.0 for reward in rewards):
+            passing_by_kind[kind] += 1
         if prefix['identity'] not in groups:
             continue
-        coverage[variation_kind(prefix)] += 1
+        coverage[kind] += 1
         scenes.add(prefix['scene_id'])
-    if not REQUIRED_VARIATION <= coverage.keys():
-        missing = sorted(REQUIRED_VARIATION - coverage.keys())
+    saturated_passing = {
+        kind: count for kind, count in sampled_by_kind.items()
+        if kind not in coverage and count > 0 and passing_by_kind[kind] == count
+    }
+    if not groups or not REQUIRED_VARIATION <= (coverage.keys() | saturated_passing.keys()):
+        missing = sorted(REQUIRED_VARIATION - (coverage.keys() | saturated_passing.keys()))
         raise ValueError(f'No verified sampled reward variation for {", ".join(missing)}')
     return dict(schema=SCHEMA, preference_training_admitted=True, graded_sha256=sha256(report_raw).hexdigest(),
                 reviews_sha256=votes_sha, blind_deck_sha256=header['deck_sha256'],
@@ -62,6 +76,7 @@ def seal(capture, graded, reviews):
                 foreground_export_sha256=basis['foreground_export_sha256'],
                 foreground_update=basis['foreground_update'], source_scenes=basis['scene_count'],
                 mixed_reward_scenes=len(scenes), mixed_reward_coverage=coverage,
+                saturated_passing_coverage=saturated_passing,
                 eligible_rollouts=len(rollouts), mixed_reward_prefixes=len(groups))
 
 
@@ -70,6 +85,10 @@ def admitted_inputs(graded, admission, anchor):
     graded_path = graded / 'summary.json'
     report_raw = graded_path.read_bytes()
     report = json.loads(report_raw)
+    mixed = {key for key, count in source['mixed_reward_coverage'].items() if type(count) is int and count > 0}
+    saturated_raw = source.get('saturated_passing_coverage', {})
+    saturated_ok = (isinstance(saturated_raw, dict)
+                    and all(type(count) is int and count > 0 for count in saturated_raw.values()))
     if (source.get('schema') != SCHEMA or source.get('preference_training_admitted') is not True
             or source.get('graded_sha256') != sha256(report_raw).hexdigest()
             or source['reviews_sha256'] != report['reviews_sha256']
@@ -77,7 +96,8 @@ def admitted_inputs(graded, admission, anchor):
             or source['rollouts_sha256'] != report['rollouts_sha256']
             or any(source.get(key) != value for key, value in anchor.items())
             or not 1000 <= source['source_scenes'] <= 1500
-            or not REQUIRED_VARIATION <= {key for key, count in source['mixed_reward_coverage'].items() if count > 0}):
+            or not saturated_ok or not mixed or bool(mixed & set(saturated_raw))
+            or not REQUIRED_VARIATION <= (mixed | set(saturated_raw))):
         raise ValueError('Preference run requires the exact admitted groups and frozen SFT reference')
     rows = pinned_rows(graded / 'rollouts.jsonl', source['rollouts_sha256'])
     if len(rows) != source['eligible_rollouts'] or not rows:
