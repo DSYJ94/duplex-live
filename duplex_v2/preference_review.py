@@ -65,10 +65,18 @@ def validate(items, verdicts):
 
 
 def review_batch(items, key, model):
-    if not 1 <= len(items) <= BATCH_SIZE or not key or not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
+    if not 1 <= len(items) <= BATCH_SIZE:
         raise ValueError('Expected a bounded Gemini review request')
+    result = structured_review(review_request(items), key, model)
+    result['verdicts'] = validate(items, result.pop('response'))
+    return result
+
+
+def structured_review(payload, key, model):
+    if not key or not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
+        raise ValueError('Expected a Gemini model and API credential')
     request = Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
-                      json.dumps(review_request(items)).encode(),
+                      json.dumps(payload).encode(),
                       {'Content-Type': 'application/json', 'x-goog-api-key': key})
     try:
         with build_opener(NoRedirect).open(request, timeout=60) as response:
@@ -79,7 +87,7 @@ def review_batch(items, key, model):
     if candidate['finishReason'] != 'STOP':
         raise RuntimeError(f"Gemini review ended with {candidate['finishReason']}")
     text = ''.join(part['text'] for part in candidate['content']['parts'] if 'text' in part and not part.get('thought'))
-    return dict(verdicts=validate(items, json.loads(text)), model_version=result.get('modelVersion', model),
+    return dict(response=json.loads(text), model_version=result.get('modelVersion', model),
                 usage=result.get('usageMetadata', {}))
 
 

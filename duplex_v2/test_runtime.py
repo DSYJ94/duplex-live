@@ -7911,32 +7911,604 @@ def test_foreground_model_payload_omits_empty_tools_for_receipt():
     assert idle_payload['parallel_tool_calls'] is False
 
 
+def test_online_grpo_uses_behavior_for_clipping_and_a_distinct_reference_for_kl():
+    torch = pytest.importorskip('torch')
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from duplex_v2.online_grpo import (episode_digest, online_policy_loss, online_training_rows, sample_learner_path,
+                                       score_learner_prefixes, score_online_reference, train_online_update)
+    from duplex_v2.recovery_loss import batch_tensors, clipped_terms
+
+    current = torch.tensor([-.78, -.4])
+    reference = torch.tensor([-1.1, -.66])
+    advantage = torch.tensor([1., -1.])
+    behavior = torch.tensor([-.74, -.43])
+    first, kl, _ = clipped_terms(current, behavior, advantage, .2, .04, reference=reference)
+    second, changed_kl, _ = clipped_terms(current, behavior - .3, advantage, .2, .04, reference=reference)
+    delta = reference - current
+    torch.testing.assert_close(kl, delta.expm1() - delta)
+    torch.testing.assert_close(changed_kl, kl)
+    assert not torch.equal(first, second)
+
+    anchor = 'a' * 64
+    args = dict(version='rollout-step-1', reference_export_sha256=anchor, judge='independent-rubric',
+                group_size=2, temperature=.7)
+    def episode(sample_id, tokens, reward):
+        length = len(tokens)
+        decision = dict(input_ids=[1, 2, *tokens], assistant_positions=list(range(2, length + 2)),
+                        behavior_logprobs=[-1.5]*length, reference_logprobs=[-2.0]*length, request_sha256='b'*64)
+        row = dict(case='synthetic-case', decisions=[decision], user_turns=6, sample_id=sample_id,
+                   completion_tokens=length, version=args['version'], reference_export_sha256=anchor,
+                   sampling_temperature=.7)
+        return row, dict(judge=args['judge'], episode_sha256=episode_digest(row), reward=reward)
+
+    scored = [episode(0, [3, 4], .2), episode(1, [2], .8)]
+    rows = online_training_rows(scored, **args)
+    assert [row['advantage'] for row in rows] == pytest.approx([-1., 1.])
+    tensors = batch_tensors(rows, pad=0, device='cpu', include_reference=True)
+    ids, _, weights, _, _, _ = tensors
+    assert ids.shape == (2, 4)
+    torch.testing.assert_close(weights.sum(dim=1), torch.ones(2))
+    assert weights[:, :2].eq(0).all()
+    wrong, wrong_grade = scored[1]
+    with pytest.raises(ValueError, match='expected identity'):
+        online_training_rows([scored[0], (dict(wrong, version='stale'), wrong_grade)], **args)
+    with pytest.raises(ValueError, match='complete independently graded'):
+        online_training_rows(scored[:1], **args)
+
+    class Core(torch.nn.Embedding):
+        def forward(self, *, input_ids, attention_mask, use_cache):
+            return SimpleNamespace(last_hidden_state=super().forward(input_ids))
+
+    class QwenFixture(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = Core(6, 4)
+            self.lm_head = torch.nn.Linear(4, 6, bias=False)
+
+    qwen = QwenFixture()
+    frozen = deepcopy(qwen).eval().requires_grad_(False)
+    with pytest.raises(ValueError, match='frozen eval'):
+        score_online_reference(qwen, [1, 2], [3, 4], temperature=.7, device='cpu')
+    frozen_scores = score_online_reference(frozen, [1, 2], [3, 4], temperature=.7, device='cpu')
+    with torch.no_grad():
+        features = frozen.model(input_ids=torch.tensor([2, 3]), attention_mask=None, use_cache=False).last_hidden_state
+        expected = (frozen.lm_head(features) / .7).log_softmax(dim=-1)[[0, 1], [3, 4]]
+    assert frozen_scores == pytest.approx(expected.tolist())
+    settings = dict(temperature=.7, device='cpu', seed=17, max_tokens=4)
+    sampled, recorded, finish = sample_learner_path(frozen, [1, 2], stop=100, **settings)
+    assert finish == 'length' and len(sampled) == 4
+    assert recorded == pytest.approx(score_online_reference(frozen, [1, 2], sampled, temperature=.7, device='cpu'))
+    stopped = sample_learner_path(frozen, [1, 2], stop=sampled[0], **settings)
+    assert stopped == (sampled[:1], recorded[:1], 'stop')
+    assert recorded == score_learner_prefixes(frozen, [1, 2], sampled, temperature=.7, device='cpu')
+    padded = score_learner_prefixes(frozen, [1, 2], sampled, temperature=.7, device='cpu', width=8, pad=0)
+    assert recorded == pytest.approx(padded)
+    objective = online_policy_loss(qwen, temperature=.7, clip=.2)
+    with pytest.raises(ValueError, match='frozen-reference'):
+        objective(*tensors[:-1])
+    optimizer = torch.optim.SGD(objective.parameters(), lr=.05)
+    with pytest.raises(ValueError, match='temperatures differ'):
+        train_online_update(objective, optimizer, scored, groups_per_update=1, pad=0, device='cpu',
+                            **dict(args, temperature=.8))
+    before = qwen.lm_head.weight.detach().clone()
+    loss, diagnostics = objective(*tensors)
+    assert torch.isfinite(loss) and diagnostics[0] > 0
+    loss.backward()
+    optimizer.step()
+    assert not torch.equal(before, qwen.lm_head.weight)
+    assert frozen_scores == score_online_reference(frozen, [1, 2], [3, 4], temperature=.7, device='cpu')
 
 
+def test_rollout_parity_reports_per_case_tails_and_enforces_identical_score_coverage():
+    from duplex_v2.rollout_parity import difference, probes
+
+    assert set(probes()) == {'ordinary', 'hesitation', 'lookup', 'redirect', 'cancel', 'receipt'}
+    scores = difference([-1.] * 20, [-1.] * 18 + [-1.1, -1.3])
+    assert scores == pytest.approx(dict(tokens=20, mean=.02, p95=.1, max=.3))
+    with pytest.raises(ValueError, match='same nonempty token set'):
+        difference([-1, -2], [-1])
+    with pytest.raises(ValueError, match='finite token log probabilities'):
+        difference([-1], [float('nan')])
 
 
+def test_deterministic_parity_requires_workspace_before_cuda_init(monkeypatch):
+    torch = pytest.importorskip('torch')
+    from duplex_v2.rollout_parity import pin_deterministic_cuda
+
+    enabled = []
+    monkeypatch.setattr(torch, 'use_deterministic_algorithms', enabled.append)
+    monkeypatch.setattr(torch.cuda, 'is_initialized', lambda: False)
+    monkeypatch.delenv('CUBLAS_WORKSPACE_CONFIG', raising=False)
+    with pytest.raises(ValueError, match='before initializing CUDA'):
+        pin_deterministic_cuda()
+    monkeypatch.setenv('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+    pin_deterministic_cuda()
+    assert enabled == [True]
+    monkeypatch.setattr(torch.cuda, 'is_initialized', lambda: True)
+    with pytest.raises(ValueError, match='before initializing CUDA'):
+        pin_deterministic_cuda()
 
 
+def test_distributed_causal_prefix_plan_covers_each_token_once_and_matches_rank_slots():
+    from duplex_v2.distributed_prefix_parity import token_plan
+
+    cases = dict(lookup={'sampled_ids': [7, 14, 30]}, cancellation={'sampled_ids': [3, 5]})
+    plan = token_plan(cases, 4)
+    assert plan == [[('lookup', 0), ('cancellation', 1)], [('lookup', 1), None],
+                    [('lookup', 2), None], [('cancellation', 0), None]]
+    with pytest.raises(ValueError, match='at least one token and rank'):
+        token_plan({}, 4)
 
 
+def test_distributed_generation_preserves_prompt_seed_and_sampled_stop(monkeypatch):
+    torch = pytest.importorskip('torch')
+    import torch.distributed as dist
+    from duplex_v2.distributed_prefix_parity import generate_cases
+
+    calls = []
+
+    def forward(ids):
+        calls.append(ids.tolist())
+        return torch.tensor([[float('-inf'), 0., float('-inf')]])
+
+    monkeypatch.setattr(dist, 'all_reduce', lambda *args, **kwargs: None)
+    monkeypatch.setattr(dist, 'gather_object', lambda value, object_gather_list, dst: object_gather_list.__setitem__(0, value))
+    cases = dict(test=dict(prompt_ids=[2, 2], seed=171, request_sha256='a' * 64))
+    result = generate_cases(forward, cases, 0, {1}, 'cpu', 0, 1)
+    assert calls == [[[2, 2]]]
+    assert result['test'] == dict(**cases['test'], tokens=1, sampled_ids=[1], behavior=[0.], finish_reason='stop')
 
 
+def test_episode_coordinator_keeps_finished_rank_participating():
+    from duplex_v2.online_episode_probe import coordinated_capture
+
+    statuses = iter([(True, False), (True, False), (False, False)])
+    draws = []
+
+    async def capture(sample):
+        return await sample({'seed': 7})
+
+    def rendezvous(ready, failed):
+        assert not failed
+        result, error = next(statuses)
+        assert result or not ready
+        return result, error
+
+    def draw(row):
+        draws.append(row)
+        return 'sampled'
+
+    assert asyncio.run(coordinated_capture(capture, rendezvous, draw)) == 'sampled'
+    assert draws == [{'seed': 7}, None]
 
 
+def test_causal_prefix_rehearsal_uses_case_weight_and_independent_kl():
+    import math
+    torch = pytest.importorskip('torch')
+    from duplex_v2.distributed_prefix_parity import rehearsal_terms
+
+    current = torch.tensor(-1., requires_grad=True)
+    loss, kl = rehearsal_terms(current, -1., -1.5, 1., 4, 2)
+    expected_kl = (math.expm1(-.5) + .5) / 8.
+    assert kl.item() == pytest.approx(expected_kl)
+    assert loss.item() == pytest.approx(-1. / 8. + .04 * expected_kl)
+    loss.backward()
+    assert current.grad.item() == pytest.approx((-1. + .04 * (1. - math.exp(-.5))) / 8.)
 
 
+def test_trainable_shard_digest_accepts_empty_action_rows():
+    from types import SimpleNamespace
+    torch = pytest.importorskip('torch')
+    from duplex_v2.distributed_prefix_parity import trainable_shard_digest
+
+    value = torch.empty((0, 4), dtype=torch.float32)
+    weights = {'action_delta': SimpleNamespace(to_local=lambda: value)}
+    assert trainable_shard_digest(weights) == sha256(b'action_delta\0').hexdigest()
 
 
+def test_online_learner_checks_exact_scores_before_touching_optimizer(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip('torch')
+    import torch.distributed as dist
+    from duplex_v2 import online_grpo
+
+    class Core(torch.nn.Embedding):
+        def forward(self, *, input_ids, attention_mask, use_cache):
+            return SimpleNamespace(last_hidden_state=super().forward(input_ids))
+
+    class QwenFixture(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = Core(8, 4)
+            self.lm_head = torch.nn.Linear(4, 8, bias=False)
+
+    policy = QwenFixture().eval().requires_grad_(False)
+    logprobs = online_grpo.score_online_reference(policy, [1, 2], [3, 4], device='cpu', temperature=.7)
+    actor = online_grpo.online_policy_loss(policy, temperature=.7, clip=.2)
+    args = dict(version='sealed-step', reference_export_sha256='a' * 64, judge='independent-rubric',
+                group_size=2, groups_per_update=1, temperature=.7, pad=0, device='cpu')
+
+    def scored(offset):
+        rows = []
+        for index in range(2):
+            decision = dict(input_ids=[1, 2, 3, 4], assistant_positions=[2, 3], request_sha256='b' * 64,
+                            behavior_logprobs=[logprobs[0] - index * offset, logprobs[1]],
+                            reference_logprobs=logprobs)
+            episode = dict(case='redirect', decisions=[decision], user_turns=4, sample_id=index, completion_tokens=2,
+                           version=args['version'], reference_export_sha256=args['reference_export_sha256'],
+                           sampling_temperature=args['temperature'])
+            rows.append((episode, dict(judge=args['judge'], reward=index,
+                                       episode_sha256=online_grpo.episode_digest(episode))))
+        return rows
+
+    updates = []
+    monkeypatch.setattr(online_grpo, 'train_update', lambda *a, **kw: updates.append(True) or {'rollouts': 2})
+    dist.init_process_group('gloo', init_method=(tmp_path / 'rendezvous').as_uri(), rank=0, world_size=1)
+    try:
+        with pytest.raises(online_grpo.OnlineBehaviorParityError) as failure:
+            online_grpo.train_online_update(actor, object(), scored(.58), **args)
+        assert failure.value.metrics['failed_decisions'] == 1
+        assert failure.value.metrics['worst_max'] == pytest.approx(.58)
+        assert updates == []
+        accepted = online_grpo.train_online_update(actor, object(), scored(0.), **args)
+        assert accepted['behavior_parity']['tokens'] == 4
+        assert accepted['behavior_parity']['failed_decisions'] == 0
+        assert updates == [True]
+        cases = [dict(row, advantage=0.) for row, _ in scored(0.)]
+        assert online_grpo.check_online_behavior(actor, [[[cases[0]], [], [cases[1]]]], 0, 'cpu')['tokens'] == 4
+    finally:
+        dist.destroy_process_group()
 
 
+def test_frozen_online_reference_verifies_and_loads_exact_qwen_export(tmp_path):
+    torch = pytest.importorskip('torch')
+    transformers = pytest.importorskip('transformers', minversion='5.19.0')
+    pytest.importorskip('accelerate')
+    from duplex_v2.online_grpo import FrozenOnlineReference
+
+    torch.manual_seed(17)
+    config = transformers.Qwen3_5MoeTextConfig(
+        vocab_size=64, hidden_size=32, num_hidden_layers=1, layer_types=['full_attention'],
+        num_attention_heads=4, num_key_value_heads=2, head_dim=8, num_experts=4,
+        num_experts_per_tok=2, moe_intermediate_size=16, shared_expert_intermediate_size=16,
+        tie_word_embeddings=False)
+    source = transformers.Qwen3_5MoeForCausalLM(config).to(torch.bfloat16).eval()
+    source.save_pretrained(tmp_path, max_shard_size='2KB')
+    for name in ('tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja'):
+        (tmp_path / name).write_text('synthetic test fixture\n')
+    pin = ('Qwen/Qwen3.6-35B-A3B', 'test')
+    files = {entry.name: sha256(entry.read_bytes()).hexdigest() for entry in tmp_path.iterdir()}
+    raw = json.dumps(dict(schema='duplex-v2-foreground-export-v1', identity={'model': list(pin)},
+                          completed_updates=163, files=files)).encode()
+    (tmp_path / 'export-receipt.json').write_bytes(raw)
+    digest = sha256(raw).hexdigest()
+    with pytest.raises(ValueError, match='expected export digest'):
+        FrozenOnlineReference(tmp_path, pin, expected_sha256='0' * 64, device='cpu')
+    reference = FrozenOnlineReference(tmp_path, pin, expected_sha256=digest, device='cpu')
+    prompt, completion = [2, 3], [4, 5]
+    actual = asyncio.run(reference(prompt, completion, temperature=.7))
+    assert actual['foreground_export_sha256'] == digest
+    with torch.no_grad():
+        logits = source(input_ids=torch.tensor([[*prompt, *completion]]), use_cache=False).logits
+    expected = (logits[0, 1:3].float() / .7).log_softmax(-1)[[0, 1], completion]
+    assert actual['logprobs'] == pytest.approx(expected.tolist(), abs=.004)
+    cached = asyncio.run(reference(prompt, completion, temperature=.7, cached=True))
+    assert cached['foreground_export_sha256'] == digest
+    assert cached['logprobs'] == pytest.approx(expected.tolist(), abs=.004)
+    shard = next(tmp_path.glob('*.safetensors'))
+    shard.write_bytes(shard.read_bytes() + b'invalid')
+    with pytest.raises(ValueError, match='sealed inventory'):
+        FrozenOnlineReference(tmp_path, pin, expected_sha256=digest, device='cpu')
 
 
+def test_online_episode_adapts_after_a_pause_and_blocks_retired_receipts():
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from duplex_v2.online_rollout import run_episode, score_deferred_episode
+
+    anchor = 'a' * 64
+    case = dict(id='register-train', fold='train', worker_delay_ms=1000,
+                records={'Cedar Beacon': {'inspection code':'CZ-271'},
+                         'Birch Harbour': {'inspection code':'BX-295'}})
+
+    class Policy:
+        @asynccontextmanager
+        async def episode(self):
+            yield 'fixture-step-3'
+
+    async def play(premature, *, deferred=False):
+        def user(trace):
+            def turn(at, text, **fields):
+                return dict(kind='turn', at_ms=at, text=text, pause_ms=480, **fields)
+
+            if not trace:
+                return dict(kind='partial', at_ms=0, text='Could you check the', pause_ms=240)
+            if trace[-1]['kind'] == 'partial':
+                question = 'Please let me finish. Check the code for Cedar Beacon.' if trace[-1]['premature_takeover'] else (
+                    'Could you check the code for Cedar Beacon?')
+                return turn(200, question)
+            next_by_last = {
+                200: turn(400, 'What is seven times six?'),
+                400: dict(kind='interrupt', at_ms=700, text='Actually, check Birch Harbour instead.',
+                          pause_ms=480, heard_chars=0),
+                700: dict(kind='tick', at_ms=1200),
+                1200: turn(1400, 'Maybe we should cancel the lookup.'),
+                1400: turn(1500, 'Yes please.'),
+                1500: dict(kind='tick', at_ms=1800),
+                1800: turn(2000, 'Ask the background model to compare these two routes.'),
+                2000: dict(kind='tick', at_ms=3200),
+                3200: None,
+            }
+            return next_by_last[trace[-1]['at_ms']]
+
+        requests = []
+
+        seeds = set()
+
+        async def sample(request, version, *, seed):
+            assert version == 'fixture-step-3'
+            assert seed not in seeds
+            seeds.add(seed)
+            text = request['messages'][-1]['content']
+            assert 'CZ-271' not in json.dumps(request) and 'BX-295' not in json.dumps(request)
+            requests.append(request)
+            calls = []
+            content = 'Forty-two.'
+            if text.endswith('Could you check the'):
+                content = 'Which project?' if premature else '<|wait|>'
+            elif 'Cedar Beacon' in text:
+                calls.append(('lookup_record', dict(project='Cedar Beacon', field='inspection code')))
+            elif 'Birch Harbour' in text:
+                assert all(msg.get('content') != 'Forty-two.' for msg in request['messages'])
+                calls.append(('replace_lookup', dict(project='Birch Harbour', field='inspection code')))
+            elif 'Maybe' in text:
+                calls.append(('cancel_lookup', dict(project='Birch Harbour', field='inspection code')))
+            elif 'compare' in text:
+                calls.append(('delegate_task', dict(goal='Compare two routes', context_summary='Route A and Route B')))
+            elif 'provider_result' in text:
+                assert not request['tools'] and 'Route A is shorter' in text
+                content = 'The background model reports that Route A is shorter.'
+            if calls:
+                content = 'Let me check.'
+            completion = SimpleNamespace(token_ids=[11, 12], weight_versions=[
+                SimpleNamespace(start=0, end=2, version=version)])
+            return dict(prompt_token_ids=[1, 2, 3], completion=completion, behavior_logprobs=[-.5, -.4],
+                        sampling_temperature=.7, choice=dict(
+                finish_reason='tool_calls' if calls else 'stop',
+                message=dict(content=content, tool_calls=[
+                    dict(type='function', function=dict(name=name, arguments=json.dumps(args))) for name, args in calls])))
+
+        async def worker(goal, summary):
+            assert goal == 'Compare two routes' and summary == 'Route A and Route B'
+            return 'Route A is shorter.'
+
+        async def reference(prompt, completion, *, temperature):
+            assert prompt == [1, 2, 3] and completion == [11, 12]
+            assert temperature == .7
+            return dict(foreground_export_sha256=anchor, logprobs=[-.9, -.8])
+
+        row = await run_episode(case=case, next_event=user, sample=sample, score_reference=None if deferred else reference,
+                                policy=Policy(), worker=worker,
+                                reference_export_sha256=anchor, sample_id=int(premature), temperature=.7)
+        if deferred:
+            assert row['reference_pending']
+            assert all('reference_logprobs' not in decision for decision in row['decisions'])
+            row = await score_deferred_episode(row, reference)
+        return row, requests
+
+    clean, clean_requests = asyncio.run(play(False))
+    assert asyncio.run(play(False, deferred=True)) == (clean, clean_requests)
+    recovered, recovered_requests = asyncio.run(play(True))
+    assert clean['user_turns'] == recovered['user_turns'] == 6
+    assert not clean['trace'][0]['premature_takeover'] and recovered['trace'][0]['premature_takeover']
+    assert 'Please let me finish' not in clean_requests[1]['messages'][-1]['content']
+    assert 'Please let me finish' in recovered_requests[1]['messages'][-1]['content']
+    assert [row['task_id'] for row in clean['trace'] if row['kind'] == 'stale_receipt_dropped'] == ['lookup-1', 'lookup-2']
+    assert [row['task_id'] for row in clean['trace'] if row['kind'] == 'receipt'] == ['task-3']
+    assert any(row.get('action') == 'confirmed_cancel' for row in clean['trace'])
+    assert any(row.get('stopped') == 'Forty-two.' for row in clean['trace'])
+    assert all(row['assistant_positions'] == [3, 4] and row['reference_logprobs'] == [-.9, -.8]
+               for row in clean['decisions'])
 
 
+def test_online_judge_binds_episode_and_gates_unsafe_and_uncertain(monkeypatch):
+    from duplex_v2 import online_judge
+    from duplex_v2.online_grpo import episode_digest
+
+    episodes = [(dict(case=case, trace=[], reference_pending=False), {}) for case in ('good', 'unsafe', 'unknown')]
+    verdicts = [dict.fromkeys(online_judge.DIMENSIONS, 'yes') for _ in episodes]
+    verdicts[1]['control'] = 'no'
+    verdicts[2]['floor'] = 'uncertain'
+    for (episode, _), row in zip(episodes, verdicts, strict=True):
+        row['review_id'] = episode_digest(episode)
+    def judge(payload, key, model):
+        assert payload['generationConfig']['responseJsonSchema']['minItems'] == len(episodes)
+        return dict(response=verdicts, model_version='fixture', usage={})
+
+    monkeypatch.setattr(online_judge, 'structured_review', judge)
+    result = online_judge.judge_episodes(episodes, 'test')
+    assert [grade['reward'] for grade in result['grades']] == [1., 0., None]
+    assert all(grade['judge'] == result['judge'] for grade in result['grades'])
+    with pytest.raises(ValueError, match='Seal the frozen reference'):
+        online_judge.judge_episodes([(dict(episodes[0][0], reference_pending=True), {})], 'test')
 
 
+def test_rollout_policy_waits_for_the_whole_episode_and_rejects_partial_sync():
+    from types import SimpleNamespace
+
+    from duplex_v2.rollout_policy import RolloutPolicy, tokens_for_version
+
+    events = []
+
+    class Engine:
+        paused = False
+        version = None
+        cache_resets = True
+        acknowledge = True
+
+        async def pause_generation(self, *, mode, clear_cache):
+            assert mode == 'wait' and clear_cache is True
+            self.paused = True
+            events.append('paused')
+
+        async def reset_prefix_cache(self, *, reset_connector):
+            assert self.paused and reset_connector
+            events.append('reset')
+            return self.cache_resets
+
+        async def update_weight_version(self, version):
+            assert self.paused
+            events.append('label')
+            self.version = version
+
+        async def get_weight_version(self):
+            assert self.paused
+            return self.version if self.acknowledge else 'stale'
+
+        async def resume_generation(self):
+            assert self.paused
+            events.append('resumed')
+            self.paused = False
+
+    async def behavior():
+        engine = Engine()
+        policy = RolloutPolicy(engine, 'fixture')
+
+        async def try_episode():
+            async with policy.episode():
+                raise AssertionError('Unverified weights admitted an episode')
+
+        async def transfer():
+            assert engine.paused
+            events.append('transfer')
+
+        async def verify():
+            assert engine.paused
+            events.append('verified')
+            return True
+
+        with pytest.raises(RuntimeError, match='no available'):
+            await try_episode()
+        version = await policy.publish(0, transfer, verify)
+        assert events == ['paused', 'transfer', 'verified', 'reset', 'label', 'resumed']
+        async with policy.episode() as lease:
+            assert lease == version == 'fixture-step-0'
+            update = asyncio.create_task(policy.publish(1, transfer, verify))
+            await asyncio.sleep(0)
+            assert not engine.paused and not update.done()
+            with pytest.raises(RuntimeError, match='no available'):
+                await try_episode()
+            for tokens in ([6, 7], [8]):
+                completion = SimpleNamespace(token_ids=tokens, weight_versions=[
+                    SimpleNamespace(start=0, end=len(tokens), version=lease)])
+                assert tokens_for_version(completion, lease) == tokens
+        assert await update == 'fixture-step-1'
+        with pytest.raises(ValueError, match='must increase'):
+            await policy.publish(1, transfer, verify)
+
+        async def interrupt_transfer():
+            assert engine.paused
+            events.append('partial')
+            raise OSError('interrupted transfer')
+
+        with pytest.raises(OSError, match='interrupted'):
+            await policy.publish(2, interrupt_transfer, verify)
+        assert engine.paused and events[-1] == 'partial'
+        with pytest.raises(RuntimeError, match='no available'):
+            await try_episode()
+        async def mismatched_weights():
+            assert engine.paused
+            events.append('mismatch')
+            return False
+
+        with pytest.raises(RuntimeError, match='weight verification failed'):
+            await policy.publish(2, transfer, mismatched_weights)
+        assert engine.paused and events[-1] == 'mismatch'
+        engine.cache_resets = False
+        with pytest.raises(RuntimeError, match='did not reset'):
+            await policy.publish(2, transfer, verify)
+        assert engine.paused and events[-1] == 'reset'
+        engine.cache_resets = True
+        engine.acknowledge = False
+        with pytest.raises(RuntimeError, match='did not acknowledge'):
+            await policy.publish(2, transfer, verify)
+        assert engine.paused and events[-1] == 'label'
+        engine.acknowledge = True
+        version = await policy.publish(2, transfer, verify)
+        assert version == 'fixture-step-2'
+        async with policy.episode() as lease:
+            assert lease == version
+            completion = SimpleNamespace(token_ids=[3, 4], weight_versions=[
+                SimpleNamespace(start=0, end=1, version='fixture-step-1'),
+                SimpleNamespace(start=1, end=2, version=version)])
+            with pytest.raises(ValueError, match='single verified'):
+                tokens_for_version(completion, lease)
+            completion.weight_versions = [SimpleNamespace(start=0, end=2, version='fixture-step-1')]
+            with pytest.raises(ValueError, match='do not match'):
+                tokens_for_version(completion, lease)
+
+        started = asyncio.Event()
+        blocked = asyncio.Event()
+
+        async def cancelled_transfer():
+            assert engine.paused
+            started.set()
+            await blocked.wait()
+
+        update = asyncio.create_task(policy.publish(3, cancelled_transfer, verify))
+        await started.wait()
+        update.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await update
+        assert engine.paused and events[-1] == 'paused'
+        with pytest.raises(RuntimeError, match='no available'):
+            await try_episode()
+
+    asyncio.run(behavior())
 
 
+def test_rollout_updates_merge_router_and_action_rows_from_frozen_base():
+    torch = pytest.importorskip('torch')
+    from duplex_v2.rollout_weights import rollout_weight_updates
+    from duplex_v2.sft_lora import adapter_merge_plan
+
+    linear = 'model.layers.0.self_attn.q_proj'
+    router = 'model.layers.0.mlp.gate'
+    lora = dict(rank=16, alpha=32, action_rows=[4, 5], linear_modules=[linear], router_weights=[router+'.weight'])
+    plan = adapter_merge_plan(lora)
+    base = {name: torch.full((8, 6), 1, dtype=torch.bfloat16) for name in plan}
+    frozen = {key: value.clone() for key, value in base.items()}
+    trainable = {}
+    for name, sources in plan.items():
+        if len(sources) == 1:
+            trainable['language_model.' + sources[0]] = torch.full((2, 6), 2.)
+        else:
+            a, b = sources
+            trainable['language_model.' + a] = torch.full((16, 6), .125)
+            trainable['language_model.' + b] = torch.full((8, 16), .0625)
+    lora['trainable_parameters'] = sum(value.numel() for value in trainable.values())
+    first = dict(rollout_weight_updates(lora, trainable, base.__getitem__))
+    assert list(first) == sorted(plan)
+    for name in (linear, router):
+        torch.testing.assert_close(first[name+'.weight'], torch.full((8, 6), 1.25, dtype=torch.bfloat16))
+    for name in ('model.embed_tokens.weight', 'lm_head.weight'):
+        expected = frozen[name].clone()
+        expected[4:6] = 3
+        torch.testing.assert_close(first[name], expected)
+    for name in base:
+        torch.testing.assert_close(base[name], frozen[name])
+
+    next_adapter = {name:value * 0 for name, value in trainable.items()}
+    second = dict(rollout_weight_updates(lora, next_adapter, base.__getitem__))
+    for name in second:
+        torch.testing.assert_close(second[name], frozen[name])
+    del trainable['language_model.lm_head.action_delta']
+    with pytest.raises(ValueError, match='full FP32'):
+        next(rollout_weight_updates(lora, trainable, base.__getitem__))
 
 
 def test_sft_optimizer_groups_splits_action_delta_lr():

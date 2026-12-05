@@ -1,18 +1,20 @@
 """Reward recovery tokens and anchor the policy to its frozen SFT behavior."""
 
 
-def clipped_terms(current, behavior, advantage, clip, kl_weight):
+def clipped_terms(current, behavior, advantage, clip, kl_weight, *, reference=None):
     """Return per-token objective, sampled KL estimate and behavior drift."""
     log_ratio = current - behavior.detach()
     ratio = log_ratio.exp()
     weighted = advantage.detach()
     surrogate = (ratio * weighted).minimum(ratio.clamp(1.0 - clip, 1.0 + clip) * weighted)
-    # E_behavior[r - 1 - log(r)] is KL(behavior || current) over the sampled policy.
-    divergence = (log_ratio.expm1() - log_ratio).clamp_min(0)
+    # Offline recovery keeps its historical behavior anchor. Online GRPO uses
+    # GRPO's k3 reference-to-current likelihood ratio on the sampled tokens.
+    kl_log_ratio = log_ratio if reference is None else reference.detach() - current
+    divergence = (kl_log_ratio.expm1() - kl_log_ratio).clamp_min(0)
     return -surrogate + kl_weight * divergence, divergence, log_ratio.abs()
 
 
-def batch_tensors(rollouts, pad, device):
+def batch_tensors(rollouts, pad, device, *, include_reference=False):
     """Build one row per resumed decision, with equal total weight per rollout."""
     import torch
 
@@ -24,6 +26,7 @@ def batch_tensors(rollouts, pad, device):
     weight = torch.zeros_like(ids, dtype=torch.float32)
     advantage = torch.zeros_like(weight)
     behavior = torch.zeros_like(weight)
+    reference = torch.zeros_like(weight) if include_reference else None
     if not decisions:
         attention.fill_(1)
     for index, (decision, rollout) in enumerate(decisions):
@@ -37,13 +40,31 @@ def batch_tensors(rollouts, pad, device):
         weight[index, positions] = 1.0 / rollout['completion_tokens']
         advantage[index, positions] = rollout['advantage']
         behavior[index, positions] = torch.as_tensor(decision['behavior_logprobs'])
-    return tuple(tensor.to(device) for tensor in (ids, attention, weight, advantage, behavior))
+        if reference is not None:
+            if len(decision['reference_logprobs']) != len(positions):
+                raise ValueError('Reference probabilities must cover the same sampled suffix')
+            reference[index, positions] = torch.as_tensor(decision['reference_logprobs'])
+    tensors = (ids, attention, weight, advantage, behavior)
+    return tuple(tensor.to(device) for tensor in (tensors if reference is None else (*tensors, reference)))
 
 
-def qwen_recovery_loss(language_model, *, temperature, clip, kl_weight):
+def tempered_logits(language_model, ids, attention, keep, temperature):
+    features = language_model.model(input_ids=ids, attention_mask=attention, use_cache=False).last_hidden_state
+    return language_model.lm_head(features[keep]).float() / temperature
+
+
+def sampled_logprobs(language_model, ids, attention, keep, temperature):
+    """Score the marked suffix using the same tempered distribution for actor and reference."""
+    from torch.nn import functional as F
+
+    predictors = F.pad(keep, (0, 1), value=False)
+    logits = tempered_logits(language_model, ids, attention, predictors, temperature)
+    return -F.cross_entropy(logits, ids[:, 1:][keep], reduction='none')
+
+
+def qwen_recovery_loss(language_model, *, temperature, clip, kl_weight, require_reference=False):
     """Project only sampled completion positions through the Qwen output head."""
     import torch
-    from torch.nn import functional as F
 
     if not 0 < temperature or not 0 < clip < 1 or not 0 < kl_weight:
         raise ValueError('Recovery training requires a tempered policy, clipping and an SFT anchor')
@@ -53,23 +74,24 @@ def qwen_recovery_loss(language_model, *, temperature, clip, kl_weight):
             super().__init__()
             self.language_model = model
 
-        def forward(self, ids, attention, weight, advantage, behavior):
+        def forward(self, ids, attention, weight, advantage, behavior, reference=None, *, behavior_drift_only=False):
+            if require_reference and reference is None:
+                raise ValueError('The online policy requires frozen-reference probabilities')
             keep = weight[:, 1:] > 0
-            features = self.language_model.model(input_ids=ids, attention_mask=attention,
-                                                use_cache=False).last_hidden_state
-            logits = self.language_model.lm_head(features[:, :-1][keep]).float() / temperature
-            target = ids[:, 1:][keep]
-            current = -F.cross_entropy(logits, target, reduction='none')
+            current = sampled_logprobs(self.language_model, ids, attention, keep, temperature)
+            if behavior_drift_only:
+                return (current - behavior[:, 1:][keep]).abs().detach()
             scale = weight[:, 1:][keep]
             objective, kl, drift = clipped_terms(current, behavior[:, 1:][keep], advantage[:, 1:][keep],
-                                                 clip, kl_weight)
+                                                 clip, kl_weight, reference=None if reference is None
+                                                 else reference[:, 1:][keep])
             # Empty shards still traverse the model's parameter graph with zero weight.
             return (objective * scale).sum(), torch.stack(((kl * scale).sum(), (drift * scale).sum())).detach()
 
     return RecoveryLoss(language_model)
 
 
-def train_update(model, optimizer, rank_batches, pad, device):
+def train_update(model, optimizer, rank_batches, pad, device, *, include_reference=False):
     """Take one FSDP2 update with a global denominator measured in rollouts."""
     import math
     import torch
@@ -84,7 +106,7 @@ def train_update(model, optimizer, rank_batches, pad, device):
     optimizer.zero_grad(set_to_none=True)
     for index, rollouts in enumerate(rank_batches[rank]):
         model.set_requires_gradient_sync(index + 1 == len(rank_batches[rank]))
-        loss, diagnostics = model(*batch_tensors(rollouts, pad, device))
+        loss, diagnostics = model(*batch_tensors(rollouts, pad, device, include_reference=include_reference))
         totals[0] += loss.detach()
         totals[1:] += diagnostics
         (loss * (world / count)).backward()
