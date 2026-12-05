@@ -255,8 +255,7 @@ class LocalVLLM(BackgroundModelProvider):
             payload.update(stream=False, max_tokens=self.reasoning_budget + 256,
                            thinking_token_budget=self.reasoning_budget, include_reasoning=False,
                            chat_template_kwargs={'enable_thinking': True}, temperature=0, tool_choice='auto',
-                           parallel_tool_calls=False, tools=[dict(type='function', function=tool)
-                                                            for tool in DECLARATIONS])
+                           tools=[dict(type='function', function=tool) for tool in DECLARATIONS])
             async with self._post(payload) as response:
                 response.raise_for_status()
                 data = await response.json()

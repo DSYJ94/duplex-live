@@ -8,7 +8,7 @@ export async function startMutedChrome() {
   const profile = await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
   const executable = process.env.DUPLEX_CHROME ||
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const chrome = spawn(executable, ['--headless', '--mute-audio', '--no-first-run', '--disable-background-networking',
+  const chrome = spawn(executable, ['--headless', '--mute-audio', '--disable-audio-output', '--no-first-run', '--disable-background-networking',
     '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
   { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
 

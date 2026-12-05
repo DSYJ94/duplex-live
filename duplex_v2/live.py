@@ -66,13 +66,77 @@ def _record_key(name):
     return re.sub(r"\bharbour\b", "harbor", ' '.join(name.casefold().split()).removeprefix('the '))
 
 
+def _field_key(name):
+    return re.sub(r'^[^a-z0-9]+|[^a-z0-9]+$', '', _record_key(name).replace('_', ' ').replace('-', ' '))
+
+
+def resolve_spoken_field(name, fields):
+    """Return one canonical register field name, or leave uncertain speech unresolved."""
+    key = _field_key(name)
+    exact = [field for field in fields if _field_key(field) == key]
+    if exact:
+        return exact[0] if len(exact) == 1 else None
+    compact = re.sub(r'[^a-z0-9]', '', key)
+    if len(compact) < 4:
+        return None
+    observed = {
+        'chaction code': 'inspection code',
+        'traction code': 'inspection code',
+        'section code': 'inspection code',
+        'action code': 'inspection code',
+    }
+    spoken_words = {word for word in key.split() if len(word) >= 4}
+    candidates = []
+    for field in fields:
+        normal = _field_key(field)
+        other = re.sub(r'[^a-z0-9]', '', normal)
+        similarity = SequenceMatcher(None, compact, other, autojunk=False).ratio()
+        if observed.get(key) == normal:
+            similarity = 1.0
+        shared_word = bool(spoken_words & {word for word in normal.split() if len(word) >= 4})
+        candidates.append((similarity, shared_word, field))
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    if not candidates:
+        return None
+    best_score, best_shared, best_field = candidates[0]
+    threshold = .75 if len(compact) >= 7 and best_shared else .86
+    if best_score < threshold:
+        return None
+    if len(candidates) > 1 and best_score - candidates[1][0] < .15:
+        return None
+    return best_field
+
+
 def resolve_spoken_project(name, projects):
     """Return one canonical register name, or leave uncertain speech unresolved."""
-    key = _record_key(name)
+    key = re.sub(r'^[^a-z0-9]+|[^a-z0-9]+$', '', _record_key(name))
+    observed = {
+        'cela beacon': 'cedar beacon',
+        'sidabon': 'cedar beacon',
+        'bird harbor': 'birch harbor',
+        'bird harb': 'birch harbor',
+        'bird arbor': 'birch harbor',
+        'burt harbor': 'birch harbor',
+        'bert harbor': 'birch harbor',
+        'birt harbor': 'birch harbor',
+    }
+
+    def mentions_other(target_project):
+        for other in projects:
+            if other == target_project:
+                continue
+            other_key = _record_key(other)
+            if other_key in key or any(alias in key for alias, target in observed.items() if target == other_key):
+                return True
+        return False
+
     exact = [project for project in projects if _record_key(project) == key]
     if exact:
         return exact[0] if len(exact) == 1 else None
-    observed = {'cela beacon': 'cedar beacon', 'sidabon': 'cedar beacon'}
+    prefixed = [project for project in projects
+                if key.startswith(_record_key(project) + ' ') and not mentions_other(project)]
+    if len(prefixed) == 1:
+        return prefixed[0]
     compact = re.sub(r'[^a-z0-9]', '', key)
     if len(compact) < 7:
         return None
@@ -86,7 +150,11 @@ def resolve_spoken_project(name, projects):
         normal = _record_key(project)
         other = re.sub(r'[^a-z0-9]', '', normal)
         similarity = SequenceMatcher(None, compact, other, autojunk=False).ratio()
-        if observed.get(key) == normal:
+        alias_match = observed.get(key) == normal or (
+            any(key.startswith(alias + ' ') and target == normal for alias, target in observed.items())
+            and not mentions_other(project)
+        )
+        if alias_match:
             similarity = 1.0
         elif similarity >= .72 and sounds(compact) == sounds(other):
             similarity = max(.87, similarity)
@@ -223,6 +291,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         capture_tail = False
         dialogue_history = deque(maxlen=8)
         aligned_speech = {}
+        speech_started_text = {}
         frame_count = 0
         capture_started_at = 0.0
         speech_enabled = False
@@ -276,13 +345,19 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                         "capture_epoch": epoch, **({'continuing': True} if continuing else {})})
                 trace('speech_started', speech_id=identity, revision=revision)
                 boundaries = {}
-                aligned_speech[identity] = boundaries
-                if len(aligned_speech) > 4:
-                    aligned_speech.pop(next(iter(aligned_speech)))
+                if continuing is None:
+                    aligned_speech[identity] = boundaries
+                    if len(aligned_speech) > 4:
+                        aligned_speech.pop(next(iter(aligned_speech)))
+                spoken_sections = []
                 due = clock.time()
                 samples = text_offset = 0
                 async for section in sections(text):
                     before = samples
+                    if continuing is None and revision is None and identity not in speech_started_text:
+                        speech_started_text[identity] = section
+                        if len(speech_started_text) > 4:
+                            speech_started_text.pop(next(iter(speech_started_text)))
                     if prepared is not None and not samples and prepared.text == section:
                         trace('foreground_prevoice_committed', speech_id=identity)
                         stream = prepared.frames()
@@ -309,18 +384,28 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             elif samples < 4 * 1920:
                                 trace('startup_pcm_sent', speech_id=identity, sequence=sent, revision=revision,
                                       packet_samples=frame_samples, preceding_samples=samples)
+                            first_packet = not samples
                             samples += frame_samples
-                            due = max(due + frame_samples / 24_000, clock.time())
+                            if first_packet:
+                                due = clock.time() - .060 + frame_samples / 24_000
+                            else:
+                                due = max(due + frame_samples / 24_000, clock.time() - .060)
                     if samples == before:
                         raise ValueError("Synthesis returned no audio for the text section")
                     if not current_speech(epoch, revision, continuing):
                         return
-                    # Offsets refer to the readout sections joined by one space.
-                    text_offset += len(section) + bool(text_offset)
-                    boundaries[text_offset] = (samples, section)
-                    await socket.send_json({"kind": "speech_alignment", "id": identity,
-                                            "sample": samples, "offset": text_offset})
-                await asyncio.sleep(max(0, due - clock.time()) + .18)
+                    if continuing is None:
+                        # Offsets refer to the readout sections joined by one space.
+                        spoken_sections.append(section)
+                        text_offset += len(section) + bool(text_offset)
+                        boundaries[text_offset] = (samples, section)
+                        await socket.send_json({"kind": "speech_alignment", "id": identity,
+                                                "sample": samples, "offset": text_offset})
+                await asyncio.sleep(max(0, due - clock.time()) + .24)
+                if continuing is None and aligned_speech.pop(identity, None) is not None:
+                    speech_started_text.pop(identity, None)
+                    if spoken_sections:
+                        dialogue_history.append(('assistant', ' '.join(spoken_sections)))
             except Exception:
                 await socket.send_json({"kind": "speech_failed", "id": identity, "revision": revision})
             finally:
@@ -675,10 +760,14 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             if name in {'cancel_lookup', 'replace_lookup', 'lookup_record'}:
                 field, name_in_register = arguments['field'], arguments['project']
                 project = resolve_spoken_project(name_in_register, records or ())
-                if not project or not any(_record_key(key) == _record_key(field) for key in records[project]):
-                    raise ValueError('Foreground tool did not resolve a register entry')
+                matched_field = resolve_spoken_field(field, records[project]) if project else None
+                if not project or matched_field is None:
+                    raise ValueError(
+                        f'Foreground tool did not resolve a register entry: '
+                        f'tool={name} project={name_in_register!r} field={field!r}'
+                    )
                 matches_pending = pending_record and tuple(map(_record_key, pending_record)) == (
-                    _record_key(field), _record_key(project))
+                    _record_key(matched_field), _record_key(project))
                 if name == 'cancel_lookup':
                     if not matches_pending:
                         raise ValueError('Cancellation did not identify the pending lookup')
@@ -688,7 +777,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         return 'confirm_cancel'
                     await socket.send_json(cancel_background('foreground_model'))
                 elif not matches_pending:
-                    await start_background((_record_key(field), project), source='foreground_model')
+                    await start_background((_record_key(matched_field), project), source='foreground_model')
                 elif name == 'replace_lookup':
                     raise ValueError('Replacement did not change the pending lookup')
             elif name == 'cancel_task':
@@ -817,6 +906,11 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                     dialogue_history.append(('assistant', prompt))
                                 await socket.send_json(dict(kind='foreground_result', text=prompt,
                                                             capture_epoch=epoch))
+                                return
+                            aligned_speech.pop(speech_id, None)
+                            speech_started_text.pop(speech_id, None)
+                            if dialogue_history and dialogue_history[-1] == ('user', text):
+                                dialogue_history.pop()
                             return
                 answer = ''.join(fragments).strip()
                 if not current() or not answer:
@@ -1169,12 +1263,15 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         trace('playback_cutoff', **{key: control[key] for key in expected - {'kind'}})
                         if control['browser_epoch'] >= capture_epoch:
                             boundaries = aligned_speech.pop(control['speech_id'], {})
+                            started_section = speech_started_text.pop(control['speech_id'], None)
                             offset = control['played_text_offset']
                             played_samples = round(control['played_ms'] * 24)
                             if offset in boundaries and boundaries[offset][0] <= played_samples:
                                 prefix = ' '.join(section for end, (_, section) in boundaries.items() if end <= offset)
                                 dialogue_history.append(('assistant', prefix))
                                 trace('assistant_context_updated', speech_id=control['speech_id'], offset=offset)
+                            elif offset is None and control['played_ms'] > 0 and started_section and dialogue_history and dialogue_history[-1][0] == 'user':
+                                dialogue_history.append(('assistant', ' '.join(started_section.split()[:6]) + '...'))
                         continue
                     if set(control) == {"kind", "question"} and control["kind"] == "delegate":
                         if running(speech):

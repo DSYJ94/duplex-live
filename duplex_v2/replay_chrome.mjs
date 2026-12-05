@@ -44,7 +44,9 @@ function installProbe() {
           return;
         }
         const event = JSON.parse(data);
-        if (event.kind === 'speech_started') speechOwners.set(event.id, event.capture_epoch);
+        if (event.kind === 'speech_started') {
+          speechOwners.set(event.id, { epoch: event.capture_epoch, continuing: Boolean(event.continuing) });
+        }
         if (received.has(event.kind)) note(event.kind, { ...event, direction: 'received' });
       });
     }
@@ -66,10 +68,15 @@ function installProbe() {
         ? clock.performanceTime + (when - clock.contextTime) * 1000
         : performance.now() + (when - this.context.currentTime) * 1000;
       const durationMs = Math.max(0, this.buffer.duration - (args[0] || 0)) * 1000;
+      const meta = { ...activePacket, scheduledAt, durationMs };
       scheduledSources.set(this, { ...activePacket, scheduledAt, startContextTime: when });
+      const owner = speechOwners.get(activePacket.speechId);
       note('playout_scheduled', {
-        ...activePacket, capture_epoch: speechOwners.get(activePacket.speechId), scheduledAt, durationMs,
+        ...meta, capture_epoch: owner?.epoch, continuing: owner?.continuing ?? false,
       });
+      this.addEventListener?.('ended', () => {
+        note('playout_ended', { ...meta, endedAt: performance.now() });
+      }, { once: true });
     }
     return start.call(this, when, ...args);
   };
@@ -85,6 +92,12 @@ function installProbe() {
   navigator.mediaDevices.getUserMedia = async () => {
     sourceContext ??= new AudioContext({ sampleRate: 24000 });
     await sourceContext.resume();
+    const baseTime = sourceContext.currentTime;
+    const deadline = performance.now() + 4_000;
+    while (sourceContext.currentTime <= baseTime + 0.02) {
+      if (performance.now() > deadline) throw new Error('Synthetic AudioContext clock did not start');
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
     input = sourceContext.createMediaStreamDestination();
     note('mic_opened');
     return input.stream;
@@ -195,7 +208,8 @@ try {
       await page(async enabled => {
         const expected = enabled ? 'Stop microphone' : 'Start microphone';
         const deadline = performance.now() + 4_000;
-        while (document.querySelector('#mic').textContent !== expected) {
+        while (document.querySelector('#mic').textContent !== expected ||
+          (enabled && document.querySelector('#mic-status').textContent !== 'Microphone receiving audio')) {
           if (performance.now() > deadline) throw new Error('Microphone control did not settle');
           await new Promise(resolve => setTimeout(resolve, 20));
         }
@@ -219,6 +233,18 @@ try {
       const source = resolve(dirname(planPath), step.wav);
       const bytes = await readFile(source);
       assert(bytes.length < 2_000_000, 'Use a bounded synthetic WAV');
+      if (step.expectCutoff) {
+        await page(async () => {
+          const scheduled = (window.duplexReplay?.events ?? [])
+            .filter(event => event.kind === 'playout_scheduled' && event.continuing !== true);
+          const latest = scheduled.at(-1);
+          if (!latest) return;
+          const deadline = Math.min(latest.scheduledAt + 20, performance.now() + 600);
+          while (performance.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 10));
+          }
+        });
+      }
       lastSpeech = await page((wave, end, pause) => window.duplexReplay.play(wave, end, pause),
         bytes.toString('base64'), step.speechEndMs, step.pause ?? null);
       result.inputSha256 = createHash('sha256').update(bytes).digest('hex');

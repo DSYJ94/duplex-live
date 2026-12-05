@@ -19,7 +19,7 @@ function scheduledSamples(segment, cut) {
 
 export class DuplexPlayout extends AudioPlayout {
   constructor(context, receipt) {
-    super(context, receipt, { leadSamples: 1920, minPacketSamples: 1 });
+    super(context, receipt, { leadSamples: 960, minPacketSamples: 1 });
   }
 
   markText(identity, sample, offset) {

@@ -11,11 +11,15 @@ export function verifyInterruptedPlayout(interrupt, wire) {
   assert(outstanding.some(row => row.scheduledAt <= receipt), 'Barge-in did not interrupt active PCM');
   const stopped = new Map(wire.filter(row => row.kind === 'playout_stopped' && row.speechId === id && row.at <= receipt)
     .map(row => [row.sequence, row.stopAt]));
+  const ended = new Map(wire.filter(row => row.kind === 'playout_ended' && row.speechId === id)
+    .map(row => [row.sequence, row.endedAt]));
   let finalAt = receipt;
   for (const packet of outstanding) {
     const stopAt = stopped.get(packet.sequence);
-    assert(Number.isFinite(stopAt), 'Interrupted speech left a scheduled audio source unstopped');
-    if (stopAt > packet.scheduledAt) finalAt = Math.max(finalAt, Math.min(stopAt, packet.scheduledAt + packet.durationMs));
+    const endAt = ended.get(packet.sequence);
+    assert(Number.isFinite(stopAt) || Number.isFinite(endAt), 'Interrupted speech left a scheduled audio source unstopped');
+    const resolvedAt = Number.isFinite(stopAt) ? stopAt : endAt;
+    if (resolvedAt > packet.scheduledAt) finalAt = Math.max(finalAt, Math.min(resolvedAt, packet.scheduledAt + packet.durationMs));
   }
   const delay = finalAt - onset;
   assert(delay >= 0 && delay < 250, 'Interrupted audio source extended beyond the 250 ms cutoff');
@@ -65,12 +69,15 @@ export function scoreMutedGate(requirements, steps, wire, audit, candidate) {
   }
   const hesitation = input(requirements.hesitation);
   assert(hesitation.pauseMs >= 1800 && hesitation.pauseMs <= 2200, 'Expected the timed hesitation fixture');
-  assert(trace.some(row => row.kind === 'foreground_wait' && row.server_epoch === hesitation.captureEpoch),
-    'S1 did not wait during hesitation');
+  assert(trace.some(row => (row.kind === 'foreground_wait' || row.kind === 'foreground_backchannel') &&
+    row.server_epoch === hesitation.captureEpoch), 'S1 did not wait during hesitation');
+  const continuingSpeech = new Set(wire.filter(row => row.kind === 'speech_started' && row.continuing === true)
+    .map(row => row.id));
   assert(wire.some(row => row.kind === 'playout_scheduled' && row.capture_epoch === hesitation.captureEpoch &&
-    row.scheduledAt >= hesitation.inputEndAt) &&
+    !continuingSpeech.has(row.speechId) && row.scheduledAt >= hesitation.inputEndAt) &&
     !wire.some(row => row.kind === 'playout_scheduled' && row.capture_epoch === hesitation.captureEpoch &&
-    row.scheduledAt < hesitation.inputEndAt), 'Hesitation was interrupted or never answered');
+    !continuingSpeech.has(row.speechId) && row.scheduledAt < hesitation.inputEndAt),
+  'Hesitation was interrupted or never answered');
 
   const interrupt = input(requirements.barge.input);
   assert(interrupt.cutoffAfterFixtureOnsetMs >= 0 && interrupt.cutoffAfterFixtureOnsetMs < 250,

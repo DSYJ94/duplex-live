@@ -89,10 +89,12 @@ def plan(assets):
     def speak(label, asset, **extra):
         return dict(action='speak', label=label, **assets[asset], **extra)
 
-    def expect(label, kind, *, since=None, same_capture=False, text=None, timeout=20_000, **limits):
+    def expect(label, kind, *, since=None, same_capture=False, text=None, timeout=20_000, continuing=None, **limits):
         match = dict(kind=kind)
         if text:
             match['textRegex'] = text
+        if continuing is not None:
+            match['continuing'] = continuing
         step = dict(action='expect', label=label, match=match, timeoutMs=timeout, **limits)
         if since:
             step['fromLabel'] = since
@@ -115,7 +117,7 @@ def plan(assets):
         reply('ordinary-answer', 'ordinary', ordinary),
         speak('hesitation', 'hesitation'),
         reply('hesitation-answer', 'hesitation', ordinary),
-        playout('hesitation-playout', 'hesitation'),
+        playout('hesitation-playout', 'hesitation', continuing=False),
         speak('barge-initial', 'long-answer'),
         playout('barge-initial-playout', 'barge-initial'),
         speak('barge', 'barge', expectCutoff=True),

@@ -405,7 +405,11 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
                "--env", f"VLLM_CACHE_ROOT={out.parent / 'vllm-cache'}", str(image),
                "vllm", "serve", str(model), "--host", "127.0.0.1",
                "--port", str(port), "--served-model-name", name, "--max-model-len", "4096",
-               "--language-model-only", "--enforce-eager"]
+               "--language-model-only"]
+    if worker_seconds and foreground:
+        command += ["--max-num-seqs", "64"]
+    else:
+        command += ["--enforce-eager"]
     if arithmetic_reasoning:
         from duplex_v2.curriculum_teacher import atomic_json
 
@@ -596,8 +600,10 @@ def qwen_tts(image, model, input_audio, out, serve_seconds=0, listener=None, lis
             if listener:
                 listen_out = out / "listener"
                 listen_out.mkdir()
+                repo_root = Path(__file__).resolve().parent.parent
+                listen_pythonpath = f"{repo_root}:{listener_deps}" if listener_deps else str(repo_root)
                 listen = ["apptainer", "exec", "--nv", "--bind", "/projects,/lus",
-                          "--env", "HF_HUB_OFFLINE=1", "--env", f"PYTHONPATH={listener_deps}",
+                          "--env", "HF_HUB_OFFLINE=1", "--env", f"PYTHONPATH={listen_pythonpath}",
                           str(image), "python", "-B", str(Path(__file__).resolve()),
                           "C-listener", "--model", str(listener)]
                 servers.enter_context(ready_server(listen, 18128, listen_out))

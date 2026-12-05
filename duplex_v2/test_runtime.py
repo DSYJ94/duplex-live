@@ -3665,10 +3665,10 @@ function packet(sequence, samples = 1920, identity = 1) {{
 assert.throws(() => new AudioPlayout(context).append(packet(0, 480)), /packet size/);
 player.append(packet(0, 480));
 player.append(packet(1));
-assert.deepEqual(starts, [.08, .10]);
+assert.deepEqual(starts, [.04, .06]);
 player.markText(1, 600, 4);
 player.markText(1, 816, 8);
-context.currentTime = .105;
+context.currentTime = .065;
 assert.deepEqual(player.interrupt(1),
   {{identity:1,played_ms:33,played_text_offset:4,clock:'browser-audio-context'}});
 player.append(packet(2, 291));
@@ -5990,7 +5990,7 @@ def test_local_reasoning_worker_requires_complete_final_content():
             assert payload['chat_template_kwargs'] == {'enable_thinking': True}
             assert payload['include_reasoning'] is False and payload['stream'] is False
             assert payload['thinking_token_budget'] == 1024 and payload['max_tokens'] == 1280
-            assert payload['tool_choice'] == 'auto' and not payload['parallel_tool_calls']
+            assert payload['tool_choice'] == 'auto' and 'parallel_tool_calls' not in payload
             finish, text = next(answers)
             message = dict(reasoning='hidden fixture', content=text)
             if finish == 'tool_calls':
@@ -7889,3 +7889,90 @@ def test_preference_admission_admitted_inputs_validation(tmp_path):
         admission_path.write_text(json.dumps(bad))
         with pytest.raises(ValueError, match='Preference run requires the exact admitted groups'):
             pa.admitted_inputs(graded, admission_path, anchor)
+
+
+def test_resolve_spoken_project_accepts_bird_harbor_alias():
+    from duplex_v2.live import _field_key, resolve_spoken_project
+
+    projects = {'Cedar Beacon': {}, 'Birch Harbour': {}}
+    assert resolve_spoken_project('bird harbor', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Bird Harbour', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Bird Harbor.', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Bird Harbor instead', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Burt Harbor', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Bird Harb', projects) == 'Birch Harbour'
+    assert resolve_spoken_project('Cedar Beacon Cedar like the tree', projects) == 'Cedar Beacon'
+    assert resolve_spoken_project('Cedar Beacon or Birch Harbour', projects) is None
+    assert resolve_spoken_project('Cedar Beacon or Bird Harbor', projects) is None
+    assert _field_key('inspection_code') == _field_key('inspection code')
+
+
+def test_resolve_spoken_field_handles_asr_corruption_without_guessing():
+    from duplex_v2.live import resolve_spoken_field
+
+    assert resolve_spoken_field('inspection code', ['inspection code']) == 'inspection code'
+    assert resolve_spoken_field('inspection_code', ['inspection code']) == 'inspection code'
+    assert resolve_spoken_field('Chaction code', ['inspection code']) == 'inspection code'
+    assert resolve_spoken_field('section code', ['inspection code']) == 'inspection code'
+    assert resolve_spoken_field('Chaction code', ['inspection code', 'hours']) == 'inspection code'
+    assert resolve_spoken_field('traction code', ['inspection code', 'extraction code']) is None
+    assert resolve_spoken_field('hours', ['inspection code']) is None
+    assert resolve_spoken_field('access code', ['inspection code']) is None
+    assert resolve_spoken_field('code', ['inspection code']) is None
+
+
+def test_completed_speech_appends_assistant_to_dialogue_history():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    user_turns = ('What is seven times six?', 'Multiply that by two.')
+    first_reply = 'Seven times six is forty-two.'
+
+    class Listener:
+        async def recognize(self, pcm):
+            return user_turns[pcm[0]]
+
+    class Speaker:
+        async def frames(self, text):
+            yield bytes(480 * 4)
+
+    class Foreground(LocalVLLM):
+        async def foreground_stream(self, prompt, *, history=()):
+            requests.append(self._payload(prompt, history))
+            yield first_reply if prompt.startswith(user_turns[0]) else 'Eighty-four.'
+
+    requests = []
+
+    async def exercise():
+        provider = Foreground('test', 'http://127.0.0.1:18131/v1/chat/completions')
+        app = application({'test': provider}, 'test', speaker=Speaker(), listener=Listener())
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def wait(kind):
+                    while True:
+                        message = await ws.receive(timeout=2)
+                        if message.type == WSMsgType.TEXT and message.json()['kind'] == kind:
+                            return message.json()
+
+                async def say(epoch):
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': epoch})
+                    await ws.send_bytes(bytes([epoch - 1]) * 7680)
+                    await ws.send_json({'kind': 'mic_end', 'capture_epoch': epoch})
+
+                await wait('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await wait('readout_enabled')
+                await say(1)
+                await wait('speech_alignment')
+                await asyncio.sleep(0.25)
+                await say(2)
+                assert (await wait('foreground_result'))['text'] == 'Eighty-four.'
+        assert requests[1]['messages'][1:-1] == [
+            {'role': 'user', 'content': user_turns[0]},
+            {'role': 'assistant', 'content': first_reply},
+        ]
+
+    asyncio.run(exercise())
