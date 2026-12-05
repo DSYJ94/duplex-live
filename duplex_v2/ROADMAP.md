@@ -3,6 +3,14 @@
 *Updated: 2026-12-05 (`codex/duplex-v2-sprint`)*  
 *Detailed primary-source audit & architecture spec:* [PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md](../docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md)
 
+## Current review checkpoint — 5 December 2026
+
+The goal is **blocked** by OpenAI Realtime HTTP 401 `invalid_api_key`. GCP token refresh passed. Gate C remains **6/7**. Commits `509880c4`, `26aad523` and `4478a2bb` contain the Safety work, Phase 1.5 runtime and archived experimental probes respectively. The final CPU suite passed **211 tests**, with **16 dependency skips**. See the [external review snapshot and evidence inventory](../HANDOFF.md#external-review-snapshot--5-december-2026).
+
+The final-name recognition fix and frozen redirect replay `9102462` passed. The client received 47 replacement PCM packets and zero retired-lookup PCM packets. The 50-trial physical acoustic acceptance remains pending. The earlier 37-step Chrome result predates the latest runtime changes.
+
+Resume at the Realtime credential check, then matched Safety and all-seven promotion readback. Continue to promoted milestone packing, bit-exact GCP restore and an HTTPS/WSS Chrome gate before physical room acceptance. Phase 2 begins after Gate C and GCP serving pass.
+
 ## Current Status (`bf16-pref-v9b` — 6 of 7 Automated Gate C Checks Passed)
 - **Lineage (`$STAGE = /lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG`):**
   - Base `Qwen/Qwen3.6-35B-A3B` (`345d467b117d1fd5eda9b879a5988de9ae5f47a7`) -> Rank-32 LoRA `SFT-v9` (`update 302`, `9fec43571d75526b57a7e9fef4d8ec7bdb2e4afec0e02c91368e22abb7199c38`) -> Clipped offline GRPO **`bf16-pref-v9b`** (`update 163`, `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`).
@@ -35,27 +43,52 @@
 ## Phase 1.5 — GCP Always-On Serving Endpoints & GPT-Live / TML Live-Room Upgrades
 1. **Always-On GCP GPU Serving Endpoint (`europe-west2` London / `europe-west4`):**
    - Deploy restored BF16 `bf16-pref-v9b` (`S1`), `Qwen3.6-35B-A3B` (`S2`), `Nemotron` streaming ASR, and warmed `Charlotte` `Qwen3-TTS` on GCE/GKE (`a3-highgpu-2g` 2× H100-80GB or `a2-ultragpu-2g` 2× A100-80GB — avoiding Cloud Run's hard 60-minute WebSocket timeout).
-   - Launch `Mac-switch --local-services --gemini-api-key-env GEMINI_API_KEY --allowed-origin https://<domain>` behind Caddy/Envoy TLS + Cloud IAP, adding `--daemon` supervision (lifting the 60-min `MAX_ROOM_MINUTES` cap) and per-room ASR worker concurrency.
+   - Launch `Mac-switch --local-services --gemini-api-key-env GEMINI_API_KEY --allowed-origin https://<domain>` behind Caddy/Envoy TLS + Cloud IAP. Use the committed `--daemon` supervision and per-room ASR replicas, then verify restart and concurrency on that endpoint.
    - *Completion criterion:* Muted Chrome Gate passes end-to-end against the `https://` GCP endpoint with zero SSH tunnels or Slurm jobs.
 2. **Sub-400 ms Streaming Speech & Turn-Taking Polish (`--model-turns`):**
-   - **First-clause TTS synthesis:** Split the first spoken chunk on clause punctuation (`[,;:]\s` after `>= 8` words) and flush immediately on terminal punctuation (`speech.py`), plus speculative `--model-turns` prevoicing at `160 ms` silence (`quiet == 2`) and a mid-hold pause re-probe at `960 ms` (`live.py`).
-   - **Duck-before-kill backchannel protection:** On `20 ms` `voiced_onset`, ramp `playout.js` gain to `0.15` (`-16.5 dB`) over `15 ms` and confirm `>= 8/14` voiced windows (`140 ms`) before hard-cutting (`~168 ms` total cutoff, safely `< 250 ms` gate; smoothly unduck on brief coughs/`"mm"` continuers).
-   - **Unthrottled `S2` worker & history integrity:** Raise `C-worker` `--max-model-len` from `4096` to `16384` (`launch.py`), expand `S2` `reasoning_budget` to `2048–4096` (`providers.py`), and preserve user turn context across tool calls (`live.py`).
-   - **WebRTC + Opus WAN Media Gateway:** Terminate `24–48 kbps` Opus/WebRTC at the edge (replacing `1.54 Mbps` raw `float32` TCP WebSocket framing over WAN) for packet-loss concealment, adaptive jitter buffering, and hardware AEC.
+   - Clause streaming, the 960 ms mid-hold re-probe and ducking before confirmed interruption are committed. Measure their first-playout and cutoff behavior on the deployed endpoint.
+   - The committed worker uses a 16,384-token context and a 2,048-token reasoning budget. Verify task completion and spoken history under concurrent load.
+   - WebRTC microphone transport and Opus replies are committed with muted Chrome and relay fixture evidence. Qualify both directions over the GCP WAN path.
+   - The earlier 160 ms speculative-prevoicing proposal remains outside the verified completed feature set. Qualify any such change separately after the current release gates.
 3. **50-Trial Physical Mac Acoustic Room Acceptance:**
    - Run the physical speaker-and-microphone room trials in [ROOM-TRIALS.md](ROOM-TRIALS.md) and score with `Live-room-score` (`ordinary/clarification acoustic p95 < 500 ms`, `barge cutoff p95 < 250 ms`, single continuous session).
 
 ---
 
-## Phase 2 — Medium-Term (GCP Credits): Online Multi-Turn Duplex RL & Next-Gen Stack
+## Phase 2 — Medium-Term (GCP Credits): Online Multi-Turn RL, Production `S1`/`S2` Balance & Prosody Hybrid
 1. **Colocated Multi-Turn Online GRPO (`verl` + FSDP2 + vLLM on GCP H100s):**
+   - Start only after Gate C is 7/7 and the restored GCP endpoint passes its live Chrome gate. Keep the archived FSDP2 causal-prefix probes as diagnostic evidence.
+   - Use fast vLLM generation with qualified verl truncated/masked importance-sampling correction for the observed DeltaNet/MoE score offsets. Preserve router and action-row sync, reject partial weight publication, and qualify corrected updates before admitting training.
    - Initialize from `bf16-pref-v9b` on `a3-highgpu-8g` (`8× H100-80GB`), running `verl` HybridEngine (`strategy=fsdp2`, `rollout.mode=colocated`, `gpu_memory_utilization=0.55`, `multi_turn.enable=True`).
    - Sync **all** trainable adapter tensors (`mlp.gate` router LoRAs + sparse `action_delta` rows `[248077, 248078]` on `embed_tokens` and `lm_head`, `sft_lora.py`) into vLLM before each rollout step.
    - Train 4–8 turn episodes against an interactive duplex user simulator (hesitations, overlapping barge-in pivots, hedged/explicit cancellations, `S2` receipt arrivals) with Vertex/Gemini rubric judging and KL `0.04` anchor to `bf16-pref-v9b`.
    - *Completion criterion:* Online-RL export improves multi-turn recovery and Full-Duplex-Bench v2 scores while preserving all 7 Gate C promotion thresholds.
-2. **Zero-Retraining `S2` Backbone Upgrade (`Qwen4-35B-A3B`):**
-   - Swap `Qwen4-35B-A3B` (`enable_thinking=True`) into the asynchronous `C-worker` (`S2`) lane; retain `Qwen3.6-35B-A3B` on `S1` unless full rank-32 SFT + RL retraining is scheduled.
+2. **Production-Grade `S1` vs. `S2` Orchestration & `Qwen4` Worker Upgrade:**
+   - **"Answer-Then-Deepen" Speculative Shadow `S2`:** On non-trivial open-ended prompts, `S1` delivers high-confidence framing immediately (`<400 ms`) while silently launching `S2` in parallel; when `S2` finishes `2–3 s` later, `live.py` weaves verified deeper details or corrections seamlessly into `S1`'s continuation (dropping redundant shadow receipts).
+   - **Net-Utility Online RL Routing Calibration:** Score paired direct-`S1` vs. `delegate_task` rollouts under $R = \text{AnswerQuality} - \lambda \cdot \text{DelegationWaitCost}$ during Phase 2 GRPO so `S1` learns its true capability boundary directly from reward contrast.
+   - **Synchronous `<5 ms` `S1` Micro-Tools + Decoupled `Qwen4-35B-A3B` `S2`:** Expose deterministic local math/unit/date helpers (`worker_math.py`) synchronously to `S1`, and swap `Qwen4-35B-A3B` (`enable_thinking=True`) into the asynchronous `C-worker` (`S2`) lane (`0` `S1` retraining needed).
    - Released candidate for the separate H100 worker is official `Qwen/Qwen4-35B-A3B-FP8` at `4d35041fcd017a5608bd83bb65388757919d029c`. Keep official BF16 revision `849378c8db0d4537b7c6731738147378729d8920` as the numerical comparator. The upstream recipe describes about 39.7 GB of GPU-resident FP8 weights and 20.5 GB of host n-gram tables before runtime headroom. The H100 text-only recipe uses the Qwen4 reasoning parser and one GPU. Its JSON digest is `a48beef4443564f63d2d6d96866205db444c041894eea87a9daa3e82515f7b34` and the recipe image's Linux amd64 manifest is `vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae`. Verify the candidate driver and inference on the actual worker. [Official FP8 revision](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/commit/4d35041fcd017a5608bd83bb65388757919d029c) · [Upstream H100 recipe](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B.json?hardware=h100&features=reasoning,text_only) · [Docker Hub manifest metadata](https://hub.docker.com/v2/repositories/vllm/vllm-openai/tags/qwen4)
    - Qualify the new worker on its own endpoint and keep the existing Qwen3.6 worker as the comparator. Verify the Qwen4 tokenizer and reasoning parser, the worker budget and final-only response handling at `reasoning_effort=high`, and run the same frozen S2 tasks with a mid-session switch, redirect and cancellation. Require correct grounded results, zero leaked reasoning or retired receipts, and record completion time under matched load before promoting the worker. [Qwen4 model card](https://huggingface.co/Qwen/Qwen4-35B-A3B)
-3. **Audio-Prosody Turn Conditioning:**
-   - Augment `PartialTurnEndpoint` pause-tag conditioning with continuous prosodic/acoustic end-of-turn features so pitch/lengthening cues inform `<|wait|>` vs floor-taking alongside lexical partials.
+3. **Track A (Hybrid Production Baseline) — Prosody-Augmented Streaming Hybrid & Multi-Voice Bank:**
+   - Augment `PartialTurnEndpoint` (`[pause_ms=...]`) with continuous frame-level acoustic/prosody features from the 24 kHz mic stream (trailing F0 pitch slope, energy drop, vowel lengthening, and laugh/sigh tags) alongside `Nemotron` lexical partials.
+   - Expand `QwenSpeaker.cached` (`--tts-speaker-embedding`) from single `Charlotte` into a pre-warmed **multi-voice persona bank** (male/female, UK/US/international accents, plus explicit-consent studio/user voice cloning gated by `voice_intake.py` permission digests and `voice_panel.py` MOS checks).
+
+---
+
+## Phase 2.5 / v3 — Track B (Committed Parallel Track): Audio-Native "Thinker-Talker" Duplex Stack
+*Primary-source design & literature review:* [AUDIO-NATIVE-DUPLEX-AND-THINKER-TALKER-RESEARCH-2026-12-05.md](../docs/AUDIO-NATIVE-DUPLEX-AND-THINKER-TALKER-RESEARCH-2026-12-05.md)
+
+Execute an audio-native training track alongside the Prosody-Augmented Hybrid (Track A), removing the `Nemotron` STT text choke point while keeping pretrained MoE experts **100% frozen** (zero world-knowledge pretraining, zero modality interference):
+
+1. **Reusable Frozen Audio Ear + Per-Thinker 2-Layer MLP Projector (`Freeze-Omni` / `Qwen-Omni` Stage 1 Pattern):**
+   - Keep a **shared frozen streaming audio encoder** (`Qwen AuT` or causal `Whisper-large-v3`) reusable across every Thinker scale; train only a Thinker-specific **2-layer MLP projector (`d_audio -> d_model`, `~20–100M` params)** on paired speech-text data + our `r=32` duplex LoRA (`mlp.gate` routers + `<|wait|>`/`<|backchannel|>` + `S2` tools).
+2. **Small vs. Large `S1` MoE Thinker Experiment Matrix:**
+   - **Small `S1` Thinker (`1× H100` serve):**
+     - **`Qwen/Qwen3.6-35B-A3B`** (`~3B` active, `Freeze-Omni` projector graft — direct controlled A/B against Track A `bf16-pref-v9b`) and **`Qwen/Qwen3-Omni-30B-A3B`** (`Apache 2.0`, `arXiv:2509.17765`, pre-aligned `20M`-hr `AuT` encoder).
+   - **Large `S1` Thinker (`1–4× H100` FP8/MXFP4 serve — Candidate Bake-Off):**
+     - **Primary:** **`Qwen/Qwen3.5-122B-A10B`** (`122B` total / `10B` active, `2× H100` FP8 — same DeltaNet+MoE family and tokenizer, `3.5×` knowledge capacity).
+     - **Comparators:** **`Mistral Small 4`** (`119B` / `6.5B` active, `Apache 2.0`, `1–2× H100`), **`OpenAI gpt-oss-120b`** (`117B` / `5.1B` active, `Apache 2.0`, `1× H100` MXFP4 with reasoning-channel suppression), and **`Qwen/Qwen3-235B-A22B`** (`235B` / `22B` active, `Apache 2.0`, `4× H100`).
+3. **Dual Pluggable Talker Paths (`--talker=qwen3-tts | neural-talker` on the Same Thinker):**
+   - **Talker Path 1 (`Qwen3-TTS` Mouth — Zero Talker Training):** Feeds the Audio-In Thinker's streamed text tokens $y_t$ directly into `Qwen3-TTS` (`Charlotte` + multi-voice speaker-embedding bank, `~22 ms` first chunk) for immediate deployment and clean input-side A/B testing.
+   - **Talker Path 2 (Trainable Hidden-State-Conditioned Neural Talker):** Freezes the trained Audio-In Thinker and trains a streaming codec Talker (`12–25 Hz` multi-codebook AR + causal `Code2Wav` ConvNet) conditioned jointly on **Thinker hidden states + tokens $(h_t, y_t)$** and **target speaker embedding $e_{\text{spk}}$**, preserving emotional prosody/emphasis from $h_t$ while supporting multi-voice switching and consented voice cloning without touching the Thinker.
+   - *Completion criterion:* Head-to-head blind evaluation of Track B (Small vs. Large Thinker × Path 1 vs. Path 2 Talker) against Track A Hybrid on Gate C, `Full-Duplex-Bench v2`, accented/noisy entity speech, and `voice_panel.py` MOS.

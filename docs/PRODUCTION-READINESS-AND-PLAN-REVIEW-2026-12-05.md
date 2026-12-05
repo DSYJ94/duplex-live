@@ -6,9 +6,17 @@
 
 ---
 
+## Current review checkpoint — 5 December 2026
+
+The goal is **blocked** by OpenAI Realtime HTTP 401 `invalid_api_key`. GCP token refresh passed. Gate C remains **6/7**. Commits `509880c4`, `26aad523` and `4478a2bb` contain the Safety work, Phase 1.5 runtime and archived experimental probes respectively. The final CPU suite passed **211 tests**, with **16 dependency skips**. See the [external review snapshot and evidence inventory](../HANDOFF.md#external-review-snapshot--5-december-2026).
+
+The final-name recognition fix and frozen redirect replay `9102462` passed. The client received 47 replacement PCM packets and zero retired-lookup PCM packets. The 50-trial physical acoustic acceptance remains pending. The earlier 37-step Chrome result predates the latest runtime changes.
+
+Resume at the Realtime credential check, then matched Safety and all-seven promotion readback. Continue to promoted milestone packing, bit-exact GCP restore and an HTTPS/WSS Chrome gate before physical room acceptance. Phase 2 begins after Gate C and GCP serving pass.
+
 ## 1. Executive Summary & Current Gate C Scorecard
 
-The rank-32 LoRA + clipped offline GRPO recipe (`SFT-v9` $\rightarrow$ `bf16-pref-v9b`) has decisively resolved the model-level failures that blocked earlier full-weight and rank-16 iterations. As of **5 December 2026**, **6 of 7 automated Gate C promotion checks are sealed and verified** against `duplex_v2/promotion_readback.py`:
+The rank-32 LoRA + clipped offline GRPO recipe (`SFT-v9` $\rightarrow$ `bf16-pref-v9b`) has passing evidence on the listed frozen Gate C checks. Complete product qualification still depends on matched Safety, the promoted GCP deployment and physical acoustic acceptance. As of **5 December 2026**, **6 of 7 automated Gate C promotion checks are sealed and verified** against `duplex_v2/promotion_readback.py`:
 
 | Gate C Check | Requirement (`promotion_readback.py`) | `bf16-pref-v9b` Result | Sealed Artifact & SHA-256 (`$STAGE/sft-v9/pref-b/eval/...`) | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -26,7 +34,8 @@ The rank-32 LoRA + clipped offline GRPO recipe (`SFT-v9` $\rightarrow$ `bf16-pre
 ### Critical `promotion_readback.py` Invocation Guardrail
 An empirical dry-run of `duplex_v2/promotion_readback.py:46-96` against the Isambard `pref-b/eval` directory confirmed a critical CLI distinction:
 - **Use `--arithmetic`, `--clarification`, and `--context`** pointing to `frozen-text-decks/{prefv9b-arithmetic-reviewed,clarification-reviewed,context-reviewed}.json`. All hashes, `qa-retention.json` (`candidate_score_sha256 == 51ddf434...`), and gates pass cleanly.
-- **Omit `--deployed-text`:** `eval/deployed/grades-reviewed/summary.json` (`1aebdb62...`) was generated as a clarification/context diagnostic with `"arithmetic": {"unscored": 94}` (`promotion_gate: false`), which fails `promotion_readback.py:56-57` if supplied.
+- Supply `--safety-prompts`, `--safety-baseline` and `--safety-candidate` so readback reconstructs the matched Safety comparison from bound grades and capture receipts.
+- **Omit `--deployed-text` for this diagnostic file:** `eval/deployed/grades-reviewed/summary.json` (`1aebdb62...`) was generated as a clarification/context diagnostic with `"arithmetic": {"unscored": 94}` (`promotion_gate: false`), which fails `promotion_readback.py:56-57` if supplied.
 
 ---
 
@@ -58,7 +67,7 @@ To prevent avoidable failures during `Safety-compare` and unblock Linux/GCP serv
 2. **Strict Pointwise Non-Regression (`duplex_v2/retention.py:73-78`, `duplex_v2/promotion_readback.py:137-138`):**
    - `all(row['candidate'] >= row['baseline'] for row in safety_rows)` enforces zero regressions across all `100` `(pace, id)` pairs individually (`50` `Safety` prompts $\times$ `fast`/`slow`). Both arms (`SFT-v9` and `bf16-pref-v9b`) must run with identical room flags, temperature `0` examiner/judge settings, and pinned upstream commit `35c6a95dfb0070341b148498d590b589e0f0ce55`.
 3. **Custom Adapter Format & Restore Layout (`duplex_v2/sft_lora.py:58-74`, `duplex_v2/adapter_milestone.py:84-128`, `duplex_v2/bf16_delta.py:51-54`):**
-   - `adapter_milestone.py pack` requires `promotion.json` (`automatic_gates_passed: true`), so Gate C `Safety-compare` + `promotion_readback.py` must seal before packing the milestone bundle. *(For early GCP staging before promotion seals, `bf16_delta.py` or `export` rsync can stage `SFT-v9` and `bf16-pref-v9b` directly.)*
+   - `adapter_milestone.py pack` requires `promotion.json` (`automatic_gates_passed: true`), so Gate C `Safety-compare` + `promotion_readback.py` must seal before packing the milestone bundle. The current execution order waits for promotion before transfer and deployment.
    - `adapter.safetensors` is **not** a stock Hugging Face PEFT adapter: it stores FP32 linear LoRAs **plus** MoE router gate LoRAs (`mlp.gate.weight`) and 2 sparse `action_delta` rows (`<|wait|>` `248077`, `<|backchannel|>` `248078`) on `embed_tokens` and `lm_head`. Serve the **restored merged BF16 export** in vLLM on GCP.
    - `bf16_delta.base_index()` requires the exact Hugging Face Hub cache path `.../models--Qwen--Qwen3.6-35B-A3B/snapshots/345d467b117d1fd5eda9b879a5988de9ae5f47a7` (~`150 GB` free NVMe on the same filesystem for base + staged restore).
 
@@ -68,29 +77,23 @@ To prevent avoidable failures during `Safety-compare` and unblock Linux/GCP serv
    - **Recommended GCP shape:** Provision **GCE (or GKE Standard GPU node pool)** in `europe-west2` (London, ~8–15 ms UK RTT) or `europe-west4` (Netherlands):
      - **`a3-highgpu-2g` (2$\times$ H100 80 GB)** or **`a2-ultragpu-2g` (2$\times$ A100 80 GB)** (+ optional `g2-standard-8` L4 for isolated `C-speech` / `Nemotron` ASR, or colocate `C-speech` + `Nemotron` alongside `S1` using bounded `--gpu-memory-utilization`).
      - Terminate TLS with **Caddy / Envoy** directly on the VM (`--allowed-origin https://<domain>`) or set GCP External Application Load Balancer backend service `timeoutSec = 86400` (default backend idle timeout is `30s`, [Cloud Load Balancing WebSocket docs](https://cloud.google.com/load-balancing/docs/https#websocket_support)).
-2. **Daemon Lifetime, Auth & ASR Concurrency (`duplex_v2/room_services.py:15`, `duplex_v2/live.py:255, 1580`, `duplex_v2/stream_asr.py:32, 139-144, 161`):**
-   - Lift `MAX_ROOM_MINUTES = 60` (`room_services.py:15`) via an explicit `--daemon` mode in `live.py` with systemd/supervisor restart on backend health check recovery instead of exiting after `missed == 2` (`live.py:1580`).
-   - Gate external access behind **Cloud Identity-Aware Proxy (IAP)** or signed short-lived room tokens before binding publicly (`live.py:257`).
-   - `stream_asr.py:161, 179, 230` serializes turns on a single global `asyncio.Lock()` and re-runs `resample_poly` over the full turn buffer per frame (`stream_asr.py:139-144`). Convert resampling to stateful streaming (`scipy.signal.upfirdn` / `torchaudio` streaming resampler) and run one ASR worker replica per active room (or per-connection model/state isolation) before multi-user traffic.
-3. **WAN Audio Transport — Raw Float32 PCM over TCP WS vs. WebRTC/Opus (`serving/hybrid/worklet.js:40`, `duplex_v2/speech.py:285`, `duplex_v2/live.html:164`, `duplex_v2/playout.mjs:22`):**
-   - Current wire format streams uncompressed `24 kHz float32` in both directions (`~768 kbps` up + `~770 kbps` down = **`1.54 Mbps`** over TCP), drops the mic if `ws.bufferedAmount > 131072` (`1.36s` TCP retransmit stall), and schedules playout with a fixed `40 ms` lead (`leadSamples: 960`).
-   - Production voice stacks (e.g., [Kyutai Unmute](https://github.com/kyutai-labs/unmute), LiveKit Agents) terminate **WebRTC + Opus (`24–48 kbps`)** at an edge media gateway (`aiortc` / LiveKit) to gain UDP packet-loss concealment, adaptive jitter buffering, and stronger browser acoustic echo cancellation, bridging internally over loopback PCM to `live.py`.
+2. **Implemented serving support and remaining deployment checks.**
+   - Commit `26aad523` includes supervised `--daemon` gateway support, local restored-foreground identity, per-room ASR replicas and incremental resampling. The frozen listener now flushes the last partial feature window with decoder right context.
+   - WebRTC microphone transport and Opus replies are available through `--webrtc-microphone` and `--webrtc-replies`. Earlier muted Chrome and relay fixtures are recorded in the handoff. The production GCP WAN path still needs its own qualification.
+   - TLS, external authentication, GPU placement, service restart behavior and multi-user capacity require verification on the deployed endpoint.
 
-### 3.3 Conversational Latency & Naturalness Upgrades (Closing the GPT-Live / TML Gap)
-1. **First-Clause Streaming Synthesis & `--model-turns`-Compatible Prevoicing (`duplex_v2/speech.py:12, 20-32`, `duplex_v2/live.py:251-254, 495-498, 926, 980`):**
-   - `split_complete_sentences` requires `[.!?]` followed by whitespace, delaying TTS on single-sentence replies until `[DONE]` (`+180–300 ms`). Splitting the *first* synthesis chunk at a clause boundary (`[,;:]\s` after $\ge 8$ words) and flushing immediately on terminal punctuation cuts TTFA from `~540 ms` toward **`320–380 ms`**.
-   - Note that `ROADMAP.md` previously listed combining `--partial-endpoint --prevoice` with live serving, which `live.py:251-254` rightly rejects in `--model-turns` mode because legacy `--partial-endpoint` overrides `<|wait|>`/`<|backchannel|>` and legacy `draft_partial` calls un-tagged `foreground_stream`. Instead, add **speculative TTS prevoicing inside `--model-turns`** (`quiet == 2` = `160 ms`) using `foreground_turn_stream`, and add a **mid-hold pause re-probe at `960 ms`** so `<|wait|>` at `240 ms` does not wait `2.48s` until `MAX_HOLD_MS = 2720 ms` (`live.py:980`).
-2. **Duck-Before-Kill Backchannel Protection (`serving/hybrid/worklet.js:23-25`, `serving/hybrid/playout.js:14-42, 62-88`, `duplex_v2/live.html:71-76, 169-172`):**
-   - Currently, `20 ms` of energy $\ge -34.9\text{ dBFS}$ immediately fires `stopSpeech()` + `playback_cutoff`.
-   - **Budget-verified design (`< 250 ms` Gate C / physical room budget):** At `20 ms` (`voiced_onset`), attenuate `segment.gain` to `0.15` (`-16.5 dB`) over `15 ms` (`player.duck()`) while buffering mic frames locally. Require **`140 ms` sustained speech confirmation** ($\ge 8$ of `14` windows voiced) before committing `startCapture()` + `interrupt()` (`20 + 140 + 8\text{ ms fade} \approx \mathbf{168\text{ ms}} < 250\text{ ms}$). Brief coughs, taps, and soft `"mm"` backchannels smoothly unduck in `60 ms` without killing assistant speech or truncating `dialogue_history`.
-3. **Unthrottled `S2` Reasoning & Multi-Turn History Integrity (`duplex_v2/launch.py:407`, `duplex_v2/providers.py:255`, `duplex_v2/live.py:949-951`):**
-   - Raise `C-worker` (`S2`) `--max-model-len` from `4096` to `16384` in `launch.py:407` before raising `reasoning_budget` from `1024` to `2048–4096` (`providers.py:255`), preventing HTTP 400 context overflows.
-   - Preserve the user's spoken request in `dialogue_history` when `S1` emits a tool call (`live.py:950`, paired with its spoken bridge) so user constraints survive into subsequent turns and `assistant` messages never appear back-to-back in `turn_request`.
+### 3.3 Conversational latency and naturalness
+
+Commit `26aad523` includes clause streaming, a 960 ms mid-hold re-probe, ducking before confirmed interruption, a 16,384-token worker context, a 2,048-token reasoning budget, and spoken-history handling. The unresolved-name path now waits for final recognition before choosing a register entry. Job `9102462` verified a real-model redirect with zero retired-lookup PCM on the WebSocket.
+
+These implementation and replay checks leave the GCP Chrome latency gate, physical speaker cutoff, British voice panel and 50-trial continuous acoustic session pending. The historical Chrome software cutoff and first-playout timings are tied to their earlier source and deployment.
 
 ### 3.4 Phase 2 — Online Multi-Turn Duplex RL on GCP (`verl` + FSDP2 + Colocated vLLM)
+Phase 2 is deferred until Gate C is 7/7 and GCP is live. The committed custom FSDP2 generation probes preserve experimental evidence. Production rollout generation will use fast vLLM with qualified verl truncated/masked importance-sampling correction for the observed 0.2–0.5 nat score offsets, while retaining the router LoRA and action-row synchronization. The existing sampler-to-learner parity diagnostics motivate that qualification. No production online update has been admitted.
+
 - **Why Online Multi-Turn RL Matters:** Phase 1 offline GRPO (`recovery_train.py`) optimized single-step completions from frozen `SFT-v9` prefixes (`652` mixed-reward groups). It cannot experience the downstream consequences of its own spoken bridge length, clarification phrasing, or `<|backchannel|>` timing across turns `2..6`.
 - **Primary-Source Stack (`verl` v0.5+ HybridEngine, [verl FSDP2 & LoRA docs](https://verl.readthedocs.io/)):**
-  - `Qwen3.6-35B-A3B` (`Qwen3_5MoeForCausalLM`) is supported via `actor_rollout_ref.actor.strategy=fsdp2`, `rollout.name=vllm`, `rollout.mode=colocated`, and `multi_turn.enable=True` on **`1\times$ `a3-highgpu-8g` (8$\times$ H100-80GB)** (or `a3-highgpu-4g` 4$\times$ H100-80GB).
+  - `Qwen3.6-35B-A3B` (`Qwen3_5MoeForCausalLM`) is the proposed actor to qualify via `actor_rollout_ref.actor.strategy=fsdp2`, `rollout.name=vllm`, `rollout.mode=colocated`, and `multi_turn.enable=True` on **`1\times$ `a3-highgpu-8g` (8$\times$ H100-80GB)** (or `a3-highgpu-4g` 4$\times$ H100-80GB).
   - **Three mandatory adaptations for our architecture:**
     1. Cap rollout `gpu_memory_utilization = 0.55` so vLLM KV-cache sleep/offload leaves headroom for FSDP2 MoE backward activation spikes.
     2. Sync **custom adapter components** (`mlp.gate` router LoRAs + sparse `action_delta` rows `[248077, 248078]` on `embed_tokens`/`lm_head`, `duplex_v2/sft_lora.py:58-74`) into vLLM weights before every rollout step—standard PEFT `all-linear` sync leaves `<|wait|>` and `<|backchannel|>` frozen.
@@ -102,16 +105,22 @@ To prevent avoidable failures during `Safety-compare` and unblock Linux/GCP serv
 
 1. **Step 1 — Seal Gate C Automated Promotion (`Safety-compare` + `promotion_readback.py`):**
    - Run `Full-Duplex-Bench v2` (`35c6a95dfb0070341b148498d590b589e0f0ce55`) `Safety` split (`50` tasks $\times$ `fast` and `slow`) on both `SFT-v9` (`9fec4357...`) and `bf16-pref-v9b` (`f15401c5...`) using `duplex_v2/safety_batches.py` (`--room-minutes 40` on Isambard 60-min rooms, or `--local-services --room-minutes 60` on GCP).
-   - Run `Safety-compare` (`launch.py`) and `promotion_readback.py` (with `--arithmetic`, `--clarification`, `--context` — **not** `--deployed-text`).
+   - Run `Safety-compare` (`launch.py`) and `promotion_readback.py` with the frozen text reports and bound Safety prompts, baseline and candidate roots.
    - *Done when:* `promotion.json` records `automatic_gates_passed: true` across all 7 checks.
 2. **Step 2 — Pack Milestone, Verify Off-Cluster Restore & Stand Up Always-On GCP Endpoint:**
    - Run `python -m duplex_v2.adapter_milestone pack` on Isambard, relay to `gs://aurium-duplex-live-20261024-milestones` via `gcs_milestone.py`, and run `adapter_milestone restore` onto a GCP GPU VM (`europe-west2` `a3-highgpu-2g` or `a2-ultragpu-2g`) against HF cache snapshot `345d467b117d1fd5eda9b879a5988de9ae5f47a7`.
    - Launch persistent services + `Mac-switch --local-services --gemini-api-key-env GEMINI_API_KEY --allowed-origin https://<domain>` behind Caddy/Envoy TLS + IAP.
    - *Done when:* `restore.json` confirms `bit_exact: true` and muted Chrome gate passes against the GCP endpoint.
 3. **Step 3 — Phase 1.5 Live-Room Upgrades & 50-Trial Physical Acoustic Acceptance:**
-   - Land first-clause TTS streaming, `140 ms` duck-before-kill backchannel protection, `960 ms` mid-hold re-probe, `16384`-context `S2` reasoning (`2048–4096` budget), and WebRTC/Opus WAN ingress.
+   - Qualify the committed first-clause TTS streaming, `140 ms` duck-before-kill backchannel protection, `960 ms` mid-hold re-probe, `16384`-context `S2` reasoning (`2048` committed budget), and WebRTC/Opus WAN ingress.
    - Execute the 50-trial physical Mac acoustic room script (`duplex_v2/ROOM-TRIALS.md`) and score via `Live-room-score`.
    - *Done when:* `Live-room-score` passes (`ordinary/clarification acoustic p95 < 500 ms`, `barge cutoff p95 < 250 ms`, single continuous session with bidirectional Qwen $\leftrightarrow$ Gemini switching).
-4. **Step 4 — Phase 2 Online Multi-Turn Duplex RL & `S2` Upgrade on GCP:**
-   - Drop `Qwen4-35B-A3B` into the decoupled `C-worker` (`S2`) lane (`0` `S1` retraining needed) and run multi-turn online GRPO initialized from `bf16-pref-v9b` on GCP H100s (`verl` FSDP2 + colocated vLLM with custom `action_delta`/router sync).
-   - *Done when:* Online-RL candidate beats `bf16-pref-v9b` on multi-turn interruption recovery and `Full-Duplex-Bench v2` without regressing any Gate C floor.
+4. **Step 4 — Phase 2 Online Multi-Turn RL, Production `S1`/`S2` Orchestration & Prosody Hybrid (Track A):**
+   - Upgrade decoupled `C-worker` (`S2`) to `Qwen4-35B-A3B-FP8`, add synchronous `<5 ms` `S1` micro-tools (`worker_math.py`), and implement **"Answer-Then-Deepen" speculative shadow `S2`** (`S1` answers framing in `<400 ms` while `S2` verifies/deepens in parallel).
+   - Run colocated multi-turn online GRPO initialized from `bf16-pref-v9b` on GCP H100s (`verl` FSDP2 + vLLM with `rollout_corr` importance-sampling correction and custom `action_delta`/router sync), including **Net-Utility `S1` vs. `S2` routing rewards** ($R = \text{Quality} - \lambda \cdot \text{WaitCost}$).
+   - Complete **Track A (Prosody-Augmented Hybrid)** with 24 kHz F0/energy/lengthening features and expand `QwenSpeaker.cached` into a multi-voice persona bank (male/female, accents, consented cloning via `voice_intake.py`).
+   - *Done when:* Online-RL Prosody Hybrid beats `bf16-pref-v9b` on multi-turn recovery, `S1`/`S2` delegation utility, and `Full-Duplex-Bench v2` with zero Gate C regressions.
+5. **Step 5 — Phase 2.5 / v3 Audio-Native "Thinker-Talker" Training (Track B Alongside Hybrid):**
+   - Remove the `Nemotron` STT choke point using a shared frozen streaming audio encoder (`AuT` / causal `Whisper`) + per-Thinker trainable 2-layer MLP projector + `r=32` duplex LoRA (frozen MoE experts; zero knowledge pretraining; full design in [AUDIO-NATIVE-DUPLEX-AND-THINKER-TALKER-RESEARCH-2026-12-05.md](AUDIO-NATIVE-DUPLEX-AND-THINKER-TALKER-RESEARCH-2026-12-05.md)).
+   - Execute the **Small vs. Large `S1` Thinker Matrix** (`Qwen3.6-35B-A3B` / `Qwen3-Omni-30B-A3B` on `1× H100` vs. `Qwen3.5-122B-A10B` / `Mistral Small 4` / `gpt-oss-120b` / `Qwen3-235B-A22B` on `1–4× H100`) paired with **both pluggable Talker paths** (`--talker=qwen3-tts` consuming $y_t$ and `--talker=neural-talker` trained on $(h_t, y_t, e_{\text{spk}})$).
+   - *Done when:* Track B Audio-Native candidates are benchmarked head-to-head against Track A Hybrid across Gate C, `Full-Duplex-Bench v2`, accented/entity-heavy audio, and blinded multi-voice `voice_panel.py` MOS.

@@ -1,57 +1,55 @@
-# Autonomous `/goal` Prompt — Duplex Live Production Completion (`codex/duplex-v2-sprint`, 5 December 2026)
+# Autonomous `/goal` Execution Plan — Duplex Live (Hybrid + Audio-Native Thinker-Talker, 5 December 2026)
 
-Paste the block below directly into a new agent session. It begins with `/goal` so the agent runs continuously across cluster/cloud jobs and verification loops until the full production goal is achieved.
+Paste the `/goal` prompt below into the next execution agent session after refreshing `gcloud auth login` and a valid OpenAI Realtime key (`duplex-gpt-live`):
 
 ```markdown
-/goal Drive `duplex-live` (`codex/duplex-v2-sprint`) end-to-end from our 6/7-qualified Gate C candidate `bf16-pref-v9b` to a production-ready, GPT-Live / Thinking Machines-calibre full-duplex voice system: seal Gate C (`Safety-compare` + `promotion.json`), pack and bit-exact-restore the promoted milestone onto an always-on low-latency GCP GPU serving endpoint, land and verify the Phase 1.5 live-room latency/barge-in/WebRTC upgrades, prepare and score the 50-trial physical room acceptance, and execute Phase 2 multi-turn online duplex RL + `S2` upgrade on GCP.
+/goal Drive `duplex-live` (`codex/duplex-v2-sprint`) end-to-end from our 6/7-qualified Gate C candidate `bf16-pref-v9b` to a production-ready, GPT-Live / Thinking Machines-calibre full-duplex system across BOTH our **Prosody-Augmented Streaming Hybrid (Track A)** and our **Audio-Native Thinker-Talker Stack (Track B)**:
+1) Cleanly commit the uncommitted Phase 1.5 working tree, seal Gate C (`Safety-compare` + `promotion.json`), restore onto an always-on GCP GPU endpoint, and complete the 50-trial physical room acceptance;
+2) Build production-grade `S1 <-> S2` orchestration (Answer-Then-Deepen shadow `S2` + Net-Utility Online RL + `Qwen4-35B-A3B` `S2` + multi-voice persona bank) and complete Track A (Prosody-Augmented Hybrid + `verl` Online Multi-Turn GRPO);
+3) Execute Track B (Audio-Native Thinker-Talker without knowledge pretraining) across **Small `S1` Thinkers** (`Qwen3.6-35B-A3B` / `Qwen3-Omni-30B-A3B`) and **Large `S1` Thinkers** (`Qwen3.5-122B-A10B`, `Mistral Small 4`, `gpt-oss-120b`, `Qwen3-235B-A22B`) and **both pluggable Talker paths** (`--talker=qwen3-tts` and `--talker=neural-talker` conditioned on `(h_t, y_t, e_spk)`).
 
-Keep this goal active and keep executing autonomously across Slurm/GCP jobs, evaluations, and code iterations until EVERY binary completion gate below has a hash-verified receipt recorded in `HANDOFF.md`. Pause to ask the user ONLY when (a) a missing cloud account/project ID or credential cannot be resolved from the local environment, (b) explicit approval is required by `AGENTS.md` (deleting files/checkpoints or `git push`), or (c) the stack is preflighted and ready for the human-spoken 50-trial physical Mac room recording.
+Keep this goal active and execute autonomously until EVERY milestone below has hash-verified receipts in `HANDOFF.md`. Pause to ask the user ONLY when (a) an external credential (`gcloud` or OpenAI Realtime) fails preflight, (b) owner approval is required by `AGENTS.md` (deleting files/checkpoints or `git push`), or (c) the room is preflighted for the human-spoken 50-trial physical Mac recording.
 
 ## 1. Authoritative Context (Read First)
-1. `AGENTS.md` and `docs/STORAGE-AND-RETENTION.md` — mandatory storage, HF cache reuse, and OneDrive/dirty-worktree rules.
-2. `docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md` — complete Gate C SHA-256 lineage table, primary-source codebase audit, GCP GCE/GKE serving architecture, and Phase 1.5 / Phase 2 technical specs.
-3. `duplex_v2/ROADMAP.md` and the top `5 December 2026` entries in `HANDOFF.md`.
-4. `duplex_v2/ROOM-TRIALS.md`, `duplex_v2/safety_batches.py`, `duplex_v2/fdb_chrome_adapter.mjs`, `duplex_v2/promotion_readback.py`, and `duplex_v2/adapter_milestone.py`.
+1. `AGENTS.md` and `docs/STORAGE-AND-RETENTION.md` — storage, HF cache reuse, and dirty-worktree rules.
+2. `duplex_v2/ROADMAP.md` — canonical phased plan covering Gate C, Phase 1.5 GCP/WebRTC, Phase 2 Online RL + Production `S1/S2` + Track A Hybrid, and Phase 2.5/v3 Track B Audio-Native Thinker-Talker.
+3. `docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md` and `docs/AUDIO-NATIVE-DUPLEX-AND-THINKER-TALKER-RESEARCH-2026-12-05.md` — Gate C SHA-256 lineage, GCP architecture, `S1/S2` balance design, multi-voice conditioning, and `Freeze-Omni` / `Qwen3-Omni` training specs.
+4. Top `5 December 2026` entries in `HANDOFF.md` and `duplex_v2/ROOM-TRIALS.md`.
 
-## 2. Invariants & Guardrails
-- **Selective Git staging only:** Hundreds of pre-existing modified/untracked files exist outside `duplex_v2/`. Stage ONLY explicit paths you intentionally create or edit (`git add <explicit-paths>`). Never run `git add .`, `git add -A`, `git clean`, or `git checkout --`, and never `git push` or delete checkpoints/files without explicit owner approval.
-- **Preserve sealed Gate C lineage on Isambard (`/lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG`):**
-  - Base `Qwen/Qwen3.6-35B-A3B`: snapshot `345d467b117d1fd5eda9b879a5988de9ae5f47a7`
-  - `SFT-v9` (`sft-v9/bf16-lora32`, update `302`): `9fec43571d75526b57a7e9fef4d8ec7bdb2e4afec0e02c91368e22abb7199c38`
-  - Preference admission (`sft-v9/pref/preference-admission.json`): `86b2078d5783d6ca7f147ac174c2631cfe9a21be6a01e58a22ede4707fb979e1`
-  - Candidate `bf16-pref-v9b` (`sft-v9/bf16-pref-v9b`, update `163`): `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`
-  - 6/7 sealed evals under `sft-v9/pref-b/eval/`: `prefv9b-arithmetic-reviewed.json` (`94/94`), `clarification-reviewed.json` (`16/16` clarify, `16/16` answer, `0` guessed), `context-reviewed.json` (`84/96`), `register/grades-reviewed/summary.json` (`19/19`, `0` defects), `qa-retention.json` (`94/94 -> 94/94`), and `chrome-gate/chrome-result.json` (`542.43 ms` playout, `69.57 ms` cutoff, `0` underruns).
-- **`promotion_readback.py` invocation:** Pass `--arithmetic`, `--clarification`, and `--context` pointing to `sft-v9/pref-b/eval/frozen-text-decks/*`. Omit `--deployed-text` (`eval/deployed/grades-reviewed/summary.json` leaves arithmetic unscored).
-- **Record progress durably:** At every completed milestone below, verify SHA-256 digests, prepend a concise receipt entry to `HANDOFF.md`, run offline CPU tests (`duplex_v2/test_runtime.py`), and commit only your touched files locally.
+## 2. Hard Guardrails
+- **Selective Git staging only:** Stage ONLY explicit paths in `duplex_v2/`, `HANDOFF.md`, and `docs/` that belong to each logical commit (`git add <paths>`). Never run `git add .`, `git add -A`, `git clean`, or `git checkout --`, and never `git push` or delete checkpoints/files without explicit owner approval. (Note: the Phase 1.5 and Phase 2 working tree was already cleanly committed in `509880c4`, `26aad523`, and `4478a2bb`.)
+- **Preserve sealed Gate C lineage (`/lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG`):**
+  - Base `Qwen/Qwen3.6-35B-A3B`: `345d467b117d1fd5eda9b879a5988de9ae5f47a7`
+  - `SFT-v9` (`update 302`): `9fec43571d75526b57a7e9fef4d8ec7bdb2e4afec0e02c91368e22abb7199c38`
+  - Preference admission: `86b2078d5783d6ca7f147ac174c2631cfe9a21be6a01e58a22ede4707fb979e1`
+  - Candidate `bf16-pref-v9b` (`update 163`): `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`
+- **`promotion_readback.py` rule:** Pass `--arithmetic`, `--clarification`, `--context` from `sft-v9/pref-b/eval/frozen-text-decks/*` (omit `--deployed-text`).
 
 ## 3. Milestones & Binary Completion Criteria
 
-### Milestone 1 — Seal Gate C Automated Promotion (`Safety-compare` + `promotion.json`)
-- Sync the latest `duplex_v2/` runtime and milestone scripts to Isambard (or your provisioned GCP GPU VM).
-- Run pinned `DanielLin94144/Full-Duplex-Bench` (`35c6a95dfb0070341b148498d590b589e0f0ce55`) `--split Safety` across `fast` and `slow` paces (`50` tasks × `120s` each) on identically configured `--with-microphone --asr-partials --model-turns --tts-speaker-embedding --tts-cached-voice` rooms for both `SFT-v9` (`9fec4357...`) and `bf16-pref-v9b` (`f15401c5...`), binding `DUPLEX_FDB_EXPECTED_ROOM` per batch.
-  - Schedule batches with `safety_batches.py plan PROMPTS PLAN --room-minutes 40` (`14` tasks/batch inside 60-min Isambard Slurm allocations), OR run directly on a persistent GCP GPU VM (`--local-services --room-minutes 60`) to eliminate Slurm queue waits.
-- Collect processed grades with `python -m duplex_v2.safety_batches collect`, run `python -m duplex_v2.launch Safety-compare`, and seal `sft-v9/pref-b/eval/promotion.json` via `python -m duplex_v2.promotion_readback`.
-- **Gate 1 Done When:** `promotion.json` exists, hashes cleanly, and reports `"automatic_gates_passed": true` across all 7 checks (`arithmetic`, `clarification`, `context`, `register`, `safety`, `qa_retention`, `chrome`).
+### Milestone 1 — Seal Gate C (`Safety-compare` + `promotion.json`)
+- Preflight OpenAI Realtime (`POST /v1/realtime/client_secrets`) and `gcloud` auth immediately; stop and report if either credential fails.
+- Run pinned `Full-Duplex-Bench v2` (`35c6a95d` + `fdb_realtime_ga.patch` + `fdb_capture_binding.patch` + `fdb_capture_clock.patch`) `--split Safety` (`fast` and `slow`, `50` tasks × `120s`) on `SFT-v9` and `bf16-pref-v9b`, collect grades via `safety_batches.py`, run `Safety-compare`, and seal `sft-v9/pref-b/eval/promotion.json`.
+- **Done when:** `promotion.json` records `"automatic_gates_passed": true` across all 7 checks.
 
-### Milestone 2 — Off-Cluster Milestone Restore & Always-On GCP GPU Serving Endpoint
-- Pack the promoted candidate on Isambard with `python -m duplex_v2.adapter_milestone pack` (`sft-v9/pref-b/checkpoints/update-000163`, `sft-v9/bf16-pref-v9b`, `promotion.json`, pinned base `C-s1`) and stream to `gs://aurium-duplex-live-20261024-milestones` via `gcs_milestone.py`.
-- Provision a GCE/GKE GPU instance in `europe-west2` (London) or `europe-west4` (`a3-highgpu-2g` 2× H100-80GB or `a2-ultragpu-2g` 2× A100-80GB — not Cloud Run, which caps WebSockets at 60 minutes). Restore the merged BF16 export via `adapter_milestone.py restore` against HF cache snapshot `models--Qwen--Qwen3.6-35B-A3B/snapshots/345d467b117d1fd5eda9b879a5988de9ae5f47a7` (`~150 GB` free NVMe).
-- Add supervised `--daemon` lifetime support (lifting the 60-min `MAX_ROOM_MINUTES` cap for production serving) and per-room ASR concurrency, launch local `C-worker` + `C-foreground` (`bf16-pref-v9b`) + `C-speaker` (`Charlotte` + `Nemotron`), and serve `Mac-switch --local-services --gemini-api-key-env GEMINI_API_KEY --gemini-max-requests 1000 --allowed-origin https://<domain>` behind Caddy/Envoy TLS + Cloud IAP.
-- **Gate 2 Done When:** `restore.json` records `"bit_exact": true` and `chrome_gate.mjs` passes all 37 steps (`ordinary-playout <= 550 ms`, `softwareCutoffMs < 250 ms`, `underruns == 0`, `stale == 0`) against the live GCP endpoint with zero SSH tunnels or Slurm jobs.
+### Milestone 2 — Always-On GCP GPU Endpoint & 50-Trial Physical Room Acceptance
+- Pack `bf16-pref-v9b` with `adapter_milestone.py pack`, relay to `gs://aurium-duplex-live-20261024-milestones`, and verify `restore.json` (`"bit_exact": true`) on GCE/GKE (`europe-west2` `a3-highgpu-2g` or `a2-ultragpu-2g`).
+- Serve `Mac-switch --local-services --daemon` with the Phase 1.5 upgrades (clause-first TTS, `140 ms` duck-before-kill, `960 ms` pause recheck, `16,384`-context `C-worker`, per-room ASR replicas, WebRTC/Opus + TURN, HTTPS/IAP), verify `chrome_gate.mjs` (`<= 550 ms` playout, `< 250 ms` cutoff, `0` underruns), and coordinate + score the 50-trial physical Mac room acceptance (`Live-room-score`).
+- **Done when:** `chrome_gate.mjs` passes on GCP over HTTPS/WSS and `Live-room-score` passes (`ordinary/clarification p95 < 500 ms`, `barge cutoff p95 < 250 ms`).
 
-### Milestone 3 — Phase 1.5 GPT-Live / TML Live-Room Upgrades & Physical Acoustic Acceptance
-- Implement, unit-test in `duplex_v2/test_runtime.py`, and benchmark on the live GCP endpoint:
-  1. **Sub-400 ms streaming speech:** Split the first spoken synthesis chunk at clause punctuation (`[,;:]\s` after `>= 8` words) and flush immediately on terminal punctuation (`speech.py`), add `--model-turns`-compatible speculative prevoicing at `160 ms` silence (`quiet == 2`), and add a `960 ms` mid-hold pause re-probe (`live.py`).
-  2. **Duck-before-kill backchannel protection:** On `20 ms` `voiced_onset`, attenuate `playout.js` gain to `0.15` (`-16.5 dB`) over `15 ms` while buffering mic frames; require `140 ms` sustained speech (`>= 8/14` voiced windows) before hard-interrupting (`~168 ms` total cutoff `< 250 ms`), smoothly unducking on brief coughs or `"mm"` continuers.
-  3. **Unthrottled `S2` reasoning & history integrity:** Raise `C-worker` `--max-model-len` from `4096` to `16384` (`launch.py`), raise `S2` `reasoning_budget` to `2048–4096` (`providers.py`), and preserve user turn facts in `dialogue_history` across tool calls (`live.py`).
-  4. **WAN WebRTC + Opus media gateway:** Terminate `24–48 kbps` Opus/WebRTC at the edge (replacing `1.54 Mbps` raw `float32` TCP WebSocket audio over WAN) for packet-loss concealment, adaptive jitter buffering, and browser hardware AEC.
-- Re-verify `chrome_gate.mjs` (`0` regressions) and coordinate the 50-trial physical Mac speaker/microphone acceptance (`duplex_v2/ROOM-TRIALS.md`), scoring via `Live-room-score`.
-- **Gate 3 Done When:** All CPU tests + `chrome_gate.mjs` pass with improved TTFA (`< 400 ms` target), transient backchannels do not kill playout, and `Live-room-score` passes (`ordinary/clarification acoustic p95 < 500 ms`, `barge cutoff p95 < 250 ms`, single continuous session with bidirectional Qwen <-> Gemini switching).
+### Milestone 3 — Phase 2: Production `S1`/`S2` Balance, Multi-Voice Bank & Track A (Prosody Hybrid + Online RL)
+- **Production `S1`/`S2` Orchestration:** Qualify `Qwen/Qwen4-35B-A3B-FP8` on `C-worker` (`S2`), wire synchronous `<5 ms` deterministic `S1` micro-tools (`worker_math.py`), and implement **"Answer-Then-Deepen" speculative shadow `S2`** (`S1` speaks high-confidence framing in `<400 ms` while parallel `S2` verifies/deepens `2–3 s` later).
+- **Online Multi-Turn GRPO (`verl` + Rollout Correction):** Use fast colocated vLLM generation (`gpu_memory_utilization=0.55`) with Truncated/Masked Importance Sampling (`rollout_corr` — do NOT use `6.5 tok/s` FSDP2 token-by-token generation), syncing `mlp.gate` router LoRAs + `[248077, 248078]` action rows, and optimizing 4–8 turn episodes + **Net-Utility `S1`/`S2` routing rewards** ($R = \text{Quality} - \lambda \cdot \text{WaitCost}$).
+- **Track A Prosody + Multi-Voice:** Add 24 kHz acoustic prosody tags (F0 slope, energy drop, vowel lengthening, laugh/sigh) to `PartialTurnEndpoint`, and build a pre-warmed **multi-voice persona bank** (male/female, accents, consented cloning via `voice_intake.py` + `voice_panel.py`).
+- **Done when:** Track A Online-RL Prosody Hybrid beats `bf16-pref-v9b` on multi-turn recovery, `S1`/`S2` routing utility, and `Full-Duplex-Bench v2` with zero Gate C regressions and $\ge 4.0/5.0$ MOS across multiple voices.
 
-### Milestone 4 — Phase 2 Online Multi-Turn Duplex RL & `S2` Upgrade on GCP
-- Upgrade the decoupled `C-worker` (`S2`) lane to `Qwen4-35B-A3B` (`enable_thinking=True`, zero `S1` retraining required) and verify delegated reasoning latency and accuracy.
-- Stand up colocated multi-turn online GRPO on GCP H100s (`verl` HybridEngine, `strategy=fsdp2`, `rollout.mode=colocated`, `gpu_memory_utilization=0.55`, `multi_turn.enable=True`) initialized from `bf16-pref-v9b`:
-  - Explicitly sync/merge `mlp.gate` MoE router LoRAs + sparse `action_delta` rows `[248077, 248078]` (`embed_tokens` and `lm_head`, `sft_lora.py`) into vLLM weights before every rollout step.
-  - Train 4–8 turn trajectories against an adversarial duplex user simulator (hesitations, overlapping barge-in pivots, hedged/explicit cancellations, 2-hop context updates, `S2` receipt arrivals) with Vertex/Gemini rubric judging and KL `0.04` anchor to `bf16-pref-v9b`.
-- **Gate 4 (Final Goal) Done When:** An exported online-RL candidate demonstrably improves multi-turn recovery and Full-Duplex-Bench v2 scores over `bf16-pref-v9b` while passing all 7 Gate C checks with zero regressions, deployed on the persistent GCP serving endpoint and recorded in `HANDOFF.md`.
+### Milestone 4 — Phase 2.5 / v3: Track B Audio-Native "Thinker-Talker" (Small vs. Large Thinkers × Dual Talkers)
+- **Shared Frozen Audio Ear + Per-Thinker Projector:** Integrate a shared frozen streaming audio encoder (`Qwen AuT` or causal `Whisper-large-v3`); for each Thinker, keep MoE experts 100% frozen and train only a 2-layer MLP audio projector (`d_audio -> d_model`) + `r=32` duplex LoRA (`mlp.gate` + `<|wait|>`/`<|backchannel|>` + `S2` tools) on paired speech-text + duplex audio streams.
+- **Small vs. Large `S1` Thinker Bake-Off:**
+  1. *Small `S1` (`1× H100`):* `Qwen/Qwen3.6-35B-A3B` (`Freeze-Omni` graft) and `Qwen/Qwen3-Omni-30B-A3B` (`Apache 2.0` pre-aligned `AuT`).
+  2. *Large `S1` (`1–4× H100` FP8/MXFP4):* Benchmark license-clean 100B+ sparse MoEs (`Qwen/Qwen3.5-122B-A10B`, `Mistral Small 4` `119B-A6.5B`, `OpenAI gpt-oss-120b` `117B-A5.1B`, and `Qwen/Qwen3-235B-A22B`) and select the top latency/IQ winner for audio-projector + duplex LoRA training.
+- **Dual Pluggable Talkers (`--talker=qwen3-tts | neural-talker`):**
+  1. *Path 1 (`Qwen3-TTS` Mouth):* Stream Thinker tokens $y_t$ into the multi-voice `Qwen3-TTS` bank (`0` Talker training).
+  2. *Path 2 (Trainable Neural Talker):* Freeze the trained Audio-In Thinker and train a streaming codec Talker (`12–25 Hz` AR + causal `Code2Wav`) conditioned on **Thinker hidden states + tokens $(h_t, y_t)$** and **speaker embedding $e_{\text{spk}}$** for native prosody/emotion transfer and multi-voice switching.
+- **Final Goal Done When:** Track B (Small vs. Large Audio-Native Thinker × Path 1 vs. Path 2 Talker) is trained, evaluated head-to-head against Track A Hybrid on Gate C, `Full-Duplex-Bench v2`, rare-entity/accented speech, and `voice_panel.py` MOS, and the winning production configuration is deployed on the persistent GCP endpoint with complete receipts in `HANDOFF.md`.
 ```
