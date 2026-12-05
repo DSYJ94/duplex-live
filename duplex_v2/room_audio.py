@@ -53,6 +53,8 @@ def flag(row, label):
 
 
 def score_behavior(rows, trace_raw, config):
+    first_audio_kinds = {'first_pcm_sent', 'first_opus_sent'}
+    spoken_result_kinds = first_audio_kinds | {'background_result'}
     sessions = defaultdict(list)
     for line in trace_raw.splitlines():
         event = json.loads(line)
@@ -69,7 +71,7 @@ def score_behavior(rows, trace_raw, config):
         for event in session:
             if event['kind'] == 'background_retired' and event['retired_revision'] is not None:
                 retired.add(event['retired_revision'])
-            elif event['kind'] in ('background_result', 'first_pcm_sent') and event.get('revision') in retired:
+            elif event['kind'] in spoken_result_kinds and event.get('revision') in retired:
                 played_retired += 1
 
     counts, successes = Counter(), Counter()
@@ -100,7 +102,7 @@ def score_behavior(rows, trace_raw, config):
         playback_underruns += len(by_kind['playback_underrun'])
         if not by_kind['mic_start']:
             raise ValueError(f'Trial {row["id"]} needs a live microphone capture')
-        first_pcm = by_kind['first_pcm_sent']
+        first_audio = [event for event in events if event['kind'] in first_audio_kinds]
         starts = by_kind['background_started']
         microphone_epochs = {event['server_epoch'] for event in by_kind['mic_start']}
         ready = {event['revision']: event for event in by_kind['background_ready']}
@@ -113,16 +115,16 @@ def score_behavior(rows, trace_raw, config):
             result = results.get(revision)
             return bool(result and not result['failed'] and (not receipt or result['verified_record'])
                         and any(pcm['revision'] == revision and pcm['server_ms'] >= result['server_ms']
-                                for pcm in first_pcm))
+                                for pcm in first_audio))
 
         if kind in ('ordinary', 'clarification'):
             false_calls += bool(starts)
             heard_correct = flag(row, 'heard_correct')
             successes[kind] += heard_correct and row['answer_onset'] is not None and any(
-                pcm['revision'] is None for pcm in first_pcm)
+                pcm['revision'] is None for pcm in first_audio)
         elif kind == 'barge_in':
             heard_correct = flag(row, 'heard_correct')
-            foreground_audio = [pcm for pcm in first_pcm if pcm['revision'] is None]
+            foreground_audio = [pcm for pcm in first_audio if pcm['revision'] is None]
             successes[kind] += bool(row['yielded'] and heard_correct and any(
                 cutoff['browser_epoch'] in microphone_epochs and cutoff['played_ms'] > 0
                 and any(pcm['speech_id'] == cutoff['speech_id']
@@ -138,7 +140,7 @@ def score_behavior(rows, trace_raw, config):
             successes[kind] += bool(heard_correct and not row['premature_takeover']
                                     and row['answer_onset'] is not None and not starts
                                     and any(pcm['revision'] is None and pcm['server_epoch'] == final_epoch
-                                            for pcm in first_pcm))
+                                            for pcm in first_audio))
         elif kind in ('pending', 'redirect', 'cancel', 'swap'):
             heard_stale += flag(row, 'heard_stale')
             early_claims += flag(row, 'heard_pre_receipt_claim')
@@ -162,7 +164,7 @@ def score_behavior(rows, trace_raw, config):
                                         and any(pcm['revision'] is None
                                                 and pcm['server_epoch'] > dispatch['server_epoch']
                                                 and dispatch['server_ms'] < pcm['server_ms'] < finished['server_ms']
-                                                for pcm in first_pcm))
+                                                for pcm in first_audio))
             elif kind in ('redirect', 'cancel'):
                 heard_correct = flag(row, 'heard_correct')
                 redirect = kind == 'redirect'
@@ -188,7 +190,7 @@ def score_behavior(rows, trace_raw, config):
                     correct = (len(starts) == 1 and retirement.get('source') == spoken_source and heard_correct
                                and any(pcm['revision'] is None and pcm['server_epoch'] >= retirement['server_epoch']
                                        and pcm['server_ms'] > retirement['server_ms']
-                                       for pcm in first_pcm))
+                                       for pcm in first_audio))
                 successes[kind] += bool(correct and revision not in results)
             else:
                 heard_correct = flag(row, 'heard_correct')

@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import wave
+from urllib.parse import urlsplit
 
 from duplex_v2.retention import file_hash
 
@@ -185,7 +186,7 @@ def generate(output, voice):
         json.dump(receipt, stream, indent=2)
 
 
-def bind(root, readiness, out, cloud_provider='Gemini'):
+def bind(root, readiness, out, cloud_provider='Gemini', origin=None):
     if cloud_provider not in CLOUD_PROVIDERS:
         raise ValueError('Select a supported cloud worker for the muted gate')
     if out.parent.resolve() != root.resolve():
@@ -199,6 +200,12 @@ def bind(root, readiness, out, cloud_provider='Gemini'):
         if path.parent != root or file_hash(path) != item['wavSha256']:
             raise ValueError('Synthetic audio differs from the fixture receipt')
     runtime = json.loads(readiness.read_bytes())
+    if origin is not None:
+        parsed = urlsplit(origin)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None
+                or parsed.path or parsed.query or parsed.fragment
+                or runtime.get('schema') != 'duplex-v2-local-room-v1'):
+            raise ValueError('HTTPS replay requires an exact TLS origin and local room readiness')
     foreground, = (row for row in runtime['services'] if row['role'] == 'foreground')
     digest = foreground.get('foreground_export_sha256', '')
     if not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest):
@@ -206,6 +213,12 @@ def bind(root, readiness, out, cloud_provider='Gemini'):
     chosen = json.loads(template.read_bytes())
     gate = chosen['gateC']
     gate.update(foregroundExportSha256=digest, roomReadinessSha256=file_hash(readiness), cloudProvider=cloud_provider)
+    if origin is not None:
+        restore = foreground.get('foreground_restore_sha256', '')
+        room_id = runtime.get('local_room_id', '')
+        if not re.fullmatch('[a-f0-9]{64}', restore) or not re.fullmatch('[a-f0-9]{32}', room_id):
+            raise ValueError('HTTPS replay needs a readiness receipt bound to the restored export')
+        gate.update(roomOrigin=origin, foregroundRestoreSha256=restore, localRoomId=room_id)
     selection, = (step for step in chosen['steps'] if step['label'] == gate['switch']['selection'])
     if selection['action'] != 'select':
         raise ValueError('The muted gate switch must name a provider selection step')
@@ -224,11 +237,12 @@ def main():
     for name in ('fixtures', 'ready', 'output'):
         binder.add_argument(name, type=Path)
     binder.add_argument('--cloud-provider', choices=CLOUD_PROVIDERS, default='Gemini')
+    binder.add_argument('--origin', help='Exact HTTPS origin of the local-services endpoint')
     args = parser.parse_args()
     if args.mode == 'render':
         generate(args.output, args.voice)
     else:
-        bind(args.fixtures, args.ready, args.output, args.cloud_provider)
+        bind(args.fixtures, args.ready, args.output, args.cloud_provider, args.origin)
 
 
 if __name__ == '__main__':

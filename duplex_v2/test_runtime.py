@@ -1417,7 +1417,9 @@ def test_room_behavior_checks_pending_work_and_same_session_swap(model_turns):
     event('session_closed')
 
     def evaluate():
-        trace = '\n'.join(json.dumps(item) for item in events).encode()
+        trace = '\n'.join(json.dumps(dict(item, kind='first_opus_sent')
+                                     if model_turns and item['kind'] == 'first_pcm_sent' else item)
+                          for item in events).encode()
         return score_behavior(rows, trace, config)
 
     report = evaluate()
@@ -1507,6 +1509,7 @@ def test_qwen_room_text_lanes_enable_automatic_tool_choice(tmp_path, monkeypatch
     assert '--enable-auto-tool-choice' in command
     assert command[command.index('--tool-call-parser') + 1] == 'qwen3_coder'
     assert command[command.index('--reasoning-parser') + 1] == 'qwen3'
+    assert command[command.index('--max-model-len') + 1] == ('4096' if foreground else '16384')
 
 
 def test_trained_foreground_warmup_requires_a_complete_scoped_stream(tmp_path, monkeypatch):
@@ -1538,6 +1541,58 @@ def test_trained_foreground_warmup_requires_a_complete_scoped_stream(tmp_path, m
     assert 'White' not in receipt.read_text()
 
 
+def test_local_foreground_publishes_only_the_verified_restore_and_warmed_alias(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from duplex_v2 import bf16_delta, launch, room_services
+    from duplex_v2.retention import file_hash
+
+    model = tmp_path / 'restored' / 'export'
+    model.mkdir(parents=True)
+    shard = 'model.safetensors'
+    for name in bf16_delta.METADATA | {shard}:
+        (model / name).write_bytes(name.encode())
+    (model / 'model.safetensors.index.json').write_text(json.dumps(dict(weight_map={'weight': shard})))
+    pin = ['Qwen/fixture', 'rev']
+    files = {path.name: file_hash(path) for path in model.iterdir()}
+    report = model / 'export-receipt.json'
+    report.write_text(json.dumps(dict(schema='duplex-v2-foreground-export-v1', identity={'model': pin},
+                                      completed_updates=7, files=files)))
+    restore = model.parent / 'restore.json'
+    export = dict(foreground_export_sha256=file_hash(report), foreground_update=7)
+    restore.write_text(json.dumps(dict(bit_exact=True, **export)))
+    warmed = []
+
+    @contextmanager
+    def ready(command, port, _):
+        assert command[:3] == ['vllm', 'serve', str(model)] and port == 18131
+        assert command[command.index('--served-model-name') + 1].startswith('duplex-v2-foreground-')
+        yield SimpleNamespace(wait=lambda: 3)
+
+    monkeypatch.setattr(launch, 'ready_server', ready)
+    monkeypatch.setattr(launch, 'warm_foreground_service', lambda name, *_: warmed.append(name))
+    out = tmp_path / 'service'
+
+    def serve():
+        launch.qwen_text(None, model, out, worker_seconds=900, foreground=True,
+                         foreground_pin=pin, local_services=True)
+
+    with pytest.raises(RuntimeError, match='status 3'):
+        serve()
+    receipt = json.loads((out / 'foreground-service.json').read_bytes())
+    assert warmed == [receipt['served_model']]
+    voice = dict(sha256='1'*64, permission_sha256='2'*64)
+    raw, identity = room_services.local_room_identity(receipt, voice, 'a'*32, [18126, 18131, 18127, 18128])
+    assert identity['foreground_restore_sha256'] == file_hash(restore)
+    assert identity['room_readiness_sha256'] == sha256(raw).hexdigest()
+    assert room_services.is_trained_trial_identity(identity)
+    assert not room_services.is_trained_trial_identity(dict(identity, foreground_restore_sha256='wrong'))
+    restore.write_text(json.dumps(dict(bit_exact=False, **export)))
+    with pytest.raises(ValueError, match='bit-exact restore receipt'):
+        serve()
+    (model / shard).write_bytes(b'tampered')
+    with pytest.raises(ValueError, match='sealed inventory'):
+        serve()
 
 
 def test_tts_service_accepts_the_room_reference_without_weakening_the_smoke_pin(tmp_path, monkeypatch):
@@ -3504,6 +3559,16 @@ const legacy = new Capture();
 arrive(legacy, 1920, .1);
 assert.equal(legacy.messages.length, 1);
 assert.equal(legacy.messages[0].byteLength, 7680);
+for (const voiced of [7, 8]) {{
+  const probe = new Capture({{processorOptions:{{onsetThreshold:.018, confirmBargeIn:true}}}});
+  arrive(probe, 480, .08);
+  arrive(probe, voiced * 240, .08);
+  arrive(probe, (13 - voiced) * 240, 0);
+  assert.deepEqual(probe.messages.filter(message => message.kind), [{{kind:'voiced_onset', sample:480}}]);
+  arrive(probe, 240, 0);
+  assert.deepEqual(probe.messages.filter(message => message.kind).at(-1),
+    {{kind:voiced === 8 ? 'barge_confirmed' : 'barge_brief', sample:480}});
+}}
 """)
 
 
@@ -3528,7 +3593,8 @@ const get = id => {{
   if (!elements.has(id)) elements.set(id, {{}});
   return elements.get(id);
 }};
-let capture, websocket, settings, activeTimer;
+let capture, websocket, settings, activeTimer, pendingAudio = false;
+const ducking = [];
 const gain = {{gain:{{}}, connect() {{}}}};
 const sources = [], ended = [];
 const scope = {{
@@ -3566,6 +3632,8 @@ const scope = {{
     disconnect() {{}}
   }},
   DuplexPlayout:class {{
+    hasPendingAudio(id) {{ return Boolean(id && pendingAudio); }}
+    duck(id, enabled) {{ ducking.push([id, enabled]); }}
     interrupt() {{ return {{played_ms:80, played_text_offset:7}}; }}
   }},
   acceptsSpeechStart:()=>true, performance:{{now:()=>0}},
@@ -3618,6 +3686,24 @@ assert.equal(get('mic').textContent, 'Stop microphone');
 ended[1]();
 assert.equal(get('mic').textContent, 'Start microphone');
 assert.match(get('mic-status').textContent, /Microphone disconnected/);
+await get('mic').onclick();
+startSpeech(3);
+pendingAudio = true;
+const signal = (kind, sample) => capture.onmessage({{data:{{kind,sample}}}});
+signal('voiced_onset',480);
+frame(.03);
+signal('barge_brief',480);
+assert.deepEqual(ducking, [[3,true],[3,false]]);
+assert.deepEqual(epochs('mic_start'), [1,2]);
+signal('voiced_onset',4800);
+frame(.03);
+assert.deepEqual(epochs('mic_start'), [1,2]);
+signal('barge_confirmed',4800);
+assert.deepEqual(epochs('mic_start'), [1,2,3]);
+assert.equal(controls.filter(row=>row.kind==='playback_cutoff').at(-1).speech_id, 3);
+assert.equal(controls.filter(row=>row.kind==='mic_start').at(-1).worklet_sample,4800);
+pendingAudio = false;
+await get('mic').onclick();
 controls.length = 0;
 elements.clear();
 const manual = {{...scope, location:{{...scope.location,search:'?capture=manual'}}}};
@@ -3651,12 +3737,12 @@ import {{AudioPlayout}} from {((Path(__file__).parent.parent / "serving/hybrid/p
 const context = {{
   currentTime: 0, destination: {{}},
   createGain() {{ return {{ connect() {{}}, disconnect() {{}}, gain: {{
-    setValueAtTime() {{}}, linearRampToValueAtTime() {{}}, cancelAndHoldAtTime() {{}}
+    setValueAtTime() {{}}, linearRampToValueAtTime(value, at) {{ ramps.push([value,at]); }}, cancelAndHoldAtTime() {{}}
   }} }}; }},
   createBuffer(_channels, length) {{ return {{length, copyToChannel() {{}}}}; }},
   createBufferSource() {{ return {{connect() {{}}, start(at) {{ starts.push(at); }}, stop() {{}}}}; }}
 }};
-const starts = [];
+const starts = [], ramps = [];
 const player = new DuplexPlayout(context);
 function packet(sequence, samples = 1920, identity = 1) {{
   const data = new ArrayBuffer(8 + samples * 4);
@@ -3671,10 +3757,15 @@ assert.deepEqual(starts, [.04, .06]);
 player.markText(1, 600, 4);
 player.markText(1, 816, 8);
 context.currentTime = .065;
+assert.equal(player.hasPendingAudio(1), true);
+player.duck(1, true);
+player.duck(1, false);
+assert.deepEqual(ramps.slice(-2), [[.15,.080],[1,.125]]);
 assert.deepEqual(player.interrupt(1),
   {{identity:1,played_ms:33,played_text_offset:4,clock:'browser-audio-context'}});
 player.append(packet(2, 291));
 assert.equal(player.events.size, 0);
+assert.equal(player.hasPendingAudio(1), false);
 player.append(packet(3, 480, 2));
 context.currentTime += .12;
 player.append(packet(4, 480, 2));
@@ -3690,10 +3781,103 @@ assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:null, continuing:tru
 """)
 
 
+def test_webrtc_opus_exchanges_pcm_and_retires_unsent_speech():
+    pytest.importorskip('aiortc')
+    import numpy as np
+    from aiortc import RTCSessionDescription
+    from duplex_v2.rtc_media import RATE, ROOM_FRAME, RoomOpusPeer, RoomAudioTrack
+
+    async def exercise():
+        track = RoomAudioTrack()
+        tone = np.full(ROOM_FRAME, .2, dtype='<f4').tobytes()
+        track.begin(1)
+        assert track.append(1, tone)
+        track.retire(1)
+        track.begin(2)
+        assert not track.append(1, tone)
+        assert not (await track.recv()).to_ndarray().any()
+        track.stop()
+
+        inputs = [asyncio.Queue(), asyncio.Queue()]
+
+        def receive(queue):
+            async def capture(frame, covered):
+                await queue.put((frame, covered))
+            return capture
+
+        left, right = (RoomOpusPeer(receive(queue)) for queue in inputs)
+
+        async def send(peer, frequency):
+            peer.output.begin(1)
+            for index in range(7):
+                samples = np.arange(ROOM_FRAME) + index * ROOM_FRAME
+                pcm = (.2 * np.sin(2 * np.pi * frequency * samples / RATE)).astype('<f4')
+                assert peer.output.append(1, pcm.tobytes())
+                await asyncio.sleep(ROOM_FRAME / RATE)
+
+        async def verify(queue, expected):
+            previous = 0
+            async with asyncio.timeout(3):
+                while True:
+                    frame, covered = await queue.get()
+                    assert covered == previous + ROOM_FRAME and len(frame) == ROOM_FRAME * 4
+                    previous = covered
+                    pcm = np.frombuffer(frame, dtype='<f4')
+                    if np.sqrt(np.mean(pcm ** 2)) > .08:
+                        spectral = np.abs(np.fft.rfft(pcm * np.hanning(len(pcm))))
+                        frequency = spectral.argmax() * RATE / ROOM_FRAME
+                        assert abs(frequency - expected) < 15
+                        return
+
+        try:
+            await left.peer.setLocalDescription(await left.peer.createOffer())
+            sdp = await right.answer(left.peer.localDescription.sdp)
+            assert 'opus/48000' in sdp and 'PCMU/' not in sdp
+            await left.peer.setRemoteDescription(RTCSessionDescription(sdp=sdp, type='answer'))
+            async with asyncio.timeout(3):
+                while any(peer.peer.connectionState != 'connected' for peer in (left, right)):
+                    await asyncio.sleep(.01)
+            await asyncio.gather(send(left, 440), send(right, 660), verify(inputs[0], 660), verify(inputs[1], 440))
+        finally:
+            await asyncio.gather(left.close(), right.close())
+
+    asyncio.run(exercise())
 
 
+def test_turn_relay_creates_scoped_temporary_credentials():
+    pytest.importorskip('aiortc')
+    from base64 import b64decode
+    import hmac
+    from duplex_v2.rtc_media import TurnRelay
+
+    turn = TurnRelay('turns:relay.example.com:5349?transport=tcp', 'fixture-secret', relay_only=True)
+    ice, configuration, expires = turn.ice_config(now=120)
+    assert expires == 3720 and ice['username'].startswith('3720:')
+    assert ice['username'] != turn.ice_config(now=120)[0]['username']
+    assert b64decode(ice['credential']) == hmac.digest(b'fixture-secret', ice['username'].encode(), 'sha1')
+    assert configuration.iceServers[0].urls == ice['urls']
+    assert 'fixture-secret' not in repr(turn)
+    for uri in ('stun:example.com', 'turn:user@host', 'turn:host:0', 'turns:host?transport=udp'):
+        with pytest.raises(ValueError, match='TURN URL'):
+            TurnRelay(uri, 'fixture-secret')
 
 
+def test_opus_reply_encoder_preserves_partial_chunk_lengths_and_packet_ownership():
+    pytest.importorskip('aiortc')
+    import numpy as np
+    from duplex_v2.rtc_media import OpusReplyEncoder
+
+    encoder = OpusReplyEncoder(17)
+    wire = []
+    for count in (200, 680, 1920, 53):
+        wire.extend(encoder.append(np.full(count, .1, dtype='<f4').tobytes(), 10 + len(wire)))
+    wire.extend(encoder.finish(10 + len(wire)))
+    headers = [struct.unpack('<IIIHH', packet[:16]) for packet in wire]
+    assert headers[0] == (17, 0, 10, 60, 420)
+    assert sum(count for _, _, _, _, count in headers) == 2853
+    assert all((speech, ordinal, sequence) == (17, index, 10 + index)
+               and skip + count <= 480 for index, (speech, ordinal, sequence, skip, count) in enumerate(headers))
+    assert all(len(packet) <= 16 + 1275 for packet in wire)
 
 
 @pytest.mark.parametrize(
@@ -4135,14 +4319,16 @@ def test_streaming_resampler_preserves_reference_samples_across_frames():
     scipy_signal = pytest.importorskip("scipy.signal")
     from duplex_v2.stream_asr import microphone_audio
 
-    original = np.random.default_rng(17).normal(size=1920 * 3).astype("<f4")
-    frames = iter([*(frame.tobytes() for frame in np.split(original, 3)), None])
+    chunks = [7, 1920, 1, 193, 1920, 853] * 4
+    boundaries = np.cumsum(chunks)
+    original = np.random.default_rng(17).normal(size=int(boundaries[-1])).astype("<f4")
+    frames = iter([*(frame.tobytes() for frame in np.split(original, boundaries[:-1])), None])
     available = microphone_audio(lambda: next(frames))
     expected = scipy_signal.resample_poly(original, 2, 3)
-    early = available(1000)
-    assert 1000 <= len(early) < 1280
-    np.testing.assert_array_equal(early, expected[:len(early)])
-    np.testing.assert_array_equal(available(5000), expected)
+    for boundary in boundaries:
+        stable = max(0, (2 * int(boundary) + 2) // 3 - 32)
+        np.testing.assert_array_equal(available(stable), expected[:stable])
+    np.testing.assert_array_equal(available(len(expected) + 1), expected)
 
 
 def test_connected_native_readout_splits_tokens_at_the_verified_delivery_frame():
@@ -4531,7 +4717,7 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
         def __iter__(self):
             return iter(self.queue.get, None)
 
-    snapshots, before_end = [], []
+    snapshots, before_end, windows = [], [], []
 
     class Model:
         device, dtype = 'cpu', 'float32'
@@ -4557,6 +4743,8 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
             assert count == 0
 
         def __call__(self, audio, **_):
+            windows.append(audio.copy())
+
             class Features(dict):
                 input_features = np.zeros((1, 3, 1))
 
@@ -4572,12 +4760,19 @@ def test_nemotron_reports_provisional_punctuation_before_stream_end(monkeypatch)
     assert before_end == [('What is two plus two?', 640)]
     assert snapshots == before_end
     assert result['text'] == 'What is two plus two?'
+    assert len(windows) == 1
     snapshots.clear()
     before_end.clear()
-    decode_windows(Model(), Processor(), lambda _: np.zeros(1440),
+    windows.clear()
+    audio = np.arange(1440)
+    decode_windows(Model(), Processor(), lambda _: audio,
                    partial=lambda text, samples: snapshots.append((text, samples)), report_coverage=True)
     assert before_end == [('What is two plus two?', 640)]
-    assert snapshots == [*before_end, ('What is two plus two?', 920), ('What is two plus two?', 1400)]
+    assert snapshots == [*before_end, ('What is two plus two?', 920), ('What is two plus two?', 1400),
+                         ('What is two plus two?', 1440)]
+    assert len(windows) == 5
+    np.testing.assert_array_equal(windows[-2], np.pad(audio[1240:], (0, 440)))
+    np.testing.assert_array_equal(windows[-1], np.zeros(640))
 
 
 def test_voice_conditioning_panel_keeps_script_and_reference_matched(tmp_path):
@@ -5117,7 +5312,7 @@ def test_prefetched_speech_falls_back_only_before_a_packet_is_played():
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize('first_action', ['wait', 'backchannel', 'inflight', 'deadline'])
+@pytest.mark.parametrize('first_action', ['wait', 'backchannel', 'inflight', 'deadline', 'midreply'])
 def test_model_pause_keeps_capture_and_retires_superseded_speech(first_action):
     from aiohttp import WSMsgType
     from aiohttp.test_utils import TestClient, TestServer
@@ -5152,6 +5347,11 @@ def test_model_pause_keeps_capture_and_retires_superseded_speech(first_action):
                 if options['pause_ms'] == 2720:
                     assert first_action == 'deadline' and text == utterance
                     yield dict(delta=dict(content='How many hours?'), finish_reason='stop')
+                    return
+                if options['pause_ms'] == 960:
+                    assert first_action in {'wait', 'deadline', 'midreply'} and text == utterance
+                    response = 'How many hours?' if first_action == 'midreply' else WAIT
+                    yield dict(delta=dict(content=response), finish_reason='stop')
                     return
                 assert options['pause_ms'] == 240
                 if text == utterance:
@@ -5198,12 +5398,23 @@ def test_model_pause_keeps_capture_and_retires_superseded_speech(first_action):
                 for _ in range(3):
                     await send(quiet)
                 await asyncio.wait_for(first_probe.wait(), 1)
-                if first_action in {'wait', 'deadline'}:
+                if first_action in {'wait', 'deadline', 'midreply'}:
                     await asyncio.wait_for(first_closed.wait(), 1)
                 elif first_action == 'backchannel':
                     assert (await event('speech_started'))['continuing']
                     await ws.receive_bytes(timeout=1)
-                for _ in range(16):
+                for _ in range(8):
+                    await send(quiet)
+                assert not any(row['kind'] == 'mic_end' for row in traces)
+                assert [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe'] == [240]
+                await send(quiet)
+                if first_action == 'midreply':
+                    assert (await event('microphone_endpoint'))['capture_epoch'] == 1
+                    assert (await event('heard'))['text'] == utterance
+                    assert (await event('foreground_result'))['text'] == 'How many hours?'
+                    assert [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe'] == [240, 960]
+                    return
+                for _ in range(7):
                     await send(quiet)
                 assert not any(row['kind'] == 'mic_end' for row in traces)
                 if first_action == 'deadline':
@@ -5212,7 +5423,7 @@ def test_model_pause_keeps_capture_and_retires_superseded_speech(first_action):
                     assert (await event('microphone_endpoint'))['capture_epoch'] == 1
                     assert (await event('heard'))['text'] == utterance
                     assert (await event('foreground_result'))['text'] == 'How many hours?'
-                    assert [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe'] == [240, 2720]
+                    assert [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe'] == [240, 960, 2720]
                     return
                 await send(voiced)
                 await asyncio.wait_for(first_closed.wait(), 1)
@@ -5227,7 +5438,8 @@ def test_model_pause_keeps_capture_and_retires_superseded_speech(first_action):
                 assert (await event('foreground_result'))['text'] == 'Two hours is 120 minutes.'
                 assert not (await event('speech_started')).get('continuing')
                 await ws.receive_bytes(timeout=1)
-                assert [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe'] == [240, 240]
+                probes = [row['pause_ms'] for row in traces if row['kind'] == 'foreground_pause_probe']
+                assert probes == ([240, 960, 240] if first_action == 'wait' else [240, 240])
 
     asyncio.run(exercise())
 
@@ -5329,6 +5541,7 @@ def test_model_pause_routes_tools_to_swapped_worker_and_retires_both_pending_req
                 assert (await event('background_started'))['provider'] == 'second'
                 redirected = await asyncio.wait_for(second.request.get(), 1)
                 assert redirected['goal'] == 'Actually use the other dates'
+                assert {'role': 'user', 'content': 'Compare the dates'} in redirected['recent_turns']
                 assert {'role': 'assistant', 'content': 'Forty-two.'} in redirected['recent_turns']
                 assert redirected['recent_turns'][-1] == dict(role='user', content='Actually use the other dates')
                 await asyncio.wait_for(first.retired.wait(), 1)
@@ -5746,6 +5959,12 @@ def test_spoken_record_shorthand_redirects_only_a_known_pending_lookup(monkeypat
     assert spoken_request('I no longer need the search result.', pending_task=True) == ('cancel', '')
     assert spoken_request('Do I need the search result?', pending_task=True) == (
         'foreground', 'Do I need the search result?')
+    named = 'Cancel the Birch Harbor lookup. I no longer need it.'
+    assert spoken_request(named, pending_task=True, pending_project='Birch Harbour') == ('cancel', 'I no longer need it.')
+    assert spoken_request(named, pending_task=True, pending_project='Cedar Beacon') == ('foreground', named)
+    assert spoken_request(named, pending_project='Birch Harbour') == ('foreground', named)
+    for hedged in ('Maybe cancel the Birch Harbour lookup.', 'She said cancel the Birch Harbour lookup.'):
+        assert spoken_request(hedged, pending_task=True, pending_project='Birch Harbour') == ('foreground', hedged)
     shorthand = "Actually, make that Birch Harbor."
     assert spoken_request(shorthand) == ('foreground', shorthand)
     for redirect in (shorthand, 'Please get the result for Birch Harbor instead of the earlier site.'):
@@ -5753,6 +5972,11 @@ def test_spoken_record_shorthand_redirects_only_a_known_pending_lookup(monkeypat
             'redirect', ('visitor telescope number', 'Birch Harbour'))
     unknown = 'Please get the result for Ash Way instead of the earlier site.'
     assert spoken_request(unknown, records) == ('foreground', unknown)
+    full = 'Actually, check the inspection code for Birch Harbor instead.'
+    assert spoken_request(full, records) == ('redirect', ('inspection code', 'Birch Harbour'))
+    assert spoken_request(full, ()) == ('lookup', full)
+    unrelated = 'Actually, check the inspection code for Birch Harbour or Cedar Beacon instead.'
+    assert spoken_request(unrelated, records)[0] != 'redirect'
 
     class Listener:
         async def recognize(self, pcm):
@@ -5986,7 +6210,7 @@ def test_worker_exact_integer_tools_are_bounded_and_handle_non_coprime_constrain
 def test_local_reasoning_worker_requires_complete_final_content():
     from aiohttp import web
     from aiohttp.test_utils import TestServer
-    from duplex_v2.providers import LocalVLLM
+    from duplex_v2.providers import LocalVLLM, LOCAL_WORKER_REASONING_TOKENS
 
     async def exercise():
         answers = iter([('stop', 'Forty-two.'), ('length', 'Incomplete'), ('stop', '<think>Hidden</think>'),
@@ -5997,7 +6221,7 @@ def test_local_reasoning_worker_requires_complete_final_content():
             assert payload['messages'][-1]['content'] == 'Calculate the exact answer.'
             assert payload['chat_template_kwargs'] == {'enable_thinking': True}
             assert payload['include_reasoning'] is False and payload['stream'] is False
-            assert payload['thinking_token_budget'] == 1024 and payload['max_tokens'] == 1280
+            assert payload['thinking_token_budget'] == 2048 and payload['max_tokens'] == 2304
             assert payload['tool_choice'] == 'auto' and 'parallel_tool_calls' not in payload
             finish, text = next(answers)
             message = dict(reasoning='hidden fixture', content=text)
@@ -6009,7 +6233,7 @@ def test_local_reasoning_worker_requires_complete_final_content():
         app = web.Application()
         app.router.add_post('/answer', answer)
         async with TestServer(app) as server:
-            worker = LocalVLLM('fixture', str(server.make_url('/answer')), reasoning_budget=1024)
+            worker = LocalVLLM('fixture', str(server.make_url('/answer')), reasoning_budget=LOCAL_WORKER_REASONING_TOKENS)
             assert await worker.ask_async('Calculate the exact answer.') == 'Forty-two.'
             for _ in range(2):
                 with pytest.raises(ValueError, match='complete bounded final answer'):
@@ -6056,14 +6280,21 @@ def test_gemini_worker_sends_only_selected_task_and_has_a_room_budget(calculate)
 
 
 @pytest.mark.parametrize('correct_render', [False, True])
-def test_completed_record_waits_for_revision_safe_foreground_readout(correct_render):
+@pytest.mark.parametrize('redirect_mode', ['native', 'wrong_tool', 'answer'])
+@pytest.mark.parametrize('final_names', [None, 'client_end', 'hold_limit'])
+def test_completed_record_waits_for_revision_safe_foreground_readout(correct_render, redirect_mode, final_names):
     from aiohttp import WSMsgType
     from aiohttp.test_utils import TestClient, TestServer
     from duplex_v2.live import application
 
     async def exercise():
         started, retired = asyncio.Event(), asyncio.Event()
-        prompts = iter(['Check Cedar Beacon', 'Actually check Birch Harbour'])
+        redirect = 'Actually, check the inspection code for Birch Harbour instead.'
+        if redirect_mode == 'native' and not correct_render and final_names is None:
+            redirect = 'Actually check Birch Harbour'
+        initial = 'Check the inspection code for Cedar Beacon.' if final_names else 'Check Cedar Beacon'
+        prompts = iter([(initial, 'Check the inspection code for Cedar Be'),
+                        (redirect, 'Actually, check the inspection code for Birch Har instead')])
         seen = []
         events = []
         spoken = []
@@ -6075,10 +6306,10 @@ def test_completed_record_waits_for_revision_safe_foreground_readout(correct_ren
             partial_endpoint = True
 
             async def recognize_with_partials(self, frames, note):
-                text = next(prompts)
+                text, incomplete = next(prompts)
                 async for frame in frames:
                     if frame == voiced:
-                        note(text, 1280)
+                        note(incomplete if final_names else text, 1280)
                 return text
 
         class Foreground:
@@ -6102,7 +6333,11 @@ def test_completed_record_waits_for_revision_safe_foreground_readout(correct_ren
                 name = 'replace_lookup' if 'Birch' in text else 'lookup_record'
                 if name == 'replace_lookup':
                     assert state == 'register_pending' and options['pending'] == 'inspection code of Cedar Beacon'
-                arguments = json.dumps(dict(field='inspection code', project=text.removeprefix('Actually ').removeprefix('Check ').removeprefix('check ')))
+                    if redirect_mode == 'answer':
+                        yield dict(delta=dict(content="I'll keep checking the first entry."), finish_reason='stop')
+                        return
+                project = ('Cedar Beacon' if name == 'lookup_record' or redirect_mode == 'wrong_tool' else 'Birch Harbour')
+                arguments = json.dumps(dict(field='inspection code', project=project))
                 yield dict(delta=dict(content='I’ll check.'), finish_reason=None)
                 yield dict(delta=dict(tool_calls=[dict(index=0, function=dict(name=name, arguments=arguments))]),
                            finish_reason='tool_calls')
@@ -6134,7 +6369,20 @@ def test_completed_record_waits_for_revision_safe_foreground_readout(correct_ren
                     await ws.send_bytes(voiced)
                     for _ in range(3):
                         await ws.send_bytes(bytes(7680))
-                    await until('microphone_endpoint')
+                    if final_names:
+                        async with asyncio.timeout(2):
+                            while not any(row['kind'] == 'register_name_waits_for_final' and
+                                          row['server_epoch'] == epoch for row in events):
+                                await asyncio.sleep(.001)
+                        assert len(seen) == (0 if epoch == 1 else 2)
+                        if final_names == 'client_end':
+                            await ws.send_json(dict(kind='mic_end', capture_epoch=epoch))
+                        else:
+                            for _ in range(31):
+                                await ws.send_bytes(bytes(7680))
+                            await until('microphone_endpoint')
+                    else:
+                        await until('microphone_endpoint')
                     await until('background_started')
 
                 await until('ready')
@@ -6153,6 +6401,10 @@ def test_completed_record_waits_for_revision_safe_foreground_readout(correct_ren
                 assert any(event['kind'] == event_name for event in events)
                 assert result['receipt']['project'] == 'Birch Harbour'
                 assert result['capture_epoch'] == 2
+                starts = [event for event in events if event['kind'] == 'background_started']
+                assert starts[-1]['source'] == ('foreground_model' if redirect_mode == 'native' else 'runtime_spoken_redirect')
+                assert len(starts) == 2
+                assert not any('keep checking the first entry' in reply for reply in spoken)
                 assert seen == ['idle', 'receipt', 'register_pending', 'receipt']
                 assert [item['revision'] for item in events if item['kind'] == 'background_result'] == [result['revision']]
 
@@ -6898,6 +7150,15 @@ def test_sentence_boundaries_keep_partial_quotes_and_decimal_points():
     assert split_complete_sentences('Dr. A. Shaw said “use 3.14.” Then pause.') == (
         ['Dr. A. Shaw said “use 3.14.”'], ' Then pause.')
     assert split_complete_sentences("A partial answer.") == ([], "A partial answer.")
+    assert split_complete_sentences('Dr.', stream=True) == ([], 'Dr.')
+    assert split_complete_sentences('Use 3.', stream=True) == ([], 'Use 3.')
+    assert split_complete_sentences('Use 3.14.', stream=True) == ([], 'Use 3.14.')
+    assert split_complete_sentences('Dr. Shaw said “use 3.14.”', stream=True) == (
+        ['Dr. Shaw said “use 3.14.”'], '')
+    text = 'If you have already put the kettle on, wait for it to boil; then pour.'
+    assert split_complete_sentences(text, stream=True, first_clause=True) == (
+        ['If you have already put the kettle on,', 'wait for it to boil; then pour.'], '')
+    assert split_complete_sentences('If ready, go!', stream=True, first_clause=True) == (['If ready, go!'], '')
 
 
 def test_relay_shares_one_process_across_parallel_and_sequential_connections():
@@ -7901,6 +8162,7 @@ def test_model_turns_duplicate_replace_lookup_fails():
                     await ws.send_bytes(voice)
                     for _ in range(PROBE_PAUSE_MS // 80 + 2):
                         await ws.send_bytes(quiet)
+                    await ws.send_json(dict(kind='mic_end'))
                     failed = await until({'foreground_failed'})
                     release.set()
                     return failed, trace
@@ -8357,6 +8619,60 @@ assert.equal(openedUrl, 'wss://duplex.example.com/ws');
     asyncio.run(exercise())
 
 
+def test_live_rooms_use_independent_asr_replicas_and_reuse_released_slot():
+    from aiohttp import WSServerHandshakeError
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+
+    async def exercise():
+        first_entered, first_closed = asyncio.Event(), asyncio.Event()
+        opened = []
+
+        class Listener:
+            def __init__(self, busy=False):
+                self.busy = busy
+
+            async def recognize(self, _pcm):
+                if self.busy:
+                    first_entered.set()
+                    await asyncio.Future()
+                return 'Second room audio.'
+
+        def audit(event):
+            if event['kind'] == 'session_opened':
+                opened.append((event['session'], event['asr_replica_slot']))
+            elif event['kind'] == 'session_closed' and event['session'] == opened[0][0]:
+                first_closed.set()
+
+        app = application({'local': MockBackend()}, 'local', listener=Listener(busy=True),
+                          listener_replicas=(Listener(),), audit=audit)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            options = dict(origin=str(client.make_url('/')).rstrip('/'))
+
+            async def ask(ws):
+                assert (await ws.receive_json(timeout=1))['kind'] == 'ready'
+                await ws.send_json({'kind': 'mic_start'})
+                assert (await ws.receive_json(timeout=1))['kind'] == 'speech_retired'
+                assert (await ws.receive_json(timeout=1))['kind'] == 'microphone_listening'
+                await ws.send_bytes(struct.pack('<f', .1) * 1920)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                assert (await ws.receive_json(timeout=1))['kind'] == 'microphone_recognizing'
+
+            async with client.ws_connect('/ws', **options) as first, client.ws_connect('/ws', **options) as second:
+                await ask(first)
+                await asyncio.wait_for(first_entered.wait(), 1)
+                await ask(second)
+                assert await second.receive_json(timeout=1) == dict(kind='heard', text='Second room audio.', capture_epoch=1)
+                with pytest.raises(WSServerHandshakeError) as failure:
+                    await client.ws_connect('/ws', **options)
+                assert failure.value.status == 503
+                await first.close()
+                await asyncio.wait_for(first_closed.wait(), 1)
+                async with client.ws_connect('/ws', **options) as successor:
+                    assert (await successor.receive_json(timeout=1))['kind'] == 'ready'
+                    assert [slot for _, slot in opened] == [1, 2, 1]
+
+    asyncio.run(exercise())
 
 
 def test_nemotron_listener_reuses_supplied_client_session():
@@ -8525,3 +8841,94 @@ def test_live_run_validates_gemini_env_credential(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='Invalid Gemini credential environment variable'):
         asyncio.run(run('local', 0, None, tmp_path / 'bad-name', gemini_api_key_env='bad-name',
                         local_services=True))
+
+
+def test_local_daemon_restarts_with_separate_receipts_and_escalates_health_failure(tmp_path, monkeypatch):
+    import signal
+    from contextlib import asynccontextmanager
+    from duplex_v2 import live
+
+    async def exercise():
+        signal_ready = asyncio.Event()
+        handlers = {}
+        calls = []
+        statuses = iter([True, True, False, False])
+
+        class LocalHTTP:
+            def __init__(self, **options):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                pass
+
+            @asynccontextmanager
+            async def get(self, url, **options):
+                calls.append(url)
+                if not next(statuses):
+                    raise OSError('fixture backend stopped')
+                yield self
+
+            def raise_for_status(self):
+                pass
+
+        def add_handler(sig, callback):
+            assert sig == signal.SIGTERM
+            handlers[sig] = callback
+            signal_ready.set()
+
+        async def unexpected_relay(*_):
+            pytest.fail('Local serving must not start an SSH relay')
+
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, 'add_signal_handler', add_handler)
+        monkeypatch.setattr(loop, 'remove_signal_handler', handlers.pop)
+        monkeypatch.setattr(live, 'ClientSession', LocalHTTP)
+        monkeypatch.setattr(live, 'start_relay', unexpected_relay)
+        monkeypatch.setattr(live, '_SERVICE_HEALTH_INTERVAL_SECONDS', .03)
+        monkeypatch.setenv('DUPLEX_TEST_GEMINI_KEY', 'fixture-key')
+        root = tmp_path / 'runs'
+        options = dict(local_services=True, daemon=True, gemini_api_key_env='DUPLEX_TEST_GEMINI_KEY')
+        first = asyncio.create_task(live.run(None, 0, None, root, **options))
+        await asyncio.wait_for(signal_ready.wait(), 1)
+        handlers[signal.SIGTERM]()
+        await asyncio.wait_for(first, 1)
+        assert not handlers
+        original, = root.iterdir()
+        with pytest.raises(RuntimeError, match='health check failed twice'):
+            await asyncio.wait_for(live.run(None, 0, None, root, **options), 1)
+        assert not handlers
+        receipts = list(root.glob('run-*/live-timing.jsonl'))
+        assert len(receipts) == 2 and (original / 'live-timing.jsonl') in receipts
+        assert calls == ['http://127.0.0.1:18126/health'] * 4
+
+    asyncio.run(exercise())
+
+
+def test_local_daemon_cli_uses_voice_services_without_slurm_ids(tmp_path, monkeypatch):
+    import runpy
+    import sys
+    from pathlib import Path
+    from duplex_v2 import curriculum_voice, live
+
+    voice = dict(assistant_voice_reference_sha256='a' * 64, reference_transcript='A voice fixture.',
+                 assistant_voice_permission_sha256='b' * 64)
+    observed = []
+
+    async def run(*args, **kwargs):
+        observed.append((args, kwargs))
+
+    monkeypatch.setattr(live, 'run', run)
+    monkeypatch.setattr(curriculum_voice, 'studio_voice', lambda _: (tmp_path / 'voice.wav', voice))
+    monkeypatch.setattr(sys, 'argv', ['duplex', 'Mac-switch', '--local-services', '--daemon', '--with-microphone',
+                                     '--asr-partials', '--model-turns', '--tts-cached-voice',
+                                     '--tts-speaker-embedding', '--studio-reference', str(tmp_path / 'voice.json'),
+                                     '--gemini-api-key-env', 'DUPLEX_TEST_GEMINI_KEY', '--asr-replica-port', '18129',
+                                     '--out', str(tmp_path / 'runs')])
+    runpy.run_path(str(Path(__file__).with_name('launch.py')), run_name='__main__')
+    (request, options), = observed
+    assert request[0] is None and request[4] == options['foreground_job'] == 'local'
+    assert options['local_services'] and options['daemon'] and options['tts_cached_voice']
+    assert options['asr_replica_ports'] == (18129,)

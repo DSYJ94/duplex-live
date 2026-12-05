@@ -10,6 +10,7 @@ from duplex_v2.foreground_contract import BACKCHANNEL, MAX_HOLD_MS, PROBE_PAUSE_
 
 
 _SENTENCE_END = re.compile(r"[.!?][\x22”’)]*(?=\s)")
+_STREAM_BOUNDARY = re.compile(r"[.!?][\x22”’)]*(?=\s|$)|[,;:](?=\s)")
 _SHORT_FORMS = {"mr.", "mrs.", "ms.", "dr.", "prof.", "st.", "vs.", "etc.", "e.g.", "i.e."}
 _OPEN_TURN_WORDS = frozenset(
     'a an the of for to and or but with from in by because if than when which that plus minus times um uh er erm'.split())
@@ -17,13 +18,19 @@ _QUESTION_WORDS = frozenset('what when where which who why how'.split())
 _QUESTION_STARTS = _QUESTION_WORDS | frozenset('can could would should is are do does did'.split())
 
 
-def split_complete_sentences(buffer):
+def split_complete_sentences(buffer, *, stream=False, first_clause=False):
     """Keep the unfinished tail until a boundary or the explicit stream terminator."""
     start = 0
     sentences = []
-    for match in _SENTENCE_END.finditer(buffer):
+    pattern = _STREAM_BOUNDARY if stream else _SENTENCE_END
+    for match in pattern.finditer(buffer):
         prefix = buffer[start:match.end()].strip()
         word = prefix.split()[-1].strip("\"”’)")
+        mark = match[0][0]
+        if mark in ',;:' and (not first_clause or sentences or len(prefix.split()) < 8):
+            continue
+        if mark == '.' and match.end() == len(buffer) and re.search(r'\d\.$', prefix):
+            continue  # The next delta may make this a decimal.
         if match[0].startswith(".") and (word.lower() in _SHORT_FORMS
                 or re.fullmatch(r"(?:[A-Za-z]\.)+", word)):
             continue

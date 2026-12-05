@@ -33,8 +33,13 @@ def decode_windows(model, processor, available, language="en-US", partial=None, 
     rate = processor.feature_extractor.sampling_rate
     started = monotonic()
 
-    def features(audio, start, end, first=False):
-        return processor(audio_window(audio, start, end), sampling_rate=rate, is_streaming=True,
+    def features(audio, start, end, first=False, pad_end=0):
+        window = audio_window(audio, start, end)
+        if pad_end:
+            import numpy as np
+
+            window = np.pad(window, (0, pad_end))
+        return processor(window, sampling_rate=rate, is_streaming=True,
                          is_first_audio_chunk=first, language=language,
                          return_tensors="pt").to(model.device, dtype=model.dtype)
 
@@ -63,6 +68,17 @@ def decode_windows(model, processor, available, language="en-US", partial=None, 
             audio = available(end)
             if end > len(audio):
                 total_samples = len(audio)
+                # The final chunk can contain new speech even when EOF arrives
+                # before a full window. Add one more step of right context so
+                # the RNNT can emit the tail without counting padding as audio.
+                if total_samples > consumed_samples:
+                    consumed_samples = total_samples
+                    for tail_start in (start, start + advance):
+                        tail_end = tail_start + count
+                        padding = min(count, tail_end - total_samples)
+                        yield features(audio, tail_start, tail_end, pad_end=padding).input_features
+                    if report_coverage:
+                        streamer.snapshot(coverage=True)
                 return
             consumed_samples = end
             yield features(audio, start, end).input_features
@@ -127,25 +143,38 @@ def microphone_audio(receive, aborted=None):
     import numpy as np
     from scipy.signal import resample_poly
 
-    pcm = bytearray()
+    input_tail = np.empty(0, dtype=np.float32)
+    input_start = written = 0
     final = False
     resampled = np.empty(0, dtype=np.float32)
 
     def available(end):
-        nonlocal final, resampled
-        while len(resampled) < end and not final and not (aborted and aborted.is_set()):
+        nonlocal final, input_tail, input_start, resampled, written
+        while written < end and not final and not (aborted and aborted.is_set()):
             frame = receive()
             final = frame is None
             if not final:
-                pcm.extend(frame)
-            samples = np.frombuffer(bytes(pcm), dtype="<f4")
-            if not len(samples):
-                return resampled
-            resampled = resample_poly(samples, 2, 3).astype(np.float32)
-            # Keep the right edge of the polyphase filter until its future samples arrive.
-            if not final:
-                resampled = resampled[:-32]
-        return resampled[:0] if aborted and aborted.is_set() else resampled
+                input_tail = np.concatenate((input_tail, np.frombuffer(frame, dtype='<f4')))
+            if not len(input_tail):
+                continue
+            converted = resample_poly(input_tail, 2, 3)
+            # Delay the same 32 samples as the whole-prefix resampler until future audio arrives.
+            stable = converted if final else converted[:-32]
+            output_start = input_start * 2 // 3
+            suffix = stable[written - output_start:]
+            total = written + len(suffix)
+            if total > len(resampled):
+                grown = np.empty(max(total, 2 * len(resampled)), dtype=np.float32)
+                grown[:written] = resampled[:written]
+                resampled = grown
+            resampled[written:total] = suffix
+            written = total
+            # Keep 48 source samples before the next output to cover the FIR's left wing.
+            # Start at a multiple of three to preserve the two-output/three-input phase.
+            keep_from = max(input_start, (written // 2 - 16) * 3)
+            input_tail = input_tail[keep_from - input_start:]
+            input_start = keep_from
+        return resampled[:0] if aborted and aborted.is_set() else resampled[:written]
 
     return available
 

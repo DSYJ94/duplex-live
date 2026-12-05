@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { startMutedChrome } from './chrome_cdp.mjs';
 import { scoreMutedGate, verifyInterruptedPlayout } from './chrome_gate.mjs';
 import assert from 'node:assert/strict';
@@ -9,7 +10,12 @@ import assert from 'node:assert/strict';
 const [address, planPath, resultPath, auditPath] = process.argv.slice(2);
 assert(address && planPath && resultPath, 'Usage: node duplex_v2/replay_chrome.mjs URL PLAN.json RESULT.json');
 const url = new URL(address);
-assert(url.protocol === 'http:' && url.hostname === '127.0.0.1', 'Use the local Mac-switch origin');
+const remote = url.protocol === 'https:';
+const signedInProfile = process.env.DUPLEX_CHROME_REPLAY_PROFILE;
+assert(!url.username && !url.password && (remote ? url.pathname === '/' && !url.hash && !url.search :
+  url.protocol === 'http:' && url.hostname === '127.0.0.1'),
+  'Use HTTPS or the permitted local loopback origin without URL credentials');
+assert(remote || !signedInProfile, 'Use a signed-in replay profile only for HTTPS');
 const planBytes = await readFile(planPath);
 const plan = JSON.parse(planBytes);
 assert(Array.isArray(plan.steps) && plan.steps.length, 'Expected nonempty steps');
@@ -17,12 +23,18 @@ if (plan.gateC) {
   assert(auditPath && /^[a-f0-9]{64}$/.test(plan.gateC.foregroundExportSha256) &&
     /^[a-f0-9]{64}$/.test(plan.gateC.roomReadinessSha256), 'Bind Gate C to the matching room and timing trace');
 }
+if (remote) {
+  assert.equal(plan.gateC?.roomOrigin, url.origin, 'Bind the replay plan to this exact HTTPS origin');
+  assert(/^[a-f0-9]{32}$/.test(plan.gateC.localRoomId) && /^[a-f0-9]{64}$/.test(plan.gateC.foregroundRestoreSha256),
+    'HTTPS replay requires a restore-bound readiness plan');
+}
 // Execute before live.html. This supplies a synthetic MediaStream while leaving the page's
 // capture, WebSocket and playback paths in control of the real browser.
 function installProbe() {
   const events = [];
   let sourceContext;
   let input;
+  let inputClock;
   let activePacket;
   const speechOwners = new Map();
   const scheduledSources = new WeakMap();
@@ -54,7 +66,7 @@ function installProbe() {
       if (typeof data === 'string') {
         const event = JSON.parse(data);
         if (sent.has(event.kind)) note(event.kind, { ...event, direction: 'sent' });
-      }
+      } else if (data instanceof ArrayBuffer) note('mic_pcm_sent');
       return super.send(data);
     }
   };
@@ -99,11 +111,36 @@ function installProbe() {
       await new Promise(resolve => setTimeout(resolve, 10));
     }
     input = sourceContext.createMediaStreamDestination();
+    // Keep an otherwise silent synthetic track producing fixed-rate frames during ICE setup.
+    inputClock?.stop();
+    inputClock = sourceContext.createConstantSource();
+    inputClock.offset.value = 0.00001;
+    inputClock.connect(input);
+    inputClock.start();
     note('mic_opened');
     return input.stream;
   };
   window.addEventListener('error', () => note('page_error'));
   window.addEventListener('unhandledrejection', () => note('page_error'));
+  window.addEventListener('duplex-rtc-route', event => note('rtc_route', event.detail));
+  const createDataChannel = RTCPeerConnection.prototype.createDataChannel;
+  RTCPeerConnection.prototype.createDataChannel = function (label, options) {
+    const channel = createDataChannel.call(this, label, options);
+    if (label === 'duplex-opus-replies') {
+      channel.addEventListener('message', ({data}) => {
+        if (!(data instanceof ArrayBuffer) || data.byteLength <= 16) return;
+        const header = new DataView(data);
+        note('opus_wire', {speechId:header.getUint32(0, true), sequence:header.getUint32(8, true)});
+      });
+    }
+    return channel;
+  };
+  window.addEventListener('duplex-opus-playout', event => {
+    activePacket = event.detail;
+    note('opus', activePacket);
+    queueMicrotask(() => { activePacket = undefined; });
+  });
+  window.addEventListener('duplex-opus-loss', event => note('opus_loss', event.detail));
   window.duplexReplay = {
     events,
     async play(encoded, speechEndMs, pause) {
@@ -150,7 +187,7 @@ function installProbe() {
 let report = { url: url.origin, clock: 'Chrome Web Audio software schedule', audioMuted: true, steps: [], passed: false };
 let browser;
 try {
-  browser = await startMutedChrome();
+  browser = await startMutedChrome({ signedInProfile });
   const { call, page } = browser;
   report.chrome = browser.version;
   let cursor = 0;
@@ -179,12 +216,36 @@ try {
   }
   await call('Page.enable');
   await call('Page.addScriptToEvaluateOnNewDocument', { source: '(' + installProbe + ')()' });
-  await call('Page.navigate', { url: url.href });
+  const navigation = await call('Page.navigate', { url: url.href });
+  assert(!navigation.errorText, 'Chrome could not load the room over the requested transport');
+  if (remote) {
+    let roomLoaded = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try {
+        const location = await page(() => ({ origin: window.location.origin, mic: Boolean(document.querySelector('#mic')) }));
+        if (location.origin === url.origin && location.mic) { roomLoaded = true; break; }
+        if (location.origin !== 'null' && location.origin !== url.origin) break;
+      } catch (error) {
+        if (!/context|navigation/i.test(error.message)) throw error;
+      }
+      await delay(100);
+    }
+    assert(roomLoaded, 'The authenticated HTTPS replay did not reach the Duplex room');
+  }
   const ready = await waitFor({ kind: 'ready', microphone: true, speaker: true }, 0);
   report.providers = ready.event.providers;
+  report.webrtcMicrophone = ready.event.webrtc_microphone === true;
+  report.webrtcReplies = ready.event.webrtc_replies === true;
+  if (plan.requireLateInterruptedOpus) assert(report.webrtcReplies, 'Expected a WebRTC reply room');
   report.partialEndpoint = ready.event.partial_endpoint === true;
   if (plan.gateC) assert.equal(ready.event.model_turns, true, 'The room must run streamed S1 turns');
   report.candidateIdentity = ready.event.candidate_identity ?? null;
+  if (plan.gateC) assert(report.candidateIdentity?.foreground_export_sha256 === plan.gateC.foregroundExportSha256 &&
+    report.candidateIdentity.room_readiness_sha256 === plan.gateC.roomReadinessSha256,
+    'The browser reached a different room or foreground export');
+  if (remote) assert(report.candidateIdentity.local_room_id === plan.gateC.localRoomId &&
+    report.candidateIdentity.foreground_restore_sha256 === plan.gateC.foregroundRestoreSha256,
+    'HTTPS replay requires the restore-bound room named in the plan');
   if (plan.requirePartialEndpoint) assert(report.partialEndpoint, 'Partial endpoint is disabled');
   cursor = ready.index + 1;
   const visits = new Set();
@@ -205,15 +266,17 @@ try {
         const opened = await waitFor({ kind: 'mic_opened' }, cursor);
         cursor = opened.index + 1;
       }
-      await page(async enabled => {
+      await page(async (enabled, webrtc) => {
         const expected = enabled ? 'Stop microphone' : 'Start microphone';
-        const deadline = performance.now() + 4_000;
+        const deadline = performance.now() + (enabled && webrtc ? 13_000 : 4_000);
         while (document.querySelector('#mic').textContent !== expected ||
           (enabled && document.querySelector('#mic-status').textContent !== 'Microphone receiving audio')) {
-          if (performance.now() > deadline) throw new Error('Microphone control did not settle');
+          if (performance.now() > deadline) {
+            throw new Error('Microphone control did not settle: ' + document.querySelector('#status').textContent);
+          }
           await new Promise(resolve => setTimeout(resolve, 20));
         }
-      }, step.enabled);
+      }, step.enabled, report.webrtcMicrophone);
     } else if (step.action === 'select') {
       await page(provider => {
         const select = document.querySelector('#provider');
@@ -311,6 +374,25 @@ try {
     result.passed = !failures.some(failure => failure.startsWith(step.label + ' '));
   }
   const events = await page(() => window.duplexReplay.events);
+  if (report.webrtcMicrophone) {
+    report.microphoneIceCandidates = events.filter(row => row.kind === 'rtc_route').map(row => row.candidateType);
+    report.microphoneRelayOnly = events.filter(row => row.kind === 'rtc_route').map(row => row.relayOnly);
+    report.microphoneWebSocketPcmPackets = events.filter(row => row.kind === 'mic_pcm_sent').length;
+    assert.equal(report.microphoneWebSocketPcmPackets, 0, 'WebRTC microphone sent PCM on the control WebSocket');
+  }
+  if (report.webrtcReplies) {
+    report.replyOpusWirePackets = events.filter(row => row.kind === 'opus_wire').length;
+    report.replyOpusPackets = events.filter(row => row.kind === 'opus').length;
+    report.replyOpusConcealments = events.filter(row => row.kind === 'opus_loss').length;
+    report.replyWebSocketPcmPackets = events.filter(row => row.kind === 'pcm').length;
+    report.lateInterruptedOpusPackets = report.steps.flatMap(step => events.filter(row =>
+      row.kind === 'opus_wire' && row.speechId === step.interruptedSpeechId && row.at > step.interruptReceiptAt)).length;
+    assert.equal(report.replyWebSocketPcmPackets, 0, 'WebRTC replies sent PCM on the control WebSocket');
+    assert(!events.some(row => row.kind === 'playout_scheduled') || report.replyOpusPackets > 0);
+    if (plan.requireLateInterruptedOpus) {
+      assert(report.lateInterruptedOpusPackets > 0, 'Expected a late Opus packet from the interrupted reply');
+    }
+  }
   for (const [index, step] of plan.steps.entries()) {
     if (step.expectCutoff && report.steps[index].interruptedSpeechId !== undefined) {
       report.steps[index].softwareCutoffMs = verifyInterruptedPlayout(report.steps[index], events);

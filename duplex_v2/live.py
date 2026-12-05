@@ -12,9 +12,9 @@ import struct
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from aiohttp import ClientError, ClientSession, ClientTimeout, WSCloseCode, WSMsgType, web
+from aiohttp import ClientError, ClientSession, ClientTimeout, WSCloseCode, WSMessage, WSMsgType, web
 
-from duplex_v2.foreground_contract import MAX_HOLD_MS, PROBE_PAUSE_MS, receipt_text, turn_request
+from duplex_v2.foreground_contract import MAX_HOLD_MS, PROBE_PAUSE_MS, receipt_text, scoped_tool_arguments, turn_request
 from duplex_v2.providers import foreground_prompt
 from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
 from duplex_v2.runtime import DelegationCoordinator, background_task_question
@@ -22,11 +22,34 @@ from duplex_v2.speech import PartialTurnEndpoint, PreparedSpeech, foreground_eve
 from duplex_v2.transport import start_relay
 
 
-def _unique_arguments(items):
-    result = dict(items)
-    if len(result) != len(items):
-        raise ValueError('Repeated foreground tool arguments')
-    return result
+_MID_HOLD_MS = 960
+_SERVICE_HEALTH_INTERVAL_SECONDS = 10
+
+
+async def room_inputs(socket, rtc_frames):
+    if rtc_frames is None:
+        async for message in socket:
+            yield message, False
+        return
+    control = asyncio.create_task(socket.receive())
+    media = asyncio.create_task(rtc_frames.get())
+    try:
+        while True:
+            await asyncio.wait((control, media), return_when=asyncio.FIRST_COMPLETED)
+            if control.done():
+                message = control.result()
+                if message.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING, WSMsgType.ERROR):
+                    return
+                yield message, False
+                control = asyncio.create_task(socket.receive())
+            if media.done():
+                generation, pcm = media.result()
+                yield WSMessage(WSMsgType.BINARY, pcm, generation), True
+                media = asyncio.create_task(rtc_frames.get())
+    finally:
+        for task in (control, media):
+            task.cancel()
+        await asyncio.gather(control, media, return_exceptions=True)
 
 
 _RECORD_VALUE = re.compile(
@@ -47,6 +70,9 @@ _STOP_REFERENCE = re.compile(
     r"i no longer need (?:the (?:lookup|register|search) result|the result from the (?:register|search))"
     r"(?:,? please)?[.! ]*)",
     re.IGNORECASE)
+_STOP_NAMED_LOOKUP = re.compile(
+    r"(?:(?:actually|please|just)[, ]+)*(?:cancel|stop|drop) the ([\w -]{1,100}?) "
+    r"(?:lookup|search)(?:,? please)?[.!? ]*", re.IGNORECASE)
 _RECORD_REDIRECT = re.compile(
     r"(?:(?:actually|sorry)[, ]+)?(?:(?:make|change|switch) (?:that|it|the lookup)(?: to)? "
     r"|(?:i meant|try) )([\w -]{1,100}?)(?: instead)?(?:,? please)?[.!? ]*|"
@@ -55,6 +81,7 @@ _RECORD_REDIRECT = re.compile(
     r"the (?:result|lookup) for ([\w -]{1,100}?) (?:rather than|instead of) [\w -]{1,100}[.! ]*",
     re.IGNORECASE)
 _RECORD_DETAIL = re.compile(r"(?:(for|i mean|i meant|it is|it's) )?([\w -]{1,100}?)[.!? ]*", re.IGNORECASE)
+_FULL_REGISTER_REDIRECT = re.compile(r"(?:actually|sorry)[, ]+(.+?) instead[.!? ]*", re.IGNORECASE)
 _CONFIRM_CANCEL = re.compile(r"yes(?:[, ]+please)?[.! ]*", re.IGNORECASE)
 _KEEP_LOOKUP = re.compile(r"(?:no(?:[, ]+thanks)?|keep (?:it|the lookup) running)[.! ]*", re.IGNORECASE)
 _CANCEL_CONFIRM_SECONDS = 8
@@ -193,14 +220,38 @@ def _record_request(text, fields):
     return _record_value(text, fields)
 
 
+def _unresolved_register_name(text, records, fields, *, pending):
+    if not records:
+        return False
+    correction = _FULL_REGISTER_REDIRECT.fullmatch(text) if pending else None
+    request = _record_request(correction[1] if correction else text, fields)
+    if request is not None:
+        name = request[1]
+    elif pending and (match := _RECORD_REDIRECT.fullmatch(text) or _STOP_NAMED_LOOKUP.fullmatch(text)):
+        name = next(group for group in match.groups() if group is not None)
+    else:
+        return False
+    return bool(name and resolve_spoken_project(name, records) is None)
+
+
 def spoken_request(text, pending_projects=(), *, pending_task=False, record_fields=('inspection code',),
-                   pending_field='inspection code'):
+                   pending_field='inspection code', pending_project=None):
     """Recognise explicit live controls, including a separately spoken follow-up."""
     initial, *followup = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
     if _STOP_REQUEST.fullmatch(initial) or (pending_task and _STOP_REFERENCE.fullmatch(initial)):
         return 'cancel', (followup[0] if followup else '')
+    if pending_task and pending_project and (named := _STOP_NAMED_LOOKUP.fullmatch(initial)):
+        if _record_key(named[1]) == _record_key(pending_project):
+            return 'cancel', (followup[0] if followup else '')
     if delegated := _DELEGATE.match(text):
         return 'delegate', delegated[1]
+    if pending_projects and (correction := _FULL_REGISTER_REDIRECT.fullmatch(text)):
+        requested = _record_request(correction[1], record_fields)
+        if requested and requested[0] and requested[1]:
+            field, name = requested
+            matches = [project for project in pending_projects if _record_key(project) == _record_key(name)]
+            if len(matches) == 1:
+                return 'redirect', (field, matches[0])
     if _record_request(text, record_fields) is not None:
         return 'lookup', text
     if pending_projects and (redirect := _RECORD_REDIRECT.fullmatch(text)):
@@ -248,7 +299,9 @@ def _normalised_origins(origins):
 
 def application(providers, selected, speaker=None, listener=None, records=None, audit=None, *,
                 lookup_delay=0, foreground=None, acoustic_endpoint=None, prevoice=False, partial_release=False,
-                model_register=False, trial_identity=None, model_turns=False, allowed_origins=()):
+                model_register=False, trial_identity=None, model_turns=False, allowed_origins=(),
+                listener_replicas=(), reserve_listener=False, webrtc_microphone=False, turn_relay=None,
+                webrtc_replies=False):
     permitted_origins = _normalised_origins(allowed_origins)
     if not 0 <= lookup_delay <= 10 or (lookup_delay and records is None):
         raise ValueError('A bounded lookup delay is only available for the test register')
@@ -269,6 +322,23 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         or not getattr(listener, 'partial_endpoint', None)
                         or any((partial_release, acoustic_endpoint, prevoice, model_register, semantic_endpoint))):
         raise ValueError('Foreground turn decisions require dedicated S1 and incremental ASR without other endpoint policies')
+    if webrtc_microphone and not model_turns:
+        raise ValueError('The WebRTC microphone requires streamed foreground turns')
+    if webrtc_replies and (not webrtc_microphone or speaker is None):
+        raise ValueError('WebRTC replies require a WebRTC microphone and a speaker')
+    if turn_relay is not None and not webrtc_microphone:
+        raise ValueError('TURN requires a WebRTC microphone room')
+    if webrtc_microphone:
+        from duplex_v2.rtc_media import OpusReplyEncoder, RoomOpusPeer
+    replicas = (listener, *listener_replicas)
+    listener_slots = None
+    if reserve_listener or listener_replicas:
+        if (listener is None or len({id(replica) for replica in replicas}) != len(replicas)
+                or any(getattr(replica, 'semantic_endpoint', False) != semantic_endpoint
+                       or bool(getattr(replica, 'partial_endpoint', None)) != bool(getattr(listener, 'partial_endpoint', None))
+                       for replica in replicas)):
+            raise ValueError('Room ASR replicas must be distinct and use the same recognition protocol')
+        listener_slots = deque(enumerate(replicas, start=1))
     sockets = set()
 
     async def index(_):
@@ -282,6 +352,17 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         explicit_ok = origin in permitted_origins and urlsplit(origin).netloc == request.host
         if not (loopback_ok or explicit_ok):
             raise web.HTTPForbidden()
+        if listener_slots is None:
+            return await serve_connection(request, listener)
+        if not listener_slots:
+            raise web.HTTPServiceUnavailable(text='All live rooms are in use. Try again shortly.')
+        slot, replica = listener_slots.popleft()
+        try:
+            return await serve_connection(request, replica, slot)
+        finally:
+            listener_slots.append((slot, replica))
+
+    async def serve_connection(request, listener, asr_slot=None):
         socket = web.WebSocketResponse(heartbeat=20, max_msg_size=16_384)
         await socket.prepare(request)
         from evals.recovery_worker import RecordWorld
@@ -292,6 +373,9 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 "semantic_endpoint": semantic_endpoint, "acoustic_endpoint": acoustic_endpoint is not None,
                                 "partial_endpoint": partial_release,
                                 "model_turns": model_turns,
+                                "webrtc_microphone": webrtc_microphone,
+                                "webrtc_replies": webrtc_replies,
+                                "webrtc_turn": turn_relay is not None,
                                 "model_register": model_register,
                                 "candidate_identity": trial_identity,
                                 "lookup_delay_ms": round(lookup_delay * 1000)})
@@ -302,7 +386,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         draft = drafted_epoch = None
         retry_after_resume = True
         capture = recognition = None
-        pause_task = pause_span = None
+        pause_task = pause_span = held_probe = None
+        deferred_register_epoch = None
         observe_endpoint = None
         partial_endpoint = None
         ended_at = None
@@ -316,6 +401,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         capture_started_at = 0.0
         speech_enabled = False
         handling_control = False
+        rtc_frames = asyncio.Queue(maxsize=4) if webrtc_microphone else None
+        rtc_preroll = deque(maxlen=2)
+        rtc_peer = None
+        rtc_generation = 0
+        rtc_config = None
+        rtc_expires = 0
         clock = asyncio.get_running_loop()
         session = uuid4().hex
         opened = clock.time()
@@ -333,7 +424,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
               model_turns=model_turns,
               candidate_identity=trial_identity,
               partial_endpoint=partial_release,
-              acoustic_endpoint_sha256=acoustic_endpoint.identity if acoustic_endpoint is not None else None)
+              acoustic_endpoint_sha256=acoustic_endpoint.identity if acoustic_endpoint is not None else None,
+              **({'asr_replica_slot': asr_slot} if asr_slot is not None else {}))
 
         def running(task):
             return task is not None and not task.done()
@@ -361,6 +453,22 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             try:
                 if not current_speech(epoch, revision, continuing):
                     return
+                channel = rtc_peer.reply_channel if webrtc_replies and rtc_peer is not None else None
+                if webrtc_replies and (channel is None or channel.readyState != 'open'):
+                    return
+                encoder = OpusReplyEncoder(identity) if webrtc_replies else None
+
+                def send_opus(packets):
+                    nonlocal sequence
+                    for packet in packets:
+                        if channel.readyState != 'open' or channel.bufferedAmount > 8192:
+                            raise ConnectionError('The WebRTC reply channel is unavailable or backed up')
+                        channel.send(packet)
+                        if sequence == first_sequence:
+                            trace('first_opus_sent', speech_id=identity, sequence=sequence, revision=revision)
+                        sequence += 1
+
+                first_sequence = sequence
                 await socket.send_json({"kind": "speech_started", "id": identity, "revision": revision,
                                         "capture_epoch": epoch, **({'continuing': True} if continuing else {})})
                 trace('speech_started', speech_id=identity, revision=revision)
@@ -396,12 +504,15 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             if remainder or not 1 <= frame_samples <= 1920:
                                 raise ValueError('Expected at most 80 ms of 24 kHz float PCM')
                             sent = sequence
-                            sequence += 1
-                            await socket.send_bytes(struct.pack("<II", identity, sent) + frame)
-                            if not samples:
+                            if encoder is not None:
+                                send_opus(encoder.append(frame, sequence))
+                            else:
+                                sequence += 1
+                                await socket.send_bytes(struct.pack("<II", identity, sent) + frame)
+                            if encoder is None and not samples:
                                 trace('first_pcm_sent', speech_id=identity, sequence=sent, revision=revision,
                                       packet_samples=frame_samples)
-                            elif samples < 4 * 1920:
+                            elif encoder is None and samples < 4 * 1920:
                                 trace('startup_pcm_sent', speech_id=identity, sequence=sent, revision=revision,
                                       packet_samples=frame_samples, preceding_samples=samples)
                             first_packet = not samples
@@ -421,6 +532,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         boundaries[text_offset] = (samples, section)
                         await socket.send_json({"kind": "speech_alignment", "id": identity,
                                                 "sample": samples, "offset": text_offset})
+                if encoder is not None and current_speech(epoch, revision, continuing):
+                    send_opus(encoder.finish(sequence))
+                    await socket.send_json({"kind": "speech_media_end", "id": identity,
+                                            "next_sequence": sequence, "samples": samples})
                 await asyncio.sleep(max(0, due - clock.time()) + .24)
                 if continuing is None and aligned_speech.pop(identity, None) is not None:
                     speech_started_text.pop(identity, None)
@@ -489,7 +604,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             in_progress = pending and live.pending is not None
             projects = records if in_progress and live.record_task is not None else ()
             action, target = spoken_request(text, projects, pending_task=in_progress or bool(record_clarification),
-                                            record_fields=record_fields, pending_field=pending_field)
+                                            record_fields=record_fields, pending_field=pending_field,
+                                            pending_project=pending_record[1] if projects and pending_record else None)
             if action == 'foreground' and record_clarification and (detail := _RECORD_DETAIL.fullmatch(text)):
                 known_field, known_project = record_clarification
                 marker, value = detail.groups()
@@ -769,14 +885,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 
         async def apply_turn_tool(name, raw, options, history, latest):
             nonlocal cancel_confirmation
-            request = turn_request('Current turn', **options)
-            fields = {tool['function']['name']: tool['function']['parameters']['required']
-                      for tool in request['tools']}
-            arguments = json.loads(raw, object_pairs_hook=_unique_arguments)
-            if (name not in fields or not isinstance(arguments, dict) or set(arguments) != set(fields[name])
-                    or any(not isinstance(value, str) or not 0 < len(value.strip()) <= 1600
-                           for value in arguments.values())):
-                raise ValueError('Foreground tool is outside the scoped request')
+            arguments = scoped_tool_arguments(turn_request('Current turn', **options), name, raw)
             if name in {'cancel_lookup', 'replace_lookup', 'lookup_record'}:
                 field, name_in_register = arguments['field'], arguments['project']
                 project = resolve_spoken_project(name_in_register, records or ())
@@ -810,6 +919,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 
         async def serve_pause(text, pause_ms, epoch, voice_span=None):
             nonlocal cancel_confirmation, ended_at, preceding_frames, turn
+            nonlocal held_probe, deferred_register_epoch
             revision = live.revision
             history = [dict(role=role, content=content) for role, content in dialogue_history]
             state, pending = 'idle', None
@@ -821,6 +931,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     state, pending = 'task_pending', pending_goal
             options = dict(pause_ms=pause_ms, history=history, state=state, pending=pending)
             committed = voice_span is None
+            floor_taken = False
             backchannel = played = False
             fragments, tail = [], ''
             queue = asyncio.Queue()
@@ -846,6 +957,31 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     text = ' '.join(piece.strip() for piece in (*previous_texts, text) if piece.strip())
                     joined_captures = (len(earlier_results) + 1, len(earlier_results) - len(previous_texts))
 
+            if voice_span is not None and (
+                    deferred_register_epoch == epoch or
+                    _unresolved_register_name(text, records, record_fields, pending=state == 'register_pending')):
+                if not current():
+                    return
+                if deferred_register_epoch != epoch:
+                    deferred_register_epoch = epoch
+                    trace('register_name_waits_for_final')
+                if pause_ms == MAX_HOLD_MS:
+                    capture.put_nowait(None)
+                    turn = asyncio.current_task()
+                    await release_capture(epoch, 'unresolved_register_name')
+                    if capture_epoch == epoch:
+                        turn = asyncio.create_task(microphone_turn(recognition, epoch, tuple(preceding)))
+                return
+
+            route, target = route_spoken(text)
+            protected_redirect = None
+            if state == 'register_pending' and route == 'redirect':
+                field, name = target
+                project = exact_project(name)
+                if (project and sum(_record_key(key) == field for key in records[project]) == 1
+                        and (field, _record_key(project)) != tuple(map(_record_key, pending_record))):
+                    protected_redirect = field, project
+
             async def queued_sections():
                 while (section := await queue.get()) is not None:
                     yield section
@@ -859,7 +995,9 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         queue.put_nowait(section.strip())
 
             async def take_floor():
-                nonlocal committed, ended_at, preceding_frames, turn
+                nonlocal committed, ended_at, preceding_frames, turn, floor_taken
+                if floor_taken:
+                    return
                 if not committed:
                     capture.put_nowait(None)
                     committed = True
@@ -881,11 +1019,25 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         ended_at = None
                     await release_capture(epoch, 'foreground_turn')
                 if current():
+                    floor_taken = True
                     ended_at = None
                     preceding.clear()
                     preceding_frames = 0
                     dialogue_history.append(('user', text))
                     await socket.send_json(dict(kind='heard', text=text, capture_epoch=epoch))
+
+            async def commit_redirect(native):
+                await take_floor()
+                if not current():
+                    return
+                source = 'foreground_model' if native else 'runtime_spoken_redirect'
+                trace('register_redirect_committed', source=source)
+                await start_background(protected_redirect, source=source)
+                if capture_epoch == epoch:
+                    answer = "I’ll check the new entry."
+                    if not offer_speech(answer):
+                        dialogue_history.append(('assistant', answer))
+                    await socket.send_json(dict(kind='foreground_result', text=answer, capture_epoch=epoch))
 
             trace('foreground_pause_probe', pause_ms=pause_ms, state=state, voiced_frame=voice_span)
             try:
@@ -923,12 +1075,17 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             trace('foreground_wait', pause_ms=pause_ms)
                             if committed or pause_ms == MAX_HOLD_MS:
                                 raise ValueError('Foreground requested wait at the hold limit')
+                            if pause_ms < _MID_HOLD_MS:
+                                held_probe = pause_span
                             return
                         if kind == 'backchannel':
                             if committed or pause_ms == MAX_HOLD_MS:
                                 raise ValueError('Foreground acknowledgement requires an open turn')
                             backchannel = True
                         elif kind == 'text':
+                            if protected_redirect is not None:
+                                fragments.append(value)
+                                continue
                             if not fragments and not backchannel:
                                 trace('first_foreground_delta')
                                 await take_floor()
@@ -939,10 +1096,19 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 if sum(map(len, fragments)) > 48:
                                     raise ValueError('Foreground acknowledgement exceeded its length limit')
                             else:
-                                complete, tail = split_complete_sentences(tail + value)
+                                complete, tail = split_complete_sentences(tail + value, stream=True,
+                                                                           first_clause=not played)
                                 for section in complete:
                                     enqueue(section)
                         elif kind == 'tool':
+                            if protected_redirect is not None:
+                                name, raw = value
+                                arguments = scoped_tool_arguments(turn_request('Current turn', **options), name, raw)
+                                field, project = protected_redirect
+                                native = (name == 'replace_lookup' and _record_key(arguments['field']) == field
+                                          and _record_key(arguments['project']) == _record_key(project))
+                                await commit_redirect(native)
+                                return
                             confirming = value[0] == 'cancel_lookup' and route_spoken(text)[0] != 'cancel'
                             if not confirming:
                                 enqueue(tail)
@@ -960,12 +1126,11 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 await socket.send_json(dict(kind='foreground_result', text=prompt,
                                                             capture_epoch=epoch))
                                 return
-                            aligned_speech.pop(speech_id, None)
-                            speech_started_text.pop(speech_id, None)
-                            if dialogue_history and dialogue_history[-1] == ('user', text):
-                                dialogue_history.pop()
                             return
                 answer = ''.join(fragments).strip()
+                if protected_redirect is not None and (committed or answer and not backchannel):
+                    await commit_redirect(False)
+                    return
                 if not current() or not answer:
                     return
                 if backchannel:
@@ -978,6 +1143,9 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     await socket.send_json(dict(kind='foreground_result', text=answer, capture_epoch=epoch))
             except Exception as error:
                 if current():
+                    if protected_redirect is not None and committed:
+                        await commit_redirect(False)
+                        return
                     trace('foreground_failed', stage='turn_decision', error=type(error).__name__,
                           detail=str(error)[:160])
                     if committed:
@@ -993,7 +1161,13 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             probe = partial_endpoint.model_probe()
             if probe:
                 span, text, milliseconds = probe
-                identity = (span, text, milliseconds == MAX_HOLD_MS, live.revision)
+                key = (span, text, live.revision)
+                phase = PROBE_PAUSE_MS
+                if milliseconds == MAX_HOLD_MS:
+                    phase = MAX_HOLD_MS
+                elif milliseconds >= _MID_HOLD_MS and held_probe == (*key, PROBE_PAUSE_MS):
+                    phase = _MID_HOLD_MS
+                identity = (*key, phase)
                 if identity != pause_span:
                     if running(pause_task):
                         pause_task.cancel()
@@ -1246,57 +1420,126 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     if not offer_speech(text, result.revision) and model_turns:
                         dialogue_history.append(('assistant', text))
 
+        async def ingest_pcm(pcm):
+            nonlocal capture, ended_at, frame_count, handling_control, retry_after_resume, drafted_epoch, turn
+            if len(pcm) != 1920 * 4 or frame_count >= 150:
+                capture = None
+                recognition.cancel()
+                raise ValueError()
+            decision = observe_endpoint(pcm) if observe_endpoint else None
+            reason = partial_endpoint.observe(pcm) if partial_endpoint else None
+            capture.put_nowait(pcm)
+            frame_count += 1
+            if model_turns:
+                if partial_endpoint.quiet == 0 and running(speech):
+                    await cut_speech()
+                scan_pause()
+                if partial_endpoint.quiet * 80 >= MAX_HOLD_MS and partial_endpoint.model_probe() is None:
+                    if running(pause_task):
+                        pause_task.cancel()
+                    reason = 'foreground_hold_limit'
+            if prevoice and partial_endpoint and drafted_epoch != capture_epoch and partial_endpoint.can_prepare():
+                draft_partial(partial_endpoint.text, capture_epoch, partial_endpoint.input_samples)
+            if (draft is not None and draft.unpunctuated and partial_endpoint is not None
+                    and partial_endpoint.quiet == 0):
+                discard_draft('voice_resumed')
+                if retry_after_resume:
+                    drafted_epoch = None
+                    retry_after_resume = False
+            if decision is not None:
+                trace('acoustic_endpoint_candidate', frames=frame_count, **decision)
+                if decision['release']:
+                    reason = 'ami_acoustic'
+            if reason is not None:
+                # Capture clears before endpoint acknowledgement, but delivery
+                # must wait until its final transcript has a turn consumer.
+                handling_control = True
+                capture.put_nowait(None)
+                ended_at = None if model_turns else clock.time()
+                await release_capture(capture_epoch, reason)
+                turn = asyncio.create_task(microphone_turn(recognition, capture_epoch, tuple(preceding)))
+
         delivery = asyncio.create_task(deliver())
         sockets.add(socket)
+        inputs = room_inputs(socket, rtc_frames)
         try:
-            async for message in socket:
+            async for message, from_rtc in inputs:
                 try:
-                    if message.type == WSMsgType.BINARY and capture_tail and len(message.data) == 7680:
-                        continue  # The browser may already have sent frames past the server endpoint.
-                    if message.type == WSMsgType.BINARY and capture is not None and listener:
-                        if len(message.data) != 1920 * 4 or frame_count >= 150:
-                            capture = None
-                            recognition.cancel()
-                            raise ValueError()
-                        decision = observe_endpoint(message.data) if observe_endpoint else None
-                        reason = partial_endpoint.observe(message.data) if partial_endpoint else None
-                        capture.put_nowait(message.data)
-                        frame_count += 1
-                        if model_turns:
-                            if partial_endpoint.quiet == 0 and running(speech):
-                                await cut_speech()
-                            scan_pause()
-                            if partial_endpoint.quiet * 80 >= MAX_HOLD_MS and partial_endpoint.model_probe() is None:
-                                if running(pause_task):
-                                    pause_task.cancel()
-                                reason = 'foreground_hold_limit'
-                        if prevoice and partial_endpoint and drafted_epoch != capture_epoch and partial_endpoint.can_prepare():
-                            draft_partial(partial_endpoint.text, capture_epoch, partial_endpoint.input_samples)
-                        if (draft is not None and draft.unpunctuated and partial_endpoint is not None
-                                and partial_endpoint.quiet == 0):
-                            discard_draft('voice_resumed')
-                            if retry_after_resume:
-                                drafted_epoch = None
-                                retry_after_resume = False
-                        if decision is not None:
-                            trace('acoustic_endpoint_candidate', frames=frame_count, **decision)
-                            if decision['release']:
-                                reason = 'ami_acoustic'
-                        if reason is not None:
-                            # Capture clears before endpoint acknowledgement, but delivery
-                            # must wait until its final transcript has a turn consumer.
-                            handling_control = True
-                            capture.put_nowait(None)
-                            ended_at = None if model_turns else clock.time()
-                            await release_capture(capture_epoch, reason)
-                            turn = asyncio.create_task(microphone_turn(recognition, capture_epoch, tuple(preceding)))
-                        continue
+                    if message.type == WSMsgType.BINARY:
+                        if from_rtc:
+                            if message.extra != rtc_generation or rtc_peer is None:
+                                continue
+                            if capture is None:
+                                rtc_preroll.append((clock.time(), message.data))
+                                continue
+                        elif webrtc_microphone:
+                            raise ValueError('This room receives microphone audio over WebRTC')
+                        if capture_tail and len(message.data) == 7680:
+                            continue
+                        if capture is not None and listener:
+                            await ingest_pcm(message.data)
+                            continue
                     if message.type != WSMsgType.TEXT:
                         raise ValueError()
                     handling_control = True
                     control = message.json()
                     if not isinstance(control, dict):
                         raise ValueError()
+                    if control == {'kind': 'rtc_ice'} and turn_relay is not None:
+                        if rtc_peer is not None:
+                            raise ValueError('Close the existing WebRTC microphone first')
+                        ice, rtc_config, rtc_expires = turn_relay.ice_config()
+                        await socket.send_json({'kind': 'rtc_ice', 'iceServers': [ice],
+                                                'iceTransportPolicy': 'relay' if turn_relay.relay_only else 'all'})
+                        continue
+                    if control.get('kind') == 'rtc_offer' and webrtc_microphone:
+                        if (set(control) != {'kind', 'sdp'} or not isinstance(control.get('sdp'), str)
+                                or rtc_peer is not None):
+                            raise ValueError('Expected one WebRTC microphone offer')
+                        if turn_relay is not None:
+                            from time import time
+
+                            if rtc_config is None or rtc_expires <= time():
+                                await socket.send_json({'kind': 'rtc_failed'})
+                                continue
+                            candidate_types = re.findall(r'^a=candidate:[^\r\n]*\btyp ([a-z]+)', control['sdp'], re.M)
+                            if turn_relay.relay_only and (not candidate_types or set(candidate_types) != {'relay'}):
+                                await socket.send_json({'kind': 'rtc_failed'})
+                                continue
+                        rtc_generation += 1
+                        generation = rtc_generation
+                        async def receive_rtc(pcm, covered):
+                            if covered == 1920 and not socket.closed:
+                                await socket.send_json({'kind': 'rtc_media_ready'})
+                                trace('rtc_microphone_first_frame')
+                            if rtc_frames.full():
+                                rtc_frames.get_nowait()
+                                trace('rtc_media_dropped')
+                            rtc_frames.put_nowait((generation, pcm))
+
+                        rtc_peer = RoomOpusPeer(receive_rtc, configuration=rtc_config, receive_only=True,
+                                               replies=webrtc_replies)
+                        rtc_config = None
+                        try:
+                            async with asyncio.timeout(6):
+                                answer = await rtc_peer.answer(control['sdp'])
+                            await socket.send_json({'kind': 'rtc_answer', 'sdp': answer})
+                            trace('rtc_microphone_negotiated', relay_only=bool(turn_relay and turn_relay.relay_only),
+                                  opus_replies=webrtc_replies)
+                        except Exception:
+                            await rtc_peer.close()
+                            rtc_peer = None
+                            await socket.send_json({'kind': 'rtc_failed'})
+                        continue
+                    if control == {'kind': 'rtc_close'} and webrtc_microphone:
+                        if rtc_peer is not None:
+                            # Retire the sender before closing the transport it owns.
+                            if webrtc_replies and running(speech):
+                                await cut_speech()
+                            await rtc_peer.close()
+                            rtc_peer = None
+                        rtc_preroll.clear()
+                        continue
                     if control.get('kind') == 'playback_underrun':
                         if (set(control) != {'kind', 'speech_id', 'sequence', 'browser_ms'}
                                 or type(control['speech_id']) is not int or not 0 < control['speech_id'] <= speech_id
@@ -1338,6 +1581,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         await start_background(control["question"], source='control')
                         continue
                     if control.get("kind") == "mic_start" and listener:
+                        if webrtc_microphone and (rtc_peer is None or rtc_peer.peer.connectionState != 'connected'):
+                            raise ValueError('Start the WebRTC microphone before opening a capture')
                         fields = {"kind", "capture_epoch"}
                         timed = {"worklet_sample", "browser_ms"}
                         if control != {"kind": "mic_start"} and (
@@ -1357,7 +1602,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         capture_started_at = clock.time()
                         if running(pause_task):
                             pause_task.cancel()
-                        pause_task = pause_span = None
+                        pause_task = pause_span = held_probe = None
                         discard_draft('new_capture')
                         retry_after_resume = True
                         if running(turn):
@@ -1395,6 +1640,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             recognition.add_done_callback(lambda task, epoch=capture_epoch: recognition_finished(task, epoch))
                         await cut_speech()
                         await asyncio.gather(*retired_recognizers, return_exceptions=True)
+                        if webrtc_microphone:
+                            cutoff = clock.time() - .2
+                            for arrived, frame in rtc_preroll:
+                                if arrived >= cutoff:
+                                    await ingest_pcm(frame)
+                            rtc_preroll.clear()
                         reply = {"kind": "microphone_listening"}
                         if semantic_endpoint:
                             turn = asyncio.create_task(microphone_turn(recognition, capture_epoch))
@@ -1451,8 +1702,15 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                      if task is not None}
             for task in tasks:
                 task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-            trace('session_closed')
+            try:
+                await inputs.aclose()
+            finally:
+                try:
+                    if rtc_peer is not None:
+                        await rtc_peer.close()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                finally:
+                    trace('session_closed')
         return socket
 
     app = web.Application()
@@ -1468,6 +1726,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
     async def asset(request):
         paths = {
             "playout.mjs": Path(__file__).with_name("playout.mjs"),
+            "opus_replies.mjs": Path(__file__).with_name("opus_replies.mjs"),
             "playout.js": root / "serving/hybrid/playout.js",
             "worklet.js": root / "serving/hybrid/worklet.js",
         }
@@ -1487,15 +1746,38 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
               partial_release=False, model_register=False, trial_identity=None, astra_keychain_service=None,
               room_minutes=DEFAULT_ROOM_MINUTES, room_expiry=None, tts_cached_voice=False, model_turns=False,
               tts_speaker_embedding=False, gemini_keychain_service=None, gemini_api_key_env=None,
-              gemini_max_requests=8, local_services=False, allowed_origins=()):
+              gemini_max_requests=8, local_services=False, allowed_origins=(), daemon=False,
+              asr_replica_ports=(), local_foreground_ready=None, webrtc_microphone=False,
+              turn_url=None, turn_relay_only=False, webrtc_replies=False):
     import secrets
+    import signal
     import threading
     import time
+    from tempfile import mkdtemp
 
-    from duplex_v2.providers import AstraProxy, GeminiWorker, LocalVLLM
+    from duplex_v2.providers import AstraProxy, GeminiWorker, LocalVLLM, LOCAL_WORKER_REASONING_TOKENS
     from duplex_v2.qwen_live_probe import keychain_key
 
-    room_seconds(room_minutes, room_expiry)
+    if daemon:
+        if not local_services or room_expiry is not None:
+            raise ValueError('Daemon serving requires local backends without a timed room lease')
+    else:
+        room_seconds(room_minutes, room_expiry)
+    if (turn_url and not webrtc_microphone) or (turn_relay_only and not turn_url):
+        raise ValueError('Relay configuration requires a TURN URL and a WebRTC microphone')
+    turn_relay = None
+    if turn_url:
+        from duplex_v2.rtc_media import TurnRelay
+
+        turn_relay = TurnRelay(turn_url, os.environ.get('DUPLEX_TURN_SECRET', ''), turn_relay_only)
+    if local_foreground_ready is not None and (not local_services or not model_turns or not reference_identity
+            or not foreground_job or not microphone or trial_identity is not None):
+        raise ValueError('Restore-bound readiness requires a local streamed voice room')
+    if asr_replica_ports and (not local_services or not microphone or semantic_listener
+            or len(set(asr_replica_ports)) != len(asr_replica_ports)
+            or any(type(replica_port) is not int or not 1 <= replica_port <= 65535
+                   or replica_port in {port, 18126, 18127, 18128, 18131} for replica_port in asr_replica_ports)):
+        raise ValueError('Additional ASR ports must be distinct, local Nemotron ports outside the primary service ports')
     if gemini_keychain_service is not None and gemini_api_key_env is not None:
         raise ValueError("Select at most one Gemini credential source")
     key = gemini_key = None
@@ -1521,16 +1803,29 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             raise RuntimeError(f"The Gemini environment variable {gemini_api_key_env} is unavailable")
     if not (key or gemini_key):
         raise ValueError('Select at least one cloud background credential')
+    if daemon and key:
+        raise ValueError('The Astra proxy requires a timed room. Use Gemini for daemon serving.')
 
-    out.mkdir(mode=0o700, exist_ok=False)
+    out.mkdir(mode=0o700, exist_ok=daemon)
+    if daemon:
+        out = Path(mkdtemp(prefix='run-', dir=out))
     scope = secrets.token_hex(16)
     async with AsyncExitStack() as stack:
         health_urls = []
+        foreground_models = None
+        foreground_name = 'duplex-v2-foreground'
         http = await stack.enter_async_context(ClientSession(timeout=ClientTimeout(total=8)))
 
         async def check_health(url):
             async with http.get(url, allow_redirects=False) as response:
                 response.raise_for_status()
+
+        async def check_foreground_model():
+            async with http.get(foreground_models, allow_redirects=False) as response:
+                response.raise_for_status()
+                rows = (await response.json())['data']
+            if not any(row.get('id') == foreground_name for row in rows):
+                raise ValueError('The local foreground does not serve the restored startup identity')
 
         async def service_port(service_job, remote_port):
             if local_services:
@@ -1545,10 +1840,18 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
 
         relay_port = await service_port(job, 18126)
         speaker = listener = None
+        listener_replicas = []
         foreground = None
         if foreground_job:
             foreground_port = await service_port(foreground_job, 18131)
-            foreground = LocalVLLM("duplex-v2-foreground", f"http://127.0.0.1:{foreground_port}/v1/chat/completions",
+            if local_foreground_ready is not None:
+                from duplex_v2.room_services import local_room_identity
+
+                service = json.loads(local_foreground_ready.read_bytes())
+                foreground_name = service['served_model']
+                foreground_models = f'http://127.0.0.1:{foreground_port}/v1/models'
+                await check_foreground_model()
+            foreground = LocalVLLM(foreground_name, f"http://127.0.0.1:{foreground_port}/v1/chat/completions",
                                    session=http)
         if speaker_job is not None:
             from duplex_v2.speech import QwenSpeaker
@@ -1569,16 +1872,25 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
 
             listener_port = await service_port(speaker_job, 18128)
             asr_pool = await stack.enter_async_context(ClientSession(timeout=ClientTimeout(total=25)))
+            def nemotron_listener(listen_port):
+                return NemotronListener(f'http://127.0.0.1:{listen_port}/recognize',
+                    f'ws://127.0.0.1:{listen_port}/recognition' if asr_partials else None, session=asr_pool)
+
             listener = (SemanticListener(f'ws://127.0.0.1:{listener_port}/semantic') if semantic_listener
-                        else NemotronListener(f'http://127.0.0.1:{listener_port}/recognize',
-                            f'ws://127.0.0.1:{listener_port}/recognition' if asr_partials else None,
-                            session=asr_pool))
+                        else nemotron_listener(listener_port))
+            for replica_port in asr_replica_ports:
+                listener_replicas.append(nemotron_listener(await service_port(speaker_job, replica_port)))
+        if local_foreground_ready is not None:
+            raw, trial_identity = local_room_identity(service, reference_identity, secrets.token_hex(16),
+                                                      [18126, 18131, 18127, 18128, *asr_replica_ports])
         now = time.time()
-        lifetime = room_seconds(room_minutes, room_expiry, now=now)
-        deadline = asyncio.get_running_loop().time() + lifetime
+        loop = asyncio.get_running_loop()
+        lifetime = None if daemon else room_seconds(room_minutes, room_expiry, now=now)
+        deadline = None if lifetime is None else loop.time() + lifetime
         qwen = "Qwen3.6-35B-A3B"
         services = {qwen: LocalVLLM("duplex-v2-qwen", f"http://127.0.0.1:{relay_port}/v1/chat/completions",
-                                   reasoning_budget=1024 if model_turns else None, session=http)}
+                                   reasoning_budget=LOCAL_WORKER_REASONING_TOKENS if model_turns else None,
+                                   session=http)}
         if key:
             from portable.context.local_responses_proxy import ProxyServer
 
@@ -1600,21 +1912,39 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
                                         acoustic_endpoint=acoustic_endpoint, prevoice=prevoice,
                                         partial_release=partial_release, model_register=model_register,
                                         trial_identity=trial_identity, model_turns=model_turns,
-                                        allowed_origins=allowed_origins), access_log=None)
+                                        allowed_origins=allowed_origins, listener_replicas=listener_replicas,
+                                        reserve_listener=daemon and microphone,
+                                        webrtc_microphone=webrtc_microphone, turn_relay=turn_relay,
+                                        webrtc_replies=webrtc_replies), access_log=None)
         await app.setup()
         stack.push_async_callback(app.cleanup)
         site = web.TCPSite(app, "127.0.0.1", port)
         await site.start()
+        if local_foreground_ready is not None:
+            (out / 'ready.json').write_bytes(raw)
         print(f"http://127.0.0.1:{port}/", flush=True)
+        shutdown = asyncio.Event()
+        if daemon:
+            loop.add_signal_handler(signal.SIGTERM, shutdown.set)
+            stack.callback(loop.remove_signal_handler, signal.SIGTERM)
         missed = 0
         try:
             async with asyncio.timeout_at(deadline):
                 while missed < 2:
-                    await asyncio.sleep(10)
-                    results = await asyncio.gather(*(check_health(url) for url in health_urls),
-                                                   return_exceptions=True)
+                    try:
+                        await asyncio.wait_for(shutdown.wait(), _SERVICE_HEALTH_INTERVAL_SECONDS)
+                    except TimeoutError:
+                        pass
+                    else:
+                        return
+                    checks = [check_health(url) for url in health_urls]
+                    if foreground_models is not None:
+                        checks.append(check_foreground_model())
+                    results = await asyncio.gather(*checks, return_exceptions=True)
                     missed = missed + 1 if any(isinstance(result, Exception) for result in results) else 0
         except TimeoutError:
             pass
+        if daemon and missed >= 2:
+            raise RuntimeError('Local speech or model service health check failed twice')
         if missed:
             print("A remote preview service stopped responding.", flush=True)

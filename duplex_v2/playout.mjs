@@ -22,9 +22,22 @@ export class DuplexPlayout extends AudioPlayout {
     super(context, receipt, { leadSamples: 960, minPacketSamples: 1 });
   }
 
+  hasPendingAudio(identity) {
+    return Boolean(this.events.get(identity)?.segment?.nodes.size);
+  }
+
+  duck(identity, enabled) {
+    const gain = this.events.get(identity)?.segment?.gain.gain;
+    if (!gain) return;
+    const now = this.context.currentTime;
+    gain.cancelAndHoldAtTime(now);
+    gain.linearRampToValueAtTime(enabled ? .15 : 1, now + (enabled ? .015 : .060));
+  }
+
   markText(identity, sample, offset) {
-    const state = this.events.get(identity);
-    if (!state) return;
+    if (this.cancelled.has(identity)) return;
+    let state = this.events.get(identity);
+    if (!state) { state = this._state(); this.events.set(identity, state); }
     const marks = state.textAlignment ??= [];
     const previous = marks.at(-1);
     if (!Number.isSafeInteger(sample) || !Number.isSafeInteger(offset) || sample <= (previous?.sample ?? 0) ||

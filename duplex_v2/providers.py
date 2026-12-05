@@ -10,6 +10,10 @@ from duplex_v2.runtime import BackgroundModelProvider, MAX_BACKGROUND_CHARS
 from duplex_v2.worker_math import DECLARATIONS, tool_answer
 
 
+LOCAL_WORKER_CONTEXT_TOKENS = 16_384
+LOCAL_WORKER_REASONING_TOKENS = 2_048
+
+
 def foreground_prompt(text):
     return (text + "\nRespond to the latest user turn in one or two short sentences. "
             "Use earlier conversation to resolve a clear reference. Ask a short question if it is ambiguous.")

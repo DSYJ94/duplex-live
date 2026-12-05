@@ -94,6 +94,21 @@ def foreground_model_payload(model, request):
     return payload
 
 
+def scoped_tool_arguments(request, name, raw):
+    def unique(items):
+        result = dict(items)
+        if len(result) != len(items):
+            raise ValueError('Repeated foreground tool arguments')
+        return result
+
+    fields = {tool['function']['name']: tool['function']['parameters']['required'] for tool in request['tools']}
+    arguments = json.loads(raw, object_pairs_hook=unique)
+    if (name not in fields or not isinstance(arguments, dict) or set(arguments) != set(fields[name])
+            or any(not isinstance(value, str) or not 0 < len(value.strip()) <= 1600 for value in arguments.values())):
+        raise ValueError('Foreground tool is outside the scoped request')
+    return arguments
+
+
 def action_token_ids(tokenizer):
     """Require actual atomic action tokens in the train and serve tokenizer."""
     result = {}

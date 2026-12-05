@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { accessSync, constants } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { lstat, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,8 +23,14 @@ export function resolveChromeExecutable(env = process.env, check = accessSync) {
   return candidates[0];
 }
 
-export async function startMutedChrome() {
-  const profile = await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
+export async function startMutedChrome({ signedInProfile } = {}) {
+  if (signedInProfile) {
+    const info = await lstat(signedInProfile);
+    if (!info.isDirectory() || (info.mode & 0o077) || info.uid !== process.getuid()) {
+      throw new Error('Use a private, dedicated Chrome replay profile owned by the current user');
+    }
+  }
+  const profile = signedInProfile ?? await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
   const executable = resolveChromeExecutable();
   const chrome = spawn(executable, ['--headless', '--mute-audio', '--disable-audio-output', '--no-first-run', '--disable-background-networking',
     '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
@@ -78,7 +84,7 @@ export async function startMutedChrome() {
       chrome.kill();
     }
     if (chrome.exitCode === null && chrome.signalCode === null) await once(chrome, 'exit').catch(() => {});
-    await rm(profile, { recursive: true, force: true });
+    if (!signedInProfile) await rm(profile, { recursive: true, force: true });
   }
 
   try {

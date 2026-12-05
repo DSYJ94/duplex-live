@@ -43,17 +43,39 @@ const WINDOW_SAMPLES = 240;
 let revision, player, activeSpeech, context, inputStream, microphone, microphoneSource, captureFrames, quietFrames;
 let micStartupTimer;
 let voicedWindows = 0, peakRms = 0, gainControl = null, preRoll = [];
+let bargeCandidate;
 let captureEpoch = 0;
 let capturing = false;
 let extendedEndpoint = false;
 let modelTurns = false, continuingSpeech = false;
+let rtcMicrophone = false, rtcTurn = false, rtcReplies = false, microphonePeer, microphoneSignal, replyAudio;
+const replyCallbacks = {
+  play(id, sequence, pcm) {
+    if (!player || id !== activeSpeech) return;
+    window.dispatchEvent(new CustomEvent('duplex-opus-playout', {detail:{speechId:id, sequence}}));
+    const before = player.underruns;
+    player.appendPcm(id, sequence, pcm);
+    if (player.underruns > before) {
+      send({kind:'playback_underrun', speech_id:id, sequence, browser_ms:performance.now()});
+    }
+  },
+  loss(id, sequence) {
+    window.dispatchEvent(new CustomEvent('duplex-opus-loss', {detail:{speechId:id, sequence}}));
+  },
+  fail(id) {
+    if (id === activeSpeech) stopSpeech();
+    el('status').textContent = 'Readout unavailable';
+  }
+};
 function endCapture() {
-  send({kind:'mic_end', capture_epoch:captureEpoch, voiced_ms:voicedWindows * 10,
-    peak_rms_milli:Math.round(peakRms * 1000), gain_control:gainControl});
+  const signal = rtcMicrophone ? {} : {voiced_ms:voicedWindows * 10,
+    peak_rms_milli:Math.round(peakRms * 1000), gain_control:gainControl};
+  send({kind:'mic_end', capture_epoch:captureEpoch, ...signal});
   el('mic-status').textContent = 'Microphone receiving audio';
 }
 ws.binaryType = 'arraybuffer';
 function retireSpeech(identity) {
+  replyAudio?.retire(identity);
   if (player && identity) {
     const receipt = player.interrupt(identity);
     if (ws.readyState === WebSocket.OPEN) {
@@ -82,6 +104,8 @@ function startCapture(onsetSample) {
   preRoll = [];
 }
 function resetCapture() {
+  if (bargeCandidate) player.duck(bargeCandidate.speech, false);
+  bargeCandidate = undefined;
   capturing = false;
   captureFrames = quietFrames = voicedWindows = peakRms = 0;
   preRoll = [];
@@ -98,6 +122,12 @@ function closeMicrophone() {
   microphoneSource = microphone = undefined;
   stream?.getTracks().forEach(track => track.stop());
   if (capturing && ws.readyState === WebSocket.OPEN) endCapture();
+  if (microphonePeer) {
+    if (rtcReplies) stopSpeech();
+    microphonePeer.close();
+    microphonePeer = undefined;
+    if (ws.readyState === WebSocket.OPEN) send({kind:'rtc_close'});
+  }
   resetCapture();
   el('mic').textContent = 'Start microphone';
   el('mic-status').textContent = 'Microphone off';
@@ -111,6 +141,116 @@ async function enableAudio() {
   player = new DuplexPlayout(context);
   send({kind:'enable_readout'});
   el('readout').disabled = true;
+}
+async function microphoneIceConfiguration() {
+  if (!rtcTurn) return {};
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(Error('TURN configuration did not arrive')), 4000);
+      microphoneSignal = message => {
+        if (message.kind === 'rtc_ice') resolve({iceServers:message.iceServers, iceTransportPolicy:message.iceTransportPolicy});
+      };
+      send({kind:'rtc_ice'});
+    });
+  } finally {
+    clearTimeout(timer);
+    microphoneSignal = undefined;
+  }
+}
+async function connectOpusMicrophone(track) {
+  if (rtcReplies && (!globalThis.AudioDecoder ||
+      !(await AudioDecoder.isConfigSupported({codec:'opus', sampleRate:24000, numberOfChannels:1})).supported)) {
+    throw new DOMException('WebRTC reply decoding is unavailable', 'NotSupportedError');
+  }
+  if (rtcReplies && !replyAudio) {
+    const {OpusReplies} = await import('/assets/opus_replies.mjs');
+    replyAudio = new OpusReplies(replyCallbacks);
+  }
+  const configuration = await microphoneIceConfiguration();
+  const peer = new RTCPeerConnection(configuration);
+  microphonePeer = peer;
+  const uplink = peer.addTransceiver(track, {direction:'sendonly'});
+  const opus = RTCRtpSender.getCapabilities('audio').codecs.filter(codec => codec.mimeType.toLowerCase() === 'audio/opus');
+  if (!opus.length) throw Error('Opus is unavailable');
+  uplink.setCodecPreferences(opus);
+  const replies = rtcReplies && peer.createDataChannel('duplex-opus-replies', {ordered:false, maxRetransmits:0});
+  if (replies) {
+    replies.binaryType = 'arraybuffer';
+    replies.onmessage = ({data}) => {
+      if (microphonePeer === peer) replyAudio.append(data);
+    };
+    replies.onclose = () => {
+      if (microphonePeer === peer && activeSpeech) replyAudio.fail(activeSpeech);
+    };
+  }
+  await peer.setLocalDescription(await peer.createOffer());
+  if (peer.iceGatheringState !== 'complete') await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      peer.removeEventListener('icegatheringstatechange', check);
+      reject(Error('WebRTC microphone ICE timeout'));
+    }, 4000);
+    function check() {
+      if (peer.iceGatheringState !== 'complete') return;
+      clearTimeout(timeout);
+      peer.removeEventListener('icegatheringstatechange', check);
+      resolve();
+    }
+    peer.addEventListener('icegatheringstatechange', check);
+    check();
+  });
+  let timer;
+  try {
+    await new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(Error('WebRTC microphone did not reach the room')), 8000);
+      let mediaReady = false;
+      const check = () => {
+        if (mediaReady && (!replies || replies.readyState === 'open')) resolve();
+      };
+      if (replies) replies.addEventListener('open', check, {once:true});
+      microphoneSignal = message => {
+        if (message.kind === 'rtc_failed') reject(Error('WebRTC microphone could not connect'));
+        if (message.kind === 'rtc_answer') {
+          peer.setRemoteDescription({type:'answer', sdp:message.sdp}).catch(reject);
+        }
+        if (message.kind === 'rtc_media_ready') {
+          mediaReady = true;
+          check();
+        }
+      };
+      send({kind:'rtc_offer', sdp:peer.localDescription.sdp});
+    });
+  } finally {
+    clearTimeout(timer);
+    microphoneSignal = undefined;
+  }
+  const options = uplink.sender.getParameters();
+  options.encodings[0].maxBitrate = 32_000;
+  await uplink.sender.setParameters(options);
+  let candidateType;
+  const attempts = configuration.iceTransportPolicy === 'relay' ? 8 : 1;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const stats = await peer.getStats();
+    const selected = [...stats.values()].find(item => item.type === 'transport')?.selectedCandidatePairId;
+    const pair = stats.get(selected) ?? [...stats.values()].find(item =>
+      item.type === 'candidate-pair' && item.state === 'succeeded' && item.nominated);
+    candidateType = stats.get(pair?.localCandidateId)?.candidateType;
+    if (candidateType) break;
+    if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  const offered = [...peer.localDescription.sdp.matchAll(/^a=candidate:[^\r\n]*\btyp ([a-z]+)/gm)].map(match => match[1]);
+  const relayOnly = configuration.iceTransportPolicy === 'relay';
+  if (relayOnly && (!offered.length || offered.some(type => type !== 'relay') || ['host', 'srflx'].includes(candidateType))) {
+    throw new DOMException('WebRTC could not confirm the TURN relay route', 'NetworkError');
+  }
+  window.dispatchEvent(new CustomEvent('duplex-rtc-route', {detail:{
+    candidateType:['host', 'srflx', 'prflx', 'relay'].includes(candidateType) ? candidateType : null, relayOnly
+  }}));
+  peer.onconnectionstatechange = () => {
+    if (microphonePeer !== peer || peer.connectionState !== 'failed') return;
+    closeMicrophone();
+    el('mic-status').textContent = 'WebRTC microphone disconnected. Start it again.';
+  };
 }
 el('readout').onclick = () => enableAudio().catch(() => el('status').textContent = 'Audio unavailable');
 el('manual-turn').onclick = () => {
@@ -148,7 +288,10 @@ el('mic').onclick = async () => {
       closeMicrophone();
       el('mic-status').textContent = 'Microphone disconnected. Start it again.';
     });
-    const node = new AudioWorkletNode(context, 'capture-frames', {processorOptions:{onsetThreshold:MIC_LEVEL}});
+    if (rtcMicrophone) await connectOpusMicrophone(track);
+    const node = new AudioWorkletNode(context, 'capture-frames', {
+      processorOptions:{onsetThreshold:MIC_LEVEL, confirmBargeIn:true}
+    });
     microphone = node;
     const mute = context.createGain(); mute.gain.value = 0;
     node.connect(mute).connect(context.destination);
@@ -168,7 +311,20 @@ el('mic').onclick = async () => {
       }
       if (data?.kind === 'voiced_onset') {
         if (continuingSpeech) stopSpeech();
-        if (!manualCapture) startCapture(data.sample);
+        if (!manualCapture && !capturing) {
+          if (player.hasPendingAudio(activeSpeech)) {
+            bargeCandidate = {sample:data.sample, speech:activeSpeech};
+            player.duck(activeSpeech, true);
+          } else startCapture(data.sample);
+        }
+        return;
+      }
+      if (data?.kind === 'barge_confirmed' || data?.kind === 'barge_brief') {
+        if (bargeCandidate?.sample !== data.sample) return;
+        const {speech} = bargeCandidate;
+        bargeCandidate = undefined;
+        if (data.kind === 'barge_confirmed') startCapture(data.sample);
+        else player.duck(speech, false);
         return;
       }
       const samples = new Float32Array(data);
@@ -188,14 +344,15 @@ el('mic').onclick = async () => {
         }
       }
       const meanPower = power / samples.length;
-      if (!capturing && !manualCapture && meanPower >= MIC_LEVEL ** 2) startCapture();
+      if (!capturing && !manualCapture && !bargeCandidate && !player.hasPendingAudio(activeSpeech) &&
+          meanPower >= MIC_LEVEL ** 2) startCapture();
       if (!capturing) {
-        preRoll.push(data);
+        if (!rtcMicrophone) preRoll.push(data);
         if (preRoll.length > 3) preRoll.shift();
         return;
       }
       if (continuingSpeech && voice >= 2) stopSpeech();
-      ws.send(data);
+      if (!rtcMicrophone) ws.send(data);
       captureFrames++;
       voicedWindows += voice;
       peakRms = Math.max(peakRms, Math.min(1, Math.sqrt(loudest / WINDOW_SAMPLES)));
@@ -208,9 +365,10 @@ el('mic').onclick = async () => {
     };
     el('mic').textContent = 'Stop microphone';
     el('manual-turn').hidden = !manualCapture;
-  } catch {
+  } catch (error) {
     closeMicrophone();
-    el('status').textContent = 'Microphone unavailable';
+    const cause = rtcMicrophone && (error.name === 'NetworkError' || error.name === 'InvalidModificationError');
+    el('status').textContent = cause ? `WebRTC microphone unavailable (${error.name})` : 'Microphone unavailable';
   } finally {
     el('mic').disabled = ws.readyState !== WebSocket.OPEN;
   }
@@ -226,7 +384,7 @@ el('cancel').onclick = () => {
 };
 ws.onmessage = ({data}) => {
   if (data instanceof ArrayBuffer) {
-    if (player) {
+    if (player && !rtcReplies) {
       const before = player.underruns;
       player.append(data);
       if (player.underruns > before) {
@@ -238,13 +396,20 @@ ws.onmessage = ({data}) => {
     return;
   }
   const message = JSON.parse(data);
+  if (['rtc_ice', 'rtc_answer', 'rtc_media_ready', 'rtc_failed'].includes(message.kind)) {
+    microphoneSignal?.(message);
+    return;
+  }
   switch (message.kind) {
     case 'ready':
       modelTurns = message.model_turns === true;
+      rtcMicrophone = message.webrtc_microphone === true;
+      rtcTurn = message.webrtc_turn === true;
+      rtcReplies = message.webrtc_replies === true;
       extendedEndpoint = message.semantic_endpoint === true || message.acoustic_endpoint === true
         || message.partial_endpoint === true;
       for (const provider of message.providers) el('provider').add(new Option(provider, provider));
-      el('provider').value = message.selected; el('readout').hidden = !message.speaker;
+      el('provider').value = message.selected; el('readout').hidden = rtcReplies || !message.speaker;
       el('mic').hidden = el('mic-help').hidden = el('mic-status').hidden = !message.microphone;
       if (message.microphone) el('mic-status').textContent = 'Microphone off';
       if (message.lookup_delay_ms > 0) {
@@ -269,14 +434,21 @@ ws.onmessage = ({data}) => {
         stopSpeech();
         activeSpeech = message.id;
         continuingSpeech = message.continuing === true;
+        replyAudio?.begin(activeSpeech);
       }
       break;
     case 'speech_alignment':
       player?.markText(message.id, message.sample, message.offset);
       break;
+    case 'speech_media_end':
+      replyAudio?.finish(message.id, message.next_sequence, message.samples);
+      break;
     case 'speech_retired':
       if (message.id && activeSpeech === message.id) retireSpeech(message.id);
-      else if (message.id) player?.interrupt(message.id);
+      else if (message.id) {
+        replyAudio?.retire(message.id);
+        player?.interrupt(message.id);
+      }
       if (activeSpeech === message.id) {
         activeSpeech = undefined;
         continuingSpeech = false;
@@ -305,6 +477,7 @@ ws.onmessage = ({data}) => {
         'The reply failed. Try the question again.';
       break;
     case 'speech_failed':
+      if (rtcReplies && message.id === activeSpeech) stopSpeech();
       if (message.revision === null || message.revision === revision) el('status').textContent = 'Readout unavailable';
       break;
     case 'invalid_control':

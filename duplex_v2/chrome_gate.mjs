@@ -34,7 +34,9 @@ export function scoreMutedGate(requirements, steps, wire, audit, candidate) {
   const openings = audit.filter(row => row.kind === 'session_opened' && row.model_turns &&
     row.dedicated_foreground && row.asr_partials &&
     row.candidate_identity?.room_readiness_sha256 === candidate.room_readiness_sha256 &&
-    row.candidate_identity?.foreground_export_sha256 === candidate.foreground_export_sha256);
+    row.candidate_identity?.foreground_export_sha256 === candidate.foreground_export_sha256 &&
+    (!requirements.roomOrigin || row.candidate_identity?.local_room_id === candidate.local_room_id &&
+      row.candidate_identity?.foreground_restore_sha256 === candidate.foreground_restore_sha256));
   assert.equal(openings.length, 1, 'Use a trace for exactly one matching model-turn session');
   const trace = audit.filter(row => row.session === openings[0].session);
   const byLabel = new Map(steps.map(row => [row.label, row]));
@@ -94,8 +96,8 @@ export function scoreMutedGate(requirements, steps, wire, audit, candidate) {
   const pendingResult = delivered(requirements.pending.delivered, pending);
   assert(sideAnswer.checkedText && sideAnswer.captureEpoch === side.captureEpoch &&
     sideAnswer.at >= side.inputEndAt && sideAnswer.at < pendingResult.at, 'Side answer did not arrive while pending');
-  const firstSide = trace.find(row => row.kind === 'first_pcm_sent' && row.server_epoch === side.captureEpoch &&
-    row.revision === null);
+  const firstSide = trace.find(row => ['first_pcm_sent', 'first_opus_sent'].includes(row.kind) &&
+    row.server_epoch === side.captureEpoch && row.revision === null);
   const ready = trace.find(row => row.kind === 'background_ready' && row.revision === pending.revision && !row.failed);
   assert(firstSide && ready && firstSide.server_ms < ready.server_ms, 'Side speech must start before the worker finishes');
 

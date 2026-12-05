@@ -97,6 +97,8 @@ For the Charlotte embedding arm, set `--tts-speaker-embedding --tts-cached-voice
 
 Run `node duplex_v2/replay_chrome.mjs URL PLAN RESULT ROOM_TRACE` against a fresh room using `--model-turns`. `ROOM_TRACE` is the gateway's `live-timing.jsonl`. The JSON plan uses the existing replay steps and a `gateC` object with the trained `foregroundExportSha256` and the step labels below. Use a single browser session on the matching trained export so capture epochs and task revisions identify the same interaction in both traces.
 
+For the HTTPS room, bind with `--origin https://ROOM_HOST` and the local-services `ready.json`. Use a dedicated private Chrome profile for the authenticated replay. Sign in to the room once in Chrome with that profile, close that Chrome instance, then set `DUPLEX_CHROME_REPLAY_PROFILE` to its directory for the replay. Chrome reuses the site's signed-in session for the page and secure WebSocket. The replay checks the origin, local room ID and restored export before enabling the synthetic microphone. [Google Cloud IAP sessions](https://docs.cloud.google.com/iap/docs/sessions-howto)
+
 | `gateC` field | Step labels and evidence |
 | --- | --- |
 | `ordinary` | One or more playout checks with `maxLatencyMs: 550`. |

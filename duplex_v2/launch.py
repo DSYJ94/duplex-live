@@ -96,7 +96,7 @@ def ready_server(command, port, out, health="/health"):
                     time.sleep(3)
             else:
                 raise RuntimeError(f"Service startup failed. See {log.name}")
-            yield
+            yield server
         finally:
             if server.poll() is None:
                 server.terminate()
@@ -338,9 +338,9 @@ def warm_foreground_service(name, port, out):
 
 def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=None, diagnostic=None,
               clarification_check=False, arithmetic_reasoning=False, register_routing=False, pending_routing=False,
-              foreground_pin=None, model_register=False, context_inputs=None):
+              foreground_pin=None, model_register=False, context_inputs=None, local_services=False):
     """Exercise the approved Gate C model's streaming path on one GH200."""
-    if not os.environ.get("SLURM_JOB_ID"):
+    if not local_services and not os.environ.get("SLURM_JOB_ID"):
         raise ValueError("Expected a bounded Slurm GPU allocation")
     from urllib.request import Request
 
@@ -398,13 +398,28 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
         else:
             trials.append((case, foreground_prompt if evaluation else None))
     gpu = room_gpu()
-    out.mkdir(exist_ok=False)
+    ready_root = out
+    if local_services:
+        from tempfile import mkdtemp
+        from uuid import uuid4
+        from duplex_v2.room_services import restored_foreground_identity
+
+        restored = restored_foreground_identity(model, export) if foreground else None
+        ready_root.mkdir(mode=0o700, exist_ok=True)
+        out = Path(mkdtemp(prefix='run-', dir=ready_root))
+    else:
+        out.mkdir(exist_ok=False)
     port, name = (18131, "duplex-v2-foreground") if foreground or context_inputs else (18126, "duplex-v2-qwen")
-    command = ["apptainer", "exec", "--nv", "--bind", "/projects,/lus",
+    if local_services and foreground:
+        name = f'{name}-{uuid4().hex}'
+    from duplex_v2.providers import LOCAL_WORKER_CONTEXT_TOKENS
+
+    context_tokens = LOCAL_WORKER_CONTEXT_TOKENS if worker_seconds and not foreground else 4096
+    command = [] if local_services else ["apptainer", "exec", "--nv", "--bind", "/projects,/lus",
                "--env", "HF_HUB_OFFLINE=1",
-               "--env", f"VLLM_CACHE_ROOT={out.parent / 'vllm-cache'}", str(image),
-               "vllm", "serve", str(model), "--host", "127.0.0.1",
-               "--port", str(port), "--served-model-name", name, "--max-model-len", "4096",
+               "--env", f"VLLM_CACHE_ROOT={out.parent / 'vllm-cache'}", str(image)]
+    command += ["vllm", "serve", str(model), "--host", "127.0.0.1",
+               "--port", str(port), "--served-model-name", name, "--max-model-len", str(context_tokens),
                "--language-model-only"]
     if worker_seconds and foreground:
         command += ["--max-num-seqs", "64"]
@@ -419,7 +434,17 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
         case_output.mkdir()
     if register_routing or pending_routing or model_register or worker_seconds:
         command += ["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3"]
-    with ready_server(command, port, out):
+    with ready_server(command, port, out) as server:
+        if local_services:
+            if foreground:
+                warm_foreground_service(name, port, out)
+                service = dict(schema='duplex-v2-local-foreground-v1', served_model=name, port=port, **restored)
+                raw = json.dumps(service, sort_keys=True) + '\n'
+                (out / 'foreground-service.json').write_text(raw)
+                pointer = out / '.foreground-ready'
+                pointer.write_text(raw)
+                pointer.replace(ready_root / 'foreground-service.json')
+            raise RuntimeError(f'Local text service exited with status {server.wait()}')
         if context_inputs is not None:
             capture_context_holdout(context_cases, out, context_settings, foreground_pin, export,
                                     f"http://127.0.0.1:{port}/v1/chat/completions", os.environ["SLURM_JOB_ID"])
@@ -853,10 +878,12 @@ if __name__ == "__main__":
     parser.add_argument("--with-tool", action="store_true")
     parser.add_argument("--room-trace", type=Path)
     parser.add_argument("--room-ready", type=Path)
+    parser.add_argument("--local-foreground-ready", type=Path,
+                        help="Bind a supervised local room to its restored foreground service receipt")
     parser.add_argument("--room-minutes", type=int)
     parser.add_argument("--followup-audio", type=Path)
     parser.add_argument("--tool-delay", type=float, default=0)
-    parser.add_argument("--port", type=int, default=8876)
+    parser.add_argument("--port", type=int)
     parser.add_argument("--credentials", type=Path)
     parser.add_argument("--astra-keychain-service")
     parser.add_argument("--gemini-keychain-service")
@@ -865,6 +892,16 @@ if __name__ == "__main__":
     parser.add_argument("--gemini-max-requests", type=int, default=8)
     parser.add_argument("--local-services", action="store_true",
                         help="Connect directly to local loopback room services instead of opening SSH relays")
+    parser.add_argument("--daemon", action="store_true",
+                        help="Keep a local gateway running under a service supervisor until shutdown or backend failure")
+    parser.add_argument("--asr-replica-port", type=int, action="append", default=[],
+                        help="Add a local Nemotron worker for one additional concurrent voice room")
+    parser.add_argument("--webrtc-microphone", action="store_true",
+                        help="Receive microphone audio over WebRTC/Opus while retaining WebSocket replies")
+    parser.add_argument("--webrtc-replies", action="store_true",
+                        help="Send speech over the room's WebRTC Opus data channel")
+    parser.add_argument("--turn-url", help="TURN relay URL for WebRTC. Read its shared authentication secret from DUPLEX_TURN_SECRET.")
+    parser.add_argument("--turn-relay-only", action="store_true", help="Require the browser microphone to use a TURN relay candidate")
     parser.add_argument("--allowed-origin", action="append", default=[],
                         help="Explicit reverse-proxied WebSocket origin permitted alongside local loopback")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
@@ -915,12 +952,29 @@ if __name__ == "__main__":
         parser.error("Select at most one Gemini credential source")
     if args.gemini_max_requests < 1 or (args.gemini_max_requests != 8 and args.gate != "Mac-switch"):
         parser.error("--gemini-max-requests requires Mac-switch and a positive request budget")
-    if (args.local_services or args.allowed_origin) and args.gate != "Mac-switch":
-        parser.error("--local-services and --allowed-origin require Mac-switch")
+    if ((args.local_services and args.gate not in {"Mac-switch", "C-worker", "C-foreground"})
+            or (args.allowed_origin and args.gate != "Mac-switch")):
+        parser.error("Local serving requires Mac-switch, C-worker or C-foreground. Origins apply to Mac-switch.")
+    if args.daemon and (not args.local_services or args.room_minutes is not None):
+        parser.error("--daemon requires --local-services and cannot use --room-minutes")
+    if args.local_services and args.gate in {"C-worker", "C-foreground"} and not args.daemon:
+        parser.error("Local text services require --daemon for supervisor management")
+    if args.local_foreground_ready and (args.gate != "Mac-switch" or not args.local_services or args.room_ready
+            or not args.model_turns or not (args.studio_reference or args.synthetic_reference)):
+        parser.error("Local readiness requires Mac-switch with local streamed foreground and an approved voice")
+    if args.asr_replica_port and (args.gate != "Mac-switch" or not args.local_services
+                                  or not args.with_microphone or args.semantic_listener):
+        parser.error("--asr-replica-port requires Mac-switch with local Nemotron microphone services")
+    if args.webrtc_microphone and (args.gate != "Mac-switch" or not args.local_services or not args.model_turns):
+        parser.error("--webrtc-microphone requires Mac-switch with local streamed foreground services")
+    if args.webrtc_replies and not args.webrtc_microphone:
+        parser.error("--webrtc-replies requires --webrtc-microphone")
+    if (args.turn_url and not args.webrtc_microphone) or (args.turn_relay_only and not args.turn_url):
+        parser.error("--turn-url requires --webrtc-microphone. --turn-relay-only requires --turn-url.")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
         parser.error("Room foreground selection requires both --foreground-base and --foreground-model")
     if args.model_register and (args.gate not in {"C-foreground", "C-room-services", "Mac-switch"}
-            or args.shared_text or (args.gate == "Mac-switch" and not args.foreground_job)):
+            or args.shared_text or (args.gate == "Mac-switch" and not (args.foreground_job or args.local_services))):
         parser.error("--model-register requires a dedicated foreground")
     foreground_pin = CONFIG["assets"][args.foreground_base or "C-s1"]
     replay_settings = CONFIG["text_replay"]
@@ -977,15 +1031,16 @@ if __name__ == "__main__":
         parser.error("--prevoice requires Mac-switch with --asr-partials")
     if args.partial_endpoint and (args.gate != "Mac-switch" or not args.asr_partials or args.ami_endpoint_fit):
         parser.error("--partial-endpoint requires Mac-switch with --asr-partials in a separate endpoint trial")
-    if args.model_turns and (args.gate != "Mac-switch" or not args.asr_partials or not args.foreground_job
+    if args.model_turns and (args.gate != "Mac-switch" or not args.asr_partials
+            or not (args.foreground_job or args.local_services)
                              or any((args.prevoice, args.partial_endpoint, args.ami_endpoint_fit, args.model_register))):
         parser.error("--model-turns requires Mac-switch with dedicated foreground and incremental ASR")
     if args.tts_chunk_ramp and args.gate not in {"C-tts-stream", "C-speaker", "C-room-services"}:
         parser.error("--tts-chunk-ramp requires a Qwen speech service")
-    if args.tts_cached_voice and (args.gate != "Mac-switch" or not args.speaker_job
+    if args.tts_cached_voice and (args.gate != "Mac-switch" or not (args.speaker_job or args.local_services)
                                   or not (args.studio_reference or args.synthetic_reference)):
         parser.error("--tts-cached-voice requires Mac-switch with a verified voice reference and audio service")
-    if args.tts_speaker_embedding and (args.gate != "Mac-switch" or not args.speaker_job
+    if args.tts_speaker_embedding and (args.gate != "Mac-switch" or not (args.speaker_job or args.local_services)
                                       or not (args.studio_reference or args.synthetic_reference)):
         parser.error("--tts-speaker-embedding requires Mac-switch with a verified voice reference and audio service")
     if args.shared_text and args.gate != "C-room-services":
@@ -1023,8 +1078,8 @@ if __name__ == "__main__":
             from voicechat_wire import run
         asyncio.run(run(args.input_audio, args.out, args.with_tool, args.followup_audio, args.tool_delay))
     elif args.gate in {"C-text", "C-worker", "C-foreground"}:
-        if not all((args.image, args.model, args.out)):
-            parser.error("C-text requires --image, --model and --out")
+        if not (args.model and args.out and (args.image or args.local_services)):
+            parser.error("Text serving requires --model and --out, plus --image on Slurm")
         diagnostic = None
         if args.gate == "C-text" and not args.context_holdout and (args.probe or args.source):
             if not all((args.probe, args.source)):
@@ -1036,7 +1091,8 @@ if __name__ == "__main__":
                   diagnostic=diagnostic, clarification_check=args.clarification_check,
                   arithmetic_reasoning=args.arithmetic_reasoning, register_routing=args.register_routing,
                   pending_routing=args.pending_routing, foreground_pin=foreground_pin, model_register=args.model_register,
-                  context_inputs=(args.archive, args.probe) if args.context_holdout else None)
+                  context_inputs=(args.archive, args.probe) if args.context_holdout else None,
+                  local_services=args.local_services)
     elif args.gate == "C-arithmetic-score":
         if not all((args.probe, args.source, args.archive, args.out)):
             parser.error("C-arithmetic-score needs --probe plan, --source speech audit, --archive Qwen result and --out")
@@ -1141,7 +1197,7 @@ if __name__ == "__main__":
             from .stream_asr import serve
         else:
             from stream_asr import serve
-        serve(args.model)
+        serve(args.model, port=18128 if args.port is None else args.port)
     elif args.gate == "C-semantic-listener":
         if not all((args.model, args.archive)):
             parser.error("C-semantic-listener requires the model asset receipt and the Mimi load receipt as --archive")
@@ -1660,24 +1716,31 @@ if __name__ == "__main__":
         count_replay_tokens(args.archive, args.model, args.out, replay_settings, foreground_pin,
                             curriculum, args.replay_index, reviewed_targets=reviewed)
     elif args.gate == "Mac-switch":
-        if (not args.ssh_job or not args.out or args.credentials and args.astra_keychain_service
+        if (not (args.ssh_job or args.local_services) or not args.out or args.credentials and args.astra_keychain_service
                 or not any((args.credentials, args.astra_keychain_service,
                             args.gemini_keychain_service, args.gemini_api_key_env))):
-            parser.error("Mac-switch requires --ssh-job, --out and a cloud credential. Select at most one Astra source.")
+            parser.error("Mac-switch requires --ssh-job or --local-services, --out and a cloud credential.")
         import asyncio
         from duplex_v2.live import run
-        if args.with_microphone and not args.speaker_job:
+        speaker_service = args.speaker_job
+        foreground_service = args.foreground_job
+        if args.local_services:
+            if args.with_microphone or args.input_audio or args.studio_reference:
+                speaker_service = speaker_service or 'local'
+            if args.model_turns or args.model_register:
+                foreground_service = foreground_service or 'local'
+        if args.with_microphone and not speaker_service:
             parser.error("Microphone preview requires the audio service job")
         if args.semantic_listener and not args.with_microphone:
             parser.error("Semantic recognition requires --with-microphone")
-        if args.studio_reference and (not args.speaker_job or args.input_audio):
+        if args.studio_reference and (not speaker_service or args.input_audio):
             parser.error("Use --studio-reference with the audio service in place of --input-audio")
-        if args.synthetic_reference and not all((args.speaker_job, args.input_audio, args.synthetic_voice_manifest)):
+        if args.synthetic_reference and not all((speaker_service, args.input_audio, args.synthetic_voice_manifest)):
             parser.error("Use --synthetic-reference with its WAV, approved source manifest and audio service")
         if args.room_ready and (not args.with_microphone or not args.foreground_job
                                 or not (args.studio_reference or args.synthetic_reference)):
             parser.error("--room-ready needs the dedicated foreground, microphone and verified voice reference")
-        if args.speaker_job and not (args.input_audio or args.studio_reference):
+        if speaker_service and not (args.input_audio or args.studio_reference):
             parser.error("A speech preview requires the approved reference WAV")
         if not 0 <= args.tool_delay <= 10:
             parser.error("The synthetic register delay must be between 0 and 10 seconds")
@@ -1705,10 +1768,11 @@ if __name__ == "__main__":
                 from duplex_v2.room_services import trial_identity
                 candidate = trial_identity(args.room_ready, args.ssh_job, args.foreground_job, args.speaker_job, voice)
                 expiry = json.loads(args.room_ready.read_bytes()).get("expires_at_unix")
-        asyncio.run(run(args.ssh_job, args.port, args.credentials, args.out, args.speaker_job,
+        asyncio.run(run(args.ssh_job, 8876 if args.port is None else args.port, args.credentials, args.out,
+                        speaker_service,
                         reference, reference_identity, args.with_microphone,
                         CONFIG["live_fixture_records"], args.semantic_listener, lookup_delay=args.tool_delay,
-                        foreground_job=args.foreground_job, acoustic_endpoint=acoustic_endpoint,
+                        foreground_job=foreground_service, acoustic_endpoint=acoustic_endpoint,
                         asr_partials=args.asr_partials, prevoice=args.prevoice,
                         partial_release=args.partial_endpoint, model_register=args.model_register,
                         trial_identity=candidate, astra_keychain_service=args.astra_keychain_service,
@@ -1716,6 +1780,12 @@ if __name__ == "__main__":
                         model_turns=args.model_turns, gemini_keychain_service=args.gemini_keychain_service,
                         gemini_api_key_env=args.gemini_api_key_env, gemini_max_requests=args.gemini_max_requests,
                         local_services=args.local_services, allowed_origins=tuple(args.allowed_origin),
+                        daemon=args.daemon,
+                        asr_replica_ports=tuple(args.asr_replica_port),
+                        webrtc_microphone=args.webrtc_microphone,
+                        webrtc_replies=args.webrtc_replies,
+                        turn_url=args.turn_url, turn_relay_only=args.turn_relay_only,
+                        local_foreground_ready=args.local_foreground_ready,
                         tts_speaker_embedding=args.tts_speaker_embedding))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):

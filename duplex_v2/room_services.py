@@ -83,10 +83,44 @@ def match_lanes(job, lanes, receipts):
 
 def is_trained_trial_identity(identity):
     digests = {'room_readiness_sha256', 'foreground_export_sha256', 'voice_reference_sha256', 'voice_permission_sha256'}
-    return (isinstance(identity, dict) and identity.keys() == digests | {'room_job', 'foreground_update'}
-            and isinstance(identity['room_job'], str) and identity['room_job'].isdigit()
-            and type(identity['foreground_update']) is int and identity['foreground_update'] > 0
+    if not isinstance(identity, dict) or type(identity.get('foreground_update')) is not int or identity['foreground_update'] < 1:
+        return False
+    if 'local_room_id' in identity:
+        digests.add('foreground_restore_sha256')
+        room_key, room_pattern = 'local_room_id', r'[a-f0-9]{32}'
+    else:
+        room_key, room_pattern = 'room_job', r'[0-9]+'
+    return (identity.keys() == digests | {room_key, 'foreground_update'}
+            and isinstance(identity[room_key], str) and re.fullmatch(room_pattern, identity[room_key]) is not None
             and all(isinstance(identity[key], str) and re.fullmatch(r'[a-f0-9]{64}', identity[key]) for key in digests))
+
+
+def restored_foreground_identity(model, export):
+    model = Path(model)
+    path = model.parent / 'restore.json'
+    raw = path.read_bytes()
+    receipt = json.loads(raw)
+    if (model.name != 'export' or receipt.get('bit_exact') is not True
+            or not export or any(receipt.get(key) != value for key, value in export.items())):
+        raise ValueError('Local foreground must match its bit-exact restore receipt')
+    return dict(**export, foreground_restore_sha256=sha256(raw).hexdigest())
+
+
+def local_room_identity(service, voice, room_id, ports):
+    required = ('foreground_export_sha256', 'foreground_update', 'foreground_restore_sha256')
+    if (service.get('schema') != 'duplex-v2-local-foreground-v1' or service.get('port') != 18131
+            or not isinstance(service.get('served_model'), str)
+            or not re.fullmatch(r'duplex-v2-foreground-[a-f0-9]{32}', service['served_model'])):
+        raise ValueError('Expected a local foreground readiness receipt')
+    ready = dict(schema='duplex-v2-local-room-v1', local_room_id=room_id, loopback_ports=ports,
+                 services=[dict(service, role='foreground')])
+    raw = (json.dumps(ready, sort_keys=True) + '\n').encode()
+    identity = dict(local_room_id=room_id, room_readiness_sha256=sha256(raw).hexdigest(),
+                    **{key: service.get(key) for key in required},
+                    voice_reference_sha256=voice.get('sha256'), voice_permission_sha256=voice.get('permission_sha256'))
+    if not is_trained_trial_identity(identity):
+        raise ValueError('Expected the verified restored export and approved voice')
+    return raw, identity
 
 
 def trial_identity(ready, job, foreground_job, speaker_job, voice):
