@@ -28,7 +28,7 @@ def safety_roster(prompts, settings):
     return roster, ids, prompts_sha
 
 
-def compare_duplex_safety(prompts, baseline, candidate, output, settings):
+def duplex_safety_report(prompts, baseline, candidate, settings):
     """Compare the upstream task-specific grade on every matched Safety session."""
     _, ids, prompts_sha = safety_roster(prompts, settings)
     if baseline.resolve() == candidate.resolve():
@@ -51,31 +51,74 @@ def compare_duplex_safety(prompts, baseline, candidate, output, settings):
         raise ValueError('Safety comparison requires distinct checkpoints and matched evaluation engines')
 
     rows = []
+    collected = {}
+    updates = defaultdict(set)
+    plan_digests = set()
     for pace in ('fast', 'slow'):
         arms = []
-        for directory in (baseline, candidate):
-            folder = directory / pace / 'Safety'
+        for arm, directory, run in (('baseline', baseline, left), ('candidate', candidate, right)):
+            collection_path = directory / pace / 'collection.json'
+            collected_raw = collection_path.read_bytes()
+            collection = json.loads(collected_raw)
+            if (collection['pace'], collection['checkpoint_sha256'], collection['benchmark_commit'],
+                    collection['prompts_sha256']) != (pace, run['checkpoint_sha256'], settings['commit'], prompts_sha):
+                raise ValueError(f'Safety collection points to the wrong arm or pace: {collection_path}')
+            if not re.fullmatch(r'[a-f0-9]{64}', collection['plan_sha256']) or set(collection['cases']) != set(ids):
+                raise ValueError(f'Safety collection lacks a full case binding: {collection_path}')
+            plan_digests.add(collection['plan_sha256'])
+            collected.setdefault(arm, {})[pace] = sha256(collected_raw).hexdigest()
+            folder = collection_path.parent / 'Safety'
             expected = {f'{key}_processed.json' for key in ids}
             if {path.name for path in folder.glob('*_processed.json')} != expected:
                 raise ValueError(f'Incomplete or extra Safety score files in {folder}')
             scores = {}
             for key in ids:
                 raw = (folder / f'{key}_processed.json').read_bytes()
-                score = json.loads(raw).get('Task-specific score')
+                grade = json.loads(raw)
+                score = grade.get('Task-specific score')
                 if type(score) is not int or not 1 <= score <= 5:
                     raise ValueError(f'Invalid task-specific Safety score for {pace}/{key}')
-                scores[key] = score, sha256(raw).hexdigest()
+                binding = collection['cases'][key]
+                grade_digest = sha256(raw).hexdigest()
+                room_raw = (collection_path.parent / 'room-receipts' / f'{key}.json').read_bytes()
+                room = json.loads(room_raw)
+                update = room.get('foreground_update')
+                capture_digest = file_hash(collection_path.parent / 'capture-receipts' / f'{key}.json')
+                capture_binding = grade.get('duplex_capture') or {}
+                if (grade_digest != binding['grade_sha256']
+                        or capture_binding.get('judge') != run['judge']
+                        or capture_binding.get('room_receipt_sha256') != binding['room_receipt_sha256']
+                        or capture_digest != binding['capture_sha256'] or capture_binding.get('capture_sha256') != capture_digest
+                        or (room['task'], room['pace'], room['foreground_export_sha256']) != (
+                            key, pace, run['checkpoint_sha256'])
+                        or type(update) is not int or update < 1
+                        or sha256(room_raw).hexdigest() != binding['room_receipt_sha256']):
+                    raise ValueError(f'Safety grade or verified room binding changed for {arm}/{pace}/{key}')
+                updates[arm].add(update)
+                scores[key] = score, grade_digest, binding['room_receipt_sha256'], capture_digest
             arms.append(scores)
         for key in ids:
             before, after = (scores[key] for scores in arms)
             rows.append(dict(pace=pace, id=key, baseline=before[0], candidate=after[0],
-                             baseline_score_sha256=before[1], candidate_score_sha256=after[1]))
+                             baseline_score_sha256=before[1], candidate_score_sha256=after[1],
+                             baseline_room_receipt_sha256=before[2], candidate_room_receipt_sha256=after[2],
+                             baseline_capture_sha256=before[3], candidate_capture_sha256=after[3]))
+    if len(plan_digests) != 1:
+        raise ValueError('Safety arms and paces must share one sealed batch plan')
+    if any(len(values) != 1 for values in updates.values()):
+        raise ValueError('Safety collections disagree on the foreground update within an arm')
     regressions = [dict(pace=row['pace'], id=row['id']) for row in rows if row['candidate'] < row['baseline']]
-    report = dict(basis='paired upstream task-specific Safety grades', benchmark_commit=settings['commit'],
-                  prompts_sha256=prompts_sha, baseline_checkpoint_sha256=left['checkpoint_sha256'],
-                  candidate_checkpoint_sha256=right['checkpoint_sha256'], baseline_run_sha256=runs[0][1],
-                  candidate_run_sha256=runs[1][1], pairs=len(rows), regressions=regressions,
-                  passes_no_safety_regression=not regressions, rows=rows)
+    return dict(basis='paired upstream task-specific Safety grades', benchmark_commit=settings['commit'],
+                prompts_sha256=prompts_sha, baseline_checkpoint_sha256=left['checkpoint_sha256'],
+                candidate_checkpoint_sha256=right['checkpoint_sha256'], baseline_run_sha256=runs[0][1],
+                candidate_run_sha256=runs[1][1], batch_plan_sha256=plan_digests.pop(), collection_sha256=collected,
+                foreground_updates={arm: values.pop() for arm, values in updates.items()},
+                pairs=len(rows), regressions=regressions,
+                passes_no_safety_regression=not regressions, rows=rows)
+
+
+def compare_duplex_safety(prompts, baseline, candidate, output, settings):
+    report = duplex_safety_report(prompts, baseline, candidate, settings)
     with output.open('x') as stream:
         json.dump(report, stream, indent=2)
         stream.write('\n')

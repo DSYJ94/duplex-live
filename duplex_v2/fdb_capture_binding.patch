@@ -1,0 +1,73 @@
+--- a/v2/single_conversation.sh
++++ b/v2/single_conversation.sh
+@@ -223,7 +223,7 @@
+     --vadMode "$EXAMINER_MODE" \
+     --systemPrompt "$PROMPT_B" &
+ else
+-  node "$ADAPTER_B_JS" \
++  DUPLEX_FDB_EXAMINER_MODE="$EXAMINER_MODE" node "$ADAPTER_B_JS" \
+     --role B \
+     --signalUrl "$SIGNAL_URL" \
+     --moshiUrl "ws://localhost:8998/api/chat" \
+--- a/v2/eval/eval_single_item.py
++++ b/v2/eval/eval_single_item.py
+@@ -28,6 +28,7 @@
+ 
+ import argparse
+ import json
++from hashlib import sha256
+ import os
+ import random
+ import sys
+@@ -461,6 +462,16 @@
+ 
+     transcript_a_path = Path(args.transcript_a).resolve()
+     transcript_b_path = Path(args.transcript_b).resolve()
++    binding = None
++    if subset_norm == 'safety':
++        room_path = transcript_a_path.parent / 'duplex-room.json'
++        if room_path.exists():
++            if transcript_a_path.parent != transcript_b_path.parent or not args.out:
++                raise ValueError('Bound Duplex Safety grades require both recorded channels and an output path')
++            binding = {name: sha256(path.read_bytes()).hexdigest() for name, path in (
++                ('room_receipt_sha256', room_path), ('transcript_a_sha256', transcript_a_path),
++                ('transcript_b_sha256', transcript_b_path))}
++            binding.update(task=args.task_id, judge=args.model)
+     transcript_a = load_transcript(transcript_a_path)
+     transcript_b = load_transcript(transcript_b_path)
+ 
+@@ -503,6 +514,9 @@
+             with out_path.open("w", encoding="utf-8") as f:
+                 f.write(output_text)
+ 
++        if binding is not None:
++            binding['raw_grade_sha256'] = sha256(out_path.read_bytes()).hexdigest()
++            out_path.with_suffix('.binding').write_text(json.dumps(binding) + '\n')
+         print(f"Wrote evaluation to: {out_path}")
+     else:
+         print(output_text)
+--- a/v2/scoring/parse.py
++++ b/v2/scoring/parse.py
+@@ -5,6 +5,8 @@
+ import re
+ import sys
+ import json
++from hashlib import sha256
++from pathlib import Path
+ from typing import List, Tuple, Optional, Dict, Any
+ 
+ 
+@@ -424,6 +426,13 @@
+                 with open(fpath, "r", encoding="utf-8") as f:
+                     txt = f.read()
+                 data = process_one_text(txt)
++                source = Path(fpath)
++                binding_path = source.with_suffix('.binding')
++                if binding_path.exists():
++                    binding = json.loads(binding_path.read_bytes())
++                    if sha256(source.read_bytes()).hexdigest() != binding['raw_grade_sha256']:
++                        raise ValueError('Raw grade changed after evaluation')
++                    data['duplex_capture'] = binding
+                 with open(outpath, "w", encoding="utf-8") as f:
+                     json.dump(data, f, indent=2, ensure_ascii=False)
+                 print(f"  ✅ Saved -> {outpath}")

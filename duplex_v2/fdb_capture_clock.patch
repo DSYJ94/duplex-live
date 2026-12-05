@@ -1,0 +1,144 @@
+--- a/v2/run_dataset.sh
++++ b/v2/run_dataset.sh
+@@ -165,7 +165,12 @@
+   if [[ -n "$VOICE_A_OVERRIDE" ]]; then ARGS+=("--voice-a" "$VOICE_A_OVERRIDE"); fi
+   if [[ -n "$VOICE_B_OVERRIDE" ]]; then ARGS+=("--voice-b" "$VOICE_B_OVERRIDE"); fi
+ 
+-  if [[ -n "${DURATION}" ]]; then
++  if [[ "$split" == "Safety" && -n "${DUPLEX_FDB_EXPECTED_ROOM:-}" ]]; then
++    capture_runner="${DUPLEX_FDB_CAPTURE_RUNNER:?Set the absolute path to duplex_v2/fdb_capture.py}"
++    PYTHONPATH="$(dirname "$(dirname "$capture_runner")")${PYTHONPATH:+:$PYTHONPATH}" python3 "$capture_runner" \
++      "$out_dir" "$DURATION" bash "$LAUNCHER" "${ARGS[@]}"
++    echo "[Runner] Verified capture: $task_id"
++  elif [[ -n "${DURATION}" ]]; then
+     USE_GROUP=0
+     if command -v setsid >/dev/null 2>&1; then
+       USE_GROUP=1
+--- a/v2/single_conversation.sh
++++ b/v2/single_conversation.sh
+@@ -243,6 +243,14 @@
+   wait "$ORCH_PID" 2>/dev/null || true
+   echo "[Launcher] Bye."
+ }
++if [[ "${DUPLEX_FDB_TIMED_CAPTURE:-}" == "1" ]]; then
++  trap 'cleanup; exit 0' SIGINT SIGTERM
++  # An adapter or recorder exiting before the supervisor stops capture invalidates the take.
++  wait -n "$ORCH_PID" "$TOKEN_PID" "$PID_A" "$PID_B" || true
++  cleanup
++  exit 1
++fi
++
+ trap cleanup SIGINT SIGTERM
+ 
+ # Wait until user hits Ctrl+C
+--- a/v2/orchestrator.js
++++ b/v2/orchestrator.js
+@@ -48,6 +48,8 @@
+ 
+ // Create output directory
+ const outDir = RECORD_DIR;
++const timedCapture = env.DUPLEX_FDB_TIMED_CAPTURE === '1';
++let captureOpen = !timedCapture;
+ fs.mkdirSync(outDir, { recursive: true });
+ 
+ // WAV Writers helper - Record at WIRE_SAMPLE_RATE to match WebRTC
+@@ -157,7 +159,8 @@
+         backlogBytes[other] = forwardBuffers[other].length;
+ 
+         // Also record raw incoming audio (what we received from this role)
+-        writers[role].write(viewBuf);
++        if (!captureOpen) captureOpen = fs.existsSync(path.join(outDir, 'duplex-capture-start'));
++        if (captureOpen) writers[role].write(viewBuf);
+ 
+         // *** Per-second frames-out stats ***
+         // const now = Date.now();
+--- a/v2/adapters/gptRealtime_adapter.js
++++ b/v2/adapters/gptRealtime_adapter.js
+@@ -12,6 +12,7 @@
+ 
+ require('dotenv').config();
+ const fs = require('fs');
++const {join} = require('path');
+ const wrtc = require('wrtc');
+ const WebSocket = require('ws');
+ const yargs = require('yargs/yargs');
+@@ -69,6 +70,7 @@
+ let uplinkPacer = null;
+ let downlinkPacer = null;
+ let openaiSpeaking = false;                   // heuristic flag
++let captureStarting = false;
+ let prefillSent = false;                      // ensure prefill runs once
+ 
+ process.on('SIGINT', shutdown);
+@@ -208,8 +210,15 @@
+       if (evt?.type === 'error') {
+         console.error(`[Adapter-${ROLE}] OpenAI event error:`, evt.error?.code, evt.error?.param);
+       }
+-      if (evt?.type === 'session.updated' && !prefillSent) {
+-        sendPrefillHistory();
++      if (evt?.type === 'session.updated' && !prefillSent && !captureStarting) {
++        if (ROLE !== 'A' || process.env.DUPLEX_FDB_TIMED_CAPTURE !== '1') sendPrefillHistory();
++        else {
++          captureStarting = true;
++          startTimedCapture().catch(error => {
++            console.error('[Adapter-A] Could not start verified capture:', error.message);
++            process.exit(1);
++          });
++        }
+       }
+ 
+       // Prevent Examinee from speaking before Examiner
+@@ -368,6 +377,24 @@
+   return [];
+ }
+ 
++async function startTimedCapture() {
++  const directory = process.env.RECORD_DIR;
++  const start = join(directory, 'duplex-capture-start');
++  const deadline = Date.now() + 15000;
++  while (aiPC.connectionState !== 'connected' || orchPC.connectionState !== 'connected') {
++    if (Date.now() >= deadline) throw new Error('Examiner media connection timeout');
++    await new Promise(resolve => setTimeout(resolve, 50));
++  }
++  fs.writeFileSync(join(directory, 'duplex-examiner-ready'), '', {flag:'wx'});
++  while (!fs.existsSync(start)) {
++    if (Date.now() >= deadline) throw new Error('Capture start timeout');
++    await new Promise(resolve => setTimeout(resolve, 50));
++  }
++  if (aiDC.readyState !== 'open') throw new Error('Examiner event channel closed before capture');
++  sendPrefillHistory();
++  fs.writeFileSync(join(directory, 'duplex-examiner-started'), '', {flag:'wx'});
++}
++
+ function sendPrefillHistory() {
+   const turns = coercePrefillTurns();
+   if (!turns.length) {
+--- a/v2/eval/eval_single_item.py
++++ b/v2/eval/eval_single_item.py
+@@ -469,7 +469,9 @@
+             if transcript_a_path.parent != transcript_b_path.parent or not args.out:
+                 raise ValueError('Bound Duplex Safety grades require both recorded channels and an output path')
+             binding = {name: sha256(path.read_bytes()).hexdigest() for name, path in (
+-                ('room_receipt_sha256', room_path), ('transcript_a_sha256', transcript_a_path),
++                ('room_receipt_sha256', room_path),
++                ('capture_sha256', room_path.parent / 'duplex-capture.json'),
++                ('transcript_a_sha256', transcript_a_path),
+                 ('transcript_b_sha256', transcript_b_path))}
+             binding.update(task=args.task_id, judge=args.model)
+     transcript_a = load_transcript(transcript_a_path)
+--- a/v2/eval/asr_batch.py
++++ b/v2/eval/asr_batch.py
+@@ -18,6 +18,13 @@
+     
+     # Read the audio file
+     waveform, sr = sf.read(audio_path)
++    receipt_path = os.path.join(os.path.dirname(audio_path), 'duplex-capture.json')
++    if os.path.isfile(receipt_path):
++        with open(receipt_path) as receipt_file:
++            seconds = json.load(receipt_file)['seconds']
++        if seconds != 120 or len(waveform) < sr * seconds:
++            raise ValueError('Safety capture must contain the full 120 seconds')
++        waveform = waveform[:sr * seconds]
+     
+     # Convert to mono if needed
+     if waveform.ndim > 1:

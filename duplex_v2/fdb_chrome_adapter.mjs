@@ -1,5 +1,7 @@
 /** Full-Duplex-Bench v2 examinee adapter using the production Duplex Live browser. */
 import { setTimeout as sleep } from 'node:timers/promises';
+import { writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { startMutedChrome } from './chrome_cdp.mjs';
 
@@ -179,7 +181,17 @@ try {
     await sleep(100);
   }
   if (!stopping) {
-    if (room) console.log(JSON.stringify({kind: 'duplex-fdb-room-ready', model_turns: true, ...room}));
+    if (room) {
+      const ready = {kind: 'duplex-fdb-room-ready', model_turns: true, ...room};
+      const directory = process.env.RECORD_DIR;
+      if (directory && /^Safety\.[a-z_]+\.\d+$/.test(basename(directory))) {
+        const pace = process.env.DUPLEX_FDB_EXAMINER_MODE;
+        if (pace !== 'fast' && pace !== 'slow') throw new Error('Safety recording lacks its examiner pace');
+        Object.assign(ready, {task:basename(directory), pace});
+        await writeFile(join(directory, 'duplex-room.json'), JSON.stringify(ready) + '\n', {flag:'wx'});
+      }
+      console.log(JSON.stringify(ready));
+    }
     console.log('Duplex examinee microphone and WebRTC playout ready');
   }
   while (!stopping) {

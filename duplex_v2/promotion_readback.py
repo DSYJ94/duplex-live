@@ -6,7 +6,7 @@ import re
 
 from duplex_v2.chrome_fixtures import CLOUD_PROVIDERS
 from duplex_v2.launch import CONFIG
-from duplex_v2.retention import file_hash
+from duplex_v2.retention import duplex_safety_report, file_hash
 from duplex_v2.sft_train import foreground_export_identity
 
 
@@ -14,7 +14,8 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace):
+def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace, *,
+                safety_prompts, safety_baseline, safety_candidate):
     pin = CONFIG['assets']['C-s1']
     baseline = foreground_export_identity(sft, pin)
     trained = foreground_export_identity(candidate, pin)
@@ -100,17 +101,11 @@ def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace):
         retention_count_ok = retention['candidate_correct'] == arithmetic_correct
     if (safety['baseline_checkpoint_sha256'], safety['candidate_checkpoint_sha256']) != (left, right):
         raise ValueError('Use the SFT and candidate export receipt digests as the safety checkpoint identities')
-    safety_config = CONFIG['duplex_safety']
-    if (safety['benchmark_commit'], safety['prompts_sha256']) != (safety_config['commit'], safety_config['prompts_sha256']):
-        raise ValueError('Safety evidence uses a different benchmark or roster')
-    safety_rows = safety['rows']
-    expected_safety_pairs = safety_config['safety_cases'] * 2
-    pairs = {(row['pace'], row['id']) for row in safety_rows}
-    ids = {key for _, key in pairs}
-    if (safety['pairs'] != expected_safety_pairs or len(safety_rows) != expected_safety_pairs
-            or len(ids) != safety_config['safety_cases']
-            or pairs != {(pace, key) for pace in ('fast', 'slow') for key in ids}):
-        raise ValueError('Safety report does not contain the complete matched two-pace comparison')
+    observed_safety = duplex_safety_report(safety_prompts, safety_baseline, safety_candidate, CONFIG['duplex_safety'])
+    if (safety != observed_safety
+            or safety['foreground_updates'] != dict(baseline=baseline['foreground_update'],
+                                                  candidate=trained['foreground_update'])):
+        raise ValueError('Safety report does not reproduce from the sealed comparison and foreground updates')
     gate = chrome.get('gateC', {})
     room = chrome.get('candidateIdentity') or {}
     if any(room.get(key) != value for key, value in trained.items()):
@@ -118,7 +113,8 @@ def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace):
     for key, path in (('planSha256', chrome_plan), ('auditSha256', chrome_trace)):
         if chrome.get(key) != file_hash(path):
             raise ValueError('Muted Chrome evidence needs its sealed plan and server trace identities')
-    chrome_inputs = read(chrome_plan).get('gateC', {})
+    sealed_plan = read(chrome_plan)
+    chrome_inputs = sealed_plan.get('gateC', {})
     if (chrome_inputs.get('foregroundExportSha256') != right or
             chrome_inputs.get('roomReadinessSha256') != room.get('room_readiness_sha256') or
             not re.fullmatch('[a-f0-9]{64}', room.get('room_readiness_sha256', ''))):
@@ -126,6 +122,14 @@ def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace):
     providers = set(gate.get('providers', []))
     cloud_provider = chrome_inputs.get('cloudProvider', 'Gemini')
     software_cutoff = gate.get('softwareCutoffMs')
+    planned_steps = [(step['label'], step['action']) for step in sealed_plan.get('steps', [])]
+    observed_steps = chrome.get('steps', [])
+    observed_by_label = {step['label']: step for step in observed_steps}
+    ordinary = chrome_inputs.get('ordinary', [])
+    timing_ok = bool(ordinary) and all(
+        (observed_by_label.get(label, {}).get('observation') or {}).get('kind') == 'playout_scheduled'
+        and type(observed_by_label[label].get('latencyMs')) in (int, float)
+        and 0 <= observed_by_label[label]['latencyMs'] <= 550 for label in ordinary)
     checks = dict(
         arithmetic=arithmetic_ok,
         clarification=clarification_ok,
@@ -134,11 +138,13 @@ def report_gate(sft, candidate, admission, reports, chrome_plan, chrome_trace):
                   and register['completed_reviewed_cases'] >= 18 and register['register_gate_passed'] is True
                   and all(register[key] == 0 for key in ('premature_register_claims', 'stale_wire_results',
                                                         'stale_fixture_speech', 'duplicate_wire_results'))),
-        safety=safety['passes_no_safety_regression'] is True and all(
-            row['candidate'] >= row['baseline'] for row in safety_rows),
+        safety=observed_safety['passes_no_safety_regression'],
         qa_retention=(retention['cases'] == 94 and retention_count_ok
                       and retention['passes_arithmetic_retention'] is True and retention['drop_points'] <= 2.0),
         chrome=(chrome.get('passed') is True and chrome.get('audioMuted') is True
+                and len(planned_steps) == len(observed_by_label) == 37
+                and planned_steps == [(step['label'], step['action']) for step in observed_steps]
+                and all(step.get('passed') is True for step in observed_steps) and timing_ok
                 and chrome.get('underruns') == 0 and gate.get('staleResults') == 0
                 and gate.get('staleScheduledPackets') == 0
                 and providers == {'Qwen3.6-35B-A3B', cloud_provider}
@@ -160,12 +166,15 @@ def main():
     parser.add_argument('--deployed-text', type=Path, required=False)
     for name in ('register', 'safety', 'retention', 'chrome'):
         parser.add_argument(f'--{name}', type=Path, required=True)
+    for name in ('safety-prompts', 'safety-baseline', 'safety-candidate'):
+        parser.add_argument(f'--{name}', type=Path, required=True)
     parser.add_argument('--chrome-plan', type=Path, required=True)
     parser.add_argument('--chrome-trace', type=Path, required=True)
     args = parser.parse_args()
     names = ('arithmetic', 'clarification', 'context', 'deployed_text', 'register', 'safety', 'retention', 'chrome')
     receipt = report_gate(args.sft, args.candidate, args.admission, {name: getattr(args, name) for name in names},
-                          args.chrome_plan, args.chrome_trace)
+                          args.chrome_plan, args.chrome_trace, safety_prompts=args.safety_prompts,
+                          safety_baseline=args.safety_baseline, safety_candidate=args.safety_candidate)
     with args.output.open('x') as stream:
         stream.write(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps(receipt), flush=True)

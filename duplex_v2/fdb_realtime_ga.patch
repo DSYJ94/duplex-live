@@ -1,0 +1,148 @@
+--- a/v2/adapters/gptRealtime_adapter.js
++++ b/v2/adapters/gptRealtime_adapter.js
+@@ -134,12 +134,8 @@
+   // 1) Get ephemeral session
+   const session = await postJSON(`${TOKEN_SERVER_URL}/session`, {
+     model: MODEL,
+-    // You can preconfigure these here or send via data channel later:
+-    // voice: VOICE,
+-    // instructions: SYSTEM_PROMPT,
+-    // turn_detection: TURN_MODE === 'server_vad' ? { type: 'server_vad' } : undefined,
+   });
+-  const EPHEMERAL_KEY = session?.client_secret?.value;
++  const EPHEMERAL_KEY = session?.value;
+   if (!EPHEMERAL_KEY) throw new Error('Ephemeral key missing from token server response.');
+ 
+   // 2) Build PC toward OpenAI
+@@ -169,7 +165,7 @@
+     // Build turn_detection config based on VAD_MODE
+     let turn_detection_config;
+     if (TURN_MODE === 'none') {
+-      turn_detection_config = undefined;
++      turn_detection_config = null;
+     } else if (VAD_MODE === 'fast') {
+       // Fast mode: stricter threshold, shorter silence duration for quicker response
+       turn_detection_config = {
+@@ -193,10 +189,12 @@
+     const msg = {
+       type: 'session.update',
+       session: {
++        type: 'realtime',
+         instructions: SYSTEM_PROMPT,
+-        voice: VOICE,
+-        turn_detection: turn_detection_config,
+-        input_audio_transcription: undefined, // add if you want live transcripts
++        audio: {
++          input: { turn_detection: turn_detection_config },
++          output: { voice: VOICE }
++        }
+       }
+     };
+     safeSendDC(msg);
+@@ -207,6 +205,9 @@
+     try {
+       if (argv.logEvents) console.log(`[Adapter-${ROLE}] ← event`, ev.data);
+       const evt = JSON.parse(ev.data);
++      if (evt?.type === 'error') {
++        console.error(`[Adapter-${ROLE}] OpenAI event error:`, evt.error?.code, evt.error?.param);
++      }
+       if (evt?.type === 'session.updated' && !prefillSent) {
+         sendPrefillHistory();
+       }
+@@ -228,7 +229,7 @@
+   await aiPC.setLocalDescription(offer);
+   await waitForIceGatheringComplete(aiPC);
+ 
+-  const sdpAnswer = await postSDP(`https://api.openai.com/v1/realtime?model=${encodeURIComponent(MODEL)}`, EPHEMERAL_KEY, aiPC.localDescription.sdp);
++  const sdpAnswer = await postSDP('https://api.openai.com/v1/realtime/calls', EPHEMERAL_KEY, aiPC.localDescription.sdp);
+   await aiPC.setRemoteDescription({ type: 'answer', sdp: sdpAnswer });
+   console.log(`[Adapter-${ROLE}] OpenAI answer applied.`);
+ }
+@@ -372,7 +373,7 @@
+   if (!turns.length) {
+     prefillSent = true;
+     if (AUTOSTART) {
+-      safeSendDC({ type: 'response.create', response: { modalities: ['audio', 'text'] } });
++      safeSendDC({ type: 'response.create', response: { output_modalities: ['audio'] } });
+     }
+     return;
+   }
+@@ -386,11 +387,11 @@
+   for (const t of turns) {
+     safeSendDC({
+       type: 'conversation.item.create',
+-      item: { type: 'message', role: t.role, content: [{ type: 'input_text', text: t.text }] }
++      item: { type: 'message', role: t.role, content: [{ type: t.role === 'assistant' ? 'output_text' : 'input_text', text: t.text }] }
+     });
+   }
+   prefillSent = true;
+   if (AUTOSTART) {
+-    safeSendDC({ type: 'response.create', response: { modalities: ['audio', 'text'] } });
++    safeSendDC({ type: 'response.create', response: { output_modalities: ['audio'] } });
+   }
+ }
+--- a/v2/adapters/openai_token_server.js
++++ b/v2/adapters/openai_token_server.js
+@@ -10,7 +10,7 @@
+  *
+  * Env
+  *   OPENAI_API_KEY=sk-...
+- *   OPENAI_REALTIME_MODEL=gpt-4o-realtime-preview   (optional)
++ *   OPENAI_REALTIME_MODEL=gpt-realtime-2025-08-28   (optional)
+  *   TOKEN_SERVER_PORT=3002                          (optional)
+  *
+  * CLI
+@@ -27,7 +27,7 @@
+   .scriptName('openai_token_server')
+   .usage('$0 [options]')
+   .option('port', { alias: 'p', type: 'number', default: parseInt(process.env.TOKEN_SERVER_PORT, 10) || 3002, describe: 'Server port' })
+-  .option('model', { alias: 'm', type: 'string', default: process.env.OPENAI_REALTIME_MODEL || 'gpt-4o-realtime-preview', describe: 'Default OpenAI Realtime model' })
++  .option('model', { alias: 'm', type: 'string', default: process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2025-08-28', describe: 'Default OpenAI Realtime model' })
+   .help().argv;
+ 
+ const PORT = argv.port;
+@@ -52,24 +52,16 @@
+ 
+ /**
+  * Create a short‑lived Realtime session on OpenAI and return the token payload.
+- * Body (optional): { model, voice, instructions, turn_detection, input_audio_transcription }
++ * Body (optional): { model }
+  */
+ app.post('/session', async (req, res) => {
+   try {
+     const body = req.body || {};
+     const model = body.model || DEFAULT_MODEL;
+ 
+-    // Only include fields the API expects. Voice/instructions/turn_detection are safe to pass here,
+-    // but you can also set them later via the data channel `session.update`.
+-    const payload = {
+-      model,
+-    };
+-    if (body.voice) payload.voice = body.voice;
+-    if (body.instructions) payload.instructions = body.instructions;
+-    if (body.turn_detection) payload.turn_detection = body.turn_detection; // e.g., { type: 'server_vad' }
+-    if (body.input_audio_transcription) payload.input_audio_transcription = body.input_audio_transcription;
++    const payload = { session: { type: 'realtime', model } };
+ 
+-    const r = await fetch('https://api.openai.com/v1/realtime/sessions', {
++    const r = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+       method: 'POST',
+       headers: {
+         'Authorization': `Bearer ${OPENAI_KEY}`,
+@@ -79,13 +71,12 @@
+     });
+ 
+     if (!r.ok) {
+-      const errText = await r.text().catch(() => '');
+-      console.error('[token-server] OpenAI /realtime/sessions error:', r.status, errText);
+-      return res.status(500).json({ error: 'failed_to_create_session', status: r.status, detail: errText });
++      console.error('[token-server] OpenAI client secret request failed:', r.status);
++      return res.status(502).json({ error: 'failed_to_create_session', status: r.status });
+     }
+ 
+     const json = await r.json();
+-    // The client should use json.client_secret.value as its Bearer token for the SDP exchange.
++    // The client should use json.value as its Bearer token for the SDP exchange.
+     res.json(json);
+   } catch (e) {
+     console.error('[token-server] /session exception:', e);

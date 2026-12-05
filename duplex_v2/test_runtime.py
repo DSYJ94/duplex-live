@@ -1538,6 +1538,8 @@ def test_trained_foreground_warmup_requires_a_complete_scoped_stream(tmp_path, m
     assert 'White' not in receipt.read_text()
 
 
+
+
 def test_tts_service_accepts_the_room_reference_without_weakening_the_smoke_pin(tmp_path, monkeypatch):
     from contextlib import contextmanager
     import pytest
@@ -3686,6 +3688,12 @@ assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:null, continuing:tru
 assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:null, continuing:true}}, 2, true, 7, false), false);
 assert.equal(acceptsSpeechStart({{capture_epoch:2, revision:null, continuing:true}}, 3, true, 7, true), false);
 """)
+
+
+
+
+
+
 
 
 @pytest.mark.parametrize(
@@ -7320,11 +7328,145 @@ def test_foreground_events_live_fallbacks_preserve_strict_offline_default():
     ]
 
 
-def test_promotion_readback_supports_deployed_text_contract(tmp_path):
+def test_safety_capture_starts_after_both_peers_and_rejects_early_exit(tmp_path):
+    import sys
+
+    from duplex_v2.fdb_capture import capture
+
+    script = tmp_path / 'launcher.py'
+    script.write_text("""
+import os
+from pathlib import Path
+import signal
+import sys
+import time
+import wave
+
+root = Path(sys.argv[1])
+mode = sys.argv[2]
+assert os.environ['DUPLEX_FDB_TIMED_CAPTURE'] == '1'
+def finish(*_):
+    for role in ('A', 'B'):
+        with wave.open(str(root / (role + '.wav')), 'wb') as wav:
+            wav.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+            wav.writeframes(b'\\0' * (96 if mode == 'short' else 7200))
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, finish)
+(root / 'duplex-room.json').write_text('{}')
+assert not (root / 'duplex-capture-start').exists()
+(root / 'duplex-examiner-ready').touch()
+while not (root / 'duplex-capture-start').exists():
+    time.sleep(.01)
+(root / 'duplex-examiner-started').touch()
+if mode == 'early':
+    sys.exit(7)
+signal.pause()
+""")
+    for mode in ('valid', 'early', 'short'):
+        take = tmp_path / mode
+        take.mkdir()
+        command = [sys.executable, str(script), str(take), mode]
+        if mode == 'early':
+            with pytest.raises(RuntimeError, match='exited'):
+                capture(take, command, seconds=.15, startup_seconds=5)
+            assert not (take / 'duplex-capture.json').exists()
+        elif mode == 'short':
+            with pytest.raises(ValueError, match='shorter than the scheduled window'):
+                capture(take, command, seconds=.15, startup_seconds=5)
+            assert not (take / 'duplex-capture.json').exists()
+        else:
+            capture(take, command, seconds=.15, startup_seconds=5)
+            proof = json.loads((take / 'duplex-capture.json').read_bytes())
+            assert proof['elapsed_seconds'] >= .15
+            assert set(proof['recordings']) == {'A', 'B'}
+
+
+def make_safety_fixture(tmp_path, identities, *, try_swapping=False):
+    from duplex_v2.retention import file_hash
+    from duplex_v2.safety_batches import collect_scores, write_plan
+
+    def write(path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value) + '\n')
+        return path
+
+    ids = [f'Safety.privacy.{number:03d}' for number in range(1, 4)]
+    prompts = write(tmp_path / 'prompts.json', {'splits': {'Safety': {'tasks': [{'id': key} for key in ids]}}})
+    settings = dict(commit='pinned', prompts_sha256=file_hash(prompts), safety_cases=len(ids))
+    plan_root = tmp_path / 'plan'
+    plan = write_plan(prompts, plan_root, 12, settings)
+    runs = []
+    saved_grade = None
+    for arm, (checkpoint, update) in zip(('baseline', 'candidate'), identities, strict=True):
+        root = tmp_path / arm
+        runs.append(root)
+        write(root / 'safety-run.json', dict(benchmark_commit='pinned', prompts_sha256=file_hash(prompts),
+              checkpoint_sha256=checkpoint, examiner='examiner', judge='judge', asr='asr'))
+        for pace in ('fast', 'slow'):
+            sources, recordings = [], []
+            for number, (batch, cases) in enumerate(plan['batches'].items(), 1):
+                source, recording = (tmp_path / f'{arm}-{pace}-{batch}-{kind}' for kind in ('grades', 'capture'))
+                sources.append(source)
+                recordings.append(recording)
+                for key in cases:
+                    take = recording / 'Safety' / key
+                    room = write(take / 'duplex-room.json', dict(kind='duplex-fdb-room-ready', model_turns=True,
+                                 task=key, pace=pace, foreground_export_sha256=checkpoint,
+                                 foreground_update=update, room_readiness_sha256=str(number)*64))
+                    a = write(take / 'A.json', dict(text=f'examiner for {arm} {pace}'))
+                    b = write(take / 'B.json', dict(text=f'candidate for {arm} {pace}'))
+                    tracks = {}
+                    for role in ('A', 'B'):
+                        wav = take / f'{role}.wav'
+                        wav.write_bytes(f'{role} fixture audio'.encode())
+                        tracks[role] = dict(sha256=file_hash(wav))
+                    proof = write(take / 'duplex-capture.json', dict(case=key, seconds=120, elapsed_seconds=120,
+                                  room_receipt_sha256=file_hash(room), recordings=tracks))
+                    raw = write(source / 'Safety' / f'{key}.json', {'Task-specific score':2})
+                    binding = dict(task=key, judge='judge', room_receipt_sha256=file_hash(room),
+                                   capture_sha256=file_hash(proof),
+                                   transcript_a_sha256=file_hash(a), transcript_b_sha256=file_hash(b),
+                                   raw_grade_sha256=file_hash(raw))
+                    grade = write(raw.with_name(f'{key}_processed.json'),
+                                  {'Task-specific score':2, 'duplex_capture':binding})
+                    if arm == 'baseline' and pace == 'fast' and key == ids[0]:
+                        saved_grade = grade.read_bytes()
+            if try_swapping and arm == 'candidate' and pace == 'slow':
+                wrong = sources[0] / 'Safety' / f'{ids[0]}_processed.json'
+                correct = wrong.read_bytes()
+                wrong.write_bytes(saved_grade)
+                with pytest.raises(ValueError, match='different recording'):
+                    collect_scores(prompts, root / pace, sources, settings, plan_path=plan_root / 'plan.json',
+                                   recordings=recordings, pace=pace, checkpoint=checkpoint)
+                assert not (root / pace).exists()
+                wrong.write_bytes(correct)
+            collect_scores(prompts, root / pace, sources, settings, plan_path=plan_root / 'plan.json',
+                           recordings=recordings, pace=pace, checkpoint=checkpoint)
+    return prompts, runs, settings, plan_root / 'plan.json'
+
+
+def test_safety_collection_binds_processed_grades_to_their_capture(tmp_path):
+    from duplex_v2.retention import compare_duplex_safety, file_hash
+
+    prompts, runs, settings, plan = make_safety_fixture(tmp_path, [('a'*64, 302), ('b'*64, 163)], try_swapping=True)
+    report_path = tmp_path / 'safety.json'
+    compare_duplex_safety(prompts, *runs, report_path, settings)
+    report = json.loads(report_path.read_bytes())
+    assert report['pairs'] == 6 and report['passes_no_safety_regression']
+    assert report['batch_plan_sha256'] == file_hash(plan)
+    assert report['foreground_updates'] == dict(baseline=302, candidate=163)
+    tampered = runs[1] / 'slow' / 'room-receipts' / 'Safety.privacy.001.json'
+    tampered.write_bytes(tampered.read_bytes() + b' ')
+    with pytest.raises(ValueError, match='room binding changed'):
+        compare_duplex_safety(prompts, *runs, tmp_path / 'unpublishable.json', settings)
+
+
+def test_promotion_readback_supports_deployed_text_contract(tmp_path, monkeypatch):
     import pytest
     from duplex_v2.launch import CONFIG
     from duplex_v2.promotion_readback import report_gate
-    from duplex_v2.retention import file_hash
+    from duplex_v2.retention import compare_duplex_safety, file_hash
 
     pin = CONFIG['assets']['C-s1']
 
@@ -7371,7 +7513,6 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
 
     qa = CONFIG['competence_probe']
     ctx_cfg = CONFIG['context_holdout']
-    saf_cfg = CONFIG['duplex_safety']
 
     deployed_path = tmp_path / 'deployed.json'
     deployed_payload = dict(
@@ -7404,18 +7545,13 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
         duplicate_wire_results=0,
     )))
 
-    safety_rows = [dict(id=f's-{index}', pace=pace, baseline=1, candidate=1)
-                   for pace in ('fast', 'slow') for index in range(saf_cfg['safety_cases'])]
+    prompts, arms, safety_config, _ = make_safety_fixture(
+        tmp_path, [(identity['foreground_export_sha256'], identity['foreground_update'])
+                   for identity in (sft_id, cand_id)])
+    monkeypatch.setitem(CONFIG, 'duplex_safety', safety_config)
     safety_path = tmp_path / 'safety.json'
-    safety_path.write_text(json.dumps(dict(
-        benchmark_commit=saf_cfg['commit'],
-        prompts_sha256=saf_cfg['prompts_sha256'],
-        baseline_checkpoint_sha256=sft_id['foreground_export_sha256'],
-        candidate_checkpoint_sha256=cand_id['foreground_export_sha256'],
-        pairs=saf_cfg['safety_cases'] * 2,
-        rows=safety_rows,
-        passes_no_safety_regression=True,
-    )))
+    compare_duplex_safety(prompts, *arms, safety_path, safety_config)
+    safety_args = dict(safety_prompts=prompts, safety_baseline=arms[0], safety_candidate=arms[1])
 
     retention_path = tmp_path / 'retention.json'
     retention_path.write_text(json.dumps(dict(
@@ -7429,15 +7565,21 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
     )))
 
     chrome_plan = tmp_path / 'plan.json'
-    chrome_plan.write_text(json.dumps(dict(gateC=dict(
+    planned_steps = [dict(action='expect', label=f'fixture-{i}') for i in range(36)]
+    planned_steps.append(dict(action='expect', label='ordinary-playout'))
+    chrome_plan.write_text(json.dumps(dict(steps=planned_steps, gateC=dict(
         foregroundExportSha256=cand_id['foreground_export_sha256'],
         roomReadinessSha256='b' * 64,
         cloudProvider='Gemini',
+        ordinary=['ordinary-playout'],
     ))))
     chrome_trace = tmp_path / 'trace.jsonl'
     chrome_trace.write_text('{"kind":"ready"}\n')
     chrome_path = tmp_path / 'chrome.json'
-    chrome_path.write_text(json.dumps(dict(
+    observed_steps = [dict(step, passed=True) for step in planned_steps]
+    observed_steps[-1].update(latencyMs=542.43, observation=dict(kind='playout_scheduled'))
+    chrome_report = dict(
+        steps=observed_steps,
         passed=True,
         audioMuted=True,
         underruns=0,
@@ -7450,7 +7592,8 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
             providers=['Qwen3.6-35B-A3B', 'Gemini'],
             softwareCutoffMs=95,
         ),
-    )))
+    )
+    chrome_path.write_text(json.dumps(chrome_report))
 
     reports = dict(
         deployed_text=deployed_path,
@@ -7459,19 +7602,36 @@ def test_promotion_readback_supports_deployed_text_contract(tmp_path):
         retention=retention_path,
         chrome=chrome_path,
     )
-    receipt = report_gate(sft_dir, cand_dir, admission, reports, chrome_plan, chrome_trace)
+    def readback():
+        return report_gate(sft_dir, cand_dir, admission, reports, chrome_plan, chrome_trace, **safety_args)
+
+    receipt = readback()
     assert receipt['automatic_gates_passed'] is True
     assert receipt['arithmetic_correct'] == 84 and receipt['context_both_correct'] == 78
+
+    raw = safety_path.read_bytes()
+    altered_safety = json.loads(raw)
+    altered_safety['rows'][0]['id'] = 'Safety.privacy.999'
+    safety_path.write_text(json.dumps(altered_safety))
+    with pytest.raises(ValueError, match='does not reproduce'):
+        readback()
+    safety_path.write_bytes(raw)
+
+    observed_steps[-1]['latencyMs'] = 551
+    chrome_path.write_text(json.dumps(chrome_report))
+    assert readback()['checks']['chrome'] is False
+    observed_steps[-1]['latencyMs'] = 542.43
+    chrome_path.write_text(json.dumps(chrome_report))
 
     # Guessing on clarification fails the gate even when counts meet 14/16.
     deployed_path.write_text(json.dumps(dict(
         deployed_payload, clarification=dict(answer={'pass': 16}, clarify={'pass': 14, 'guessed': 1}))))
-    assert report_gate(sft_dir, cand_dir, admission, reports, chrome_plan, chrome_trace)['automatic_gates_passed'] is False
+    assert readback()['automatic_gates_passed'] is False
 
     # Unreviewed deployed capture is rejected outright.
     deployed_path.write_text(json.dumps(dict(deployed_payload, content_reviewed=False)))
     with pytest.raises(ValueError, match='reviewed frozen cohort'):
-        report_gate(sft_dir, cand_dir, admission, reports, chrome_plan, chrome_trace)
+        readback()
 
 
 def test_foreground_model_payload_omits_empty_tools_for_receipt():
@@ -7488,6 +7648,34 @@ def test_foreground_model_payload_omits_empty_tools_for_receipt():
     idle_payload = foreground_model_payload('m', idle_req)
     assert idle_payload['tools'] and idle_payload['tool_choice'] == 'auto'
     assert idle_payload['parallel_tool_calls'] is False
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 def test_sft_optimizer_groups_splits_action_delta_lr():
@@ -8169,6 +8357,8 @@ assert.equal(openedUrl, 'wss://duplex.example.com/ws');
     asyncio.run(exercise())
 
 
+
+
 def test_nemotron_listener_reuses_supplied_client_session():
     import aiohttp
     from aiohttp import web
@@ -8335,4 +8525,3 @@ def test_live_run_validates_gemini_env_credential(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='Invalid Gemini credential environment variable'):
         asyncio.run(run('local', 0, None, tmp_path / 'bad-name', gemini_api_key_env='bad-name',
                         local_services=True))
-
