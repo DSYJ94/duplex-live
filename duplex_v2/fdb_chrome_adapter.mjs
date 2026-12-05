@@ -10,12 +10,16 @@ function installBridge() {
   let bootstrapAudio;
   let inputElement;
   let outputReady = false;
+  let peerConnected = false;
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function(destination, ...args) {
     if (destination === this.context.destination && !bus) {
       bus = this.context.createMediaStreamDestination();
-      sender.replaceTrack(bus.stream.getAudioTracks()[0]).then(() => { outputReady = true; })
-        .catch(error => { window.fdbDuplexBridge.error = error.message; });
+      sender.replaceTrack(bus.stream.getAudioTracks()[0]).then(() => {
+        outputReady = true;
+        bootstrapAudio?.close?.().catch(() => {});
+        bootstrapAudio = undefined;
+      }).catch(error => { window.fdbDuplexBridge.error = error.message; });
     }
     if (destination === this.context.destination) connect.call(this, bus, ...args);
     // Preserve the room's audio graph clock. Chrome itself is always launched muted.
@@ -25,7 +29,8 @@ function installBridge() {
     if (!constraints.audio || constraints.video || !inputTrack || inputTrack.readyState !== 'live') {
       throw new Error('The examiner audio track is unavailable');
     }
-    const input = new MediaStream([inputTrack]);
+    const cloned = typeof inputTrack.clone === 'function' ? inputTrack.clone() : inputTrack;
+    const input = new MediaStream([cloned]);
     inputElement = new Audio();
     inputElement.muted = true;
     inputElement.srcObject = input;
@@ -48,7 +53,9 @@ function installBridge() {
       const send = data => signal.send(JSON.stringify({role: 'B', ...data}));
       const pending = [];
       let signals = Promise.resolve();
-      signal.onclose = () => { bridge.error = 'Benchmark signaling closed'; };
+      signal.onclose = () => {
+        if (!peerConnected) bridge.error = 'Benchmark signaling closed';
+      };
       signal.onmessage = ({data}) => {
         signals = signals.then(async () => {
           const message = JSON.parse(data);
@@ -69,20 +76,23 @@ function installBridge() {
         if (track.kind === 'audio') inputTrack = track;
       };
       peer.onconnectionstatechange = () => {
-        if (peer.connectionState === 'failed') bridge.error = 'Benchmark WebRTC connection failed';
+        if (peer.connectionState === 'connected') peerConnected = true;
+        else if (peer.connectionState === 'failed') bridge.error = 'Benchmark WebRTC connection failed';
       };
       await peer.setLocalDescription(await peer.createOffer());
       send({type: 'offer', sdp: peer.localDescription.sdp});
     },
     enableMicrophone() {
       const button = document.getElementById('mic');
-      if (!inputTrack || !button || button.hidden || button.disabled) return false;
+      if (!peerConnected || !inputTrack || !button || button.hidden || button.disabled) return false;
       button.click();
       return true;
     },
     status() {
-      return {error: bridge.error, outputReady,
-              micReady: document.getElementById('mic')?.textContent === 'Stop microphone'};
+      const micStatus = document.getElementById('mic-status')?.textContent;
+      const receiving = micStatus === 'Microphone receiving audio' || micStatus === 'Capturing your question';
+      return {error: bridge.error, outputReady, peerConnected,
+              micReady: peerConnected && document.getElementById('mic')?.textContent === 'Stop microphone' && receiving};
     },
   };
 }

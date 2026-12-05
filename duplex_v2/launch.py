@@ -860,6 +860,13 @@ if __name__ == "__main__":
     parser.add_argument("--credentials", type=Path)
     parser.add_argument("--astra-keychain-service")
     parser.add_argument("--gemini-keychain-service")
+    parser.add_argument("--gemini-api-key-env",
+                        help="Environment variable supplying the Gemini API key on Linux or cloud hosts")
+    parser.add_argument("--gemini-max-requests", type=int, default=8)
+    parser.add_argument("--local-services", action="store_true",
+                        help="Connect directly to local loopback room services instead of opening SSH relays")
+    parser.add_argument("--allowed-origin", action="append", default=[],
+                        help="Explicit reverse-proxied WebSocket origin permitted alongside local loopback")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
@@ -902,6 +909,14 @@ if __name__ == "__main__":
         parser.error("--astra-keychain-service requires Mac-switch")
     if args.gemini_keychain_service and args.gate != "Mac-switch":
         parser.error("--gemini-keychain-service requires Mac-switch")
+    if args.gemini_api_key_env and args.gate != "Mac-switch":
+        parser.error("--gemini-api-key-env requires Mac-switch")
+    if args.gemini_keychain_service and args.gemini_api_key_env:
+        parser.error("Select at most one Gemini credential source")
+    if args.gemini_max_requests < 1 or (args.gemini_max_requests != 8 and args.gate != "Mac-switch"):
+        parser.error("--gemini-max-requests requires Mac-switch and a positive request budget")
+    if (args.local_services or args.allowed_origin) and args.gate != "Mac-switch":
+        parser.error("--local-services and --allowed-origin require Mac-switch")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
         parser.error("Room foreground selection requires both --foreground-base and --foreground-model")
     if args.model_register and (args.gate not in {"C-foreground", "C-room-services", "Mac-switch"}
@@ -1646,7 +1661,8 @@ if __name__ == "__main__":
                             curriculum, args.replay_index, reviewed_targets=reviewed)
     elif args.gate == "Mac-switch":
         if (not args.ssh_job or not args.out or args.credentials and args.astra_keychain_service
-                or not any((args.credentials, args.astra_keychain_service, args.gemini_keychain_service))):
+                or not any((args.credentials, args.astra_keychain_service,
+                            args.gemini_keychain_service, args.gemini_api_key_env))):
             parser.error("Mac-switch requires --ssh-job, --out and a cloud credential. Select at most one Astra source.")
         import asyncio
         from duplex_v2.live import run
@@ -1698,6 +1714,8 @@ if __name__ == "__main__":
                         trial_identity=candidate, astra_keychain_service=args.astra_keychain_service,
                         room_minutes=room_minutes, room_expiry=expiry, tts_cached_voice=args.tts_cached_voice,
                         model_turns=args.model_turns, gemini_keychain_service=args.gemini_keychain_service,
+                        gemini_api_key_env=args.gemini_api_key_env, gemini_max_requests=args.gemini_max_requests,
+                        local_services=args.local_services, allowed_origins=tuple(args.allowed_origin),
                         tts_speaker_embedding=args.tts_speaker_embedding))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):

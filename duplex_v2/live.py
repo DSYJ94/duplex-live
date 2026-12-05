@@ -5,9 +5,11 @@ from contextlib import AsyncExitStack, aclosing
 from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher
 import json
+import os
 from pathlib import Path
 import re
 import struct
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSCloseCode, WSMsgType, web
@@ -230,9 +232,24 @@ class ForegroundDraft:
             self.audio.cancel()
 
 
+def _normalised_origins(origins):
+    permitted = set()
+    for origin in origins or ():
+        if not isinstance(origin, str):
+            raise ValueError('Allowed origin must be an explicit origin URL')
+        parsed = urlsplit(origin)
+        if (parsed.scheme not in {'http', 'https'} or not parsed.netloc
+                or parsed.username or parsed.password
+                or f'{parsed.scheme}://{parsed.netloc}' != origin):
+            raise ValueError(f'Invalid WebSocket allowed origin: {origin!r}')
+        permitted.add(origin)
+    return frozenset(permitted)
+
+
 def application(providers, selected, speaker=None, listener=None, records=None, audit=None, *,
                 lookup_delay=0, foreground=None, acoustic_endpoint=None, prevoice=False, partial_release=False,
-                model_register=False, trial_identity=None, model_turns=False):
+                model_register=False, trial_identity=None, model_turns=False, allowed_origins=()):
+    permitted_origins = _normalised_origins(allowed_origins)
     if not 0 <= lookup_delay <= 10 or (lookup_delay and records is None):
         raise ValueError('A bounded lookup delay is only available for the test register')
     record_fields = frozenset(_record_key(field) for item in (records or {}).values() for field in item)
@@ -259,8 +276,11 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 headers={"Cache-Control": "no-store"})
 
     async def connect(request):
-        if (not request.host.startswith("127.0.0.1:")
-                or request.headers.get("Origin") != f"http://{request.host}"):
+        origin = request.headers.get("Origin", "")
+        loopback_ok = (request.host.startswith(("127.0.0.1:", "localhost:"))
+                       and origin == f"http://{request.host}")
+        explicit_ok = origin in permitted_origins and urlsplit(origin).netloc == request.host
+        if not (loopback_ok or explicit_ok):
             raise web.HTTPForbidden()
         socket = web.WebSocketResponse(heartbeat=20, max_msg_size=16_384)
         await socket.prepare(request)
@@ -789,7 +809,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             return None
 
         async def serve_pause(text, pause_ms, epoch, voice_span=None):
-            nonlocal cancel_confirmation, turn
+            nonlocal cancel_confirmation, ended_at, preceding_frames, turn
             revision = live.revision
             history = [dict(role=role, content=content) for role, content in dialogue_history]
             state, pending = 'idle', None
@@ -804,12 +824,27 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             backchannel = played = False
             fragments, tail = [], ''
             queue = asyncio.Queue()
+            joined_captures = None
+            explicit_turn = False
 
             def current():
                 return (capture_epoch == epoch and live.revision == revision
                         and (capture is None if committed else partial_endpoint is not None
                              and capture is not None and partial_endpoint.last_voice == voice_span
                              and partial_endpoint.quiet > 0))
+
+            if voice_span is not None and preceding:
+                action, _ = route_spoken(text)
+                explicit_turn = action != 'foreground' and (action != 'lookup' or records)
+                if not explicit_turn:
+                    snapshot = tuple(preceding)
+                    earlier_results = await asyncio.gather(
+                        *(asyncio.shield(task) for task in snapshot), return_exceptions=True)
+                    if not current():
+                        return
+                    previous_texts = [piece for piece in earlier_results if isinstance(piece, str)]
+                    text = ' '.join(piece.strip() for piece in (*previous_texts, text) if piece.strip())
+                    joined_captures = (len(earlier_results) + 1, len(earlier_results) - len(previous_texts))
 
             async def queued_sections():
                 while (section := await queue.get()) is not None:
@@ -824,13 +859,31 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         queue.put_nowait(section.strip())
 
             async def take_floor():
-                nonlocal committed, turn
+                nonlocal committed, ended_at, preceding_frames, turn
                 if not committed:
                     capture.put_nowait(None)
                     committed = True
                     turn = asyncio.current_task()
+                    if explicit_turn and preceding:
+                        stale = tuple(preceding)
+                        preceding.clear()
+                        preceding_frames = 0
+                        ended_at = None
+                        for task in stale:
+                            task.cancel()
+                        await asyncio.gather(*stale, return_exceptions=True)
+                    elif preceding:
+                        if joined_captures is not None:
+                            trace('microphone_joined', captures=joined_captures[0],
+                                  ignored_earlier_failures=joined_captures[1])
+                        preceding.clear()
+                        preceding_frames = 0
+                        ended_at = None
                     await release_capture(epoch, 'foreground_turn')
                 if current():
+                    ended_at = None
+                    preceding.clear()
+                    preceding_frames = 0
                     dialogue_history.append(('user', text))
                     await socket.send_json(dict(kind='heard', text=text, capture_epoch=epoch))
 
@@ -977,16 +1030,22 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         text = ' '.join(piece.strip() for piece in (*previous_texts, latest) if piece.strip())
                         trace('microphone_joined', captures=len(earlier_results) + 1,
                               ignored_earlier_failures=len(earlier_results) - len(previous_texts))
-                    ended_at = None
-                    preceding.clear()
-                    preceding_frames = 0
+                    if not model_turns:
+                        ended_at = None
+                        preceding.clear()
+                        preceding_frames = 0
                     if explicit and previous:
                         for task in previous:
                             task.cancel()
                         await asyncio.gather(*previous, return_exceptions=True)
+                        preceding.clear()
+                        preceding_frames = 0
                 if epoch != capture_epoch:
                     return
                 if not text:
+                    ended_at = None
+                    preceding.clear()
+                    preceding_frames = 0
                     discard_draft('recognition_empty')
                     trace('recognition_empty')
                     await socket.send_json({"kind": "recognition_empty"})
@@ -1306,7 +1365,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 trace('recognition_turn_superseded', capture_epoch=capture_epoch - 1)
                             turn.cancel()
                         fits = preceding_frames + frame_count <= _RESUME_FRAMES
-                        if (not model_turns and not semantic_endpoint and ended_at is not None
+                        if (not semantic_endpoint and ended_at is not None
                                 and (running(recognition)
                                      or (fits and clock.time() - ended_at <= _RESUME_WINDOW_S))):
                             retired_recognizers = ()
@@ -1427,8 +1486,8 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
               lookup_delay=0, foreground_job=None, acoustic_endpoint=None, asr_partials=False, prevoice=False,
               partial_release=False, model_register=False, trial_identity=None, astra_keychain_service=None,
               room_minutes=DEFAULT_ROOM_MINUTES, room_expiry=None, tts_cached_voice=False, model_turns=False,
-              tts_speaker_embedding=False,
-              gemini_keychain_service=None):
+              tts_speaker_embedding=False, gemini_keychain_service=None, gemini_api_key_env=None,
+              gemini_max_requests=8, local_services=False, allowed_origins=()):
     import secrets
     import threading
     import time
@@ -1437,6 +1496,8 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
     from duplex_v2.qwen_live_probe import keychain_key
 
     room_seconds(room_minutes, room_expiry)
+    if gemini_keychain_service is not None and gemini_api_key_env is not None:
+        raise ValueError("Select at most one Gemini credential source")
     key = gemini_key = None
     if astra_keychain_service is not None:
         if credentials is not None:
@@ -1452,6 +1513,12 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
         gemini_key = keychain_key(gemini_keychain_service)
         if not gemini_key:
             raise RuntimeError("The Gemini Keychain item is unavailable")
+    elif gemini_api_key_env is not None:
+        if not re.fullmatch(r'[A-Z_][A-Z0-9_]*', gemini_api_key_env):
+            raise ValueError("Invalid Gemini credential environment variable name")
+        gemini_key = os.environ.get(gemini_api_key_env, '').strip()
+        if not gemini_key:
+            raise RuntimeError(f"The Gemini environment variable {gemini_api_key_env} is unavailable")
     if not (key or gemini_key):
         raise ValueError('Select at least one cloud background credential')
 
@@ -1466,8 +1533,11 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
                 response.raise_for_status()
 
         async def service_port(service_job, remote_port):
-            relay = await stack.enter_async_context(await start_relay(service_job, remote_port))
-            local_port = relay.sockets[0].getsockname()[1]
+            if local_services:
+                local_port = remote_port
+            else:
+                relay = await stack.enter_async_context(await start_relay(service_job, remote_port))
+                local_port = relay.sockets[0].getsockname()[1]
             url = f"http://127.0.0.1:{local_port}/health"
             await check_health(url)
             health_urls.append(url)
@@ -1498,9 +1568,11 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             from duplex_v2.speech import NemotronListener, SemanticListener
 
             listener_port = await service_port(speaker_job, 18128)
+            asr_pool = await stack.enter_async_context(ClientSession(timeout=ClientTimeout(total=25)))
             listener = (SemanticListener(f'ws://127.0.0.1:{listener_port}/semantic') if semantic_listener
                         else NemotronListener(f'http://127.0.0.1:{listener_port}/recognize',
-                            f'ws://127.0.0.1:{listener_port}/recognition' if asr_partials else None))
+                            f'ws://127.0.0.1:{listener_port}/recognition' if asr_partials else None,
+                            session=asr_pool))
         now = time.time()
         lifetime = room_seconds(room_minutes, room_expiry, now=now)
         deadline = asyncio.get_running_loop().time() + lifetime
@@ -1517,7 +1589,7 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             services["GPT-6 Astra"] = AstraProxy(f"http://127.0.0.1:{proxy.server_port}/v1/responses", scope)
         if gemini_key:
             gemini_session = await stack.enter_async_context(ClientSession(timeout=ClientTimeout(total=20)))
-            services["Gemini"] = GeminiWorker(gemini_session, gemini_key)
+            services["Gemini"] = GeminiWorker(gemini_session, gemini_key, max_requests=gemini_max_requests)
         timeline = stack.enter_context((out / 'live-timing.jsonl').open('x', buffering=1))
 
         def audit(event):
@@ -1527,7 +1599,8 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
                                         lookup_delay=lookup_delay, foreground=foreground,
                                         acoustic_endpoint=acoustic_endpoint, prevoice=prevoice,
                                         partial_release=partial_release, model_register=model_register,
-                                        trial_identity=trial_identity, model_turns=model_turns), access_log=None)
+                                        trial_identity=trial_identity, model_turns=model_turns,
+                                        allowed_origins=allowed_origins), access_log=None)
         await app.setup()
         stack.push_async_callback(app.cleanup)
         site = web.TCPSite(app, "127.0.0.1", port)

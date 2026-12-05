@@ -7976,3 +7976,363 @@ def test_completed_speech_appends_assistant_to_dialogue_history():
         ]
 
     asyncio.run(exercise())
+
+
+def test_chrome_cdp_resolves_env_and_linux_fallbacks():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for Chrome path resolution test")
+    module = Path(__file__).with_name("chrome_cdp.mjs").as_uri()
+    subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+import {{ resolveChromeExecutable }} from {module!r};
+
+assert.equal(resolveChromeExecutable({{ DUPLEX_CHROME: '/opt/custom/chrome' }}, () => {{ throw new Error('unused'); }}),
+             '/opt/custom/chrome');
+assert.equal(resolveChromeExecutable({{}}, p => {{
+  if (p !== '/usr/bin/chromium') throw new Error('missing');
+}}), '/usr/bin/chromium');
+assert.equal(resolveChromeExecutable({{}}, () => {{ throw new Error('none'); }}),
+             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+""")
+
+
+def test_fdb_chrome_adapter_waits_for_webrtc_and_worklet_and_clones_track():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for FDB bridge readiness test")
+    source = Path(__file__).with_name("fdb_chrome_adapter.mjs").read_text()
+    start = source.index("function installBridge() {")
+    end = source.index("\nfunction loopback(")
+    fn_source = source[start:end]
+    subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+let activePeer, activeSignal, bootstrapClosed = 0, rawStopped = 0, clonedStopped = 0, clicked = 0;
+const elements = {{
+  mic: {{ hidden: false, disabled: false, textContent: 'Start microphone', click() {{
+    clicked++; this.textContent = 'Stop microphone';
+  }} }},
+  'mic-status': {{ textContent: 'Waiting for microphone audio' }},
+}};
+function AudioNode() {{}}
+AudioNode.prototype.connect = function(dest) {{ return dest; }};
+const scope = {{
+  window: {{}},
+  navigator: {{ mediaDevices: {{}} }},
+  document: {{ getElementById: id => elements[id] }},
+  queueMicrotask,
+  AudioNode,
+  MediaStream: class {{
+    constructor(tracks) {{ this._tracks = tracks; }}
+    getAudioTracks() {{ return this._tracks; }}
+    getTracks() {{ return this._tracks; }}
+  }},
+  Audio: class {{ async play() {{}} }},
+  AudioContext: class {{
+    destination = {{ isDest: true }};
+    createMediaStreamDestination() {{
+      return {{ stream: {{ getAudioTracks: () => [{{ kind: 'audio' }}] }} }};
+    }}
+    async close() {{ bootstrapClosed++; }}
+  }},
+  RTCPeerConnection: class {{
+    connectionState = 'new';
+    constructor() {{ activePeer = this; }}
+    addTrack() {{
+      return {{ replaceTrack: async () => {{}} }};
+    }}
+    async createOffer() {{ return {{ sdp: 'offer-sdp' }}; }}
+    async setLocalDescription(desc) {{ this.localDescription = desc; }}
+    async setRemoteDescription() {{}}
+    async addIceCandidate() {{}}
+  }},
+  WebSocket: class {{
+    static OPEN = 1;
+    readyState = 1;
+    constructor() {{
+      activeSignal = this;
+      queueMicrotask(() => this.onopen?.());
+    }}
+    send() {{}}
+  }},
+}};
+scope.window = scope;
+vm.runInNewContext({json.dumps(fn_source + "\ninstallBridge();")}, scope);
+const bridge = scope.fdbDuplexBridge;
+await bridge.connect('ws://127.0.0.1:9999');
+
+const rawTrack = {{
+  kind: 'audio', readyState: 'live',
+  stop() {{ rawStopped++; }},
+  clone() {{ return {{ kind: 'audio', readyState: 'live', stop() {{ clonedStopped++; }} }}; }},
+}};
+activePeer.ontrack({{ track: rawTrack }});
+assert.equal(bridge.enableMicrophone(), false);
+assert.equal(bridge.status().micReady, false);
+
+activePeer.connectionState = 'connected';
+activePeer.onconnectionstatechange();
+activeSignal.onclose();
+assert.equal(bridge.status().error, null);
+assert.equal(bridge.enableMicrophone(), true);
+assert.equal(clicked, 1);
+assert.equal(bridge.status().micReady, false);
+
+elements['mic-status'].textContent = 'Microphone receiving audio';
+assert.equal(bridge.status().micReady, true);
+
+const stream = await scope.navigator.mediaDevices.getUserMedia({{ audio: true }});
+stream.getTracks()[0].stop();
+assert.equal(clonedStopped, 1);
+assert.equal(rawStopped, 0);
+
+const node = Object.assign(new AudioNode(), {{ context: new scope.AudioContext() }});
+node.connect(node.context.destination);
+await new Promise(r => setTimeout(r, 10));
+assert.equal(bridge.status().outputReady, true);
+assert.equal(bootstrapClosed, 1);
+""")
+
+
+def test_live_html_uses_wss_under_https_and_live_accepts_allowed_origins():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    node = shutil.which("node")
+    if node:
+        html = Path(__file__).with_name("live.html").read_text()
+        script = html.split('<script type="module">', 1)[1].rsplit('</script>', 1)[0]
+        script = script.split('\n', 2)[2]
+        subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+let openedUrl;
+const stub = () => ({{ hidden: false, disabled: false, textContent: '', add() {{}}, append() {{}} }});
+const scope = {{
+  document: {{ getElementById: () => stub() }},
+  location: {{ protocol: 'https:', host: 'duplex.example.com', search: '' }},
+  URLSearchParams,
+  WebSocket: class {{
+    constructor(url) {{ openedUrl = url; }}
+    send() {{}}
+  }},
+  DuplexPlayout: class {{}}, acceptsSpeechStart: () => true,
+}};
+vm.runInNewContext({json.dumps(script)}, scope);
+assert.equal(openedUrl, 'wss://duplex.example.com/ws');
+""")
+
+    provider = LocalVLLM('test', 'http://127.0.0.1:18131/v1/chat/completions')
+    for bad in ('ftp://duplex.example.com', 'https://duplex.example.com/path', 'https://user@duplex.example.com'):
+        with pytest.raises(ValueError, match='allowed origin'):
+            application({'test': provider}, 'test', allowed_origins=(bad,))
+
+    async def exercise():
+        app = application({'test': provider}, 'test', allowed_origins=('https://duplex.example.com',))
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            port = client.server.port
+            async with client.ws_connect('/ws', headers={
+                'Host': f'localhost:{port}', 'Origin': f'http://localhost:{port}'
+            }) as ws:
+                assert (await ws.receive_json())['kind'] == 'ready'
+            async with client.ws_connect('/ws', headers={
+                'Host': 'duplex.example.com', 'Origin': 'https://duplex.example.com'
+            }) as ws:
+                assert (await ws.receive_json())['kind'] == 'ready'
+            resp = await client.get('/ws', headers={
+                'Host': 'duplex.example.com', 'Origin': 'https://evil.example.com'
+            })
+            assert resp.status == 403
+            resp_host_mismatch = await client.get('/ws', headers={
+                'Host': f'127.0.0.1:{port}', 'Origin': 'https://duplex.example.com'
+            })
+            assert resp_host_mismatch.status == 403
+
+    asyncio.run(exercise())
+
+
+def test_nemotron_listener_reuses_supplied_client_session():
+    import aiohttp
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from duplex_v2.speech import NemotronListener
+
+    async def exercise():
+        calls = []
+
+        async def recognize_http(request):
+            await request.read()
+            calls.append('http')
+            return web.json_response({'text': 'fallback transcript'})
+
+        async def recognize_ws(request):
+            ws = web.WebSocketResponse()
+            await ws.prepare(request)
+            calls.append('ws')
+            async for msg in ws:
+                if msg.type == aiohttp.WSMsgType.TEXT and msg.json().get('kind') == 'finish':
+                    await ws.send_json({'kind': 'partial', 'text': 'hello', 'input_samples': 1600})
+                    await ws.send_json({'kind': 'recognized', 'text': 'hello world'})
+                    break
+            return ws
+
+        app = web.Application()
+        app.router.add_post('/recognize', recognize_http)
+        app.router.add_get('/recognition', recognize_ws)
+        async with TestServer(app, host='127.0.0.1') as server:
+            async with aiohttp.ClientSession() as shared:
+                listener = NemotronListener(
+                    str(server.make_url('/recognize')),
+                    str(server.make_url('/recognition')).replace('http://', 'ws://'),
+                    session=shared,
+                )
+
+                async def frames():
+                    yield bytes(7680)
+
+                partials = []
+                assert await listener.recognize_with_partials(frames(), lambda t, s: partials.append((t, s))) == 'hello world'
+                assert not shared.closed
+                assert await listener.recognize_stream(frames()) == 'fallback transcript'
+                assert not shared.closed
+                assert calls == ['ws', 'http']
+                assert partials == [('hello', 1600)]
+
+    asyncio.run(exercise())
+
+
+def test_model_turns_joins_split_utterances_across_uncommitted_mic_end():
+    import struct
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM
+
+    voiced = struct.pack('<f', 0.1) * 1920
+
+    async def run_case(asr_finishes_before_resume):
+        seen_texts = []
+        traces = []
+        release_first_asr = asyncio.Event()
+        s1_waiting = asyncio.Event()
+
+        class SplitListener:
+            partial_endpoint = 'ws://127.0.0.1:18128/recognition'
+
+            def __init__(self):
+                self.calls = 0
+
+            async def recognize_with_partials(self, frames, on_partial):
+                self.calls += 1
+                idx = self.calls
+                samples = 0
+                async for _ in frames:
+                    samples += 1280
+                    if idx == 1:
+                        on_partial('What is seven', samples)
+                    elif idx == 2:
+                        on_partial('times six?', samples)
+                    else:
+                        on_partial('And plus one?', samples)
+                if idx == 1 and not asr_finishes_before_resume:
+                    await release_first_asr.wait()
+                return 'What is seven' if idx == 1 else ('times six?' if idx == 2 else 'And plus one?')
+
+        class TurnForeground(LocalVLLM):
+            async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+                if text == 'What is seven':
+                    s1_waiting.set()
+                    await asyncio.sleep(5)
+                seen_texts.append((text, pause_ms, list(history)))
+                reply = 'Forty-two.' if 'seven' in text else 'Forty-three.'
+                yield dict(delta=dict(content=reply), finish_reason='stop')
+
+        fg = TurnForeground('duplex-v2-foreground', 'http://127.0.0.1:18131/v1/chat/completions')
+        app = application({'fg': fg}, 'fg', listener=SplitListener(), foreground=fg,
+                          model_turns=True, audit=traces.append)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            origin = str(client.make_url('/')).rstrip('/')
+            async with client.ws_connect('/ws', origin=origin) as ws:
+                async def wait(kind):
+                    while True:
+                        msg = await ws.receive(timeout=2)
+                        if msg.type == WSMsgType.TEXT and msg.json()['kind'] == kind:
+                            return msg.json()
+
+                await wait('ready')
+                # Epoch 1 closes via mic_end (e.g. 146-frame cap) before any 240 ms pause probe commits floor.
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                await wait('microphone_listening')
+                await ws.send_bytes(voiced)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                await wait('microphone_recognizing')
+                if asr_finishes_before_resume:
+                    await asyncio.wait_for(s1_waiting.wait(), 1)
+
+                # Epoch 2 continues immediately and pauses 240 ms (3 quiet frames) so serve_pause probes S1.
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 2})
+                await wait('microphone_listening')
+                release_first_asr.set()
+                await ws.send_bytes(voiced)
+                for _ in range(3):
+                    await ws.send_bytes(bytes(7680))
+                heard = await wait('heard')
+                assert heard['text'] == 'What is seven times six?'
+                result = await wait('foreground_result')
+                assert result['text'] == 'Forty-two.'
+
+                # Epoch 3 is a fresh turn after floor commit; it must NOT re-join Epoch 2.
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 3})
+                await wait('microphone_listening')
+                await ws.send_bytes(voiced)
+                for _ in range(3):
+                    await ws.send_bytes(bytes(7680))
+                heard_next = await wait('heard')
+                assert heard_next['text'] == 'And plus one?'
+                assert (await wait('foreground_result'))['text'] == 'Forty-three.'
+
+        assert seen_texts[0][0] == 'What is seven times six?'
+        assert seen_texts[1][0] == 'And plus one?'
+        joined = [row for row in traces if row['kind'] == 'microphone_joined']
+        assert len(joined) == 1 and joined[0]['captures'] == 2
+
+    async def exercise():
+        await run_case(asr_finishes_before_resume=False)
+        await run_case(asr_finishes_before_resume=True)
+
+    asyncio.run(exercise())
+
+
+def test_live_run_validates_gemini_env_credential(tmp_path, monkeypatch):
+    import pytest
+    from duplex_v2.live import run
+
+    monkeypatch.delenv('DUPLEX_TEST_GEMINI_KEY', raising=False)
+    with pytest.raises(RuntimeError, match='DUPLEX_TEST_GEMINI_KEY'):
+        asyncio.run(run('local', 0, None, tmp_path / 'missing', gemini_api_key_env='DUPLEX_TEST_GEMINI_KEY',
+                        local_services=True))
+    with pytest.raises(ValueError, match='Select at most one Gemini credential source'):
+        asyncio.run(run('local', 0, None, tmp_path / 'both', gemini_keychain_service='svc',
+                        gemini_api_key_env='DUPLEX_TEST_GEMINI_KEY', local_services=True))
+    with pytest.raises(ValueError, match='Invalid Gemini credential environment variable'):
+        asyncio.run(run('local', 0, None, tmp_path / 'bad-name', gemini_api_key_env='bad-name',
+                        local_services=True))
+

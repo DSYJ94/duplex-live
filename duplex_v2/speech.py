@@ -296,12 +296,15 @@ class NemotronListener:
     finish_idle_seconds = 2.5
     finish_max_seconds = 8
 
-    def __init__(self, endpoint, partial_endpoint=None):
+    def __init__(self, endpoint, partial_endpoint=None, *, session=None):
         self.endpoint = endpoint
         self.partial_endpoint = partial_endpoint
+        self.session = session
 
     async def recognize_stream(self, frames):
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+        pool = (nullcontext(self.session) if self.session is not None
+                else aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)))
+        async with pool as session:
             async with session.post(self.endpoint, data=frames, allow_redirects=False) as response:
                 response.raise_for_status()
                 result = await response.json()
@@ -340,7 +343,9 @@ class NemotronListener:
             await asyncio.gather(collecting, return_exceptions=True)
 
     async def _recognize_incrementally(self, frames, on_partial):
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+        pool = (nullcontext(self.session) if self.session is not None
+                else aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)))
+        async with pool as session:
             # The final-only retry must not wait for an unresponsive recognizer to close.
             close_budget = aiohttp.ClientWSTimeout(ws_close=.35)
             async with session.ws_connect(self.partial_endpoint, timeout=close_budget, max_msg_size=16_384) as socket:

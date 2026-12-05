@@ -1,46 +1,59 @@
-# Duplex v2 Roadmap (Isambard Gate C -> Live Room -> GCP Online RL)
+# Duplex v2 Roadmap (Gate C Seal -> GCP Production Serving -> Online Duplex RL)
 
-*Updated: 2026-12-04 (`codex/duplex-v2-sprint`)*
+*Updated: 2026-12-05 (`codex/duplex-v2-sprint`)*  
+*Detailed primary-source audit & architecture spec:* [PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md](../docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md)
 
-## Current Status
-- **`SFT-v7` training & export queued on Isambard:**
-  - Dataset built and sealed: `17,693` examples, `277` updates across `world_size=8`, `replay_token_share=0.399999`, `0` holdout overlaps (`lookup_record` 2x upweighted, `575` synthetic exact-argument register turns, `800` balanced ambiguous/unambiguous clarify pairs split 50/50 across live prompt and `ctext`, `900` multi-turn context dialogues including 2-hop conditional routing).
-  - Slurm jobs `duplex-c-sft-v7` (`9092337`, 2 nodes / 8 GPUs) and `duplex-c-export-v7` (`9092340`, `afterok:9092337`) are `PENDING (Resources)` in `workq`.
-- **Previous candidate baseline (`bf16-pref-v6`, rank-32 SFT-v6 + offline GRPO):**
-  - **Passed:** `timing hold` (`227/227`, `0` false waits), `arithmetic` + `C-qa-retention` (`94/94`, `0.0` drop), `deployed-text clarify` (`16/16`, `0` guessed).
-  - **Missed (addressed by `SFT-v7` + balanced RL `v7`):** `register` (`16/19` vs `>= 18/19`), `deployed-text clarification/answer` (`12/16` vs `16/16`), `deployed-text context` Turn 2 (`~73/96` vs `>= 77/96`).
-
----
-
-## Phase 1 — Gate C Qualification on Isambard (`S1` Foreground)
-- **1A. Complete `SFT-v7` (`bf16-lora32`):**
-  - Finish `9092337` / `9092340` (`export-receipt.json`) and evaluate across `timing`, `register`, `deployed-text`, and `frozen-text` (with corrected context rubric that does not penalize worked intermediate hops matching `target`).
-  - Target pre-RL floor: `hold >= 225/227`, `arithmetic >= 90/94`, `register >= 17/19`, `context >= 78/96`.
-- **1B. Balanced Offline GRPO (`bf16-pref-v7`):**
-  - Sample 5 rollouts/prefix (`1` greedy + `4` `temperature=0.7`), run Gemini blind preference review, seal admission via [preference_admission.py](preference_admission.py) (`saturated_passing_coverage` enabled for 100%-mastered categories), and train clipped offline GRPO ([recovery_loss.py](recovery_loss.py), [recovery_train.py](recovery_train.py)) with balanced `delegate` groups and gentler anchor (`--lr 3e-6 --kl-weight 0.04`).
-  - Pass Gate C thresholds: `register >= 18/19` (`0` premature/stale/duplicate), `deployed-text` (`arithmetic >= 80/94`, `clarification answer == 16`, `clarify >= 14`, `0` guessed, `context >= 77/96`), `C-qa-retention` (`drop_points <= 2.0`).
-- **1C. Hardware, Safety & Promotion Readback:**
-  - **Muted Chrome gate:** `passed=true`, `audioMuted=true`, `underruns=0`, `staleResults=0`, `staleScheduledPackets=0`, `0 <= softwareCutoffMs < 250`.
-  - **Full-Duplex-Bench v2 `Safety-compare`:** `50` cases × `2` paces (`fast`/`slow`), `passes_no_safety_regression=true`.
-  - **Promotion receipt (`promotion_readback.py`):** Verify all automatic gates and exact SHA-256 lineage pass together.
+## Current Status (`bf16-pref-v9b` — 6 of 7 Automated Gate C Checks Passed)
+- **Lineage (`$STAGE = /lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG`):**
+  - Base `Qwen/Qwen3.6-35B-A3B` (`345d467b117d1fd5eda9b879a5988de9ae5f47a7`) -> Rank-32 LoRA `SFT-v9` (`update 302`, `9fec43571d75526b57a7e9fef4d8ec7bdb2e4afec0e02c91368e22abb7199c38`) -> Clipped offline GRPO **`bf16-pref-v9b`** (`update 163`, `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`).
+- **Completed & Sealed Gate C Checks (`sft-v9/pref-b/eval/`):**
+  - **Arithmetic:** `94/94` (`prefv9b-arithmetic-reviewed.json`, `51ddf434...`) & **QA Retention:** `94/94 -> 94/94`, `0.0` drop (`qa-retention.json`, `cdc8657f...`).
+  - **Clarification:** `16/16` clarify (`0` guessed), `16/16` direct answer (`clarification-reviewed.json`, `a0f6d4e9...`).
+  - **Multi-Turn Context:** `84/96` both turns vs `74/96` baseline (`context-reviewed.json`, `9f15c3b5...`; deployed-gold diagnostic: `89/96`).
+  - **Streamed Register (`model_turns`):** `19/19` (`10` wait, `4` redirect, `5` cancel; `0` premature/stale/duplicate; `register/grades-reviewed/summary.json`, `d73ac3ad...`).
+  - **Timing Hold Diagnostic:** `227/227` mid-thought holds (`timing/summary.json`, `2d054272...`).
+  - **Muted Chrome Gate:** `passed=true`, `542.43 ms` ordinary playout (`<= 550 ms`), `69.57 ms` barge cutoff (`< 250 ms`), `0` underruns, `0` stale packets/results, live `Qwen3.6-35B-A3B` <-> `Gemini` swap (`chrome-gate/chrome-result.json`, `bda8a2f8...`).
+- **Remaining Gate C Items:**
+  1. **Full-Duplex-Bench v2 `Safety-compare`** (`50` tasks × `fast`/`slow` across `SFT-v9` and `bf16-pref-v9b`) + `promotion_readback.py`.
+  2. **`adapter_milestone` pack/restore verification** + **50-trial physical Mac acoustic room acceptance** ([ROOM-TRIALS.md](ROOM-TRIALS.md)).
 
 ---
 
-## Phase 1.5 — GPT-Live / TML Live-Room Upgrades + GCP Serving Endpoints
-1. **Default Low-Latency Pipeline & Voice:** Make `--asr-partials --partial-endpoint --prevoice --tts-chunk-ramp` + `Charlotte` speaker reference the default live profile.
-2. **Unthrottled `S2` Worker:** Enable `enable_thinking=True` with `2048–4096` token budget on `S2` only (keeping `S1` fast and unthrottled) plus implicit `delegate_task` routing on open-ended reasoning/research queries.
-3. **Duck-Before-Kill Backchannel Protection:** Smooth ~20 ms gain attenuation on tentative barge-in with ~180–220 ms confirm before hard-flushing `playout.mjs` / `live.py`.
-4. **Physical Audio Smoke & 50-Trial Room Acceptance:** Run Mac audio smoke check and full 50-trial live room acceptance per [ROOM-TRIALS.md](ROOM-TRIALS.md), then package the off-cluster export.
-5. **GCP Credits — Always-On Serving Endpoints (Near-Term):**
-   - Deploy the Gate-C-promoted `S1` (`vLLM`), `S2` reasoning worker, streaming `Nemotron` ASR, and `Qwen3-TTS Charlotte` on dedicated GCP GPU instances behind a persistent low-latency TLS endpoint.
-   - Eliminates Isambard Slurm queue waits and SSH port-forwarding jitter for interactive room trials, latency tuning, and live demos.
+## Phase 1 — Seal Gate C & Off-Cluster Milestone
+1. **Run `Safety-compare` (`fdb_chrome_adapter.mjs` + `safety_batches.py`):**
+   - Execute pinned `DanielLin94144/Full-Duplex-Bench` (`35c6a95dfb0070341b148498d590b589e0f0ce55`) `--split Safety` (`fast` and `slow`) on identical `--model-turns --asr-partials --tts-speaker-embedding --tts-cached-voice` rooms for `SFT-v9` and `bf16-pref-v9b`.
+   - Use `--room-minutes 40` (`14` tasks/batch) inside 60-min Isambard Slurm allocations, or run against a persistent GCP GPU VM (`--local-services --room-minutes 60`).
+   - Collect processed grades with `python -m duplex_v2.safety_batches collect` and score via `python -m duplex_v2.launch Safety-compare`.
+2. **Seal Automated Promotion Receipt (`promotion_readback.py`):**
+   - Run `python -m duplex_v2.promotion_readback` passing `--arithmetic`, `--clarification`, and `--context` from `frozen-text-decks/*` (omit `--deployed-text`).
+   - *Completion criterion:* `promotion.json` records `automatic_gates_passed: true` across all 7 checks.
+3. **Pack & Relay Promoted Milestone (`adapter_milestone.py` + `gcs_milestone.py`):**
+   - Pack FP32 LoRA/router/action-row tensors + lossless BF16 delta on Isambard, stream to `gs://aurium-duplex-live-20261024-milestones`, and verify bit-exact `restore` (`restore.json` `bit_exact: true`) onto GCP against HF cache snapshot `345d467b117d1fd5eda9b879a5988de9ae5f47a7`.
 
 ---
 
-## Phase 2 — Medium-Term (GCP Credits): Online Multi-Turn RL & Next-Gen Stack
-1. **GCP Online Multi-Turn Duplex RL:**
-   - Stand up colocated online GRPO (`verl` / SkyRL with vLLM + FSDP2 weight sync) on GCP H100/A100 nodes, paired with an interactive multi-turn user simulator (interruptions, mid-utterance hesitations, topic pivots, cancel confirmations) and online Vertex/Gemini judging.
-   - Moves beyond single-prefix offline GRPO to optimize full 4–8 turn conversation policies and cross-turn recovery.
-2. **`S2` Backbone Upgrade (`Qwen4-35B-A3B`):**
-   - Drop `Qwen4-35B-A3B` into the async `S2` worker slot (`enable_thinking=True`) with zero S1 retraining required; only consider migrating `S1` from `Qwen3.6` if full SFT+RL retraining is warranted (rank-32 LoRA adapters are not portable across backbones).
-3. **Audio-Native Turn-Taking:** Extend end-of-turn / barge-in / backchannel timing from ASR partial text + pause buckets to continuous audio-prosody conditioning.
+## Phase 1.5 — GCP Always-On Serving Endpoints & GPT-Live / TML Live-Room Upgrades
+1. **Always-On GCP GPU Serving Endpoint (`europe-west2` London / `europe-west4`):**
+   - Deploy restored BF16 `bf16-pref-v9b` (`S1`), `Qwen3.6-35B-A3B` (`S2`), `Nemotron` streaming ASR, and warmed `Charlotte` `Qwen3-TTS` on GCE/GKE (`a3-highgpu-2g` 2× H100-80GB or `a2-ultragpu-2g` 2× A100-80GB — avoiding Cloud Run's hard 60-minute WebSocket timeout).
+   - Launch `Mac-switch --local-services --gemini-api-key-env GEMINI_API_KEY --allowed-origin https://<domain>` behind Caddy/Envoy TLS + Cloud IAP, adding `--daemon` supervision (lifting the 60-min `MAX_ROOM_MINUTES` cap) and per-room ASR worker concurrency.
+   - *Completion criterion:* Muted Chrome Gate passes end-to-end against the `https://` GCP endpoint with zero SSH tunnels or Slurm jobs.
+2. **Sub-400 ms Streaming Speech & Turn-Taking Polish (`--model-turns`):**
+   - **First-clause TTS synthesis:** Split the first spoken chunk on clause punctuation (`[,;:]\s` after `>= 8` words) and flush immediately on terminal punctuation (`speech.py`), plus speculative `--model-turns` prevoicing at `160 ms` silence (`quiet == 2`) and a mid-hold pause re-probe at `960 ms` (`live.py`).
+   - **Duck-before-kill backchannel protection:** On `20 ms` `voiced_onset`, ramp `playout.js` gain to `0.15` (`-16.5 dB`) over `15 ms` and confirm `>= 8/14` voiced windows (`140 ms`) before hard-cutting (`~168 ms` total cutoff, safely `< 250 ms` gate; smoothly unduck on brief coughs/`"mm"` continuers).
+   - **Unthrottled `S2` worker & history integrity:** Raise `C-worker` `--max-model-len` from `4096` to `16384` (`launch.py`), expand `S2` `reasoning_budget` to `2048–4096` (`providers.py`), and preserve user turn context across tool calls (`live.py`).
+   - **WebRTC + Opus WAN Media Gateway:** Terminate `24–48 kbps` Opus/WebRTC at the edge (replacing `1.54 Mbps` raw `float32` TCP WebSocket framing over WAN) for packet-loss concealment, adaptive jitter buffering, and hardware AEC.
+3. **50-Trial Physical Mac Acoustic Room Acceptance:**
+   - Run the physical speaker-and-microphone room trials in [ROOM-TRIALS.md](ROOM-TRIALS.md) and score with `Live-room-score` (`ordinary/clarification acoustic p95 < 500 ms`, `barge cutoff p95 < 250 ms`, single continuous session).
+
+---
+
+## Phase 2 — Medium-Term (GCP Credits): Online Multi-Turn Duplex RL & Next-Gen Stack
+1. **Colocated Multi-Turn Online GRPO (`verl` + FSDP2 + vLLM on GCP H100s):**
+   - Initialize from `bf16-pref-v9b` on `a3-highgpu-8g` (`8× H100-80GB`), running `verl` HybridEngine (`strategy=fsdp2`, `rollout.mode=colocated`, `gpu_memory_utilization=0.55`, `multi_turn.enable=True`).
+   - Sync **all** trainable adapter tensors (`mlp.gate` router LoRAs + sparse `action_delta` rows `[248077, 248078]` on `embed_tokens` and `lm_head`, `sft_lora.py`) into vLLM before each rollout step.
+   - Train 4–8 turn episodes against an interactive duplex user simulator (hesitations, overlapping barge-in pivots, hedged/explicit cancellations, `S2` receipt arrivals) with Vertex/Gemini rubric judging and KL `0.04` anchor to `bf16-pref-v9b`.
+   - *Completion criterion:* Online-RL export improves multi-turn recovery and Full-Duplex-Bench v2 scores while preserving all 7 Gate C promotion thresholds.
+2. **Zero-Retraining `S2` Backbone Upgrade (`Qwen4-35B-A3B`):**
+   - Swap `Qwen4-35B-A3B` (`enable_thinking=True`) into the asynchronous `C-worker` (`S2`) lane; retain `Qwen3.6-35B-A3B` on `S1` unless full rank-32 SFT + RL retraining is scheduled.
+3. **Audio-Prosody Turn Conditioning:**
+   - Augment `PartialTurnEndpoint` pause-tag conditioning with continuous prosodic/acoustic end-of-turn features so pitch/lengthening cues inform `<|wait|>` vs floor-taking alongside lexical partials.

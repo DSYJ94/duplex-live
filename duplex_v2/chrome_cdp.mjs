@@ -1,13 +1,31 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { accessSync, constants } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+export function resolveChromeExecutable(env = process.env, check = accessSync) {
+  if (env.DUPLEX_CHROME) return env.DUPLEX_CHROME;
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  for (const path of candidates) {
+    try {
+      check(path, constants.X_OK);
+      return path;
+    } catch {}
+  }
+  return candidates[0];
+}
+
 export async function startMutedChrome() {
   const profile = await mkdtemp(join(tmpdir(), 'duplex-chrome-'));
-  const executable = process.env.DUPLEX_CHROME ||
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const executable = resolveChromeExecutable();
   const chrome = spawn(executable, ['--headless', '--mute-audio', '--disable-audio-output', '--no-first-run', '--disable-background-networking',
     '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
   { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });

@@ -34,7 +34,7 @@ output {display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1.2
 <script type="module">
 import { DuplexPlayout, acceptsSpeechStart } from "/assets/playout.mjs";
 const el = id => document.getElementById(id);
-const ws = new WebSocket('ws://' + location.host + '/ws');
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
 const send = message => ws.send(JSON.stringify(message));
 const manualCapture = new URLSearchParams(location.search).get('capture') === 'manual';
 const MIC_LEVEL = .018;
