@@ -400,3 +400,69 @@ def test_audio_native_catalog_projector_freeze_and_dual_talkers():
         assert not np.array_equal(t2.predict_codebooks(h, spk1), t2.predict_codebooks(h, spk2))
 
     asyncio.run(run_both())
+
+
+def test_ultravox_swiglu_projector_sov_omni_catalog_and_audio_complexity_router():
+    from duplex_v2.audio_native import (
+        AudioProjectorNumpy,
+        ENCODER_CATALOG,
+        ProjectorConfig,
+        THINKER_CATALOG,
+        projector_parameter_count,
+        verify_freeze_invariants,
+    )
+    from duplex_v2.delegation_utility import AudioComplexityRouterHead, expects_spelling
+
+    assert "whisper-large-v3-turbo" in ENCODER_CATALOG
+    assert THINKER_CATALOG["sov-omni-1-mini"].d_model == 5376
+
+    cfg_sov = ProjectorConfig(
+        "whisper-large-v3-turbo",
+        "sov-omni-1-mini",
+        downsample_factor=8,
+        hidden_dim=4096,
+        projector_act="swiglu",
+    )
+    assert projector_parameter_count(cfg_sov) == 10240 * 4096 + 2048 * 5376 + 10240 + 2048
+    feats = np.ones((2, 16, 1280), dtype=np.float32) * 0.05
+    assert AudioProjectorNumpy(cfg_sov).forward(feats).shape == (2, 2, 5376)
+
+    cfg_qwen_uv = ProjectorConfig(
+        "whisper-large-v3-turbo",
+        "qwen3.6-35b-a3b",
+        downsample_factor=8,
+        hidden_dim=4096,
+        projector_act="swiglu",
+    )
+    assert AudioProjectorNumpy(cfg_qwen_uv).forward(feats).shape == (2, 2, 2048)
+
+    assert verify_freeze_invariants(
+        [
+            ("audio_encoder.conv1.weight", False),
+            ("audio_encoder.layers.0.self_attn.q_proj.lora_A.weight", True),
+            ("audio_projector.linear_1.weight", True),
+            ("model.layers.0.mlp.experts.down", False),
+        ],
+        stage=1,
+        allow_encoder_lora=True,
+    )["trainable_count"] == 2
+    with pytest.raises(ValueError, match="violated"):
+        verify_freeze_invariants(
+            [("audio_encoder.conv1.weight", True), ("audio_projector.linear_1.weight", True)],
+            stage=1,
+            allow_encoder_lora=True,
+        )
+
+    w = np.zeros((768,), dtype=np.float32)
+    w[0] = 3.0
+    router = AudioComplexityRouterHead(w, bias=-0.5, threshold=0.5129)
+    hard_emb = np.zeros((768,), dtype=np.float32)
+    hard_emb[0] = 2.0
+    easy_emb = np.zeros((768,), dtype=np.float32)
+    easy_emb[0] = -2.0
+    assert router.should_trigger_shadow_s2(hard_emb) is True
+    assert router.should_trigger_shadow_s2(easy_emb) is False
+
+    assert expects_spelling("Could you spell your email address letter by letter?") is True
+    assert expects_spelling("What is the inspection code for Birch Harbour?") is True
+    assert expects_spelling("Sure, let me explain how photosynthesis works.") is False

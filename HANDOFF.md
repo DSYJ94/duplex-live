@@ -7,15 +7,18 @@
   - **Track A Prosody-Augmented Streaming Hybrid (`duplex_v2/prosody.py`, opt-in `--prosody-tags`):** Causal 24 kHz 80 ms frame pitch-slope + trailing-energy tracker (`ProsodyTracker`) wired into `PartialTurnEndpoint`, `foreground_contract.turn_request`, `LocalVLLM`, `live.py`, and `launch.py`.
   - **Production `S1`/`S2` Balance (`duplex_v2/delegation_utility.py`, `--s1-micro-tools`, `--shadow-s2`):** Synchronous `<5 ms` `S1` calculator micro-tools (`calculate_integer`, `solve_congruences` via `worker_math`), speculative parallel Shadow `S2` ("Answer-Then-Deepen" with `NO_ADDITION`, epoch/revision/barge-in cancellation guards), and Net-Utility GRPO reward + paired advantage scoring (`delegation_net_utility`, `paired_routing_advantages`).
   - **Multi-Voice Persona Bank (`duplex_v2/voice_bank.py`, `--voice-bank`):** Consent-witnessed (`sha256` + `permission_sha256`) multi-voice registry (`VoiceBank`, `VoiceSpeakerRouter`) with runtime WebSocket `select_voice` switching in `live.py`.
-  - **Track B Audio-Native "Thinker-Talker" Core (`duplex_v2/audio_native.py`):** Small vs. Large MoE `THINKER_CATALOG` (`Qwen3.6-35B-A3B`, `Qwen3-Omni-30B-A3B`, `Qwen3.5-122B-A10B`, `Mistral-Small-4-119B`, `gpt-oss-120b`, `Qwen3-235B-A22B`), portable `ENCODER_CATALOG` + per-Thinker 2-layer `AudioProjectorNumpy` / `build_torch_audio_projector`, `verify_freeze_invariants(stage=1|2)`, and dual pluggable Talkers (`QwenTTSTalker` Path 1 + `NeuralHiddenStateTalker` Path 2 FiLM-conditioned RVQ codec generator).
+  - **Track B Audio-Native "Thinker-Talker" Core (`duplex_v2/audio_native.py`):** Small vs. Large MoE `THINKER_CATALOG` (`Qwen3.6-35B-A3B`, `Qwen3-Omni-30B-A3B`, `SOV-Omni-1-Mini`, `Qwen3.5-122B-A10B`, `Mistral-Small-4-119B`, `gpt-oss-120b`, `Qwen3-235B-A22B`), portable `ENCODER_CATALOG` (incl. `whisper-large-v3-turbo`), GELU + `UltravoxProjector` (`8×` SwiGLU) support, `verify_freeze_invariants(stage=1|2, allow_encoder_lora=...)`, and dual pluggable Talkers (`QwenTTSTalker` Path 1 + `NeuralHiddenStateTalker` Path 2).
+  - **`EmbeddingGemma-2` Pre-Router & Spelling-Cue Patience (`duplex_v2/delegation_utility.py`):** Added `AudioComplexityRouterHead` (768-dim logistic classifier gating Shadow `S2` from raw 16 kHz audio embeddings) and `expects_spelling()`.
   - **Ephemeral GCP Wake/Sleep & Idle Watchdog (`duplex_v2/gcp_ephemeral.py` + `GET /healthz` in `duplex_v2/live.py`):** Pre-baked stopped GCE inference VMs (`--no-boot-disk-auto-delete`, optional Spot `--instance-termination-action=STOP`) with systemd bundle rendering and a 15-minute idle auto-shutdown watchdog polling `GET /healthz` (`active_rooms == 0`).
-- **Live Key & GCP Console Quota Snapshot (6 Dec 2026):**
-  - OpenAI Realtime key (`duplex-gpt-live`) refreshed and confirmed `HTTP 200` on `/v1/realtime/client_secrets`.
+- **Live Key, Smoke Boot & GCP Console Quota Snapshot (6 Dec 2026):**
+  - OpenAI Realtime key (`duplex-gpt-live`) refreshed and confirmed `HTTP 200` on `/v1/realtime/client_secrets` (`gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-realtime-2025-08-28`).
+  - `fdb_capture_clock.patch` made portable for macOS Bash 3.2; local FDB `v2` patched + `@roamhq/wrtc` installed in scratch; Isambard smoke room `9120900` booted `services/ready.json` cleanly in 3 min (`21:31 -> 21:34 UTC`) and ended `COMPLETED 0:0`.
   - GCP Console (`aurium-duplex-live-20261024`) verified limits: `europe-west2` (`NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_H100_80GB_GPUS = 0`); `europe-west4` (`NVIDIA_A100_80GB_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`).
   - Bucket `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` accessible; all 6 historical VMs `TERMINATED`.
 - **Next Actions:**
-  1. Submit the GCP quota edit (`2`) in the open Console tab (`80GB` + `europe-west`, then `H100` + `europe-west`).
-  2. Run Gate C `Safety-compare` on Isambard (now unblocked with `HTTP 200`) and seal `promotion.json`.
+  1. Submit Simba Duet early-access request (`speechify.ai/talk-to-sales`) for dual-channel overlap/backchannel training data.
+  2. Re-run 1-case Safety smoke (`gpt-realtime-2.1` ↔ `bf16-pref-v9b`), then launch full 200-session Gate C `Safety-compare` + `promotion.json`.
+  3. Run `gcloud auth login` + finish GCP quota submission (`2`) in the open Console tab for ephemeral `europe-west4`/`europe-west2` serving.
 
 ## External review snapshot — 5 December 2026
 

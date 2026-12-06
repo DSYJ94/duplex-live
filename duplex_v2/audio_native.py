@@ -12,6 +12,7 @@ from duplex_v2.speech import split_complete_sentences
 
 
 _FREEZE_EXPERT_RE = re.compile(r"(?:^|\.)mlp\.experts\.")
+_ENCODER_LORA_RE = re.compile(r"^audio_encoder\..*lora_(?:A|B)\.")
 _STAGE1_ALLOWED_RE = re.compile(r"^audio_projector\.")
 _STAGE2_ALLOWED_RE = re.compile(
     r"^(?:audio_projector\.|.*lora_(?:A|B)\.|lm_head\.|neural_talker\.)"
@@ -62,6 +63,14 @@ ENCODER_CATALOG: dict[str, AudioEncoderSpec] = {
         chunk_ms=160,
         portable_across_thinkers=True,
     ),
+    "whisper-large-v3-turbo": AudioEncoderSpec(
+        encoder_id="whisper-large-v3-turbo",
+        model_repo="openai/whisper-large-v3-turbo",
+        d_audio=1280,
+        frame_rate_hz=50.0,
+        chunk_ms=160,
+        portable_across_thinkers=True,
+    ),
 }
 
 
@@ -86,6 +95,17 @@ THINKER_CATALOG: dict[str, ThinkerSpec] = {
         min_gpus_fp8=1,
         license="Apache-2.0",
         native_audio_encoder="qwen-aut-streaming",
+    ),
+    "sov-omni-1-mini": ThinkerSpec(
+        thinker_id="sov-omni-1-mini",
+        model_repo="salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+        tier="small",
+        total_params_b=31.4,
+        active_params_b=31.4,
+        d_model=5376,
+        min_gpus_fp8=1,
+        license="Apache-2.0",
+        native_audio_encoder="whisper-large-v3-turbo",
     ),
     "qwen3.5-122b-a10b": ThinkerSpec(
         thinker_id="qwen3.5-122b-a10b",
@@ -150,6 +170,7 @@ class ProjectorConfig:
     thinker_id: str
     downsample_factor: int = 4
     hidden_dim: int | None = None
+    projector_act: str = "gelu"
 
     def __post_init__(self):
         if self.encoder_id not in ENCODER_CATALOG:
@@ -160,6 +181,10 @@ class ProjectorConfig:
             raise ValueError("Expected integer downsample_factor in [1, 8]")
         if self.hidden_dim is not None and (type(self.hidden_dim) is not int or self.hidden_dim < 64):
             raise ValueError("Expected positive hidden_dim >= 64")
+        if self.projector_act not in {"gelu", "swiglu"}:
+            raise ValueError(f"Unsupported projector_act: {self.projector_act!r}")
+        if self.projector_act == "swiglu" and self.resolved_hidden_dim % 2 != 0:
+            raise ValueError("SwiGLU projector requires an even hidden_dim")
 
     @property
     def encoder(self) -> AudioEncoderSpec:
@@ -183,10 +208,13 @@ class ProjectorConfig:
 
 
 def projector_parameter_count(config: ProjectorConfig) -> int:
-    """Count exact trainable parameters of the 2-layer MLP + LayerNorm projector."""
+    """Count exact trainable parameters of the 2-layer GELU or Ultravox SwiGLU projector."""
     in_dim = config.downsample_factor * config.d_audio
     hid = config.resolved_hidden_dim
     out_dim = config.d_model
+    if config.projector_act == "swiglu":
+        mid_dim = hid // 2
+        return in_dim + (in_dim * hid) + mid_dim + (mid_dim * out_dim)
     linear1 = in_dim * hid + hid
     linear2 = hid * out_dim + out_dim
     layernorm = 2 * out_dim
@@ -207,6 +235,7 @@ def projector_binding_receipt(config: ProjectorConfig) -> dict:
         d_model=config.d_model,
         downsample_factor=config.downsample_factor,
         hidden_dim=config.resolved_hidden_dim,
+        projector_act=config.projector_act,
         parameter_count=projector_parameter_count(config),
     )
     digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -227,8 +256,21 @@ def _layernorm_numpy(x, gamma, beta, eps: float = 1e-5):
     return ((x - mean) / np.sqrt(var + eps)) * gamma + beta
 
 
+def _rmsnorm_numpy(x, weight, eps: float = 1e-6):
+    import numpy as np
+
+    rms = np.sqrt(np.mean(x ** 2, axis=-1, keepdims=True) + eps)
+    return (x / rms) * weight
+
+
+def _silu_numpy(x):
+    import numpy as np
+
+    return x / (1.0 + np.exp(-np.clip(x, -40.0, 40.0)))
+
+
 class AudioProjectorNumpy:
-    """Deterministic causal NumPy reference for the Freeze-Omni / Qwen-Omni audio projector."""
+    """Deterministic causal NumPy reference for the GELU or Ultravox SwiGLU audio projector."""
 
     def __init__(self, config: ProjectorConfig, *, seed: int = 0):
         import numpy as np
@@ -238,10 +280,13 @@ class AudioProjectorNumpy:
         in_dim = config.downsample_factor * config.d_audio
         hid = config.resolved_hidden_dim
         out_dim = config.d_model
+        mid_dim = hid // 2 if config.projector_act == "swiglu" else hid
         self.w1 = (rng.standard_normal((in_dim, hid)).astype(np.float32) * (1.0 / math.sqrt(in_dim)))
         self.b1 = np.zeros((hid,), dtype=np.float32)
-        self.w2 = (rng.standard_normal((hid, out_dim)).astype(np.float32) * (1.0 / math.sqrt(hid)))
+        self.w2 = (rng.standard_normal((mid_dim, out_dim)).astype(np.float32) * (1.0 / math.sqrt(mid_dim)))
         self.b2 = np.zeros((out_dim,), dtype=np.float32)
+        self.ln_pre_weight = np.ones((in_dim,), dtype=np.float32)
+        self.ln_mid_weight = np.ones((mid_dim,), dtype=np.float32)
         self.ln_gamma = np.ones((out_dim,), dtype=np.float32)
         self.ln_beta = np.zeros((out_dim,), dtype=np.float32)
         self._chunk_tail = None
@@ -258,6 +303,12 @@ class AudioProjectorNumpy:
         if usable == 0:
             return np.zeros((x.shape[0], 0, self.config.d_model), dtype=np.float32)
         stacked = x[:, :usable, :].reshape(x.shape[0], usable // k, k * self.config.d_audio)
+        if self.config.projector_act == "swiglu":
+            normed_pre = _rmsnorm_numpy(stacked, self.ln_pre_weight)
+            projected_1 = normed_pre @ self.w1
+            values, gates = np.split(projected_1, 2, axis=-1)
+            mid = _rmsnorm_numpy(_silu_numpy(gates) * values, self.ln_mid_weight)
+            return (mid @ self.w2).astype(np.float32)
         hidden = _gelu_numpy(stacked @ self.w1 + self.b1)
         projected = hidden @ self.w2 + self.b2
         return _layernorm_numpy(projected, self.ln_gamma, self.ln_beta).astype(np.float32)
@@ -280,8 +331,9 @@ class AudioProjectorNumpy:
 
 
 def build_torch_audio_projector(config: ProjectorConfig):
-    """Build the trainable PyTorch 2-layer audio projector (lazy-imports torch)."""
+    """Build the trainable PyTorch GELU or Ultravox SwiGLU audio projector (lazy-imports torch)."""
     import torch.nn as nn
+    import torch.nn.functional as F
 
     in_dim = config.downsample_factor * config.d_audio
     hid = config.resolved_hidden_dim
@@ -292,24 +344,41 @@ def build_torch_audio_projector(config: ProjectorConfig):
             super().__init__()
             self.downsample_factor = config.downsample_factor
             self.d_audio = config.d_audio
-            self.net = nn.Sequential(
-                nn.Linear(in_dim, hid),
-                nn.GELU(),
-                nn.Linear(hid, out_dim),
-                nn.LayerNorm(out_dim),
-            )
+            self.projector_act = config.projector_act
+            if config.projector_act == "swiglu":
+                mid_dim = hid // 2
+                self.ln_pre = nn.RMSNorm(in_dim, eps=1e-6)
+                self.linear_1 = nn.Linear(in_dim, hid, bias=False)
+                self.ln_mid = nn.RMSNorm(mid_dim, eps=1e-6)
+                self.linear_2 = nn.Linear(mid_dim, out_dim, bias=False)
+            else:
+                self.net = nn.Sequential(
+                    nn.Linear(in_dim, hid),
+                    nn.GELU(),
+                    nn.Linear(hid, out_dim),
+                    nn.LayerNorm(out_dim),
+                )
 
         def forward(self, audio_features):
             b, t, d = audio_features.shape
             k = self.downsample_factor
             usable = (t // k) * k
             stacked = audio_features[:, :usable, :].reshape(b, usable // k, k * d)
+            if self.projector_act == "swiglu":
+                x = self.linear_1(self.ln_pre(stacked))
+                values, gates = x.chunk(2, dim=-1)
+                return self.linear_2(self.ln_mid(F.silu(gates) * values))
             return self.net(stacked)
 
     return TorchAudioProjector()
 
 
-def verify_freeze_invariants(named_params: Iterable[tuple[str, bool]], *, stage: int) -> dict:
+def verify_freeze_invariants(
+    named_params: Iterable[tuple[str, bool]],
+    *,
+    stage: int,
+    allow_encoder_lora: bool = False,
+) -> dict:
     """Enforce Track B freeze rules: frozen encoder & routed experts, stage-scoped adapters."""
     if stage not in {1, 2}:
         raise ValueError(f"Expected Track B training stage 1 or 2, got {stage!r}")
@@ -321,7 +390,10 @@ def verify_freeze_invariants(named_params: Iterable[tuple[str, bool]], *, stage:
         if not requires_grad:
             frozen += 1
             continue
-        if name.startswith("audio_encoder.") or _FREEZE_EXPERT_RE.search(name) or not allowed.match(name):
+        encoder_lora_ok = allow_encoder_lora and bool(_ENCODER_LORA_RE.match(name))
+        if _FREEZE_EXPERT_RE.search(name) or (
+            not encoder_lora_ok and (name.startswith("audio_encoder.") or not allowed.match(name))
+        ):
             bad.append(name)
         else:
             trainable.append(name)

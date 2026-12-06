@@ -8,6 +8,8 @@
 
 ## Current review checkpoint — 5 December 2026
 
+> **6 December 2026 Update:** OpenAI Realtime key refreshed (`HTTP 200`, `gpt-realtime-2.1` & `gpt-realtime-2.1-mini` enabled); `fdb_capture_clock.patch` updated for macOS Bash 3.2; ephemeral GCP wake/sleep + `/healthz` (`gcp_ephemeral.py`) and Track A/B modules (`prosody.py`, `delegation_utility.py`, `voice_bank.py`, `audio_native.py` incl. `UltravoxProjector` & `AudioComplexityRouterHead`) landed; [ROADMAP.md](../duplex_v2/ROADMAP.md) updated with `SOV-Omni-1-Mini` and `Simba Duet` augmentations plus ADR-0003 `gpt-live-1.1` clearance.
+
 The goal is **blocked** by OpenAI Realtime HTTP 401 `invalid_api_key`. GCP token refresh passed. Gate C remains **6/7**. Commits `509880c4`, `26aad523` and `4478a2bb` contain the Safety work, Phase 1.5 runtime and archived experimental probes respectively. The final CPU suite passed **211 tests**, with **16 dependency skips**. See the [external review snapshot and evidence inventory](../HANDOFF.md#external-review-snapshot--5-december-2026).
 
 The final-name recognition fix and frozen redirect replay `9102462` passed. The client received 47 replacement PCM packets and zero retired-lookup PCM packets. The 50-trial physical acoustic acceptance remains pending. The earlier 37-step Chrome result predates the latest runtime changes.

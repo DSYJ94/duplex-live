@@ -85,6 +85,18 @@ Frontier live systems (`GPT-Realtime`, `Gemini Live`, `Qwen3-Omni`) keep **voice
 
 ---
 
+### 3.5 December 6 Addendum: Salesforce `SOV-Omni-1-Mini` & Speechify `Simba Duet`
+
+1. **Salesforce `SOV-Omni-1-Mini` (`salesforce-sovereign-intelligence/SOV-Omni-1-Mini`, Apache 2.0):**
+   - **Architecture:** `whisper-large-v3-turbo` (`d=1280`, optional rank-8 encoder LoRA) $\rightarrow$ `8×` frame stacking (`6.25 Hz`, 375 audio tokens/min) $\rightarrow$ `UltravoxProjector` (`RMSNorm -> SwiGLU -> RMSNorm -> Linear`, `~53M` params) $\rightarrow$ frozen **`Gemma 4 31B` dense** (`d_model=5376`, `60` layers, `32k` context, `62.8 GB` BF16). Served natively without custom plugins via `vLLM >= 0.32.0` (`UltravoxModel`), matching our pinned Isambard image.
+   - **Training & Benchmarks:** 4-stage audio alignment (`100k` transcription $\rightarrow$ `50k` frozen-LLM text-to-audio distillation $\rightarrow$ spelled-out identifiers/codes $\rightarrow$ `76.6 hrs` accented English) followed by `r=8` agent SFT (`40k` text + `74k` speech) + DPO (`6.6k`) + environment GRPO. Achieves `97.0%` Big Bench Audio, `72.9%` $\tau$-Voice, `90.60` VoiceBench, `59.69` Audio MultiChallenge.
+   - **Companion `EmbeddingGemma-2` Router:** A tiny `768`-dim logistic regression head (`router/head.safetensors`, threshold `0.5129`) on normalized `google/embeddinggemma-2` audio embeddings predicts per turn whether extended thinking (`enable_thinking=True`) is needed.
+   - **What Duplex Live Adopts vs. Skips:** Adopt the `UltravoxProjector` (`8×` SwiGLU + native `vLLM 0.32` layout), the 4-stage `150k` distillation + spelling curriculum, and the `EmbeddingGemma-2` pre-router (`AudioComplexityRouterHead`) to gate Shadow `S2`. Keep our sparse `3B`-active Qwen MoE Thinker + streaming full-duplex `<|wait|>`/`<|backchannel|>` + dual Talkers rather than replacing `S1` with `SOV-Omni-1-Mini` directly, because `SOV-Omni-1-Mini` is turn-based, dense `31B` (slower per-token TTFA), and text-out only (no built-in Talker). Use it as an off-the-shelf zero-training Audio-In benchmark comparator.
+2. **Speechify `Simba Duet` (`speechify.ai/blog/simba-duet`, Early Access):**
+   - Generates two-person conversations as **sample-aligned dual-channel tracks in a single pass** from a script + two voice prompts, placing backchannels, interruptions, and overlapping speech at exact scripted words with per-word timestamps (`47.7%` vs `52.3%` blind human naturalness parity against real recordings; `~2.4` timing errors per 100 events). Eliminates source-separation collapse during overlapping speech for both Track A prosody and Track B full-duplex training.
+
+---
+
 ## Primary Sources Cited
 1. Google Gemini Team, *"Gemini: A Family of Highly Capable Multimodal Models"*, `arXiv:2312.11805` (2023).
 2. Défossez et al. (Kyutai), *"Moshi: a speech-text foundation model for real-time dialogue"*, `arXiv:2410.00037` (2024).
@@ -95,3 +107,5 @@ Frontier live systems (`GPT-Realtime`, `Gemini Live`, `Qwen3-Omni`) keep **voice
 7. Schulman et al. (Thinking Machines Lab), *"LoRA Without Regret"* (Sept 2025).
 8. Xu et al. (Qwen Team), *"Qwen3-Omni Technical Report"*, `arXiv:2509.17765` (`Qwen/Qwen3-Omni-30B-A3B-Instruct`, Apache 2.0, 2025).
 9. Huang et al., *"DuplexOmni: Real-Time Listening, Seeing, Thinking, and Speaking for Full-Duplex Interaction"*, `arXiv:2606.09186` (2026).
+10. Salesforce Sovereign Intelligence, *"SOV-Omni-1-Mini"* (`huggingface.co/salesforce-sovereign-intelligence/SOV-Omni-1-Mini`, Apache 2.0, 2026).
+11. SpeechifyAI Team, *"Simba Duet: two-channel conversation data for full-duplex models"* (`speechify.ai/blog/simba-duet`, Dec 2026).

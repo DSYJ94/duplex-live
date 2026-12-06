@@ -16,14 +16,16 @@
        USE_GROUP=1
 --- a/v2/single_conversation.sh
 +++ b/v2/single_conversation.sh
-@@ -243,6 +243,14 @@
+@@ -243,6 +243,16 @@
    wait "$ORCH_PID" 2>/dev/null || true
    echo "[Launcher] Bye."
  }
 +if [[ "${DUPLEX_FDB_TIMED_CAPTURE:-}" == "1" ]]; then
 +  trap 'cleanup; exit 0' SIGINT SIGTERM
 +  # An adapter or recorder exiting before the supervisor stops capture invalidates the take.
-+  wait -n "$ORCH_PID" "$TOKEN_PID" "$PID_A" "$PID_B" || true
++  while kill -0 "$ORCH_PID" "$TOKEN_PID" "$PID_A" "$PID_B" 2>/dev/null; do
++    sleep 0.2
++  done
 +  cleanup
 +  exit 1
 +fi

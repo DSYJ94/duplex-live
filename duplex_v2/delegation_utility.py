@@ -13,6 +13,11 @@ NO_ADDITION_MARKER = "NO_ADDITION"
 _VALID_ACTIONS = frozenset({"direct_s1", "micro_tool_s1", "delegate_s2", "shadow_deepen"})
 _NO_ADDITION_RE = re.compile(r"^no_addition[.!?\s]*$", re.IGNORECASE)
 _FORBIDDEN_MARKERS_RE = re.compile(r"</?think>|<\|[^>]+\|>", re.IGNORECASE)
+SPELLING_CUE_RE = re.compile(
+    r"\b(spell|spelling|letter by letter|e-?mail|account (id|number)|order (id|number)|"
+    r"inspection code|confirmation (code|number)|zip|post(?:al)? code|phone number)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -155,3 +160,55 @@ def parse_shadow_followup(raw: str) -> str | None:
     if len(text) > 1200 or len(text.split()) > 60 or _FORBIDDEN_MARKERS_RE.search(text):
         return None
     return text
+
+
+def expects_spelling(last_assistant_text: str) -> bool:
+    """Return True when the assistant just prompted the user for a spelled-out code or identifier."""
+    return isinstance(last_assistant_text, str) and bool(SPELLING_CUE_RE.search(last_assistant_text))
+
+
+class AudioComplexityRouterHead:
+    """Logistic pre-router on EmbeddingGemma-2 16 kHz audio embeddings (SOV-Omni-1-Mini pattern)."""
+
+    embedding_model = "google/embeddinggemma-2"
+    embedding_revision = "f9972ac22e696a105c482202646979e33e4b5a1e"
+
+    def __init__(
+        self,
+        weight,
+        bias: float,
+        *,
+        threshold: float = 0.5129,
+        normalize_embeddings: bool = True,
+    ):
+        import numpy as np
+
+        w = np.asarray(weight, dtype=np.float32)
+        if w.ndim != 1 or w.size == 0 or not np.isfinite(w).all():
+            raise ValueError("Expected non-empty finite 1D weight vector")
+        if type(bias) not in (int, float) or not math.isfinite(bias):
+            raise ValueError("Expected finite router bias")
+        if type(threshold) not in (int, float) or not 0.0 < threshold < 1.0:
+            raise ValueError("Expected router threshold in (0, 1)")
+        self.weight = w
+        self.bias = float(bias)
+        self.threshold = float(threshold)
+        self.normalize_embeddings = bool(normalize_embeddings)
+
+    def probability(self, embedding) -> float:
+        import numpy as np
+
+        vec = np.asarray(embedding, dtype=np.float32)
+        if vec.shape != self.weight.shape or not np.isfinite(vec).all():
+            raise ValueError(f"Expected finite embedding with shape {self.weight.shape}")
+        if self.normalize_embeddings:
+            norm = float(np.linalg.norm(vec))
+            if norm > 0.0:
+                vec = vec / norm
+        logit = float(np.dot(vec, self.weight) + self.bias)
+        logit = max(-40.0, min(40.0, logit))
+        return 1.0 / (1.0 + math.exp(-logit))
+
+    def should_trigger_shadow_s2(self, embedding) -> bool:
+        """Predict directly from user audio whether S2/extended reasoning is warranted."""
+        return self.probability(embedding) > self.threshold
