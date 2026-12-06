@@ -3,6 +3,9 @@
 from hashlib import sha256
 import json
 
+from duplex_v2.prosody import validate_prosody_tag
+from duplex_v2.worker_math import CALCULATE, CONGRUENCES, DECLARATIONS
+
 
 WAIT = '<|wait|>'
 BACKCHANNEL = '<|backchannel|>'
@@ -45,7 +48,8 @@ SCOPES = {
 }
 
 
-def turn_request(text, *, pause_ms, history=(), state='idle', pending=None):
+def turn_request(text, *, pause_ms, history=(), state='idle', pending=None,
+                 prosody=None, s1_micro_tools=False):
     if type(pause_ms) is not int or not PROBE_PAUSE_MS <= pause_ms <= MAX_HOLD_MS:
         raise ValueError('Expected measured foreground pause time in milliseconds')
     if (state not in SCOPES or (state in {'register_pending', 'task_pending'}) != bool(pending)
@@ -53,7 +57,13 @@ def turn_request(text, *, pause_ms, history=(), state='idle', pending=None):
         raise ValueError('Foreground state and pending context differ')
     if not isinstance(text, str) or not text.strip():
         raise ValueError('Expected a recognized foreground utterance')
+    if prosody is not None:
+        prosody = validate_prosody_tag(prosody)
     system = SYSTEM
+    if prosody is not None:
+        system += '\nThe prosody tag summarizes causal pitch slope and trailing energy for turn-taking.'
+    if s1_micro_tools and state != 'receipt':
+        system += '\nFor exact integer arithmetic or congruences, call the fast calculator tool directly instead of delegating.'
     if pending:
         system += '\nActive work: ' + json.dumps(pending, ensure_ascii=False)
     if state == 'receipt':
@@ -61,9 +71,12 @@ def turn_request(text, *, pause_ms, history=(), state='idle', pending=None):
                    'without adding facts. Attribute provider results and disclose unavailable results.')
     if pause_ms == MAX_HOLD_MS:
         system += '\nThe hold limit has elapsed. Answer or ask a specific question.'
+    user_header = f'[pause_ms={pause_ms}] {prosody}' if prosody is not None else f'[pause_ms={pause_ms}]'
     messages = [dict(role='system', content=system), *history,
-                dict(role='user', content=f'[pause_ms={pause_ms}]\n{text.strip()}')]
+                dict(role='user', content=f'{user_header}\n{text.strip()}')]
     tools = [tool(*definition) for definition in SCOPES[state]]
+    if s1_micro_tools and state != 'receipt':
+        tools.extend(dict(type='function', function=decl) for decl in DECLARATIONS)
     return dict(messages=messages, tools=tools, chat_template_kwargs=dict(enable_thinking=False))
 
 
@@ -103,8 +116,21 @@ def scoped_tool_arguments(request, name, raw):
 
     fields = {tool['function']['name']: tool['function']['parameters']['required'] for tool in request['tools']}
     arguments = json.loads(raw, object_pairs_hook=unique)
-    if (name not in fields or not isinstance(arguments, dict) or set(arguments) != set(fields[name])
-            or any(not isinstance(value, str) or not 0 < len(value.strip()) <= 1600 for value in arguments.values())):
+    if name not in fields or not isinstance(arguments, dict) or set(arguments) != set(fields[name]):
+        raise ValueError('Foreground tool is outside the scoped request')
+    if name == CALCULATE:
+        expr = arguments['expression']
+        if not isinstance(expr, str) or not 0 < len(expr.strip()) <= 200:
+            raise ValueError('Foreground calculator expression is outside bounds')
+        return arguments
+    if name == CONGRUENCES:
+        remainders, divisors = arguments['remainders'], arguments['divisors']
+        if (not isinstance(remainders, list) or not isinstance(divisors, list)
+                or not 1 <= len(remainders) == len(divisors) <= 16
+                or any(type(x) is not int for x in (*remainders, *divisors))):
+            raise ValueError('Foreground congruence operands are outside bounds')
+        return arguments
+    if any(not isinstance(value, str) or not 0 < len(value.strip()) <= 1600 for value in arguments.values()):
         raise ValueError('Foreground tool is outside the scoped request')
     return arguments
 

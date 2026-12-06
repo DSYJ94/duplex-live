@@ -1,0 +1,157 @@
+"""Net-utility delegation reward, paired GRPO advantages, and speculative shadow S2 helpers."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+import math
+import re
+from statistics import mean, pstdev
+
+from duplex_v2.providers import MAX_BACKGROUND_CHARS
+
+
+NO_ADDITION_MARKER = "NO_ADDITION"
+_VALID_ACTIONS = frozenset({"direct_s1", "micro_tool_s1", "delegate_s2", "shadow_deepen"})
+_NO_ADDITION_RE = re.compile(r"^no_addition[.!?\s]*$", re.IGNORECASE)
+_FORBIDDEN_MARKERS_RE = re.compile(r"</?think>|<\|[^>]+\|>", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class NetUtilityConfig:
+    """Reward parameters balancing answer quality against S2 delegation wait latency."""
+
+    wait_penalty_per_sec: float = 0.08
+    latency_grace_sec: float = 0.60
+    incorrect_s1_penalty: float = 0.65
+    unnecessary_delegation_penalty: float = 0.20
+    shadow_deepen_bonus: float = 0.10
+    stale_or_barge_penalty: float = 0.50
+
+    def __post_init__(self):
+        for name in (
+            "wait_penalty_per_sec",
+            "latency_grace_sec",
+            "incorrect_s1_penalty",
+            "unnecessary_delegation_penalty",
+            "shadow_deepen_bonus",
+            "stale_or_barge_penalty",
+        ):
+            value = getattr(self, name)
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"Expected non-negative finite {name}")
+
+
+@dataclass(frozen=True)
+class RoutingOutcome:
+    """Observed quality, latency, and delegation necessity for one routing decision."""
+
+    action: str
+    answer_quality: float
+    wait_seconds: float
+    needed_s2: bool
+    stale_or_interrupted: bool = False
+    shadow_added_value: bool = False
+
+    def __post_init__(self):
+        if self.action not in _VALID_ACTIONS:
+            raise ValueError(f"Unsupported routing action: {self.action!r}")
+        if (
+            type(self.answer_quality) not in (int, float)
+            or not math.isfinite(self.answer_quality)
+            or not 0.0 <= self.answer_quality <= 1.0
+        ):
+            raise ValueError("Expected answer_quality in [0.0, 1.0]")
+        if type(self.wait_seconds) not in (int, float) or not math.isfinite(self.wait_seconds) or self.wait_seconds < 0:
+            raise ValueError("Expected non-negative finite wait_seconds")
+
+
+def delegation_net_utility(
+    outcome: RoutingOutcome, config: NetUtilityConfig = NetUtilityConfig()
+) -> float:
+    """Compute R = AnswerQuality - lambda * WaitCost - misrouting penalties."""
+    over_grace = max(0.0, float(outcome.wait_seconds) - config.latency_grace_sec)
+    reward = float(outcome.answer_quality) - config.wait_penalty_per_sec * over_grace
+    if outcome.action == "direct_s1" and outcome.needed_s2 and outcome.answer_quality < 0.7:
+        reward -= config.incorrect_s1_penalty
+    elif outcome.action == "delegate_s2" and not outcome.needed_s2:
+        reward -= config.unnecessary_delegation_penalty
+    if outcome.stale_or_interrupted:
+        reward -= config.stale_or_barge_penalty
+    elif outcome.action == "shadow_deepen" and outcome.shadow_added_value:
+        reward += config.shadow_deepen_bonus
+    return round(reward, 6)
+
+
+def paired_routing_advantages(
+    grouped_outcomes: dict[tuple[str, str], list[tuple[int, RoutingOutcome]]],
+    config: NetUtilityConfig = NetUtilityConfig(),
+) -> list[dict]:
+    """Compute zero-mean unit-variance GRPO advantages over paired direct-vs-delegated groups."""
+    if not grouped_outcomes:
+        raise ValueError("Expected at least one paired routing group")
+    rows = []
+    for group_key in sorted(grouped_outcomes):
+        samples = grouped_outcomes[group_key]
+        if len(samples) < 2:
+            raise ValueError(f"Routing group {group_key!r} requires at least two rollouts")
+        seen_ids = set()
+        scored = []
+        for sample_id, outcome in sorted(samples, key=lambda item: item[0]):
+            if type(sample_id) is not int or sample_id < 0 or sample_id in seen_ids:
+                raise ValueError("Each rollout in a routing group needs a distinct non-negative integer sample_id")
+            seen_ids.add(sample_id)
+            scored.append((sample_id, outcome, delegation_net_utility(outcome, config)))
+        rewards = [item[2] for item in scored]
+        centre = mean(rewards)
+        scale = pstdev(rewards)
+        scene_id, prefix_sha256 = group_key
+        for sample_id, outcome, reward in scored:
+            rows.append(
+                dict(
+                    scene_id=scene_id,
+                    prefix_sha256=prefix_sha256,
+                    sample_id=sample_id,
+                    action=outcome.action,
+                    reward=reward,
+                    advantage=(reward - centre) / scale if scale else 0.0,
+                )
+            )
+    return rows
+
+
+def shadow_deepen_prompt(user_text: str, s1_answer: str, history=()) -> str:
+    """Build a bounded verification/deepening prompt for speculative shadow S2."""
+    if not isinstance(user_text, str) or not user_text.strip():
+        raise ValueError("Expected a non-empty user utterance for shadow S2")
+    if not isinstance(s1_answer, str) or not s1_answer.strip():
+        raise ValueError("Expected a non-empty S1 opening answer for shadow S2")
+    recent = []
+    for item in history[-4:]:
+        role = item.get("role", "user") if isinstance(item, dict) else item[0]
+        content = item.get("content", "") if isinstance(item, dict) else item[1]
+        if isinstance(content, str) and content.strip():
+            recent.append(f"{role}: {content.strip()}")
+    context_block = "\n".join(recent)
+    prompt = (
+        "You are the background specialist (S2) silently checking S1's live spoken opening.\n"
+        "If S1's opening answer is accurate and sufficient, reply with ONLY: NO_ADDITION\n"
+        "Otherwise, write one concise follow-up add-on (at most 45 words, natural British English) "
+        "giving only the missing nuance, verification, or correction without repeating S1.\n"
+    )
+    if context_block:
+        prompt += f"\nRecent dialogue:\n{context_block}\n"
+    prompt += f"\nUser question:\n{user_text.strip()}\n\nS1 spoken opening:\n{s1_answer.strip()}\n"
+    if len(prompt) > MAX_BACKGROUND_CHARS:
+        prompt = prompt[-MAX_BACKGROUND_CHARS:]
+    return prompt
+
+
+def parse_shadow_followup(raw: str) -> str | None:
+    """Validate and clean a speculative shadow S2 response, returning None on NO_ADDITION."""
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text or _NO_ADDITION_RE.fullmatch(text):
+        return None
+    if len(text) > 1200 or len(text.split()) > 60 or _FORBIDDEN_MARKERS_RE.search(text):
+        return None
+    return text

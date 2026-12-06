@@ -1,4 +1,20 @@
-# Duplex Live Gate C reviewer handoff — 5 December 2026
+# Duplex Live Gate C & Phase 2/v3 handoff — 6 December 2026
+
+## Phase 2 & Track B Audio-Native Implementation Snapshot — 6 December 2026
+
+- **Offline CPU Verification (`duplex_v2/test_runtime.py` + `duplex_v2/test_phase2_and_audio_native.py`):** **217 passed, 16 skipped in 34.73s** (`0 failed`). All 211 sealed Gate C / Phase 1.5 tests pass unchanged (all new runtime options are strictly opt-in and default off).
+- **Implemented Modules (`codex/duplex-v2-sprint`):**
+  - **Track A Prosody-Augmented Streaming Hybrid (`duplex_v2/prosody.py`, opt-in `--prosody-tags`):** Causal 24 kHz 80 ms frame pitch-slope + trailing-energy tracker (`ProsodyTracker`) wired into `PartialTurnEndpoint`, `foreground_contract.turn_request`, `LocalVLLM`, `live.py`, and `launch.py`.
+  - **Production `S1`/`S2` Balance (`duplex_v2/delegation_utility.py`, `--s1-micro-tools`, `--shadow-s2`):** Synchronous `<5 ms` `S1` calculator micro-tools (`calculate_integer`, `solve_congruences` via `worker_math`), speculative parallel Shadow `S2` ("Answer-Then-Deepen" with `NO_ADDITION`, epoch/revision/barge-in cancellation guards), and Net-Utility GRPO reward + paired advantage scoring (`delegation_net_utility`, `paired_routing_advantages`).
+  - **Multi-Voice Persona Bank (`duplex_v2/voice_bank.py`, `--voice-bank`):** Consent-witnessed (`sha256` + `permission_sha256`) multi-voice registry (`VoiceBank`, `VoiceSpeakerRouter`) with runtime WebSocket `select_voice` switching in `live.py`.
+  - **Track B Audio-Native "Thinker-Talker" Core (`duplex_v2/audio_native.py`):** Small vs. Large MoE `THINKER_CATALOG` (`Qwen3.6-35B-A3B`, `Qwen3-Omni-30B-A3B`, `Qwen3.5-122B-A10B`, `Mistral-Small-4-119B`, `gpt-oss-120b`, `Qwen3-235B-A22B`), portable `ENCODER_CATALOG` + per-Thinker 2-layer `AudioProjectorNumpy` / `build_torch_audio_projector`, `verify_freeze_invariants(stage=1|2)`, and dual pluggable Talkers (`QwenTTSTalker` Path 1 + `NeuralHiddenStateTalker` Path 2 FiLM-conditioned RVQ codec generator).
+- **Live GCP Quota Snapshot (`aurium-duplex-live-20261024`, authenticated `daryl@aurium-labs.com`):**
+  - `europe-west4`: `NVIDIA_A100_80GB_GPUS = 1`, `NVIDIA_A100_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_GPUS = 16`, `NVIDIA_L4_GPUS = 8`, **0 H100 quota**.
+  - `europe-west2` & `us-central1`: `NVIDIA_A100_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_GPUS = 16`, `NVIDIA_A100_80GB_GPUS = 0`, `NVIDIA_L4_GPUS = 8`, **0 H100 quota**.
+  - Bucket `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` accessible; all 6 historical VMs `TERMINATED`.
+- **Two External Actions Needed to Unblock Live GPU Closure:**
+  1. Refresh a valid OpenAI Realtime API key in Keychain `duplex-gpt-live` (currently HTTP 401) to run Gate C `Safety-compare` and seal `promotion.json`.
+  2. Decide whether to deploy always-on GCP serving now on `europe-west4` (`1× A100-80GB` for `bf16-pref-v9b` `S1` + `1× L4` for `C-speech` + Gemini `S2`) or request an H100 / multi-A100-80GB quota increase for Track B training.
 
 ## External review snapshot — 5 December 2026
 

@@ -175,14 +175,18 @@ class LocalVLLM(BackgroundModelProvider):
                     yield text
         raise RuntimeError("vLLM stream ended before completion")
 
-    def foreground_turn_payload(self, text, *, pause_ms, history=(), state='idle', pending=None):
-        request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending)
+    def foreground_turn_payload(self, text, *, pause_ms, history=(), state='idle', pending=None,
+                                prosody=None, s1_micro_tools=False):
+        request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending,
+                               prosody=prosody, s1_micro_tools=s1_micro_tools)
         return foreground_model_payload(self.model, request)
 
-    async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None):
+    async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None,
+                                     prosody=None, s1_micro_tools=False):
         """Stream both text and the structured tool delta without committing either."""
         payload = self.foreground_turn_payload(text, pause_ms=pause_ms, history=history,
-                                               state=state, pending=pending)
+                                               state=state, pending=pending,
+                                               prosody=prosody, s1_micro_tools=s1_micro_tools)
         async with self._post(payload) as response:
             response.raise_for_status()
             async for line in response.content:

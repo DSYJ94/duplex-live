@@ -904,6 +904,14 @@ if __name__ == "__main__":
     parser.add_argument("--turn-relay-only", action="store_true", help="Require the browser microphone to use a TURN relay candidate")
     parser.add_argument("--allowed-origin", action="append", default=[],
                         help="Explicit reverse-proxied WebSocket origin permitted alongside local loopback")
+    parser.add_argument("--prosody-tags", action="store_true",
+                        help="Opt-in causal 24 kHz pitch/energy prosody tags in streamed foreground turns")
+    parser.add_argument("--s1-micro-tools", action="store_true",
+                        help="Expose synchronous <5 ms calculator tools directly to S1")
+    parser.add_argument("--shadow-s2", action="store_true",
+                        help="Run speculative parallel S2 verification/deepening after S1 openings")
+    parser.add_argument("--voice-bank", type=Path,
+                        help="Consented multi-voice persona manifest JSON for runtime voice switching")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
@@ -971,6 +979,10 @@ if __name__ == "__main__":
         parser.error("--webrtc-replies requires --webrtc-microphone")
     if (args.turn_url and not args.webrtc_microphone) or (args.turn_relay_only and not args.turn_url):
         parser.error("--turn-url requires --webrtc-microphone. --turn-relay-only requires --turn-url.")
+    if (args.prosody_tags or args.s1_micro_tools or args.shadow_s2) and (args.gate != "Mac-switch" or not args.model_turns):
+        parser.error("--prosody-tags, --s1-micro-tools and --shadow-s2 require Mac-switch with --model-turns")
+    if args.voice_bank and args.gate != "Mac-switch":
+        parser.error("--voice-bank requires Mac-switch")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
         parser.error("Room foreground selection requires both --foreground-base and --foreground-model")
     if args.model_register and (args.gate not in {"C-foreground", "C-room-services", "Mac-switch"}
@@ -1740,8 +1752,8 @@ if __name__ == "__main__":
         if args.room_ready and (not args.with_microphone or not args.foreground_job
                                 or not (args.studio_reference or args.synthetic_reference)):
             parser.error("--room-ready needs the dedicated foreground, microphone and verified voice reference")
-        if speaker_service and not (args.input_audio or args.studio_reference):
-            parser.error("A speech preview requires the approved reference WAV")
+        if speaker_service and not (args.input_audio or args.studio_reference or args.voice_bank):
+            parser.error("A speech preview requires the approved reference WAV or --voice-bank")
         if not 0 <= args.tool_delay <= 10:
             parser.error("The synthetic register delay must be between 0 and 10 seconds")
         acoustic_endpoint = None
@@ -1786,7 +1798,11 @@ if __name__ == "__main__":
                         webrtc_replies=args.webrtc_replies,
                         turn_url=args.turn_url, turn_relay_only=args.turn_relay_only,
                         local_foreground_ready=args.local_foreground_ready,
-                        tts_speaker_embedding=args.tts_speaker_embedding))
+                        tts_speaker_embedding=args.tts_speaker_embedding,
+                        prosody_tags=args.prosody_tags,
+                        s1_micro_tools=args.s1_micro_tools,
+                        shadow_s2=args.shadow_s2,
+                        voice_bank_manifest=args.voice_bank))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):
             parser.error("C-live-heldout requires --qwen-workspace-id and --out")

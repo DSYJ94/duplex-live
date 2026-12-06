@@ -51,7 +51,7 @@ def microphone_energy(frame):
 class PartialTurnEndpoint:
     """Experimental release policy on already-received microphone and recognizer frames."""
 
-    def __init__(self, *, model_driven=False):
+    def __init__(self, *, model_driven=False, track_prosody=False):
         self.model_driven = model_driven
         self.frames = self.quiet = self.last_voice = 0
         self.text = ''
@@ -60,6 +60,14 @@ class PartialTurnEndpoint:
         self.word_count = 0
         self.open_tail = False
         self.unpunctuated_question = False
+        self._prosody = None
+        if track_prosody:
+            from duplex_v2.prosody import ProsodyTracker
+
+            self._prosody = ProsodyTracker()
+
+    def prosody_tag(self):
+        return self._prosody.format_tag() if self._prosody is not None else None
 
     def partial(self, text, input_samples, foreground):
         text = text.strip()
@@ -105,6 +113,8 @@ class PartialTurnEndpoint:
 
         frame = np.frombuffer(raw, dtype='<f4')
         energy = microphone_energy(frame)
+        if self._prosody is not None:
+            self._prosody.observe(frame)
         self.frames += 1
         # Match the browser's sustain detector so a soft syllable invalidates old text.
         if np.count_nonzero(energy >= .008**2) >= 2:

@@ -14,12 +14,14 @@ from uuid import uuid4
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSCloseCode, WSMessage, WSMsgType, web
 
+from duplex_v2.delegation_utility import parse_shadow_followup, shadow_deepen_prompt
 from duplex_v2.foreground_contract import MAX_HOLD_MS, PROBE_PAUSE_MS, receipt_text, scoped_tool_arguments, turn_request
 from duplex_v2.providers import foreground_prompt
 from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
 from duplex_v2.runtime import DelegationCoordinator, background_task_question
 from duplex_v2.speech import PartialTurnEndpoint, PreparedSpeech, foreground_events, split_complete_sentences
 from duplex_v2.transport import start_relay
+from duplex_v2.worker_math import CALCULATE, CONGRUENCES, tool_answer
 
 
 _MID_HOLD_MS = 960
@@ -301,7 +303,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 lookup_delay=0, foreground=None, acoustic_endpoint=None, prevoice=False, partial_release=False,
                 model_register=False, trial_identity=None, model_turns=False, allowed_origins=(),
                 listener_replicas=(), reserve_listener=False, webrtc_microphone=False, turn_relay=None,
-                webrtc_replies=False):
+                webrtc_replies=False, prosody_tags=False, s1_micro_tools=False, shadow_s2=False,
+                voice_bank=None):
+    if voice_bank is not None and speaker is None:
+        speaker = voice_bank.speaker_for(voice_bank.default_voice)
+    if (prosody_tags or s1_micro_tools or shadow_s2) and not model_turns:
+        raise ValueError('Prosody tags, S1 micro-tools, and speculative shadow S2 require streamed model turns')
     permitted_origins = _normalised_origins(allowed_origins)
     if not 0 <= lookup_delay <= 10 or (lookup_delay and records is None):
         raise ValueError('A bounded lookup delay is only available for the test register')
@@ -368,20 +375,32 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         from evals.recovery_worker import RecordWorld
         live = DelegationCoordinator(providers, selected, RecordWorld(records) if records is not None else None,
                                      lookup_delay=lookup_delay)
-        await socket.send_json({"kind": "ready", "selected": selected, "providers": list(providers),
-                                "speaker": speaker is not None, "microphone": listener is not None,
-                                "semantic_endpoint": semantic_endpoint, "acoustic_endpoint": acoustic_endpoint is not None,
-                                "partial_endpoint": partial_release,
-                                "model_turns": model_turns,
-                                "webrtc_microphone": webrtc_microphone,
-                                "webrtc_replies": webrtc_replies,
-                                "webrtc_turn": turn_relay is not None,
-                                "model_register": model_register,
-                                "candidate_identity": trial_identity,
-                                "lookup_delay_ms": round(lookup_delay * 1000)})
+        ready_payload = {"kind": "ready", "selected": selected, "providers": list(providers),
+                         "speaker": speaker is not None, "microphone": listener is not None,
+                         "semantic_endpoint": semantic_endpoint, "acoustic_endpoint": acoustic_endpoint is not None,
+                         "partial_endpoint": partial_release,
+                         "model_turns": model_turns,
+                         "webrtc_microphone": webrtc_microphone,
+                         "webrtc_replies": webrtc_replies,
+                         "webrtc_turn": turn_relay is not None,
+                         "model_register": model_register,
+                         "candidate_identity": trial_identity,
+                         "lookup_delay_ms": round(lookup_delay * 1000)}
+        active_voice = voice_bank.default_voice if voice_bank is not None else None
+        active_speaker = voice_bank.speaker_for(active_voice) if voice_bank is not None else speaker
+        if prosody_tags:
+            ready_payload["prosody_tags"] = True
+        if s1_micro_tools:
+            ready_payload["s1_micro_tools"] = True
+        if shadow_s2:
+            ready_payload["shadow_s2"] = True
+        if voice_bank is not None:
+            ready_payload["voices"] = list(voice_bank.names)
+            ready_payload["active_voice"] = active_voice
+        await socket.send_json(ready_payload)
         sequence = speech_id = 0
         capture_epoch = 0
-        speech = turn = None
+        speech = turn = shadow_task = None
         readout_task = None
         draft = drafted_epoch = None
         retry_after_resume = True
@@ -433,6 +452,13 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         def retire_readout():
             if running(readout_task):
                 readout_task.cancel()
+
+        def cancel_shadow(reason):
+            nonlocal shadow_task
+            if running(shadow_task):
+                shadow_task.cancel()
+                trace('shadow_s2_cancelled', reason=reason)
+            shadow_task = None
 
         async def sections(value):
             if isinstance(value, str):
@@ -492,7 +518,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     else:
                         if prepared is not None and not samples:
                             await prepared.close()
-                        stream = speaker.frames(section)
+                        stream = active_speaker.frames(section)
                     async with aclosing(stream) as frames:
                         async for frame in frames:
                             if not current_speech(epoch, revision, continuing):
@@ -582,6 +608,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 
         def cancel_background(source):
             nonlocal record_clarification, cancel_confirmation, pending_goal
+            cancel_shadow('cancel_background')
             record_clarification = None
             cancel_confirmation = None
             pending_goal = None
@@ -656,7 +683,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             def prepare(section):
                 if (draft is current and not current.claimed and capture_epoch == epoch
                         and speech_enabled and 0 < len(section) <= 160):
-                    current.audio = PreparedSpeech(speaker, section)
+                    current.audio = PreparedSpeech(active_speaker, section)
                     trace('foreground_prevoice_started', draft_epoch=epoch)
 
             async def collect():
@@ -723,6 +750,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
 
         async def start_background(question, *, source, general=None):
             nonlocal pending_field, pending_record, record_clarification, pending_goal
+            cancel_shadow('start_background')
             retired = live.revision if live.pending is not None else None
             retire_readout()
             clarification, record_clarification = record_clarification, None
@@ -917,9 +945,41 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 await start_background(question, source='foreground_model', general=goal)
             return None
 
+        async def run_shadow_s2(user_text, s1_answer, history, epoch, revision):
+            provider_name = live.selected
+            provider = providers[provider_name]
+            try:
+                prompt = shadow_deepen_prompt(user_text, s1_answer, history)
+                trace('shadow_s2_started', provider=provider_name)
+                if hasattr(provider, 'ask_async'):
+                    raw = await provider.ask_async(prompt)
+                else:
+                    raw = await asyncio.to_thread(lambda: ''.join(provider.ask_stream(prompt)))
+                if capture_epoch != epoch or live.revision != revision or capture is not None or live.pending is not None:
+                    trace('shadow_s2_discarded', reason='stale_turn')
+                    return
+                followup = parse_shadow_followup(raw)
+                if followup is None:
+                    trace('shadow_s2_noop', provider=provider_name)
+                    return
+                while running(speech):
+                    await asyncio.sleep(0.02)
+                    if capture_epoch != epoch or live.revision != revision or capture is not None or live.pending is not None:
+                        trace('shadow_s2_discarded', reason='stale_during_playback')
+                        return
+                trace('shadow_s2_delivered', provider=provider_name)
+                await socket.send_json({"kind": "shadow_deepen", "text": followup,
+                                        "capture_epoch": epoch, "provider": provider_name})
+                if not offer_speech(followup):
+                    dialogue_history.append(('assistant', followup))
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                trace('shadow_s2_failed', provider=provider_name, error=type(error).__name__)
+
         async def serve_pause(text, pause_ms, epoch, voice_span=None):
             nonlocal cancel_confirmation, ended_at, preceding_frames, turn
-            nonlocal held_probe, deferred_register_epoch
+            nonlocal held_probe, deferred_register_epoch, shadow_task
             revision = live.revision
             history = [dict(role=role, content=content) for role, content in dialogue_history]
             state, pending = 'idle', None
@@ -930,6 +990,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 else:
                     state, pending = 'task_pending', pending_goal
             options = dict(pause_ms=pause_ms, history=history, state=state, pending=pending)
+            if prosody_tags and partial_endpoint is not None and (tag := partial_endpoint.prosody_tag()):
+                options['prosody'] = tag
+            if s1_micro_tools:
+                options['s1_micro_tools'] = True
             committed = voice_span is None
             floor_taken = False
             backchannel = played = False
@@ -1101,6 +1165,22 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 for section in complete:
                                     enqueue(section)
                         elif kind == 'tool':
+                            if s1_micro_tools and value[0] in {CALCULATE, CONGRUENCES}:
+                                name, raw = value
+                                arguments = scoped_tool_arguments(turn_request('Current turn', **options), name, raw)
+                                result_text = tool_answer(name, arguments)
+                                await take_floor()
+                                if not current():
+                                    return
+                                enqueue(tail)
+                                tail = ''
+                                enqueue(result_text)
+                                if not played:
+                                    dialogue_history.append(('assistant', result_text))
+                                trace('foreground_micro_tool', tool=name)
+                                await socket.send_json(dict(kind='foreground_result', text=result_text,
+                                                            capture_epoch=epoch, micro_tool=name))
+                                return
                             if protected_redirect is not None:
                                 name, raw = value
                                 arguments = scoped_tool_arguments(turn_request('Current turn', **options), name, raw)
@@ -1141,6 +1221,9 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     if not played:
                         dialogue_history.append(('assistant', answer))
                     await socket.send_json(dict(kind='foreground_result', text=answer, capture_epoch=epoch))
+                    if shadow_s2 and live.pending is None:
+                        cancel_shadow('superseded_by_new_turn')
+                        shadow_task = asyncio.create_task(run_shadow_s2(text, answer, history, epoch, revision))
             except Exception as error:
                 if current():
                     if protected_redirect is not None and committed:
@@ -1599,6 +1682,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             onset = dict(worklet_sample=sample, browser_ms=browser)
                         capture_epoch += 1
                         retire_readout()
+                        cancel_shadow('mic_start')
                         capture_started_at = clock.time()
                         if running(pause_task):
                             pause_task.cancel()
@@ -1628,7 +1712,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         ended_at = None
                         capture = asyncio.Queue()
                         observe_endpoint = acoustic_endpoint.capture() if acoustic_endpoint is not None else None
-                        partial_endpoint = (PartialTurnEndpoint(model_driven=model_turns)
+                        partial_endpoint = (PartialTurnEndpoint(model_driven=model_turns, track_prosody=prosody_tags)
                                             if partial_release or model_turns else None)
                         capture_tail = False
                         frame_count = 0
@@ -1678,9 +1762,17 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             ended_at = clock.time()
                             turn = asyncio.create_task(microphone_turn(recognition, capture_epoch, tuple(preceding)))
                         reply = {"kind": "microphone_recognizing"}
-                    elif control == {"kind": "enable_readout"} and speaker:
+                    elif control == {"kind": "enable_readout"} and (speaker or voice_bank is not None):
                         speech_enabled = True
                         reply = {"kind": "readout_enabled"}
+                    elif control.get("kind") == "select_voice" and voice_bank is not None:
+                        if set(control) != {"kind", "voice"}:
+                            raise ValueError("Invalid voice selection request")
+                        selected_speaker = voice_bank.speaker_for(control["voice"])
+                        active_voice = control["voice"]
+                        active_speaker = selected_speaker
+                        trace('voice_selected', voice=active_voice)
+                        reply = {"kind": "voice_selected", "voice": active_voice}
                     elif control == {"kind": "cancel_background_task"}:
                         reply = cancel_background('control')
                         if running(speech):
@@ -1698,7 +1790,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             discard_draft('session_closed')
             pending = live.pending
             live.cancel()
-            tasks = {task for task in (delivery, speech, turn, pause_task, recognition, pending, *preceding)
+            tasks = {task for task in (delivery, speech, turn, pause_task, shadow_task, recognition, pending, *preceding)
                      if task is not None}
             for task in tasks:
                 task.cancel()
@@ -1748,7 +1840,8 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
               tts_speaker_embedding=False, gemini_keychain_service=None, gemini_api_key_env=None,
               gemini_max_requests=8, local_services=False, allowed_origins=(), daemon=False,
               asr_replica_ports=(), local_foreground_ready=None, webrtc_microphone=False,
-              turn_url=None, turn_relay_only=False, webrtc_replies=False):
+              turn_url=None, turn_relay_only=False, webrtc_replies=False,
+              prosody_tags=False, s1_micro_tools=False, shadow_s2=False, voice_bank_manifest=None):
     import secrets
     import signal
     import threading
@@ -1839,7 +1932,7 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             return local_port
 
         relay_port = await service_port(job, 18126)
-        speaker = listener = None
+        speaker = listener = voice_bank = None
         listener_replicas = []
         foreground = None
         if foreground_job:
@@ -1859,14 +1952,24 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
             speech_port = await service_port(speaker_job, 18127)
             speech_pool = await stack.enter_async_context(ClientSession(timeout=ClientTimeout(total=75)))
             endpoint = f"http://127.0.0.1:{speech_port}/v1/audio/speech"
-            options = dict(session=speech_pool, speaker_embedding=tts_speaker_embedding)
-            if tts_cached_voice:
-                speaker = await QwenSpeaker.cached(endpoint, reference, reference_identity, **options)
+            if voice_bank_manifest is not None:
+                from duplex_v2.voice_bank import VoiceBank
+
+                bank = VoiceBank.from_manifest(voice_bank_manifest)
+                voice_bank = await bank.materialize(endpoint, session=speech_pool, cached=tts_cached_voice)
+                speaker = voice_bank.speaker_for(voice_bank.default_voice)
+                (out / 'speech-conditioning.json').write_text(json.dumps(dict(
+                    mode='voice_bank', cached=tts_cached_voice, default_voice=voice_bank.default_voice,
+                    voices=voice_bank.metadata()), indent=2) + '\n')
             else:
-                speaker = QwenSpeaker(endpoint, reference, reference_identity, **options)
-            (out / 'speech-conditioning.json').write_text(json.dumps(dict(
-                mode='speaker_embedding' if tts_speaker_embedding else 'reference_transcript',
-                cached=tts_cached_voice, reference_sha256=reference_identity['sha256']), indent=2) + '\n')
+                options = dict(session=speech_pool, speaker_embedding=tts_speaker_embedding)
+                if tts_cached_voice:
+                    speaker = await QwenSpeaker.cached(endpoint, reference, reference_identity, **options)
+                else:
+                    speaker = QwenSpeaker(endpoint, reference, reference_identity, **options)
+                (out / 'speech-conditioning.json').write_text(json.dumps(dict(
+                    mode='speaker_embedding' if tts_speaker_embedding else 'reference_transcript',
+                    cached=tts_cached_voice, reference_sha256=reference_identity['sha256']), indent=2) + '\n')
         if microphone:
             from duplex_v2.speech import NemotronListener, SemanticListener
 
@@ -1915,7 +2018,9 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
                                         allowed_origins=allowed_origins, listener_replicas=listener_replicas,
                                         reserve_listener=daemon and microphone,
                                         webrtc_microphone=webrtc_microphone, turn_relay=turn_relay,
-                                        webrtc_replies=webrtc_replies), access_log=None)
+                                        webrtc_replies=webrtc_replies, prosody_tags=prosody_tags,
+                                        s1_micro_tools=s1_micro_tools, shadow_s2=shadow_s2,
+                                        voice_bank=voice_bank), access_log=None)
         await app.setup()
         stack.push_async_callback(app.cleanup)
         site = web.TCPSite(app, "127.0.0.1", port)
