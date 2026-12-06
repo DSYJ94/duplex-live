@@ -1,5 +1,7 @@
 # Mac room acceptance prompts
 
+The current 50-trial physical acceptance is pending. Run it against the promoted, restored GCP HTTPS/WSS endpoint after Gate C and the deployed Chrome gate pass. Isambard synthetic redirect replay 9102462 verified zero retired-lookup PCM on the wire. Physical acoustic cutoff still requires the recording and marks specified here. See the [current handoff](../HANDOFF.md#external-review-snapshot--5-december-2026).
+
 Use the same physical microphone, speakers, foreground model, voice and browser connection throughout. Record both speakers with a separate recorder. Enable the six-second delay only for the synthetic inspection register. Real Qwen and cloud worker requests run at their normal speed. Start each trial after the preceding audio ends. Leave any failed attempt in the record and mark what happened.
 
 The 50 prompts below cover the required acoustic and behaviour conditions. Text in quotes is spoken into the microphone. Cues outside quotes are actions for the operator. Keep the expected answers away from the person scoring the first listening pass. Use the [recording and marking instructions](README.md#room-audition) to bind the audio and server clocks.

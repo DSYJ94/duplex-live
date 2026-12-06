@@ -1,9 +1,63 @@
 # Duplex Live Gate C reviewer handoff — 5 December 2026
 
+## External review snapshot — 5 December 2026
+
+Review branch `codex/duplex-v2-sprint` at `4478a2bb02298721b811588681307c09ec8a771a`. The automatic goal is **blocked** by OpenAI Realtime authentication. Gate C is **6/7**. GCP token refresh passed on the latest check. The Realtime client-secret endpoint returned **HTTP 401 `invalid_api_key`** on three consecutive goal turns.
+
+| Review scope | Local commit | Verified evidence |
+| --- | --- | --- |
+| Safety transport, capture provenance and promotion readback | `509880c4` | Isolated snapshot passed 184 tests, 5 skipped |
+| Phase 1.5 runtime, ASR, daemon and WebRTC/Opus | `26aad523` | Isolated cumulative snapshot passed 205 tests, 8 skipped |
+| Archived Phase 2 experiments and complete test file | `4478a2bb` | Full tree passed 211 tests, 16 skipped |
+
+The full-suite skips are 12 tests requiring PyTorch, three requiring aiortc and one requiring botocore. CPU success covers the installed dependencies. The earlier GPU and media receipts below carry their own runtime and scope. Other repository work remains dirty outside the three scoped commits. These documentation updates follow those commits and are uncommitted.
+
+The frozen candidate is still update-163 `bf16-pref-v9b`, export SHA-256 `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`, from update-302 `SFT-v9`. The latest synthetic audio replay **9102462 passed** with the real Nemotron listener, frozen foreground and Charlotte TTS. It waited for final recognition of an unresolved name, retired the pending Cedar Beacon lookup on the Birch Harbour redirect, and sent **47 replacement PCM packets with zero retired-lookup PCM packets**. The foreground selected the replacement tool. The runtime used a verified receipt fallback to read code **8672**. This replay measured the WebSocket output. Physical speaker cutoff and the 50-trial acoustic session remain open.
+
+The historical 37-step muted Chrome pass predates the final ASR/name-resolution changes. A new GCP HTTPS/WSS Chrome pass against the promoted and restored export is still required. Matched Safety execution, `promotion.json`, the promoted GCP restore and the live endpoint have no completion evidence.
+
+### Reviewer entry points
+
+1. Inspect the three commits above and their staged test partitions. The tests use the existing shared `test_runtime.py` file, split across commits by top-level function.
+2. Read `live.py` around `_unresolved_register_name`, `serve_pause`, `commit_redirect` and `deliver`, then `stream_asr.py` around `decode_windows`. Check both microphone endpoint paths, revision retirement, final-window coverage and receipt-only readout.
+3. Read the three `fdb_*.patch` files with `fdb_capture.py`, `safety_batches.py`, `retention.py` and `promotion_readback.py`. Confirm matched arm/pace identities and per-case grade provenance before accepting Safety promotion.
+4. Treat `online_*.py`, `rollout_*.py` and `distributed_prefix_parity.py` as archived diagnostics. The production room and launcher do not import them. Phase 2 remains deferred until Gate C is 7/7 and GCP is live. The selected future path uses fast vLLM generation and qualified verl truncated/masked importance-sampling correction with router and action-row sync.
+
+### Exact blocker and resume order
+
+Run from the repository root, with secrets kept out of output.
+
+```sh
+PYTHONPATH="$PWD" python3 -B /private/tmp/duplex-commit-verify.5TcOTP/realtime_preflight.py
+gcloud auth print-access-token --quiet >/dev/null
+```
+
+The first command exits 1 with HTTP 401 at `POST https://api.openai.com/v1/realtime/client_secrets`, requesting `gpt-realtime-2025-08-28`. It reads the existing environment/Keychain credential. The second exits 0. The helper and XML receipts live in a temporary Mac directory, so an external reviewer must check their availability. The command's endpoint, requested model and failure code are recorded here independently of that helper.
+
+After a working Realtime credential passes, complete the pinned matched fast/slow Safety benchmark for both exports, collect the bound grades, seal all seven promotion checks, pack and relay the promoted milestone, restore it bit-exact on GCP, pass the HTTPS/WSS Chrome gate, and then run physical Mac acceptance. The current authentication stop precludes benchmark or deployment execution.
+
+### Evidence locations
+
+Remote paths below are relative to `/lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/`.
+
+| Artifact | Location | SHA-256 |
+| --- | --- | --- |
+| Final redirect probe, job 9102462 | `register-redirect-final.WvmNAX/probe.json` | `bcf2995a0cebabe303e35b3a056d29480f2c9f6855661ac982c0cb3d4005d23f` |
+| Same room readiness | `register-redirect-final.WvmNAX/services/ready.json` | `9ebc20502b8701177ae61d7f4476fbb483c92ea74cd4604998a70d152ede4ed9` |
+| Same source manifest | `register-redirect-final.WvmNAX/source.sha256` | `c950d8314262be767eb90751d355db8ad4023355b627455542614a2ddace0319` |
+| Exact-audio ASR comparison, job 9102448 | `register-asr-tail.dWj14z/asr-final-compare.json` | `854d58afe431889f7a5747ceeef91e9d667bffd6d846871e2dc3c34bc212289b` |
+| Safety commit CPU tests | `/private/tmp/duplex-commit-verify.5TcOTP/A-tests.xml` on Mac | `dc3d4a469b76cc1af77cb8d57ac46cc96d8b82ce73093e3fde092519b04faf4e` |
+| Runtime commit CPU tests | `/private/tmp/duplex-commit-verify.5TcOTP/B-tests.xml` on Mac | `ffaee4a9eae01af0ffba28c212739dd13b6ff2e30f80d256e9e0a821d3862d91` |
+| Complete CPU tests | `/private/tmp/duplex-commit-verify.5TcOTP/result.xml` on Mac | `8410ebaff1a18a7268551786875cd2c5ef2e68b456bd604421b838179cf700b5` |
+
+## Historical progress log
+
+Entries below retain the state at their original execution time. The snapshot above gives the current goal status and supersedes earlier pending-work notes.
+
 - **5 December course correction and commit boundary.** The active objective now puts Gate C Safety and GCP deployment ahead of Phase 2. Readback confirmed Slurm `9102462` **COMPLETED**, exit 0, 3m 46s, with `passed=true`, 47 replacement PCM packets and zero retired-receipt PCM packets. The remote probe and ready digests match the preceding frozen replay entry. No new redirect probe was submitted.
-- **Three scoped commits on `codex/duplex-v2-sprint`.** Commit A `509880c4` contains the nine named Safety files and their matching test changes. Its isolated snapshot passed **184 tests, 5 skips**. Commit B `26aad523` contains the 18 named Phase 1.5 files and matching runtime tests. Its isolated cumulative snapshot passed **205 tests, 8 skips**. Commit C archives the named experimental Phase 2 files, remaining tests and this handoff. The full final tree passed **211 tests, 16 skips** before any commit. Tests were partitioned by top-level function so each commit contains the relevant changes while preserving the complete working-tree test file. Receipts in `/private/tmp/duplex-commit-verify.5TcOTP/` are `A-tests.xml` (dc3d4a469b76cc1af77cb8d57ac46cc96d8b82ce73093e3fde092519b04faf4e), `B-tests.xml` (ffaee4a9eae01af0ffba28c212739dd13b6ff2e30f80d256e9e0a821d3862d91) and `result.xml` (8410ebaff1a18a7268551786875cd2c5ef2e68b456bd604421b838179cf700b5). Unified-patch context whitespace is retained deliberately for the three upstream patches. Other source whitespace checks pass. The remaining repository changes outside this explicit file set stay uncommitted.
+- **Three scoped commits on `codex/duplex-v2-sprint`.** Commit A `509880c4` contains the nine named Safety files and their matching test changes. Its isolated snapshot passed **184 tests, 5 skips**. Commit B `26aad523` contains the 18 named Phase 1.5 files and matching runtime tests. Its isolated cumulative snapshot passed **205 tests, 8 skips**. Commit C `4478a2bb` archives the named experimental Phase 2 files, remaining tests and this handoff. The full final tree passed **211 tests, 16 skips** before any commit. Tests were partitioned by top-level function so each commit contains the relevant changes while preserving the complete working-tree test file. Receipts in `/private/tmp/duplex-commit-verify.5TcOTP/` are `A-tests.xml` (dc3d4a469b76cc1af77cb8d57ac46cc96d8b82ce73093e3fde092519b04faf4e), `B-tests.xml` (ffaee4a9eae01af0ffba28c212739dd13b6ff2e30f80d256e9e0a821d3862d91) and `result.xml` (8410ebaff1a18a7268551786875cd2c5ef2e68b456bd604421b838179cf700b5). Unified-patch context whitespace is retained deliberately for the three upstream patches. Other source whitespace checks pass. The remaining repository changes outside this explicit file set stay uncommitted.
 - **Phase 2 archive and restart rule.** `online_*.py`, `rollout_*.py` and `distributed_prefix_parity.py` retain the diagnostic lineage as experimental source. The production room and launcher import none of those experimental modules. Do not extend or use causal-prefix FSDP2 generation for production online RL. Resume Phase 2 only after 7/7 Gate C and live GCP serving, using fast vLLM generation with qualified verl truncated or masked importance-sampling correction. Preserve router LoRA and action-row sync for rows [248077, 248078].
-- **Authentication stop.** The exact GCP check `gcloud auth print-access-token --quiet >/dev/null` now exits **0**. The exact Realtime check `PYTHONPATH="$PWD" python3 -B /private/tmp/duplex-commit-verify.5TcOTP/realtime_preflight.py` exits **1** with **HTTP 401 invalid_api_key** at `POST https://api.openai.com/v1/realtime/client_secrets`, requesting `gpt-realtime-2025-08-28`. It uses the existing environment/Keychain credential and outputs no secret. A working Realtime project credential is required to continue the prescribed matched Safety benchmark. Gate C remains **6/7**. Benchmark execution, promotion, artifact transfer and deployment stopped at this gate as requested. The goal remains active while the authentication blocker is reported.
+- **Authentication stop.** The exact GCP check `gcloud auth print-access-token --quiet >/dev/null` now exits **0**. The exact Realtime check `PYTHONPATH="$PWD" python3 -B /private/tmp/duplex-commit-verify.5TcOTP/realtime_preflight.py` exits **1** with **HTTP 401 invalid_api_key** at `POST https://api.openai.com/v1/realtime/client_secrets`, requesting `gpt-realtime-2025-08-28`. It uses the existing environment/Keychain credential and outputs no secret. A working Realtime project credential is required to continue the prescribed matched Safety benchmark. Gate C remains **6/7**. Benchmark execution, promotion, artifact transfer and deployment stopped at this gate as requested. The goal was subsequently marked blocked after the third consecutive failed credential check.
 
 - **5 December wait for final recognition on unresolved register names.** An unresolved name in a provisional register request, redirect or named cancellation now holds the capture open. Once deferred, the same capture waits for final recognition even if a later partial becomes plausible. The client endpoint and the existing bounded pause limit both hand off to the normal final-recognition path. No foreground speech or tool call is made from the unresolved partial. The socket regression exercises both closure paths with an old result already in readout, native and fallback redirects, and trusted and invalid replacement readouts. Local runtime suite **211 passed, 16 skipped** (`/private/tmp/duplex-name-final-suite.kXcdvn/result.xml`, SHA-256 `b3534c8503738eeeac35fe36fcdc6a124962f2dafee3ca8e03cb71472da8a1ad`). Isambard `9102462` **passed** (exit 0, 3m 46s) with the same Daniel synthetic clips, frozen update-163 foreground, patched Nemotron and Charlotte TTS. The pinned container passed its CPU WebSocket preflight. Stage `c-final-foreground.5iNQMG/register-redirect-final.WvmNAX`, source manifest SHA-256 `c950d8314262be767eb90751d355db8ad4023355b627455542614a2ddace0319`. The runtime deferred the incomplete Cedar Beacon name at 2.642s and waited for final recognition at 3.546s before dispatching revision 1. The foreground selected Birch Harbour and retired the still-pending revision 1 at 7.987s. Only revision 2 delivered, using the runtime’s verified readout for inspection code **8672**. The client saw alignment and **47 replacement PCM packets**, with **zero retired-revision results and zero retired-revision PCM packets** through the final wire drain. Ready receipt SHA-256 `9ebc20502b8701177ae61d7f4476fbb483c92ea74cd4604998a70d152ede4ed9`, probe receipt SHA-256 `bcf2995a0cebabe303e35b3a056d29480f2c9f6855661ac982c0cb3d4005d23f`. This is a real-model WebSocket replay. It verifies stale-receipt suppression on the wire. Physical speaker cutoff was outside this test. The automated goal remains paused. No training, checkpoint changes, weight transfer, Mac preview or latency trial.
 

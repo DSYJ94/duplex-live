@@ -1,5 +1,13 @@
 # Duplex v2
 
+## Current review checkpoint — 5 December 2026
+
+The goal is **blocked** by OpenAI Realtime HTTP 401 `invalid_api_key`. GCP token refresh passed. Gate C remains **6/7**. Commits `509880c4`, `26aad523` and `4478a2bb` contain the Safety work, Phase 1.5 runtime and archived experimental probes respectively. The final CPU suite passed **211 tests**, with **16 dependency skips**. See the [external review snapshot and evidence inventory](../HANDOFF.md#external-review-snapshot--5-december-2026).
+
+The final-name recognition fix and frozen redirect replay `9102462` passed. The client received 47 replacement PCM packets and zero retired-lookup PCM packets. The 50-trial physical acoustic acceptance remains pending. The earlier 37-step Chrome result predates the latest runtime changes.
+
+Resume at the Realtime credential check, then matched Safety and all-seven promotion readback. Continue to promoted milestone packing, bit-exact GCP restore and an HTTPS/WSS Chrome gate before physical room acceptance. Phase 2 begins after Gate C and GCP serving pass.
+
 `sprint.yaml` holds the model revisions, image digest, limits and milestone destination. `launch.py` stages pinned weights and runs the A1 VoiceChat realtime probe on an allocated GH200. Run `python -m duplex_v2.launch --help` for the entry points. Weight staging uses the existing Hugging Face cache. Explicit `--allow-download` permits a cache miss to fetch the approved revision.
 
 `runtime.py` owns the background selection and task revision on the conversation loop. A provider switch applies to the next dispatch. Cancel advances the revision, including for a result that has already been polled. Delivery must recheck that revision before synthesis and playback. `providers.py` adapts a loopback vLLM stream and the existing Astra reasoning proxy. The latter sends only a selected task description and requires provider evidence. Its result is model text. Private facts still need a record lookup receipt.
