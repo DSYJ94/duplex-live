@@ -1811,9 +1811,13 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         await asyncio.gather(*(socket.close(code=WSCloseCode.GOING_AWAY)
                                for socket in tuple(sockets)), return_exceptions=True)
 
+    async def healthz(_):
+        return web.json_response({"status": "ok", "active_rooms": len(sockets)})
+
     app.on_shutdown.append(shutdown)
     app.router.add_get("/", index)
     app.router.add_get("/ws", connect)
+    app.router.add_get("/healthz", healthz)
     root = Path(__file__).resolve().parents[1]
     async def asset(request):
         paths = {

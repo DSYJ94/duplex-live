@@ -8,13 +8,14 @@
   - **Production `S1`/`S2` Balance (`duplex_v2/delegation_utility.py`, `--s1-micro-tools`, `--shadow-s2`):** Synchronous `<5 ms` `S1` calculator micro-tools (`calculate_integer`, `solve_congruences` via `worker_math`), speculative parallel Shadow `S2` ("Answer-Then-Deepen" with `NO_ADDITION`, epoch/revision/barge-in cancellation guards), and Net-Utility GRPO reward + paired advantage scoring (`delegation_net_utility`, `paired_routing_advantages`).
   - **Multi-Voice Persona Bank (`duplex_v2/voice_bank.py`, `--voice-bank`):** Consent-witnessed (`sha256` + `permission_sha256`) multi-voice registry (`VoiceBank`, `VoiceSpeakerRouter`) with runtime WebSocket `select_voice` switching in `live.py`.
   - **Track B Audio-Native "Thinker-Talker" Core (`duplex_v2/audio_native.py`):** Small vs. Large MoE `THINKER_CATALOG` (`Qwen3.6-35B-A3B`, `Qwen3-Omni-30B-A3B`, `Qwen3.5-122B-A10B`, `Mistral-Small-4-119B`, `gpt-oss-120b`, `Qwen3-235B-A22B`), portable `ENCODER_CATALOG` + per-Thinker 2-layer `AudioProjectorNumpy` / `build_torch_audio_projector`, `verify_freeze_invariants(stage=1|2)`, and dual pluggable Talkers (`QwenTTSTalker` Path 1 + `NeuralHiddenStateTalker` Path 2 FiLM-conditioned RVQ codec generator).
-- **Live GCP Quota Snapshot (`aurium-duplex-live-20261024`, authenticated `daryl@aurium-labs.com`):**
-  - `europe-west4`: `NVIDIA_A100_80GB_GPUS = 1`, `NVIDIA_A100_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_GPUS = 16`, `NVIDIA_L4_GPUS = 8`, **0 H100 quota**.
-  - `europe-west2` & `us-central1`: `NVIDIA_A100_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_GPUS = 16`, `NVIDIA_A100_80GB_GPUS = 0`, `NVIDIA_L4_GPUS = 8`, **0 H100 quota**.
+  - **Ephemeral GCP Wake/Sleep & Idle Watchdog (`duplex_v2/gcp_ephemeral.py` + `GET /healthz` in `duplex_v2/live.py`):** Pre-baked stopped GCE inference VMs (`--no-boot-disk-auto-delete`, optional Spot `--instance-termination-action=STOP`) with systemd bundle rendering and a 15-minute idle auto-shutdown watchdog polling `GET /healthz` (`active_rooms == 0`).
+- **Live Key & GCP Console Quota Snapshot (6 Dec 2026):**
+  - OpenAI Realtime key (`duplex-gpt-live`) refreshed and confirmed `HTTP 200` on `/v1/realtime/client_secrets`.
+  - GCP Console (`aurium-duplex-live-20261024`) verified limits: `europe-west2` (`NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_H100_80GB_GPUS = 0`); `europe-west4` (`NVIDIA_A100_80GB_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`).
   - Bucket `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` accessible; all 6 historical VMs `TERMINATED`.
-- **Two External Actions Needed to Unblock Live GPU Closure:**
-  1. Refresh a valid OpenAI Realtime API key in Keychain `duplex-gpt-live` (currently HTTP 401) to run Gate C `Safety-compare` and seal `promotion.json`.
-  2. Decide whether to deploy always-on GCP serving now on `europe-west4` (`1× A100-80GB` for `bf16-pref-v9b` `S1` + `1× L4` for `C-speech` + Gemini `S2`) or request an H100 / multi-A100-80GB quota increase for Track B training.
+- **Next Actions:**
+  1. Submit the GCP quota edit (`2`) in the open Console tab (`80GB` + `europe-west`, then `H100` + `europe-west`).
+  2. Run Gate C `Safety-compare` on Isambard (now unblocked with `HTTP 200`) and seal `promotion.json`.
 
 ## External review snapshot — 5 December 2026
 
