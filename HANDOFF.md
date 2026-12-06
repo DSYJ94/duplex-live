@@ -2,7 +2,7 @@
 
 ## Phase 2 & Track B Audio-Native Implementation Snapshot — 6 December 2026
 
-- **Offline CPU Verification (`duplex_v2/test_runtime.py` + `duplex_v2/test_phase2_and_audio_native.py`):** **217 passed, 16 skipped in 34.73s** (`0 failed`). All 211 sealed Gate C / Phase 1.5 tests pass unchanged (all new runtime options are strictly opt-in and default off).
+- **Offline CPU Verification (`duplex_v2/test_runtime.py` + `duplex_v2/test_phase2_and_audio_native.py` + `duplex_v2/test_gcp_ephemeral.py`):** **221 passed, 16 skipped in 22.21s** (`0 failed`). All 211 sealed Gate C / Phase 1.5 tests pass unchanged (all new runtime options are strictly opt-in and default off).
 - **Implemented Modules (`codex/duplex-v2-sprint`):**
   - **Track A Prosody-Augmented Streaming Hybrid (`duplex_v2/prosody.py`, opt-in `--prosody-tags`):** Causal 24 kHz 80 ms frame pitch-slope + trailing-energy tracker (`ProsodyTracker`) wired into `PartialTurnEndpoint`, `foreground_contract.turn_request`, `LocalVLLM`, `live.py`, and `launch.py`.
   - **Production `S1`/`S2` Balance (`duplex_v2/delegation_utility.py`, `--s1-micro-tools`, `--shadow-s2`):** Synchronous `<5 ms` `S1` calculator micro-tools (`calculate_integer`, `solve_congruences` via `worker_math`), speculative parallel Shadow `S2` ("Answer-Then-Deepen" with `NO_ADDITION`, epoch/revision/barge-in cancellation guards), and Net-Utility GRPO reward + paired advantage scoring (`delegation_net_utility`, `paired_routing_advantages`).
@@ -15,10 +15,11 @@
   - `fdb_capture_clock.patch` made portable for macOS Bash 3.2; local FDB `v2` patched + `@roamhq/wrtc` installed in scratch; Isambard smoke room `9120900` booted `services/ready.json` cleanly in 3 min (`21:31 -> 21:34 UTC`) and ended `COMPLETED 0:0`.
   - GCP Console (`aurium-duplex-live-20261024`) verified limits: `europe-west2` (`NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`, `PREEMPTIBLE_NVIDIA_H100_80GB_GPUS = 0`); `europe-west4` (`NVIDIA_A100_80GB_GPUS = 1`, `PREEMPTIBLE_NVIDIA_A100_80GB_GPUS = 0`).
   - Bucket `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` accessible; all 6 historical VMs `TERMINATED`.
-- **Next Actions:**
-  1. Submit Simba Duet early-access request (`speechify.ai/talk-to-sales`) for dual-channel overlap/backchannel training data.
-  2. Re-run 1-case Safety smoke (`gpt-realtime-2.1` ↔ `bf16-pref-v9b`), then launch full 200-session Gate C `Safety-compare` + `promotion.json`.
-  3. Run `gcloud auth login` + finish GCP quota submission (`2`) in the open Console tab for ephemeral `europe-west4`/`europe-west2` serving.
+- **Owner Decisions & Active Execution Order (6 Dec 2026):**
+  1. **Simba Duet:** Early-access request **submitted** (`speechify.ai/talk-to-sales`); awaiting access notification before running Simba Duet dual-channel synthesis.
+  2. **`SOV-Omni-1-Mini`:** Automated Isambard probe parked for now; **Interactive Browser Audition** (`SOV-Omni-1-Mini` + `Charlotte Qwen3-TTS` side-by-side) scheduled for tomorrow.
+  3. **Gate C `Safety-compare` (Executing Now):** Qualify **`gpt-realtime-2.1-mini`** on a 1-case (`120 s`) live Safety smoke capture + ASR + Gemini judge check first; if examiner quality is solid, run the full 200-session `Safety-compare` (`SFT-v9` vs `bf16-pref-v9b`) on `gpt-realtime-2.1-mini`, otherwise switch to **`gpt-realtime-2.1`**.
+  4. **GCP Ephemeral Serving:** Finish quota edit (`2`) in GCP Console and run `gcloud auth login` when ready to stand up pre-baked stopped `europe-west4`/`europe-west2` VMs.
 
 ## External review snapshot — 5 December 2026
 
