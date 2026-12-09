@@ -4,6 +4,7 @@ from collections import deque
 from contextlib import AsyncExitStack, aclosing
 from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher
+import inspect
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,14 @@ from duplex_v2.worker_math import CALCULATE, CONGRUENCES, tool_answer
 
 _MID_HOLD_MS = 960
 _SERVICE_HEALTH_INTERVAL_SECONDS = 10
+
+
+def _accepts_kwarg(fn, name):
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.kind == inspect.Parameter.VAR_KEYWORD or p.name == name for p in params)
 
 
 async def room_inputs(socket, rtc_frames):
@@ -1130,7 +1139,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         return
                     trace('register_cancel_confirmation_superseded', revision=live.revision)
                     cancel_confirmation = None
-                stream = foreground.foreground_turn_stream(text, **options)
+                stream_options = dict(options)
+                if (committed or pause_ms == MAX_HOLD_MS) and _accepts_kwarg(foreground.foreground_turn_stream, 'forbid_actions'):
+                    stream_options['forbid_actions'] = True
+                stream = foreground.foreground_turn_stream(text, **stream_options)
                 async with aclosing(foreground_events(stream, allow_live_fallbacks=True)) as events:
                     async for kind, value in events:
                         if not current():

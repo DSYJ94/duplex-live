@@ -5,7 +5,7 @@ import re
 import urllib.request
 from urllib.parse import urlsplit
 
-from duplex_v2.foreground_contract import foreground_model_payload, turn_request
+from duplex_v2.foreground_contract import ACTION_TOKEN_IDS, foreground_model_payload, turn_request
 from duplex_v2.runtime import BackgroundModelProvider, MAX_BACKGROUND_CHARS
 from duplex_v2.worker_math import DECLARATIONS, tool_answer
 
@@ -107,7 +107,7 @@ def register_tool_grade(choice, fixture, *, operation="lookup_record"):
 class LocalVLLM(BackgroundModelProvider):
     name = "local-vllm"
 
-    def __init__(self, model, endpoint, *, reasoning_budget=None, session=None):
+    def __init__(self, model, endpoint, *, reasoning_budget=None, session=None, action_token_ids=ACTION_TOKEN_IDS):
         url = urlsplit(endpoint)
         if url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("Expected a loopback vLLM endpoint")
@@ -117,6 +117,7 @@ class LocalVLLM(BackgroundModelProvider):
             raise ValueError('Expected a positive local worker reasoning budget')
         self.reasoning_budget = reasoning_budget
         self.session = session
+        self.action_token_ids = tuple(action_token_ids)
 
     @asynccontextmanager
     async def _post(self, payload, *, timeout=60, **options):
@@ -176,17 +177,19 @@ class LocalVLLM(BackgroundModelProvider):
         raise RuntimeError("vLLM stream ended before completion")
 
     def foreground_turn_payload(self, text, *, pause_ms, history=(), state='idle', pending=None,
-                                prosody=None, s1_micro_tools=False):
+                                prosody=None, s1_micro_tools=False, forbid_actions=False):
         request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending,
                                prosody=prosody, s1_micro_tools=s1_micro_tools)
-        return foreground_model_payload(self.model, request)
+        return foreground_model_payload(self.model, request, forbid_actions=forbid_actions,
+                                        action_ids=self.action_token_ids)
 
     async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None,
-                                     prosody=None, s1_micro_tools=False):
+                                     prosody=None, s1_micro_tools=False, forbid_actions=False):
         """Stream both text and the structured tool delta without committing either."""
         payload = self.foreground_turn_payload(text, pause_ms=pause_ms, history=history,
                                                state=state, pending=pending,
-                                               prosody=prosody, s1_micro_tools=s1_micro_tools)
+                                               prosody=prosody, s1_micro_tools=s1_micro_tools,
+                                               forbid_actions=forbid_actions)
         async with self._post(payload) as response:
             response.raise_for_status()
             async for line in response.content:

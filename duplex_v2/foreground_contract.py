@@ -9,6 +9,7 @@ from duplex_v2.worker_math import CALCULATE, CONGRUENCES, DECLARATIONS
 
 WAIT = '<|wait|>'
 BACKCHANNEL = '<|backchannel|>'
+ACTION_TOKEN_IDS = (248077, 248078)
 PROBE_PAUSE_MS = 240
 MAX_HOLD_MS = 2720
 RECEIPT_STATUSES = {'verified', 'unavailable', 'provider_result'}
@@ -94,7 +95,7 @@ def request_sha256(request):
     return sha256(json.dumps(request, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 
-def foreground_model_payload(model, request):
+def foreground_model_payload(model, request, *, forbid_actions=False, action_ids=ACTION_TOKEN_IDS):
     """Apply the live vLLM options to the already-compiled foreground request."""
     if set(request) != {'messages', 'tools', 'chat_template_kwargs'}:
         raise ValueError('Unexpected foreground request fields')
@@ -104,6 +105,8 @@ def foreground_model_payload(model, request):
         payload.update(tool_choice='auto', parallel_tool_calls=False)
     else:
         payload.pop('tools', None)
+    if forbid_actions:
+        payload['logit_bias'] = {str(token_id): -100 for token_id in action_ids}
     return payload
 
 

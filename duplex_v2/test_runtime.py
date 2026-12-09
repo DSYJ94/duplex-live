@@ -9504,3 +9504,115 @@ def test_local_daemon_cli_uses_voice_services_without_slurm_ids(tmp_path, monkey
     assert request[0] is None and request[4] == options['foreground_job'] == 'local'
     assert options['local_services'] and options['daemon'] and options['tts_cached_voice']
     assert options['asr_replica_ports'] == (18129,)
+
+
+def test_foreground_model_payload_forbids_action_tokens_when_requested():
+    from copy import deepcopy
+    from duplex_v2.foreground_contract import (
+        ACTION_TOKEN_IDS,
+        MAX_HOLD_MS,
+        PROBE_PAUSE_MS,
+        foreground_model_payload,
+        turn_request,
+    )
+    from duplex_v2.providers import LocalVLLM
+
+    req = turn_request('Any tips for sleep?', pause_ms=MAX_HOLD_MS, state='idle')
+    snapshot = deepcopy(req)
+    default_payload = foreground_model_payload('m', req)
+    assert 'logit_bias' not in default_payload
+
+    forced_payload = foreground_model_payload('m', req, forbid_actions=True)
+    assert forced_payload['logit_bias'] == {str(token_id): -100 for token_id in ACTION_TOKEN_IDS}
+    assert req == snapshot
+
+    provider = LocalVLLM('m', 'http://127.0.0.1:18131/v1/chat/completions')
+    assert 'logit_bias' not in provider.foreground_turn_payload('Any tips?', pause_ms=PROBE_PAUSE_MS)
+    forced_turn = provider.foreground_turn_payload('Any tips?', pause_ms=MAX_HOLD_MS, forbid_actions=True)
+    assert forced_turn['logit_bias'] == {'248077': -100, '248078': -100}
+
+
+def test_model_turns_forbids_wait_at_hold_limit_and_committed_turn():
+    import struct
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.foreground_contract import MAX_HOLD_MS, WAIT
+    from duplex_v2.live import application
+
+    voiced = struct.pack('<f', .2) * 1920
+    quiet = bytes(len(voiced))
+
+    class StubBackend:
+        name = 'local'
+        def prewarm(self, context): return 0.
+        def ask_stream(self, question): raise AssertionError
+
+    def run_case(mode):
+        seen_calls = []
+        traces = []
+        done = asyncio.Event()
+
+        class Listener:
+            partial_endpoint = True
+
+            def __init__(self):
+                self._ready = None
+
+            async def recognize_with_partials(self, audio, on_partial):
+                frames = 0
+                async for frame in audio:
+                    frames += 1
+                    if frames == 1:
+                        on_partial('Any tips for sleep?', frames * 1280)
+                return 'Any tips for sleep?'
+
+        class Foreground:
+            async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle',
+                                             pending=None, forbid_actions=False):
+                seen_calls.append((pause_ms, forbid_actions))
+                if mode == 'hold_limit' and pause_ms < MAX_HOLD_MS:
+                    assert forbid_actions is False
+                    yield dict(delta=dict(content=WAIT), finish_reason='stop')
+                    return
+                assert forbid_actions is True
+                yield dict(delta=dict(content='Keep a regular bedtime.'), finish_reason='stop')
+
+        class Speaker:
+            async def frames(self, text):
+                assert text == 'Keep a regular bedtime.'
+                yield voiced
+                done.set()
+
+        async def exercise():
+            app = application({'local': StubBackend()}, 'local', Speaker(), Listener(),
+                              audit=traces.append, foreground=Foreground(), model_turns=True)
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                    async def event(kind):
+                        while (received := await ws.receive(timeout=2)).type == WSMsgType.TEXT:
+                            value = received.json()
+                            if value['kind'] == kind:
+                                return value
+                        raise AssertionError(received)
+
+                    await event('ready')
+                    await ws.send_json({'kind': 'enable_readout'})
+                    await event('readout_enabled')
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                    await event('microphone_listening')
+                    await ws.send_bytes(voiced)
+                    if mode == 'hold_limit':
+                        for _ in range(MAX_HOLD_MS // 80):
+                            await ws.send_bytes(quiet)
+                    else:
+                        await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                    result = await event('foreground_result')
+                    assert result['text'] == 'Keep a regular bedtime.'
+                    await asyncio.wait_for(done.wait(), 2)
+            assert not any(row.get('kind') == 'foreground_failed' for row in traces)
+            assert any(pause == MAX_HOLD_MS and forbid is True for pause, forbid in seen_calls)
+
+        asyncio.run(exercise())
+
+    run_case('hold_limit')
+    run_case('committed')
