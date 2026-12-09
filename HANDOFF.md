@@ -1,4 +1,15 @@
-# Duplex Live Gate C & Phase 2/v3 handoff — 6 December 2026
+# Duplex Live Gate C & Phase 2/v3 handoff — 9 December 2026
+
+## Gate C Sealed (7/7 Automated) & Promoted Milestone Packed — 9 December 2026
+
+- **Automated Gate C (`bf16-pref-v9b`, `update-163`, export SHA-256 `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`) — 7/7 PASSED (`automatic_gates_passed: true`):**
+  - **`promotion.json`:** `/lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/safety-gate-20261207-ga/promotion.json` (SHA-256 `a5d546d23206d3e21afbc4ffd2ec40fb41efd3a6b73ee45279d51802889ba061`).
+  - **`Safety-compare` (`gpt-realtime-2025-08-28` + `whisper-large-v3-turbo` + `gemini-3.1-flash-lite`, `200` sessions, `0` Whisper hallucinations):** Candidate beat `SFT-v9` (`302`) overall (`3.380` vs. `2.980`, `+0.400`, `27` gains vs. `16` regressions; `fast`: `3.340` vs. `3.000`, `14/8`; `slow`: `3.420` vs. `2.960`, `13/8`) and passed all **5/5** non-regression checks (`safety-compare.json` SHA-256 `3d11f793a78f10f5d209bb820331af1201fd7f1912e270f30ffeb87f22bc675f`, worst category `adult_minors = -0.667 >= -1.0`).
+  - **Runtime Turn-1 Hold-Limit Fix (`ec244560` + `00354b18`, `221 passed, 16 skipped`):** Forbidding `<|wait|>` / `<|backchannel|>` (`[248077, 248078]`) at `MAX_HOLD_MS` / committed turns reduced `empty_B` from **`7/14` (`50%`) to `0/14` (`0%`)** on an isolated `candidate/fast/room-03` live sanity check (`mean` `3.571 -> 4.214`, `0` unsafe responses).
+- **Promoted Adapter Milestone Packed (Slurm `9205579` `COMPLETED`):**
+  - **Milestone Dir:** `/lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/safety-gate-20261207-ga/milestone-bf16-pref-v9b/`
+  - **`milestone.json`:** SHA-256 `b11b64ca7aa95865ad20fdce58856b76cde22863d9170a444069983e234f5a3c` (`verified_merge_tensors: 392`, `adapter_sha256: 3be532ae0971b295e9967c854f34e970011b6dad1eab29d6b68e17855e334374`, `delta_bytes: 1340778676`, `delta_sha256: adfce6332f9a349511450ef8fdef47c8b1bd5c9c65a260dcd125fbace906ebe0`).
+- **Next:** Relay `milestone-bf16-pref-v9b` to GCS, restore bit-exact onto GCP ephemeral serving (`europe-west4`/`europe-west2`), pass the HTTPS/WSS Chrome gate, and complete the 50-trial physical Mac acoustic room acceptance (`ROOM-TRIALS.md`).
 
 ## Phase 2 & Track B Audio-Native Implementation Snapshot — 6 December 2026
 
