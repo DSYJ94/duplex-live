@@ -9656,6 +9656,18 @@ def test_local_daemon_cli_uses_voice_services_without_slurm_ids(tmp_path, monkey
     assert options['asr_replica_ports'] == (18129,)
 
 
+def test_adapter_milestone_bf16_max_ulp():
+    torch = pytest.importorskip('torch')
+    from duplex_v2.adapter_milestone import _bf16_max_ulp
+
+    base = torch.tensor([1.0, -2.5, 0.0], dtype=torch.bfloat16)
+    assert _bf16_max_ulp(base, base.clone()) == 0
+    shifted = torch.nextafter(base, torch.full_like(base, float('inf')))
+    assert _bf16_max_ulp(shifted, base) == 1
+    shifted2 = torch.nextafter(shifted, torch.full_like(base, float('inf')))
+    assert _bf16_max_ulp(shifted2, base) == 2
+
+
 def test_foreground_model_payload_forbids_action_tokens_when_requested():
     from copy import deepcopy
     from duplex_v2.foreground_contract import (

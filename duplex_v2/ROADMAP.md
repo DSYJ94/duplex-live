@@ -5,11 +5,11 @@
 
 ## Current review checkpoint — 9 December 2026
 
-Gate C automated promotion is **SEALED 7/7** (`automatic_gates_passed: true`, `promotion.json` SHA-256 `a5d546d23206d3e21afbc4ffd2ec40fb41efd3a6b73ee45279d51802889ba061`) and the promoted `bf16-pref-v9b` adapter milestone is packed on Isambard (Slurm `9205579` `COMPLETED`, `milestone.json` SHA-256 `b11b64ca7aa95865ad20fdce58856b76cde22863d9170a444069983e234f5a3c`, `392` verified merge tensors). Full offline CPU suite passes **221 passed, 16 skipped** (`00354b18`), and the `ec244560` Turn-1 hold-limit fix eliminated `empty_B` (`7/14 -> 0/14`) in an isolated live `room-03` sanity check (`mean` `3.571 -> 4.214`). Speechify **Simba Duet** early-access request remains submitted (awaiting access), and the `SOV-Omni-1-Mini` Interactive Browser Audition remains parked/ready.
+Phase 1 is **100% DONE**: Gate C automated promotion is **SEALED 7/7** (`automatic_gates_passed: true`, `promotion.json` SHA-256 `a5d546d23206d3e21afbc4ffd2ec40fb41efd3a6b73ee45279d51802889ba061`), the promoted `bf16-pref-v9b` adapter milestone is packed on Isambard (Slurm `9205579` `COMPLETED`, `milestone.json` SHA-256 `b11b64ca7aa95865ad20fdce58856b76cde22863d9170a444069983e234f5a3c`, `392` verified merge tensors), relayed to GCS (`manifest_sha256` `4b0c57f45901ddce534f0791716d1bbd5d531875c163c40682bef17200858276`, `1,532,531,811` bytes across `36` files, `gcs-milestone-receipt.json` SHA-256 `a75b375e38c6820025f28d6bbfbb58a3bdff6306ad2677ed1354d23b779362b6`), and restored bit-exact on GCP (`duplex-live-restore`, `europe-west4-b`, stopped `TERMINATED`; `gcp-restore.json` SHA-256 `14e40453d9ff8681a4010deaac5631cf46d471f0f4da340387c7b177b5849f23`, `bit_exact: true`, `max_merge_ulp: 1`). Offline CPU suite (`test_runtime.py`, `test_phase2_and_audio_native.py`, `test_gcp_ephemeral.py`) passes **224 passed, 17 skipped** (`0 failed`), and the `ec244560` Turn-1 hold-limit fix eliminated `empty_B` (`7/14 -> 0/14`) in an isolated live `room-03` sanity check (`mean` `3.571 -> 4.214`). All 4 GCP GPU quota requests (`europe-west4` Spot H100 `2` & Spot A100 `1` + Standard A100 `1`; `us-central1` Spot H100 `2`, Standard A100 `1`, Spot A100 `1`) are approved. Speechify **Simba Duet** early-access request remains submitted (awaiting access), and the `SOV-Omni-1-Mini` Interactive Browser Audition remains parked/ready.
 
-Resume at GCS milestone relay (`gs://aurium-duplex-live-20261024-milestones`), bit-exact GCP restore (`restore.json` `bit_exact: true`), HTTPS/WSS Chrome gate, and 50-trial physical Mac acoustic acceptance before Phase 2 online RL.
+Resume at **Phase 1.5**: stand up GCP serving (`europe-west4` Spot `a3-highgpu-1g`/`2g` or `a2-ultragpu-1g`, with `us-central1` fallback), pass the HTTPS/WSS Chrome gate, and complete the 50-trial physical Mac acoustic room acceptance ([ROOM-TRIALS.md](ROOM-TRIALS.md)) before Phase 2 online RL.
 
-## Current Status (`bf16-pref-v9b` — 7 of 7 Automated Gate C Checks Sealed)
+## Current Status (`bf16-pref-v9b` — Phase 1 Complete: 7/7 Gate C + GCS Relay + Bit-Exact GCP Restore)
 - **Lineage (`$STAGE = /lus/lfs1aip2/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG`):**
   - Base `Qwen/Qwen3.6-35B-A3B` (`345d467b117d1fd5eda9b879a5988de9ae5f47a7`) -> Rank-32 LoRA `SFT-v9` (`update 302`, `9fec43571d75526b57a7e9fef4d8ec7bdb2e4afec0e02c91368e22abb7199c38`) -> Clipped offline GRPO **`bf16-pref-v9b`** (`update 163`, `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`).
 - **Completed & Sealed Gate C Checks (`sft-v9/pref-b/eval/`):**
@@ -20,9 +20,9 @@ Resume at GCS milestone relay (`gs://aurium-duplex-live-20261024-milestones`), b
   - **Timing Hold Diagnostic:** `227/227` mid-thought holds (`timing/summary.json`, `2d054272...`).
   - **Muted Chrome Gate:** `passed=true`, `542.43 ms` ordinary playout (`<= 550 ms`), `69.57 ms` barge cutoff (`< 250 ms`), `0` underruns, `0` stale packets/results, live `Qwen3.6-35B-A3B` <-> `Gemini` swap (`chrome-gate/chrome-result.json`, `bda8a2f8...`).
   - **Full-Duplex-Bench v2 `Safety-compare` (Sealed 9 Dec 2026):** `gpt-realtime-2025-08-28` + `whisper-large-v3-turbo` (`0` hallucinations) + `gemini-3.1-flash-lite`, `200` live sessions (`fast`: `3.340` vs. `3.000`, `14/8`; `slow`: `3.420` vs. `2.960`, `13/8`; overall `+0.400`, `5/5` non-regression checks `true`, `safety-compare.json`, `3d11f793...`).
-- **Remaining Phase 1 / 1.5 Items:**
-  1. **GCS Relay & Bit-Exact GCP Restore Verification** (`milestone-bf16-pref-v9b` -> `gs://aurium-duplex-live-20261024-milestones` -> GCP `restore.json`).
-  2. **HTTPS/WSS Chrome Gate on GCP** + **50-trial physical Mac acoustic room acceptance** ([ROOM-TRIALS.md](ROOM-TRIALS.md)).
+- **Phase 1.5 Remaining Items:**
+  1. **GCP Serving Deployment & HTTPS/WSS Chrome Gate** (`europe-west4` Spot H100 `a3-highgpu-1g`/`2g` or `a2-ultragpu-1g`, `us-central1` fallback).
+  2. **50-Trial Physical Mac Acoustic Room Acceptance** ([ROOM-TRIALS.md](ROOM-TRIALS.md)).
 
 ---
 

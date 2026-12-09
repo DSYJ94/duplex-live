@@ -21,7 +21,7 @@ class GCloud:
                                  '--raw', '--format=json'], capture_output=True, check=False, timeout=45)
         if result.returncode:
             error = result.stderr.decode(errors='replace')
-            if re.search(r'(?:status=\[404\]|\b404\s+Not Found\b|\bNo URLs matched\b)', error, re.I):
+            if re.search(r'(?:status=\[404\]|\b404\s+Not Found\b|\bnot found:\s*404\b|\bNo URLs matched\b)', error, re.I):
                 return None
             raise RuntimeError(error.strip())
         return json.loads(result.stdout)

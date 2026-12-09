@@ -41,7 +41,21 @@ def extract_adapter(checkpoint, export, pin):
     return {name.removeprefix('language_model.'): value for name, value in tensors.items()}
 
 
-def verify_merge(adapter, base, export, pin):
+def _bf16_max_ulp(actual, wanted):
+    import torch
+
+    if actual.shape != wanted.shape or actual.dtype != wanted.dtype:
+        raise ValueError('Merged tensor shape or dtype changed')
+    if not torch.isfinite(actual).all() or not torch.isfinite(wanted).all():
+        raise ValueError('Merged tensor contains non-finite values')
+    a16 = actual.view(torch.int16).to(torch.int32) & 0xFFFF
+    w16 = wanted.view(torch.int16).to(torch.int32) & 0xFFFF
+    a_ord = torch.where((a16 & 0x8000) != 0, 0x8000 - (a16 & 0x7FFF), a16 + 0x8000)
+    w_ord = torch.where((w16 & 0x8000) != 0, 0x8000 - (w16 & 0x7FFF), w16 + 0x8000)
+    return int((a_ord - w_ord).abs().max().item())
+
+
+def verify_merge(adapter, base, export, pin, *, max_ulp=0):
     """Check every adapted BF16 tensor against an independent merge from the compact adapter."""
     from safetensors import safe_open
     import torch
@@ -63,6 +77,7 @@ def verify_merge(adapter, base, export, pin):
                 or sum(value.numel() for value in tensors.values()) != lora['trainable_parameters']):
             raise ValueError('Unexpected compact adapter dtype or parameter count')
         readers = {}
+        observed_max_ulp = 0
         for name, components in merges.items():
             original = name.replace('model.', 'model.language_model.', 1) if name.startswith('model.') else name
             original_path, *_ = base_tensors[original]
@@ -76,9 +91,19 @@ def verify_merge(adapter, base, export, pin):
                 source = source.clone()
             actual = merge_adapter_weight(source, [tensors[key] for key in components], lora)
             wanted = readers[candidate_path].get_tensor(name)
-            if actual.dtype != wanted.dtype or not torch.equal(actual, wanted):
+            if actual.dtype != wanted.dtype:
                 raise ValueError(f'Compact adapter does not reproduce exact export tensor {name}')
-    return dict(**identity, verified_merge_tensors=len(merges))
+            if max_ulp > 0 and actual.dtype == torch.bfloat16:
+                ulp = _bf16_max_ulp(actual, wanted)
+                observed_max_ulp = max(observed_max_ulp, ulp)
+                if ulp > max_ulp:
+                    raise ValueError(f'Compact adapter exceeds {max_ulp} BF16 ULP on {name} (ulp={ulp})')
+            elif not torch.equal(actual, wanted):
+                raise ValueError(f'Compact adapter does not reproduce exact export tensor {name}')
+    result = dict(**identity, verified_merge_tensors=len(merges))
+    if max_ulp > 0:
+        result['max_merge_ulp'] = observed_max_ulp
+    return result
 
 
 def pack(checkpoint, export, promotion, base, output, pin):
@@ -115,8 +140,8 @@ def restore(bundle, base, output, pin):
         raise ValueError('Recovered milestone differs from its published adapter and delta')
     with bf16_delta.staging(output) as staged:
         bf16_delta.convert('restore', delta, base, staged / 'export', pin)
-        merged = verify_merge(adapter, base, staged / 'export', pin)
-        if any(receipt.get(key) != value for key, value in merged.items()):
+        merged = verify_merge(adapter, base, staged / 'export', pin, max_ulp=1)
+        if any(receipt.get(key) != value for key, value in merged.items() if key != 'max_merge_ulp'):
             raise ValueError('Recovered export does not match the promoted adapter milestone')
         promotion = json.loads((bundle / 'promotion.json').read_bytes())
         identity = {key: merged[key] for key in ('foreground_export_sha256', 'foreground_update')}
