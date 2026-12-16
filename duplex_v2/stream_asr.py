@@ -10,7 +10,7 @@ def audio_window(audio, start, end):
     return np.pad(audio[:end], (-start, 0))
 
 
-def decode(model, processor, audio, language="en-US", pace=False):
+def decode(model, processor, audio, language="en-GB", pace=False):
     """Replay already buffered 16 kHz audio with optional real-time pacing."""
     rate = processor.feature_extractor.sampling_rate
     started = monotonic()
@@ -23,7 +23,7 @@ def decode(model, processor, audio, language="en-US", pace=False):
     return decode_windows(model, processor, available, language)
 
 
-def decode_windows(model, processor, available, language="en-US", partial=None, *, report_coverage=False):
+def decode_windows(model, processor, available, language="en-GB", partial=None, *, report_coverage=False):
     """Consume overlapping feature windows while retaining one RNNT state per turn."""
     import torch
     from transformers import TextIteratorStreamer
@@ -131,8 +131,12 @@ def decode_windows(model, processor, available, language="en-US", partial=None, 
     thread.join(timeout=5)
     if failure:
         raise failure[0]
-    if thread.is_alive() or not chunks:
+    if thread.is_alive():
         raise RuntimeError("ASR did not deliver a completed text stream")
+    if not chunks:
+        return {"reported_stream_latency_ms": processor.streaming_latency_ms,
+                "audio_seconds": total_samples / rate,
+                "text": "", "first_text_s": None, "last_text_s": None}
     return {"reported_stream_latency_ms": processor.streaming_latency_ms,
             "audio_seconds": total_samples / rate,
             "text": "".join(text for _, text in chunks), "first_text_s": chunks[0][0],
@@ -248,7 +252,7 @@ def nemotron_application(decode_stream, *, audit=None):
                                else 'error' if isinstance(result, Exception) else 'recognized')
                     trace('http', accepted, started, frames, finished, monotonic(), outcome)
             if isinstance(result, Exception):
-                print("ASR failed:", type(result).__name__, flush=True)
+                print("ASR failed:", type(result).__name__, str(result)[:200], flush=True)
                 raise web.HTTPUnprocessableEntity(text="No usable recognized text")
             return web.json_response({"text": result["text"].strip()})
 
@@ -303,7 +307,8 @@ def nemotron_application(decode_stream, *, audit=None):
                     result = await asyncio.to_thread(decode_stream, microphone_audio(pcm.get, aborted), partial=partial)
                     valid = await input_complete
                     final = {'kind': 'recognized', 'text': result['text'].strip()} if valid else {'kind': 'error'}
-                except Exception:
+                except Exception as error:
+                    print("ASR ws failed:", type(error).__name__, str(error)[:200], flush=True)
                     final = {'kind': 'error'}
                 decoded_at = monotonic()
                 await messages.put(final)

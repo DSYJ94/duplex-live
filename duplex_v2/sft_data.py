@@ -19,24 +19,29 @@ CALLS = {'delegate': 'lookup_record', 'redirect': 'replace_lookup', 'cancel': 'c
 TERMINAL = {'readout', 'unavailable'}
 
 
-def compile_foreground_turn(tokenizer, *, text, pause_ms, target, history=(), state='idle', pending=None):
+def compile_foreground_turn(tokenizer, *, text, pause_ms, target, history=(), state='idle', pending=None,
+                            prosody=None, s1_micro_tools=False, natural_persona=False):
     """Use the serving generation prompt verbatim and supervise only the next decision."""
-    request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending)
+    request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending,
+                           prosody=prosody, s1_micro_tools=s1_micro_tools, natural_persona=natural_persona)
     if target['role'] != 'assistant':
         raise ValueError('A foreground target must be an assistant decision')
     content = target.get('content', '').strip()
     calls = target.get('tool_calls', ())
     definitions = {item['function']['name']: item['function']['parameters'] for item in request['tools']}
     if calls:
-        if len(calls) != 1 or calls[0].get('type') != 'function' or not content:
-            raise ValueError('A tool target requires one function call and a spoken bridge')
+        if len(calls) != 1 or calls[0].get('type') != 'function':
+            raise ValueError('A tool target requires one function call')
         call = calls[0]['function']
+        if not content and call.get('name') != 'stay_silent':
+            raise ValueError('A tool target requires one function call and a spoken bridge')
         arguments = call['arguments']
         if (call['name'] not in definitions or not isinstance(arguments, dict)
                 or set(arguments) != set(definitions[call['name']]['required'])
                 or any(not isinstance(value, str) or not value.strip() for value in arguments.values())):
             raise ValueError('Target call does not match the scoped foreground schema')
-    if (not content or WAIT in content and (content != WAIT or calls)
+    if ((not content and not (calls and calls[0]['function']['name'] == 'stay_silent'))
+            or WAIT in content and (content != WAIT or calls)
             or BACKCHANNEL in content and (not content.startswith(BACKCHANNEL)
                                            or not content[len(BACKCHANNEL):].strip()
                                            or content.count(BACKCHANNEL) != 1 or calls)):

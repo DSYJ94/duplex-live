@@ -18,10 +18,12 @@ SHA='0059087953a90494f1791503b3a4643b3e91be77f468387831b4e9d93599c2e0'
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--dl',type=Path,required=True);ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument("--allow-download",action="store_true")
     args=ap.parse_args();args.out.mkdir(parents=True,exist_ok=False)
     source=args.dl/'vendor'/('MaAI-'+SOURCE_COMMIT)
     def git(*cmd):return subprocess.check_output(['git',*cmd],text=True).strip()
     if not source.exists():
+        if not args.allow_download: ap.error("Pinned source missing; fetching requires --allow-download")
         source.parent.mkdir(parents=True,exist_ok=True)
         git('clone','--no-checkout','https://github.com/MaAI-Kyoto/MaAI.git',str(source))
         git('-C',str(source),'checkout','--detach',SOURCE_COMMIT)
@@ -29,7 +31,7 @@ def main():
         raise RuntimeError('Changed pinned acoustic-detector source')
     from huggingface_hub import hf_hub_download
     import torch
-    path=Path(hf_hub_download('maai-kyoto/bc_det_en',FILE,revision=MODEL_REVISION,cache_dir=str(args.dl/'models/hf-cache/hub')))
+    path=Path(hf_hub_download('maai-kyoto/bc_det_en',FILE,revision=MODEL_REVISION,cache_dir=str(args.dl/'models/hf-cache/hub'),local_files_only=not args.allow_download))
     if path.stat().st_size!=17352706 or sha256(path)!=SHA:raise RuntimeError('Changed public detector weights')
     unsafe=torch.serialization.get_unsafe_globals_in_checkpoint(path)
     if unsafe:raise RuntimeError('Detector inventory accepts tensor-only checkpoint; unsafe globals: '+str(unsafe))

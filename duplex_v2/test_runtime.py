@@ -9778,3 +9778,535 @@ def test_model_turns_forbids_wait_at_hold_limit_and_committed_turn():
 
     run_case('hold_limit')
     run_case('committed')
+
+
+def test_decode_windows_returns_empty_on_no_chunks_and_raises_on_error(monkeypatch):
+    from contextlib import nullcontext
+    from queue import Queue
+    import sys
+    from types import SimpleNamespace
+    import numpy as np
+    from duplex_v2.stream_asr import decode_windows
+
+    class Streamer:
+        def __init__(self, tokenizer, **_):
+            self.queue = Queue()
+
+        def put(self, tokens):
+            pass
+
+        def end(self):
+            self.queue.put(None)
+
+        def __iter__(self):
+            return iter(self.queue.get, None)
+
+    class SilentModel:
+        device, dtype = 'cpu', 'float32'
+
+        def generate(self, *, input_features, streamer):
+            list(input_features)
+            streamer.end()
+
+    class FailingModel:
+        device, dtype = 'cpu', 'float32'
+
+        def generate(self, *, input_features, streamer):
+            raise RuntimeError('boom')
+
+    class Processor:
+        tokenizer = SimpleNamespace(decode=lambda *_, **__: '')
+        feature_extractor = SimpleNamespace(sampling_rate=16000, hop_length=160, n_fft=400)
+        num_samples_first_audio_chunk = 640
+        num_mel_frames_first_audio_chunk = 3
+        num_samples_per_audio_chunk = 640
+        num_mel_frames_per_audio_chunk = 3
+        streaming_latency_ms = 80
+
+        def set_num_lookahead_tokens(self, count):
+            pass
+
+        def __call__(self, audio, **_):
+            class Features(dict):
+                input_features = np.zeros((1, 3, 1))
+
+                def to(self, *_, **__):
+                    return self
+
+            return Features()
+
+    monkeypatch.setitem(sys.modules, 'torch', SimpleNamespace(inference_mode=nullcontext))
+    monkeypatch.setitem(sys.modules, 'transformers', SimpleNamespace(TextIteratorStreamer=Streamer))
+    result = decode_windows(SilentModel(), Processor(), lambda _: np.zeros(640))
+    assert result['text'] == ''
+    assert result['first_text_s'] is None
+    assert result['last_text_s'] is None
+    with pytest.raises(RuntimeError, match='boom'):
+        decode_windows(FailingModel(), Processor(), lambda _: np.zeros(640))
+
+
+def test_model_turns_recovers_from_unbacked_deferral_bridge_and_open_lookup_record():
+    import struct
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.foreground_contract import MAX_HOLD_MS
+    from duplex_v2.live import application
+
+    voiced = struct.pack('<f', .2) * 1920
+    quiet = bytes(len(voiced))
+
+    class StubBackend:
+        name = 'local'
+        def prewarm(self, context): return 0.
+        async def ask_async(self, question): return 'Starship launched successfully.'
+
+    def run_case(mode):
+        traces = []
+
+        class Listener:
+            partial_endpoint = True
+
+            async def recognize_with_partials(self, audio, on_partial):
+                frames = 0
+                async for frame in audio:
+                    frames += 1
+                    if frames == 1:
+                        on_partial('Check the weather in London tomorrow.', frames * 1280)
+                return 'Check the weather in London tomorrow.'
+
+        class Foreground:
+            async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle',
+                                             pending=None, forbid_actions=False):
+                if state == 'receipt':
+                    yield dict(delta=dict(content='The background model reports: Starship launched successfully.'),
+                               finish_reason='stop')
+                    return
+                if mode == 'bridge':
+                    yield dict(delta=dict(content="I'll get back to you on that."), finish_reason='stop')
+                    return
+                yield dict(delta=dict(content="Let me check that.", tool_calls=[dict(
+                    index=0, function=dict(name='lookup_record',
+                                           arguments='{"project":"London tomorrow","field":"weather"}'))]),
+                    finish_reason='tool_calls')
+
+        class Speaker:
+            async def frames(self, text):
+                yield voiced
+
+        async def exercise():
+            app = application({'local': StubBackend()}, 'local', Speaker(), Listener(),
+                              audit=traces.append, foreground=Foreground(), model_turns=True)
+            async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+                async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                    async def event(kind):
+                        while (received := await ws.receive(timeout=2)).type == WSMsgType.TEXT:
+                            value = received.json()
+                            if value['kind'] == kind:
+                                return value
+                        raise AssertionError(received)
+
+                    await event('ready')
+                    await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                    await event('microphone_listening')
+                    await ws.send_bytes(voiced)
+                    for _ in range(MAX_HOLD_MS // 80):
+                        await ws.send_bytes(quiet)
+                    started = await event('background_started')
+                    assert started['provider'] == 'local'
+                    result = await event('background_result')
+                    assert 'Starship launched successfully.' in result['text']
+            assert not any(row.get('kind') == 'foreground_failed' for row in traces)
+
+        asyncio.run(exercise())
+
+    run_case('bridge')
+    run_case('lookup_fallback')
+
+
+def test_is_assistant_echo_and_ignores_speaker_self_echo_in_live_room():
+    import struct
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    from duplex_v2.foreground_contract import MAX_HOLD_MS
+    from duplex_v2.live import _is_assistant_echo, application
+
+    assert _is_assistant_echo('The answer is 4.', 'The answer is four.', 0.5) is True
+    assert _is_assistant_echo('The answer is four.', 'The answer is four. The answer is four.', 1.0) is True
+    assert _is_assistant_echo('What is 5 plus 5?', 'The answer is four.', 0.5) is False
+    assert _is_assistant_echo('The answer is 4.', 'The answer is four.', 5.0) is False
+    assert _is_assistant_echo('Yes.', 'Yes.', 0.5) is False
+
+    voiced = struct.pack('<f', .2) * 1920
+    quiet = bytes(len(voiced))
+
+    class StubBackend:
+        name = 'local'
+        def prewarm(self, context): return 0.
+        async def ask_async(self, question): return 'The background result is ready.'
+
+    traces = []
+    seen_texts = []
+
+    class Listener:
+        partial_endpoint = True
+
+        def __init__(self):
+            self.turn = 0
+
+        async def recognize_with_partials(self, audio, on_partial):
+            self.turn += 1
+            text = 'What is two plus two?' if self.turn == 1 else 'The answer is 4.'
+            frames = 0
+            async for frame in audio:
+                frames += 1
+                if frames == 1:
+                    on_partial(text, frames * 1280)
+            return text
+
+    class Foreground:
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle',
+                                         pending=None, forbid_actions=False):
+            seen_texts.append(text)
+            yield dict(delta=dict(content='The answer is four.'), finish_reason='stop')
+
+    class Speaker:
+        async def frames(self, text):
+            yield voiced
+
+    async def exercise():
+        app = application({'local': StubBackend()}, 'local', Speaker(), Listener(),
+                          audit=traces.append, foreground=Foreground(), model_turns=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                async def event(kind):
+                    while True:
+                        received = await ws.receive(timeout=2)
+                        if received.type == WSMsgType.BINARY:
+                            continue
+                        if received.type != WSMsgType.TEXT:
+                            raise AssertionError(received)
+                        value = received.json()
+                        if value['kind'] == kind:
+                            return value
+
+                await event('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await event('readout_enabled')
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                for _ in range(MAX_HOLD_MS // 80):
+                    await ws.send_bytes(quiet)
+                await event('foreground_result')
+                await event('speech_started')
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 2})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 2})
+                empty = await event('recognition_empty')
+                assert empty['kind'] == 'recognition_empty'
+        assert seen_texts == ['What is two plus two?']
+        assert any(row.get('kind') == 'echo_transcript_ignored' for row in traces)
+
+    asyncio.run(exercise())
+
+
+def test_natural_persona_prompt_direct_readout_and_worker_cleaning():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    import numpy as np
+
+    from duplex_v2.foreground_contract import SYSTEM, SYSTEM_NATURAL, WAIT, turn_request
+    from duplex_v2.live import application
+    from duplex_v2.providers import LocalVLLM, _clean_spoken_worker_reply
+
+    default_req = turn_request('Hello.', pause_ms=480, state='receipt')
+    assert default_req['messages'][0]['content'].startswith(SYSTEM)
+    assert 'Attribute provider results' in default_req['messages'][0]['content']
+
+    nat_req = turn_request('Hello.', pause_ms=480, state='receipt', natural_persona=True)
+    assert nat_req['messages'][0]['content'].startswith(SYSTEM_NATURAL)
+    assert 'Attribute provider results' not in nat_req['messages'][0]['content']
+    assert 'background model' in nat_req['messages'][0]['content']
+
+    cleaned = _clean_spoken_worker_reply('### Summary\n**Here** is the answer:\n- First point.\n- Second point.')
+    assert cleaned == 'Summary Here is the answer: First point. Second point.'
+
+    long_85_words = ' '.join(['word'] * 85) + '.'
+
+    class FakeResponse:
+        status = 200
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def raise_for_status(self):
+            return None
+
+        async def json(self):
+            return {'choices': [{'finish_reason': 'stop', 'message': {'content': long_85_words}}]}
+
+    class FakeSession:
+        def post(self, *args, **kwargs):
+            return FakeResponse()
+
+    worker = LocalVLLM('qwen', 'http://127.0.0.1:9999/v1/chat/completions',
+                       reasoning_budget=2048, session=FakeSession())
+    assert asyncio.run(worker.ask_async('Explain something.')) == long_85_words
+
+    traces = []
+    seen_natural = []
+    voiced = np.full(1920, 0.25, dtype='<f4').tobytes()
+    quiet = np.zeros(1920, dtype='<f4').tobytes()
+
+    class Speaker:
+        async def frames(self, text):
+            yield voiced
+
+    class Listener:
+        partial_endpoint = True
+
+        async def recognize_with_partials(self, audio, on_partial):
+            frames = 0
+            async for _ in audio:
+                frames += 1
+                if frames == 1:
+                    on_partial('What is the capital of France?', frames * 1280)
+            return 'What is the capital of France?'
+
+    class Foreground:
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle',
+                                         pending=None, natural_persona=False):
+            seen_natural.append(natural_persona)
+            if state == 'idle':
+                if pause_ms < 1000:
+                    yield dict(delta=dict(content=WAIT), finish_reason='stop')
+                else:
+                    yield dict(delta=dict(content='One moment.'), finish_reason=None)
+                    yield dict(delta=dict(tool_calls=[dict(
+                        index=0, id='call_nat_1',
+                        function=dict(name='delegate_task',
+                                      arguments=json.dumps({'goal': 'Answer capital of France',
+                                                            'context_summary': 'User asked for the capital of France.'})))]),
+                        finish_reason='tool_calls')
+
+    class StubBackend:
+        async def ask_async(self, goal):
+            return 'The capital of France is Paris.'
+
+    async def exercise():
+        app = application({'local': StubBackend()}, 'local', Speaker(), Listener(),
+                          audit=traces.append, foreground=Foreground(), model_turns=True,
+                          natural_persona=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                async def event(kind):
+                    while True:
+                        received = await ws.receive(timeout=3)
+                        if received.type == WSMsgType.BINARY:
+                            continue
+                        value = received.json()
+                        if value['kind'] == kind:
+                            return value
+
+                await event('ready')
+                await ws.send_json({'kind': 'enable_readout'})
+                await event('readout_enabled')
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await asyncio.sleep(0.05)
+                for _ in range(20):  # 20 * 80 ms = 1600 ms < 2720 ms MAX_HOLD_MS
+                    await ws.send_bytes(quiet)
+                    await asyncio.sleep(0.005)
+                bg = await event('background_result')
+                assert bg['text'] == 'The capital of France is Paris.'
+        assert True in seen_natural
+        assert any(row.get('kind') == 'mic_end' and row.get('reason') == 'foreground_natural_release'
+                   for row in traces)
+
+    asyncio.run(exercise())
+
+
+def test_worklet_speech_band_filter_rejects_60hz_thump_and_passes_800hz_speech():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the worklet filter test")
+    worklet = (Path(__file__).resolve().parent.parent / "serving" / "hybrid" / "worklet.js").as_uri()
+    subprocess.run([node, "--input-type=module", "-"], check=True, text=True, input=f"""
+import assert from 'node:assert/strict';
+let Capture;
+globalThis.sampleRate = 24000;
+globalThis.AudioWorkletProcessor = class {{
+  constructor() {{
+    this.messages = [];
+    this.port = {{postMessage: message => this.messages.push(message)}};
+  }}
+}};
+globalThis.registerProcessor = (name, ctor) => {{ Capture = ctor; }};
+await import({worklet!r});
+function sendTone(device, freqHz, amp, samples) {{
+  for (let off = 0; off < samples; off += 128) {{
+    const len = Math.min(128, samples - off);
+    const block = new Float32Array(len);
+    for (let i = 0; i < len; i++) {{
+      block[i] = amp * Math.sin(2 * Math.PI * freqHz * (off + i) / 24000);
+    }}
+    device.process([[block]], []);
+  }}
+}}
+const probe = new Capture({{processorOptions:{{onsetThreshold:0.028, bargeThreshold:0.055, confirmBargeIn:true, minOnsetWindows:4, speechBandFilter:true}}}});
+probe.port.onmessage({{data:{{kind:'config', playing:true}}}});
+sendTone(probe, 60, 0.15, 7200);
+assert.deepEqual(probe.messages.filter(m => m.kind), []);
+sendTone(probe, 800, 0.10, 7200);
+const kinds = probe.messages.filter(m => m.kind).map(m => m.kind);
+assert.equal(kinds[0], 'voiced_onset');
+assert.equal(kinds[1], 'barge_confirmed');
+""")
+
+
+def test_barge_probe_keeps_speech_alive_on_empty_asr_and_stay_silent_tool():
+    from aiohttp import WSMsgType
+    from aiohttp.test_utils import TestClient, TestServer
+    import numpy as np
+
+    from duplex_v2.foreground_contract import STAY_SILENT, turn_request
+    from duplex_v2.live import application
+    from duplex_v2.speech import foreground_events
+
+    req = turn_request('Stay silent until I say Geronimo.', pause_ms=480, state='idle', natural_persona=True)
+    tool_names = [t['function']['name'] for t in req['tools']]
+    assert STAY_SILENT in tool_names
+
+    # foreground_events must not inject a spoken bridge before stay_silent
+    async def check_silent_stream():
+        async def gen():
+            yield dict(delta=dict(tool_calls=[dict(
+                index=0, id='call_s1',
+                function=dict(name='stay_silent', arguments='{"reason":"wait for keyword"}'))]),
+                finish_reason='tool_calls')
+        events = [ev async for ev in foreground_events(gen(), allow_live_fallbacks=True)]
+        assert [k for k, _ in events] == ['tool']
+        assert events[0][1][0] == 'stay_silent'
+
+    asyncio.run(check_silent_stream())
+
+    traces = []
+    voiced = np.full(1920, 0.25, dtype='<f4').tobytes()
+    quiet = np.zeros(1920, dtype='<f4').tobytes()
+
+    class Speaker:
+        async def frames(self, text):
+            yield voiced
+            await asyncio.sleep(0.25)
+            yield voiced
+
+    class Listener:
+        partial_endpoint = True
+
+        def __init__(self):
+            self.calls = 0
+
+        async def recognize_with_partials(self, audio, on_partial):
+            self.calls += 1
+            frames = 0
+            async for _ in audio:
+                frames += 1
+                if self.calls >= 2 and frames == 1:
+                    txt = {
+                        2: 'Stay silent until I say Geronimo.',
+                        3: 'Testing one two three.',
+                        4: 'Geronimo! What is two plus two?',
+                    }[self.calls]
+                    on_partial(txt, frames * 1280)
+            return {
+                1: '',  # empty noise probe on epoch 2
+                2: 'Stay silent until I say Geronimo.',
+                3: 'Testing one two three.',
+                4: 'Geronimo! What is two plus two?',
+            }[self.calls]
+
+    class Foreground:
+        async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle',
+                                         pending=None, natural_persona=False, forbid_actions=False):
+            if 'Geronimo!' in text:
+                yield dict(delta=dict(content='Four.'), finish_reason='stop')
+            else:
+                yield dict(delta=dict(tool_calls=[dict(
+                    index=0, id='call_ss',
+                    function=dict(name='stay_silent',
+                                  arguments=json.dumps({'reason': 'waiting for Geronimo'})))],),
+                    finish_reason='tool_calls')
+
+    class StubBackend:
+        async def ask_async(self, goal):
+            return 'Ok.'
+
+    async def exercise():
+        app = application({'local': StubBackend()}, 'local', Speaker(), Listener(),
+                          audit=traces.append, foreground=Foreground(), model_turns=True,
+                          natural_persona=True)
+        async with TestClient(TestServer(app, host='127.0.0.1')) as client:
+            async with client.ws_connect('/ws', origin=str(client.make_url('/')).rstrip('/')) as ws:
+                async def event(kind):
+                    while True:
+                        received = await ws.receive(timeout=3)
+                        if received.type == WSMsgType.BINARY:
+                            continue
+                        value = received.json()
+                        if value['kind'] == kind:
+                            return value
+
+                ready = await event('ready')
+                assert ready['natural_persona'] is True
+                await ws.send_json({'kind': 'enable_readout'})
+                await event('readout_enabled')
+
+                # Trigger assistant speech via delegate, then send barge_probe=True with empty ASR
+                await ws.send_json({'kind': 'delegate', 'question': 'Say hi.'})
+                await event('speech_started')
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 1, 'barge_probe': True})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 1})
+                await event('recognition_empty')
+                # Speech must NOT have been retired by empty barge probe
+                assert not any(r.get('kind') == 'speech_retired' for r in traces)
+
+                # Turn 2: "Stay silent until I say Geronimo." -> foreground_silent
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 2})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await asyncio.sleep(0.03)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 2})
+                s1 = await event('foreground_silent')
+                assert s1['capture_epoch'] == 2
+
+                # Turn 3: "Testing one two three." -> foreground_silent
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 3})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await asyncio.sleep(0.03)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 3})
+                s2 = await event('foreground_silent')
+                assert s2['capture_epoch'] == 3
+
+                # Turn 4: "Geronimo! What is two plus two?" -> foreground_result "Four."
+                await ws.send_json({'kind': 'mic_start', 'capture_epoch': 4})
+                await event('microphone_listening')
+                await ws.send_bytes(voiced)
+                await asyncio.sleep(0.03)
+                await ws.send_json({'kind': 'mic_end', 'capture_epoch': 4})
+                res = await event('foreground_result')
+                assert res['text'] == 'Four.'
+
+    asyncio.run(exercise())

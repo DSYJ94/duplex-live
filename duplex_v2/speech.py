@@ -162,20 +162,34 @@ async def foreground_events(stream, *, allow_live_fallbacks=False):
                     raise ValueError('Unexpected foreground text after the action')
                 yield 'text', text
             for item in delta.get('tool_calls') or ():
-                if allow_live_fallbacks and item.get('index') == 0 and mode is None and not tool_seen:
-                    mode = 'speak'
-                    bridge = prefix or 'Let me check that.'
-                    prefix = ''
-                    yield 'text', bridge
+                fn_name = item.get('function', {}).get('name') or ''
+                if allow_live_fallbacks and item.get('index') == 0 and mode in (None, 'pending_tool'):
+                    tool_seen = True
+                    tool_name += fn_name
+                    arguments += item.get('function', {}).get('arguments') or ''
+                    if len(arguments) > 8192 or len(tool_name) > 64:
+                        raise ValueError('Foreground tool exceeded bounds')
+                    if 'stay_silent'.startswith(tool_name) and not arguments:
+                        mode = 'silent_tool' if tool_name == 'stay_silent' else 'pending_tool'
+                    elif tool_name == 'stay_silent':
+                        mode = 'silent_tool'
+                    else:
+                        mode = 'speak'
+                        bridge = prefix or 'Let me check that.'
+                        prefix = ''
+                        yield 'text', bridge
+                    continue
                 if item.get('index') != 0 or mode == 'backchannel' or not mode:
                     raise ValueError('Expected one tool call after a spoken bridge')
                 tool_seen = True
-                tool_name += item.get('function', {}).get('name') or ''
+                tool_name += fn_name
                 arguments += item.get('function', {}).get('arguments') or ''
                 if len(arguments) > 8192 or len(tool_name) > 64:
                     raise ValueError('Foreground tool exceeded bounds')
             finish = choice.get('finish_reason')
     if finish == 'tool_calls' and tool_seen:
+        if mode == 'pending_tool' and tool_name != 'stay_silent':
+            yield 'text', prefix or 'Let me check that.'
         yield 'tool', (tool_name, arguments)
     elif finish != 'stop' or mode is None or tool_seen:
         raise ValueError('Incomplete foreground decision')

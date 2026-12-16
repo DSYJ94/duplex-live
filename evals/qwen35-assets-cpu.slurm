@@ -8,6 +8,12 @@
 #SBATCH --time=00:15:00
 #SBATCH --output=logs/dl-qwen35-assets-%j.out
 set -euo pipefail
+download=()
+if [[ ${1:-} == --allow-download ]]; then
+    download+=(--allow-download)
+    shift
+fi
+[[ $# == 0 ]]
 DL=/projects/u6si/duplex-live
 : "${DL_TASK_SOURCE:?Immutable source required}"
 : "${DL_TASK_COMMIT:?Immutable source required}"
@@ -21,4 +27,4 @@ apptainer exec --bind /projects,/lus,/home \
  --env HF_HUB_DISABLE_XET=1 --env PYTHONDONTWRITEBYTECODE=1 --env OMP_NUM_THREADS=4 \
  --env HF_HOME="$DL/models/hf-cache" \
  "$DL/pytorch-new.sif" python -u -m evals.qwen35_controller_assets \
- --runtime "$DL/runs/qwen35-runtime-$QWEN35_RUNTIME_JOB" --dl "$DL" --out "$DL/runs/qwen35-controller-assets-${SLURM_JOB_ID}"
+ --runtime "$DL/runs/qwen35-runtime-$QWEN35_RUNTIME_JOB" --dl "$DL" --out "$DL/runs/qwen35-controller-assets-${SLURM_JOB_ID}" "${download[@]}"

@@ -317,15 +317,16 @@ try {
       if (step.pause) result.pauseMs = step.pause[1] - step.pause[0];
       const capture = await waitFor({ kind: 'mic_start' }, cursor);
       if (step.expectCutoff) {
-        const cutoff = await page((startAt, from, to) => {
-          const events = window.duplexReplay.events.slice(0, to);
+        const cutoff = await page((startAt, from) => {
+          const events = window.duplexReplay.events;
           return events.slice(from).find(event =>
             event.kind === 'playback_cutoff' && event.at >= startAt && event.played_ms > 0 &&
             events.some(packet => packet.kind === 'playout_scheduled' && packet.speechId === event.speech_id &&
               packet.scheduledAt <= event.at && packet.scheduledAt + packet.durationMs > event.at));
-        }, lastSpeech.startAt, cursor, capture.index);
+        }, lastSpeech.startAt, cursor);
         if (cutoff) {
           result.cutoffBeforeMicStartMs = Math.round(capture.event.at - cutoff.at);
+          result.committedCutoffAfterMicStartMs = Math.round(cutoff.at - capture.event.at);
           if (lastSpeech.voicedAt !== null) result.cutoffAfterFixtureOnsetMs = cutoff.at - lastSpeech.voicedAt;
           result.interruptedSpeechId = cutoff.speech_id;
           result.interruptReceiptAt = cutoff.at;

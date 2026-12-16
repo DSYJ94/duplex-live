@@ -212,3 +212,95 @@ class AudioComplexityRouterHead:
     def should_trigger_shadow_s2(self, embedding) -> bool:
         """Predict directly from user audio whether S2/extended reasoning is warranted."""
         return self.probability(embedding) > self.threshold
+
+    def to_json(self, path) -> None:
+        import json
+        from pathlib import Path
+
+        payload = {
+            "schema": "duplex-audio-complexity-router-v1",
+            "embedding_model": self.embedding_model,
+            "embedding_revision": self.embedding_revision,
+            "weight": [float(x) for x in self.weight.tolist()],
+            "bias": float(self.bias),
+            "threshold": float(self.threshold),
+            "normalize_embeddings": bool(self.normalize_embeddings),
+        }
+        Path(path).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    @classmethod
+    def from_json(cls, path) -> "AudioComplexityRouterHead":
+        import json
+        from pathlib import Path
+
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls(
+            data["weight"],
+            float(data["bias"]),
+            threshold=float(data.get("threshold", 0.5129)),
+            normalize_embeddings=bool(data.get("normalize_embeddings", True)),
+        )
+
+
+def fit_audio_complexity_router(
+    embeddings,
+    labels,
+    *,
+    l2: float = 1.0,
+    target_precision: float = 0.80,
+    normalize_embeddings: bool = True,
+) -> AudioComplexityRouterHead:
+    """Fit an L2-regularized logistic pre-router head using pure NumPy/SciPy."""
+    import numpy as np
+    from scipy.optimize import minimize
+
+    X = np.asarray(embeddings, dtype=np.float64)
+    y = np.asarray(labels, dtype=np.float64)
+    if X.ndim != 2 or X.shape[0] < 4 or X.shape[1] == 0:
+        raise ValueError("Expected 2D embeddings with at least 4 samples")
+    if y.shape != (X.shape[0],) or not np.isin(y, [0.0, 1.0]).all():
+        raise ValueError("Expected binary 0/1 labels matching embeddings")
+    if normalize_embeddings:
+        norms = np.linalg.norm(X, axis=1, keepdims=True)
+        X = np.where(norms > 0.0, X / np.maximum(norms, 1e-12), X)
+
+    n, d = X.shape
+    reg = float(l2)
+
+    def obj_and_grad(params):
+        w, b = params[:d], params[d]
+        logits = np.clip(X @ w + b, -40.0, 40.0)
+        probs = 1.0 / (1.0 + np.exp(-logits))
+        loss = -np.mean(y * np.log(np.clip(probs, 1e-12, 1.0)) + (1.0 - y) * np.log(np.clip(1.0 - probs, 1e-12, 1.0)))
+        loss += 0.5 * (reg / n) * float(np.dot(w, w))
+        diff = (probs - y) / n
+        grad_w = X.T @ diff + (reg / n) * w
+        grad_b = float(np.sum(diff))
+        return float(loss), np.concatenate([grad_w, np.array([grad_b], dtype=np.float64)])
+
+    res = minimize(obj_and_grad, np.zeros(d + 1, dtype=np.float64), jac=True, method="L-BFGS-B")
+    w_hat = res.x[:d].astype(np.float32)
+    b_hat = float(res.x[d])
+
+    # Calibrate decision threshold to hit target_precision while maximizing recall.
+    raw_logits = np.clip(X @ w_hat.astype(np.float64) + b_hat, -40.0, 40.0)
+    probs = 1.0 / (1.0 + np.exp(-raw_logits))
+    best_thresh = 0.5129
+    best_recall = -1.0
+    for cand in np.unique(np.clip(probs, 0.05, 0.95)):
+        pred = probs > cand
+        tp = float(np.sum(pred & (y == 1.0)))
+        fp = float(np.sum(pred & (y == 0.0)))
+        if tp + fp == 0:
+            continue
+        prec = tp / (tp + fp)
+        rec = tp / max(1.0, float(np.sum(y == 1.0)))
+        if prec >= target_precision and rec > best_recall:
+            best_recall = rec
+            best_thresh = float(cand)
+    return AudioComplexityRouterHead(
+        w_hat,
+        b_hat,
+        threshold=best_thresh,
+        normalize_embeddings=normalize_embeddings,
+    )

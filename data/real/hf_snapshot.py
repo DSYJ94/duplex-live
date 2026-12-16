@@ -35,7 +35,7 @@ def verify(row, actual_size, sha256, blob):
         raise ValueError('Downloaded Git blob SHA1 differs from upstream')
 
 
-def acquire(specs, cache, receipt):
+def acquire(specs, cache, receipt, *, allow_download=False):
     if (sum(r['size'] for s in specs for r in s['files']) > 21_000_000_000
             or any(s['gated'] is not False for s in specs)
             or any(s.get('repository_type', 'dataset') not in ('dataset', 'model') for s in specs)):
@@ -64,9 +64,13 @@ def acquire(specs, cache, receipt):
         spec, row, path = task
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
+            if getattr(path.stat(), 'st_flags', 0) & 0x40000000:
+                raise RuntimeError('Public cache contains an online-only file')
             sha256, blob = digests(path, row['size'])
             verify(row, path.stat().st_size, sha256, blob)
         else:
+            if not allow_download:
+                raise FileNotFoundError('Pinned public asset missing from the shared cache: ' + str(path))
             prefix = 'datasets/' if spec.get('repository_type', 'dataset') == 'dataset' else ''
             url = ('https://huggingface.co/' + prefix + spec['repo'] + '/resolve/'
                    + spec['revision'] + '/' + quote(row['path']) + '?download=true')
@@ -125,5 +129,6 @@ if __name__ == '__main__':
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--receipt', type=Path, required=True)
+    parser.add_argument('--allow-download', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(acquire(json.loads(args.inventory.read_text()), args.cache, args.receipt)), flush=True)
+    print(json.dumps(acquire(json.loads(args.inventory.read_text()), args.cache, args.receipt, allow_download=args.allow_download)), flush=True)

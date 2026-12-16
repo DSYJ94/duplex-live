@@ -21,6 +21,7 @@ def main():
     ap.add_argument('--reuse-mimi',type=Path,required=True)
     ap.add_argument('--vendor-root',type=Path,required=True)
     ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument("--allow-download",action="store_true")
     args=ap.parse_args();compat,overlay=verified_overlay(args.compat)
     args.out.mkdir(parents=True,exist_ok=False)
     plans=[('kyutai/tts-1.6b-en_fr',MODEL_REVISION,[('config','config.json'),
@@ -41,7 +42,7 @@ def main():
             reused=False
             if role=='mimi' and expected and args.reuse_mimi.is_file() and sha256(args.reuse_mimi)==expected:
                 path=args.reuse_mimi;reused=True
-            else:path=Path(hf_hub_download(repo,name,revision=revision,token=False))
+            else:path=Path(hf_hub_download(repo,name,revision=revision,token=False,local_files_only=not args.allow_download))
             digest=sha256(path)
             if meta.size is not None and path.stat().st_size!=meta.size:
                 raise RuntimeError('Published asset size mismatch: '+name)
@@ -54,6 +55,7 @@ def main():
     args.vendor_root.mkdir(parents=True,exist_ok=True)
     source=args.vendor_root/('delayed-streams-modeling-'+DSM_COMMIT)
     if not source.exists():
+        if not args.allow_download: ap.error("Pinned source missing; fetching requires --allow-download")
         subprocess.run(['git','init',str(source)],check=True)
         subprocess.run(['git','-C',str(source),'remote','add','origin','https://github.com/kyutai-labs/delayed-streams-modeling.git'],check=True)
         subprocess.run(['git','-C',str(source),'fetch','--depth=1','origin',DSM_COMMIT],check=True)

@@ -13,6 +13,7 @@ from evals.moshi_model_download import sha256
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--dl',type=Path,required=True);ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument("--allow-download",action="store_true")
     args=ap.parse_args();args.out.mkdir(parents=True,exist_ok=False)
     pinfile=Path(__file__).with_name('assets')/'qwen4b-controller-pins.json';pins=json.loads(pinfile.read_text())
     if pins['repo']!='Qwen/Qwen3-4B-Instruct-2507' or pins['license']!='apache-2.0' or pins['gated']:
@@ -24,7 +25,7 @@ def main():
     from transformers.modeling_utils import no_init_weights
     assets=[];folder=None;inventory={}
     for row in pins['files']:
-        file=Path(hf_hub_download(pins['repo'],row['file'],revision=pins['revision'],cache_dir=str(args.dl/'models/hf-cache/hub')))
+        file=Path(hf_hub_download(pins['repo'],row['file'],revision=pins['revision'],cache_dir=str(args.dl/'models/hf-cache/hub'),local_files_only=not args.allow_download))
         if file.stat().st_size!=row['bytes']:raise RuntimeError('Changed controller asset size')
         digest=sha256(file)
         if row['lfs_sha256']:

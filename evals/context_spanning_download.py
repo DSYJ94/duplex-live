@@ -15,10 +15,13 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--vendor',type=Path,required=True)
     ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument("--allow-download", action="store_true")
     args=ap.parse_args()
-    from huggingface_hub import snapshot_download
+    from evals.storage_policy import snapshot
     args.out.mkdir(exist_ok=False)
     if not args.vendor.exists():
+        if not args.allow_download:
+            ap.error("Pinned vendor source missing. Use --allow-download to fetch it explicitly")
         subprocess.run(['git','clone','--filter=blob:none','--no-checkout',
             'https://github.com/mindlogic-ai/Context-Spanning.git',str(args.vendor)],check=True)
         subprocess.run(['git','-C',str(args.vendor),'sparse-checkout','set',
@@ -27,8 +30,8 @@ def main():
     commit=subprocess.check_output(['git','-C',str(args.vendor),'rev-parse','HEAD'],text=True).strip()
     if commit!=SOURCE_COMMIT or subprocess.check_output(['git','-C',str(args.vendor),'status','--porcelain'],text=True):
         raise RuntimeError('Context Spanning source must be clean and pinned')
-    path=Path(snapshot_download('mindlogicinc/context-spanning-7b',revision=MODEL_REVISION,
-        allow_patterns=['context_spanning_7b.pt','voices/main.pt','README.md'],max_workers=2))
+    path=snapshot('mindlogicinc/context-spanning-7b',revision=MODEL_REVISION,
+        allow_patterns=['context_spanning_7b.pt','voices/main.pt','README.md'],max_workers=2, allow_download=args.allow_download)
     files={str(p.relative_to(path)):{'sha256':sha256(p),'bytes':p.stat().st_size}
         for p in path.rglob('*') if p.is_file()}
     if not {'context_spanning_7b.pt','voices/main.pt','README.md'}<=set(files):

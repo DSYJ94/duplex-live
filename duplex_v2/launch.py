@@ -338,7 +338,9 @@ def warm_foreground_service(name, port, out):
 
 def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=None, diagnostic=None,
               clarification_check=False, arithmetic_reasoning=False, register_routing=False, pending_routing=False,
-              foreground_pin=None, model_register=False, context_inputs=None, local_services=False):
+              foreground_pin=None, model_register=False, context_inputs=None, local_services=False,
+              gpu_memory_utilization=None, merged_foreground_receipt=None, lora_adapter=None,
+              enable_prompt_embeds=False):
     """Exercise the approved Gate C model's streaming path on one GH200."""
     if not local_services and not os.environ.get("SLURM_JOB_ID"):
         raise ValueError("Expected a bounded Slurm GPU allocation")
@@ -346,7 +348,7 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
 
     foreground_pin = foreground_pin or CONFIG["assets"]["C-s1"]
     export = {}
-    if (Path(model) / "export-receipt.json").is_file():
+    if merged_foreground_receipt is None and (Path(model) / "export-receipt.json").is_file():
         from duplex_v2.sft_train import foreground_export_identity
 
         export = foreground_export_identity(Path(model), foreground_pin, verify_weights=True)
@@ -404,7 +406,19 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
         from uuid import uuid4
         from duplex_v2.room_services import restored_foreground_identity
 
-        restored = restored_foreground_identity(model, export) if foreground else None
+        if foreground:
+            if merged_foreground_receipt is not None:
+                receipt_raw = Path(merged_foreground_receipt).read_bytes()
+                receipt_data = json.loads(receipt_raw)
+                restored = dict(
+                    foreground_export_sha256=receipt_data["foreground_export_sha256"],
+                    foreground_update=int(receipt_data.get("foreground_update", 1)),
+                    foreground_restore_sha256=hashlib.sha256(receipt_raw).hexdigest(),
+                )
+            else:
+                restored = restored_foreground_identity(model, export)
+        else:
+            restored = None
         ready_root.mkdir(mode=0o700, exist_ok=True)
         out = Path(mkdtemp(prefix='run-', dir=ready_root))
     else:
@@ -421,10 +435,14 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
     command += ["vllm", "serve", str(model), "--host", "127.0.0.1",
                "--port", str(port), "--served-model-name", name, "--max-model-len", str(context_tokens),
                "--language-model-only"]
-    if worker_seconds and foreground:
-        command += ["--max-num-seqs", "64"]
+    if worker_seconds:
+        command += ["--max-num-seqs", "64" if foreground else "16"]
     else:
         command += ["--enforce-eager"]
+    if gpu_memory_utilization is not None:
+        if not 0 < gpu_memory_utilization <= 0.95:
+            raise ValueError("Expected --gpu-memory-utilization in (0, 0.95]")
+        command += ["--gpu-memory-utilization", str(gpu_memory_utilization)]
     if arithmetic_reasoning:
         from duplex_v2.curriculum_teacher import atomic_json
 
@@ -434,6 +452,10 @@ def qwen_text(image, model, out, worker_seconds=0, *, foreground=False, holdout=
         case_output.mkdir()
     if register_routing or pending_routing or model_register or worker_seconds:
         command += ["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3"]
+    if enable_prompt_embeds:
+        command += ["--enable-prompt-embeds"]
+    if lora_adapter is not None:
+        command += ["--enable-lora", "--lora-modules", f"duplex-lora={lora_adapter}"]
     with ready_server(command, port, out) as server:
         if local_services:
             if foreground:
@@ -894,6 +916,8 @@ if __name__ == "__main__":
                         help="Connect directly to local loopback room services instead of opening SSH relays")
     parser.add_argument("--daemon", action="store_true",
                         help="Keep a local gateway running under a service supervisor until shutdown or backend failure")
+    parser.add_argument("--gpu-memory-utilization", type=float,
+                        help="Optional vLLM GPU memory fraction for colocated local serving")
     parser.add_argument("--asr-replica-port", type=int, action="append", default=[],
                         help="Add a local Nemotron worker for one additional concurrent voice room")
     parser.add_argument("--webrtc-microphone", action="store_true",
@@ -910,8 +934,38 @@ if __name__ == "__main__":
                         help="Expose synchronous <5 ms calculator tools directly to S1")
     parser.add_argument("--shadow-s2", action="store_true",
                         help="Run speculative parallel S2 verification/deepening after S1 openings")
+    parser.add_argument("--natural-persona", action="store_true",
+                        help="Use natural first-person assistant persona, direct S2 readout, and faster turn release")
     parser.add_argument("--voice-bank", type=Path,
                         help="Consented multi-voice persona manifest JSON for runtime voice switching")
+    parser.add_argument("--merged-foreground-receipt", type=Path, default=None,
+                        help="Opt-in receipt JSON for a merged LoRA foreground export served by C-foreground")
+    parser.add_argument("--lora-adapter", type=Path, default=None,
+                        help="Opt-in PEFT LoRA adapter path passed to vLLM --enable-lora in C-foreground")
+    parser.add_argument("--enable-prompt-embeds", action="store_true",
+                        help="Opt-in vLLM --enable-prompt-embeds flag for C-foreground")
+    parser.add_argument("--track-b-bundle", type=Path,
+                        help="Optional Track B Stage 2 bundle (.pt) to enable live audio-native A/B toggle")
+    parser.add_argument("--track-b-encoder-path", type=Path,
+                        help="Local HF whisper-large-v3-turbo path for --track-b-bundle")
+    parser.add_argument("--track-b-thinker-path", type=Path,
+                        help="Local HF bf16-pref-v9b path for --track-b-bundle")
+    parser.add_argument("--track-b-talker-bridge", type=Path,
+                        help="Optional Stage 3 talker_bridge.pt path for --track-b-bundle")
+    parser.add_argument("--track-b-device", default=None,
+                        help="Torch device for Track B engine (e.g. cuda:1)")
+    parser.add_argument("--track-b-vllm-url", default=None,
+                        help="Optional vLLM base URL (--enable-prompt-embeds) for fast ~100 ms Track B serving")
+    parser.add_argument("--track-b-vllm-model", default=None,
+                        help="Served model name for --track-b-vllm-url")
+    parser.add_argument("--skip-local-s2", action="store_true",
+                        help="Skip local S2 port 18126 health check when using cloud S2 (e.g. Gemini)")
+    parser.add_argument("--audio-router-head", type=Path, default=None,
+                        help="Optional JSON head for EmbeddingGemma-2 AudioComplexityRouterHead gating --shadow-s2")
+    parser.add_argument("--neural-vad", action="store_true",
+                        help="Enable opt-in speech activity gate (Silero VAD ONNX or acoustic fallback) to reject footsteps/taps")
+    parser.add_argument("--silero-vad-onnx", type=Path, default=None,
+                        help="Optional path to cached silero_vad.onnx model for --neural-vad")
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
@@ -967,8 +1021,12 @@ if __name__ == "__main__":
         parser.error("--daemon requires --local-services and cannot use --room-minutes")
     if args.local_services and args.gate in {"C-worker", "C-foreground"} and not args.daemon:
         parser.error("Local text services require --daemon for supervisor management")
+    if args.gpu_memory_utilization is not None and (
+            args.gate not in {"C-text", "C-worker", "C-foreground"}
+            or not 0 < args.gpu_memory_utilization <= 0.95):
+        parser.error("--gpu-memory-utilization requires C-text, C-worker or C-foreground and a fraction in (0, 0.95]")
     if args.local_foreground_ready and (args.gate != "Mac-switch" or not args.local_services or args.room_ready
-            or not args.model_turns or not (args.studio_reference or args.synthetic_reference)):
+            or not args.model_turns or not (args.studio_reference or args.synthetic_reference or args.voice_bank)):
         parser.error("Local readiness requires Mac-switch with local streamed foreground and an approved voice")
     if args.asr_replica_port and (args.gate != "Mac-switch" or not args.local_services
                                   or not args.with_microphone or args.semantic_listener):
@@ -979,8 +1037,8 @@ if __name__ == "__main__":
         parser.error("--webrtc-replies requires --webrtc-microphone")
     if (args.turn_url and not args.webrtc_microphone) or (args.turn_relay_only and not args.turn_url):
         parser.error("--turn-url requires --webrtc-microphone. --turn-relay-only requires --turn-url.")
-    if (args.prosody_tags or args.s1_micro_tools or args.shadow_s2) and (args.gate != "Mac-switch" or not args.model_turns):
-        parser.error("--prosody-tags, --s1-micro-tools and --shadow-s2 require Mac-switch with --model-turns")
+    if (args.prosody_tags or args.s1_micro_tools or args.shadow_s2 or args.natural_persona) and (args.gate != "Mac-switch" or not args.model_turns):
+        parser.error("--prosody-tags, --s1-micro-tools, --shadow-s2 and --natural-persona require Mac-switch with --model-turns")
     if args.voice_bank and args.gate != "Mac-switch":
         parser.error("--voice-bank requires Mac-switch")
     if args.gate == "C-room-services" and bool(args.foreground_base) != bool(args.foreground_model):
@@ -1050,10 +1108,10 @@ if __name__ == "__main__":
     if args.tts_chunk_ramp and args.gate not in {"C-tts-stream", "C-speaker", "C-room-services"}:
         parser.error("--tts-chunk-ramp requires a Qwen speech service")
     if args.tts_cached_voice and (args.gate != "Mac-switch" or not (args.speaker_job or args.local_services)
-                                  or not (args.studio_reference or args.synthetic_reference)):
+                                  or not (args.studio_reference or args.synthetic_reference or args.voice_bank)):
         parser.error("--tts-cached-voice requires Mac-switch with a verified voice reference and audio service")
     if args.tts_speaker_embedding and (args.gate != "Mac-switch" or not (args.speaker_job or args.local_services)
-                                      or not (args.studio_reference or args.synthetic_reference)):
+                                      or not (args.studio_reference or args.synthetic_reference or args.voice_bank)):
         parser.error("--tts-speaker-embedding requires Mac-switch with a verified voice reference and audio service")
     if args.shared_text and args.gate != "C-room-services":
         parser.error("--shared-text requires C-room-services")
@@ -1104,7 +1162,11 @@ if __name__ == "__main__":
                   arithmetic_reasoning=args.arithmetic_reasoning, register_routing=args.register_routing,
                   pending_routing=args.pending_routing, foreground_pin=foreground_pin, model_register=args.model_register,
                   context_inputs=(args.archive, args.probe) if args.context_holdout else None,
-                  local_services=args.local_services)
+                  local_services=args.local_services,
+                  gpu_memory_utilization=args.gpu_memory_utilization,
+                  merged_foreground_receipt=args.merged_foreground_receipt,
+                  lora_adapter=args.lora_adapter,
+                  enable_prompt_embeds=args.enable_prompt_embeds)
     elif args.gate == "C-arithmetic-score":
         if not all((args.probe, args.source, args.archive, args.out)):
             parser.error("C-arithmetic-score needs --probe plan, --source speech audit, --archive Qwen result and --out")
@@ -1780,6 +1842,36 @@ if __name__ == "__main__":
                 from duplex_v2.room_services import trial_identity
                 candidate = trial_identity(args.room_ready, args.ssh_job, args.foreground_job, args.speaker_job, voice)
                 expiry = json.loads(args.room_ready.read_bytes()).get("expires_at_unix")
+        track_b_engine = None
+        if args.track_b_vllm_url and args.track_b_bundle:
+            if not (args.track_b_encoder_path and args.track_b_thinker_path and args.track_b_vllm_model):
+                parser.error("--track-b-vllm-url requires --track-b-bundle, --track-b-encoder-path, --track-b-thinker-path, and --track-b-vllm-model")
+            from duplex_v2.track_b_live import VLLMTrackBAudioNativeEngine
+
+            track_b_engine = VLLMTrackBAudioNativeEngine(
+                vllm_url=args.track_b_vllm_url,
+                vllm_model=args.track_b_vllm_model,
+                encoder_id="whisper-large-v3-turbo",
+                encoder_path=args.track_b_encoder_path,
+                thinker_path=args.track_b_thinker_path,
+                projector_checkpoint=args.track_b_bundle,
+                downsample_factor=4,
+                device=args.track_b_device,
+            )
+        elif args.track_b_bundle:
+            if not (args.track_b_encoder_path and args.track_b_thinker_path):
+                parser.error("--track-b-bundle requires --track-b-encoder-path and --track-b-thinker-path")
+            from duplex_v2.track_b_live import TrackBAudioNativeEngine
+
+            track_b_engine = TrackBAudioNativeEngine(
+                encoder_id="whisper-large-v3-turbo",
+                encoder_path=args.track_b_encoder_path,
+                thinker_path=args.track_b_thinker_path,
+                stage2_bundle=args.track_b_bundle,
+                talker_bridge_checkpoint=args.track_b_talker_bridge,
+                downsample_factor=4,
+                device=args.track_b_device,
+            )
         asyncio.run(run(args.ssh_job, 8876 if args.port is None else args.port, args.credentials, args.out,
                         speaker_service,
                         reference, reference_identity, args.with_microphone,
@@ -1802,7 +1894,13 @@ if __name__ == "__main__":
                         prosody_tags=args.prosody_tags,
                         s1_micro_tools=args.s1_micro_tools,
                         shadow_s2=args.shadow_s2,
-                        voice_bank_manifest=args.voice_bank))
+                        voice_bank_manifest=args.voice_bank,
+                        natural_persona=args.natural_persona,
+                        track_b_engine=track_b_engine,
+                        neural_vad=args.neural_vad,
+                        silero_vad_onnx=args.silero_vad_onnx,
+                        skip_local_s2=args.skip_local_s2,
+                        audio_router_head=args.audio_router_head))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):
             parser.error("C-live-heldout requires --qwen-workspace-id and --out")

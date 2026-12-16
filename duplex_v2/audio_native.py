@@ -15,7 +15,7 @@ _FREEZE_EXPERT_RE = re.compile(r"(?:^|\.)mlp\.experts\.")
 _ENCODER_LORA_RE = re.compile(r"^audio_encoder\..*lora_(?:A|B)\.")
 _STAGE1_ALLOWED_RE = re.compile(r"^audio_projector\.")
 _STAGE2_ALLOWED_RE = re.compile(
-    r"^(?:audio_projector\.|.*lora_(?:A|B)\.|lm_head\.|neural_talker\.)"
+    r"^(?:audio_projector\.|.*lora_(?:A|B)(?:\.|$)|lm_head\.|neural_talker\.)"
 )
 
 
@@ -47,6 +47,14 @@ class ThinkerSpec:
 
 
 ENCODER_CATALOG: dict[str, AudioEncoderSpec] = {
+    "nemotron-fastconformer-0.6b": AudioEncoderSpec(
+        encoder_id="nemotron-fastconformer-0.6b",
+        model_repo="nvidia/nemotron-3.5-asr-streaming-0.6b",
+        d_audio=1024,
+        frame_rate_hz=12.5,
+        chunk_ms=80,
+        portable_across_thinkers=True,
+    ),
     "qwen-aut-streaming": AudioEncoderSpec(
         encoder_id="qwen-aut-streaming",
         model_repo="Qwen/Qwen3-Omni-30B-A3B-Instruct",
@@ -75,6 +83,16 @@ ENCODER_CATALOG: dict[str, AudioEncoderSpec] = {
 
 
 THINKER_CATALOG: dict[str, ThinkerSpec] = {
+    "qwen4-35b-a3b": ThinkerSpec(
+        thinker_id="qwen4-35b-a3b",
+        model_repo="Qwen/Qwen4-35B-A3B",
+        tier="small",
+        total_params_b=35.0,
+        active_params_b=3.8,
+        d_model=2048,
+        min_gpus_fp8=1,
+        license="Apache-2.0",
+    ),
     "qwen3.6-35b-a3b": ThinkerSpec(
         thinker_id="qwen3.6-35b-a3b",
         model_repo="Qwen/Qwen3.6-35B-A3B",

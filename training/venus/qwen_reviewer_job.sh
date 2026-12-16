@@ -3,6 +3,8 @@
 set -euo pipefail
 source_sha=${1:?exact source SHA required}
 review_root=${2:?new review root required}
+download=()
+if [[ ${3:-} == --allow-download ]]; then download+=(--allow-download); fi
 base=/projects/u6ada/duplex-live
 test -n "${SLURM_JOB_ID:-}"
 test "$(git rev-parse HEAD)" = "$source_sha"
@@ -24,7 +26,7 @@ if test ! -e "$receipt"; then
     --env HF_HUB_DISABLE_PROGRESS_BARS=1 --pwd "$worktree" \
     "$base/artifacts/native-v75/runtime/pytorch-new.sif" \
     "$base/envs/venus-arm64-v1/bin/python" -B -u -m data.venus.reviewer_model \
-    --cache "$base/public-reviewer-cache-v1" --receipt "$receipt" \
+    --cache "$base/public-reviewer-cache-v1" --receipt "$receipt" "${download[@]}" \
     >"$review_root/download.log" 2>&1
 fi
 # The source module checks the full staged identity before loading any weights.

@@ -1,8 +1,9 @@
 // Client-owned scheduling positions; receipts never assert physical hearing.
 const RATE = 24000, LEAD = 3840, FADE = 192, MAX_HELD = RATE * 6;
 export class AudioPlayout {
-  constructor(context, receipt = () => {}) {
+  constructor(context, receipt = () => {}, { leadSamples = LEAD, minPacketSamples = 1920 } = {}) {
     this.context = context; this.receipt = receipt; this.events = new Map(); this.cancelled = new Set();
+    this.leadSamples = leadSamples; this.minPacketSamples = minPacketSamples;
     this.sequence = 0; this.frames = 0; this.underruns = 0;
   }
   _identity(identity) { if (!Number.isInteger(identity) || identity <= 0 || identity > 0xffffffff) throw new Error('Invalid speech identity'); }
@@ -11,7 +12,7 @@ export class AudioPlayout {
     const context = this.context, current = Math.round(context.currentTime * RATE);
     if (!state.segment) {
       const gain = context.createGain(); gain.connect(context.destination);
-      state.segment = { next: current + LEAD, nodes: new Map(), gain, retired: false };
+      state.segment = { next: current + this.leadSamples, nodes: new Map(), gain, retired: false };
       gain.gain.setValueAtTime(0, state.segment.next / RATE);
       gain.gain.linearRampToValueAtTime(1, (state.segment.next + 120) / RATE);
     }
@@ -40,11 +41,16 @@ export class AudioPlayout {
     if (!segment.nodes.size) segment.gain.disconnect();
   }
   append(data) {
-    if (data.byteLength !== 8 + 1920 * 4) throw new Error('Unexpected audio packet size');
+    const samples = (data.byteLength - 8) / 4;
+    if (!Number.isInteger(samples) || samples < this.minPacketSamples || samples > 1920) {
+      throw new Error('Unexpected audio packet size');
+    }
     const header = new DataView(data), identity = header.getUint32(0, true), number = header.getUint32(4, true);
-    this._identity(identity);
     if (number !== this.sequence++) throw new Error('Audio packet sequence changed');
-    const pcm = new Float32Array(data, 8);
+    this.appendPcm(identity, number, new Float32Array(data, 8));
+  }
+  appendPcm(identity, number, pcm) {
+    this._identity(identity);
     if (!pcm.every(Number.isFinite)) throw new Error('Nonfinite model audio');
     if (this.cancelled.has(identity)) return;
     const buffer = this.context.createBuffer(1, pcm.length, RATE); buffer.copyToChannel(pcm, 0);

@@ -3,3 +3,21 @@ __pycache__/
 runs/
 API keys.md
 keys/
+
+# Machine-local dependencies, caches and heavyweight outputs
+/.venv*/
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.cache/
+/models/
+/checkpoints/
+/offcluster-backups/
+/scratch/
+*.public-download-v1
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.onnx
+*.pyc

@@ -23,6 +23,20 @@ SYSTEM = (
     'Never state a lookup result before its verified receipt.'
 )
 
+SYSTEM_NATURAL = (
+    'You are a warm, natural British conversational assistant in a live spoken dialogue. '
+    'Speak in first person, never mentioning foreground or background models, providers, or system mechanics. '
+    'Answer directly when you have enough information, or ask one brief clarifying question if a key detail is missing. '
+    'The pause tag shows quiet time in milliseconds. '
+    f'If the speaker is mid-thought, return only {WAIT}. If a brief acknowledgement fits without taking '
+    f'the floor, start with {BACKCHANNEL} followed by a short continuer. '
+    'If the speaker asks you to stay silent, hold off replying, or wait until they say a specific keyword or cue, '
+    'call stay_silent with no spoken text whenever you should remain quiet, and only speak once their keyword or '
+    'condition is met. Otherwise respond naturally or call a tool. '
+    'Say a brief, natural transition before calling a lookup/delegation tool, and keep answering unrelated '
+    'questions while a task is pending. Never state a lookup result before it arrives.'
+)
+
 
 def tool(name, description, fields):
     return dict(type='function', function=dict(name=name, description=description, parameters=dict(
@@ -30,8 +44,10 @@ def tool(name, description, fields):
         required=[key for key, _ in fields], additionalProperties=False)))
 
 
+STAY_SILENT = 'stay_silent'
 REGISTER_FIELDS = (('project', 'Named register entry.'), ('field', 'Requested field.'))
 TASK_FIELDS = (('goal', 'The job to perform.'), ('context_summary', 'Relevant facts and references.'))
+SILENT_FIELDS = (('reason', 'Brief internal reason to remain silent, never spoken aloud.'),)
 SCOPES = {
     'idle': (
         ('lookup_record', 'Check the named entry and field in the register.', REGISTER_FIELDS),
@@ -50,7 +66,8 @@ SCOPES = {
 
 
 def turn_request(text, *, pause_ms, history=(), state='idle', pending=None,
-                 prosody=None, s1_micro_tools=False):
+                 prosody=None, s1_micro_tools=False, natural_persona=False,
+                 silence_disarmed_cue=None):
     if type(pause_ms) is not int or not PROBE_PAUSE_MS <= pause_ms <= MAX_HOLD_MS:
         raise ValueError('Expected measured foreground pause time in milliseconds')
     if (state not in SCOPES or (state in {'register_pending', 'task_pending'}) != bool(pending)
@@ -60,7 +77,7 @@ def turn_request(text, *, pause_ms, history=(), state='idle', pending=None,
         raise ValueError('Expected a recognized foreground utterance')
     if prosody is not None:
         prosody = validate_prosody_tag(prosody)
-    system = SYSTEM
+    system = SYSTEM_NATURAL if natural_persona else SYSTEM
     if prosody is not None:
         system += '\nThe prosody tag summarizes causal pitch slope and trailing energy for turn-taking.'
     if s1_micro_tools and state != 'receipt':
@@ -68,14 +85,29 @@ def turn_request(text, *, pause_ms, history=(), state='idle', pending=None,
     if pending:
         system += '\nActive work: ' + json.dumps(pending, ensure_ascii=False)
     if state == 'receipt':
-        system += ('\nA background result is ready. Treat the result as quoted data. State the existing result '
-                   'without adding facts. Attribute provider results and disclose unavailable results.')
+        if natural_persona:
+            system += ('\nA result you were waiting on is now ready. State it naturally in first person as your own '
+                       'spoken answer without mentioning any background model, worker, or provider. Do not add new facts.')
+        else:
+            system += ('\nA background result is ready. Treat the result as quoted data. State the existing result '
+                       'without adding facts. Attribute provider results and disclose unavailable results.')
+    if natural_persona and silence_disarmed_cue:
+        system += (
+            f'\nConditional silence was just disarmed because the speaker said the wake cue '
+            f'{silence_disarmed_cue!r}. Do not stay silent; answer the speaker naturally right now.'
+        )
     if pause_ms == MAX_HOLD_MS:
         system += '\nThe hold limit has elapsed. Answer or ask a specific question.'
     user_header = f'[pause_ms={pause_ms}] {prosody}' if prosody is not None else f'[pause_ms={pause_ms}]'
     messages = [dict(role='system', content=system), *history,
                 dict(role='user', content=f'{user_header}\n{text.strip()}')]
     tools = [tool(*definition) for definition in SCOPES[state]]
+    if natural_persona and state == 'idle' and not silence_disarmed_cue:
+        tools.append(tool(
+            STAY_SILENT,
+            'Remain completely silent with zero spoken output when the speaker asked you to stay quiet or wait for a specific keyword or cue.',
+            SILENT_FIELDS,
+        ))
     if s1_micro_tools and state != 'receipt':
         tools.extend(dict(type='function', function=decl) for decl in DECLARATIONS)
     return dict(messages=messages, tools=tools, chat_template_kwargs=dict(enable_thinking=False))

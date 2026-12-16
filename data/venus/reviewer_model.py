@@ -51,7 +51,8 @@ def verify_ready(directory,receipt):
 
 
 def main(a):
-    from huggingface_hub import snapshot_download,constants
+    from huggingface_hub import constants
+    from evals.storage_policy import snapshot
     pin=check_pin(json.loads(PIN.read_text()))
     checked=[]
     for value in (constants.HF_HOME,constants.HF_XET_CACHE,os.environ['TMPDIR']):
@@ -64,7 +65,7 @@ def main(a):
     print(json.dumps(dict(cache_write_preflight=True,paths=checked)),flush=True)
     if a.cache_preflight_only:return
     if a.receipt.exists():raise ValueError('Preserve existing download receipts')
-    directory=snapshot_download(repo_id=REPO,revision=REVISION,token=False,
+    directory=snapshot(REPO,revision=REVISION,token=False,allow_download=a.allow_download,
         cache_dir=str(a.cache),allow_patterns=[r['path'] for r in pin['files']],max_workers=4)
     rows=[]
     for row in pin['files']:
@@ -73,7 +74,7 @@ def main(a):
             raise ValueError('Actual public model hash/size differs')
         rows.append(dict(path=row['path'],bytes=path.stat().st_size,sha256=digest))
     a.receipt.write_text(json.dumps(dict(repo=REPO,revision=REVISION,pin_sha256=sha(PIN),
-        download_directory=directory,files=rows,all_hashes=True,public_weights_only=True,
+        download_directory=str(directory),files=rows,all_hashes=True,public_weights_only=True,
         authenticated=False,GPU_used=False,external_model_API_calls=0),indent=2)+'\n')
     print(json.dumps(dict(revision=REVISION,files=len(rows),bytes=sum(r['bytes'] for r in rows),all_hashes=True)),flush=True)
 
@@ -82,4 +83,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cache',type=Path,required=True);p.add_argument('--receipt',type=Path,required=True)
     p.add_argument('--cache-preflight-only',action='store_true')
+    p.add_argument('--allow-download',action='store_true')
     main(p.parse_args())

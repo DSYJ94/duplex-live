@@ -26,7 +26,23 @@ def main():
     p.add_argument('--bytes', type=int, required=True)
     p.add_argument('--sha256', required=True)
     p.add_argument('--workers', type=int, default=8)
+    p.add_argument('--allow-download', action='store_true')
     args = p.parse_args()
+    if args.out.is_file():
+        info = args.out.stat()
+        if getattr(info, 'st_flags', 0) & 0x40000000:
+            p.error('Destination is online-only. Choose a local cache or use remote evaluation')
+        with args.out.open('rb') as stream:
+            digest = hashlib.sha256()
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(block)
+        if info.st_size != args.bytes or digest.hexdigest() != args.sha256:
+            p.error('Existing destination does not match the pin')
+        print(json.dumps({'passed': True, 'reused': True, 'bytes': info.st_size,
+                          'sha256': digest.hexdigest()}), flush=True)
+        return
+    if not args.allow_download:
+        p.error('Pinned asset is missing. Use --allow-download to fetch it explicitly')
     url = sys.stdin.read().strip() if args.url_from_stdin else args.url
     parsed = urllib.parse.urlparse(url)
     assert parsed.scheme == 'https' and (parsed.hostname == 'huggingface.co' or

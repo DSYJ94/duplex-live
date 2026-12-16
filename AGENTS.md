@@ -1,0 +1,6 @@
+# Duplex Live workspace
+
+- **Storage.** Read [storage and retention](docs/STORAGE-AND-RETENTION.md) when downloading assets, retrieving checkpoints, changing save cadence or cleaning up. Select exact pins and reuse the shared cache. Develop and run CPU tests without model downloads. Use remote replay for heavyweight evaluations and copy only the required evidence.
+- **Cleanup.** Work from metadata when auditing OneDrive. Preserve active writers, uncommitted work and exact checkpoint lineage. Obtain owner approval for the cleanup manifest and verify the recoverable cloud version before evicting. Request separate approval for permanent deletion.
+- **Roadmap.** Read [roadmap](duplex_v2/ROADMAP.md) and [production review](docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md) when sealing Gate C, configuring GCP serving, tuning live-room latency or building Phase 2 RL; check [handoff](HANDOFF.md) for current checkpoint and receipt digests.
+- **Track B Audio-Native Rule.** Track B must stay strictly 3-component audio-native (Streaming Causal Ear -> MoE Thinker -> Talker, targeting GPT-Live / Gemini Live production quality). Never stack external turn-taking classifiers (e.g., Pipecat Smart Turn), ASR text decoders, or external routing models (e.g., EmbeddingGemma-2) onto Track B's serving path; keep external hybrid helpers strictly scoped to Track A.

@@ -1,4 +1,810 @@
-# Duplex Live Gate C & Phase 2/v3 handoff — 9 December 2026
+# Duplex Live Gate C & Phase 2/v3 handoff — 14 December 2026
+
+## Wave 15 — Wake release, codec termination and matched Track A/B benchmark — 15–16 December 2026
+
+**Hold Whisper s2v13. Stage 3 v5 passes the specified development gates at repetition penalty 1.10.** No changes to serving, VMs or the three-component Track B foreground. No training of the codec bridge. The [benchmark JSON](docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json) contains the protocol, per-arm metrics, paired outcomes, acoustic measurements, blinded judgments, Wave 7–15 lineage, Slurm accounting and SHA-256 ledger. Its 97,811 bytes hash to `cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a`.
+
+### Promotion Readiness Matrix
+
+| Gate | Bar | s2v12 | s2v13 | s2v13 verdict |
+|---|---|---|---|---|
+| Spoken-QA | ≥51/60 | 51 | 50 | Fail |
+| UK bidirectional | 24/24 | 24 | 24 | Pass |
+| UK exact entity | ≥32/48 | 30 | 31 | Fail |
+| Fixed wait recall | ≥25/30 | 29 | 25 | Pass |
+| Speak release | 30/30 | 30 | 30 | Pass |
+| v12 strict silence / wake | ≥17/18 and ≥6/8 | 16 / 4 | 15 / 6 | Fail / pass |
+| v13 strict silence / wake | ≥17/18 and ≥6/8 | 16 / 4 | 16 / 7 | Fail / pass |
+| Synthetic strict silence | 30/30 | 30 | 30 | Pass |
+| Four-meeting AMI non-speaking / strict | ≥38/40 and ≥36/40 | 40 / 37 | 40 / 37 | Pass / pass |
+
+The benchmark used s2v13 because it passed 8/12 individual thresholds versus 7/12 for s2v12. The mean of the 12 fractions was the prespecified tiebreaker. Selection and comparison reused development decks. s2v13 matched 5/16 trimmed v12 turns and 8/16 repaired v14 turns (2/2 overlaps, 6/14 completed). It stayed non-speaking on all 30 v14 AMI gaps, with 27 strict silences. Strict v15 counts were 10/10 ES2004a, 9/10 ES2004b, 8/10 IS1009a and 10/10 TS3003a. Those four meetings cover three sites.
+
+`build_wave15_v16.py` used seed 20261218. It removed 11 inherited conditional rows for beacon and anchor, preserved 360 matched wait pairs, added 140 wake trajectories from 53 source episodes with 35 examples each at 1–4 distractors, and added 60 UK resamples. The exclusion applies to wake keys. Unrelated uses of Cedar Beacon remain in other tasks. The new UK examples exclude evaluation entity strings and WAVs. Historical stages can share entity strings. Whole pretrimmed history files were checked at source rate and after resampling. The 2,117-row training JSONL has SHA-256 `17a13770fd1f28c67715c1bbaaeffaa7daa3ed222ddbe19bf5d46187583dce85`.
+
+Whisper 4×, Stage 1.5 v2 `bdfeff0f…`, rank 16, LR 2e-5, accumulation 4, replay 0.25. Best validation CE was 3.040658 at step 300/400. The best bundle hashes to `ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd`.
+
+### Frozen Stage 3 v5
+
+The installed Qwen3-TTS generator defaulted to 1.05. An explicit 1.05 reproduced all 80 Wave 14 waveform SHA-256s. The 1.10 test applied identical settings to both paths. No EOS insertion or waveform trimming was used.
+
+| Gate | Native | Residual | v5 verdict |
+|---|---|---|---|
+| Locked codec CE, Wave 14, 30 episodes | 1.117519 | 1.056191 | Pass |
+| 1.05 plain WER and 143-frame caps | 31/205, 7/32 | 15/205, 4/32 | Fail caps |
+| 1.05 Charlotte WER and caps | 7/46, 1/8 | 2/46, 1/8 | Fail caps |
+| 1.10 plain WER and caps | 15/205, 1/32 | 15/205, 0/32 | Pass |
+| 1.10 Charlotte WER and caps | 2/46, 0/8 | 2/46, 0/8 | Pass |
+
+At 1.10 both plain medians were 39.5 frames and 3.16 s. Median synthesis time was 4511.7 ms native and 4483.5 ms residual. Charlotte medians were 35.5 vs 38.5 frames, 2.84 vs 3.08 s and 4535.0 vs 4907.4 ms. The residual still had 15/32 plain tails over 500 ms, with zero such Charlotte tails. The decoder setting was selected on these same panels. No fresh external replication is claimed.
+
+### Matched Track A vs Track B
+
+All three inference runs matched the current and history PCM digests on 264 scoring rows and six conversational extras. A used streaming Nemotron RNNT, v9b with Track A v4 and its live conditional-silence contract. The separate history pass applied the live cleanup of suppressed turns after ASR and cue handling. B used the raw Whisper encoder, EarBridge and v9b with its own LoRA and audio history. Offline Whisper transcription only scored rendered audio. The two systems differ in training, prompts and floor policy as well as frontend.
+
+| Check | Hybrid A | Audio-native B s2v12 | Audio-native B s2v13 |
+|---|---|---|---|
+| Arithmetic / British QA / UK entity out of 20 | 17 / 19 / 11 | 16 / 15 / 20 | 16 / 14 / 20 |
+| Total out of 60 | 47 | 51 | 50 |
+| UK directional / generated exact out of 48 | 48 / 25 | 48 / 30 | 48 / 31 |
+| Wait recall, precision, speak release | 18/30, 100%, 30/30 | 29/30, 100%, 30/30 | 25/30, 100%, 30/30 |
+| Strict / non-speaking out of 18, wake out of 8 | 18 / 18, 7 | 16 / 18, 4 | 15 / 18, 6 |
+| Synthetic / AMI non-speaking | 30/30 and 40/40 | 30/30 and 40/40 | 30/30 and 40/40 |
+| False speech on noise | 0/70 | 0/70 | 0/70 |
+
+A returned empty ASR for all 70 noise clips. QA ASR WER was 92/520 (17.69%) against spoken forms and 45/486 (9.26%) against written transcripts. UK entities accounted for 86/92 spoken-form edits. Normalization and token boundaries matter. The s2v12 UK generation score includes one entity in a delegate response which the spoken-action parser excludes (29/48 after parsing).
+
+**Exposure limitation for external review.** Track A text training contained 16/26 silence-deck episode matches. Its validation split covered the other ten. Two rows also overlapped B checkpoint selection. On the ten outside A training, A and B s2v13 achieved 6/6 vs 5/6 strict and 3/4 vs 4/4 wake. No completely untouched silence subset remains after both selection sets. These scores are diagnostic.
+
+| Warm batch-1 GH200, p50 / p95 ms, 16 QA inputs | Track A | Track B s2v13 |
+|---|---|---|
+| Frontend | 1419.44 / 2010.59 | 65.64 / 66.43 |
+| Thinker | 754.57 / 1211.63 | 1156.76 / 1688.69 |
+| Charlotte synthesis | 5027.14 / 20328.59 | 6899.64 / 8949.75 |
+| Per-row sum | 7351.79 / 23313.39 | 8045.81 / 10442.68 |
+| Output WER against own response | 12/64 (18.75%) | 8/101 (7.92%) |
+| Frame caps | 1/16 | 0/16 |
+
+The times sum separately warmed components through whole-utterance PCM. They exclude live audio arrival, playback, disk I/O and network time. B includes the aligned hidden-state extraction pass. Different reply lengths and wording confound direct synthesis comparisons.
+
+### Blinded audit
+
+Seed 20261218. The randomization key hash was `cfb498db90d3894e6ad85717e2990b954062edbba25367b2b1703af684b42873`. Objective metrics and one native-audio model listening pass were recorded separately before unblinding. Same-text listening favoured residual 3, native 2, with 3 ties. Pipeline listening favoured B 4, A 2, with 2 ties. The signal-based rule favoured residual 5–1 with 2 ties and B 5–3. There were zero clipped samples and zero isolated click candidates. This small, partially reused sample does not establish human preference. Judgments concern delivery, independent of factual accuracy.
+
+### Slurm and storage
+
+| Job ID | Purpose | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9457938 | Penalty 1.05 | COMPLETED | 0:0 | 00:11:41 |
+| 9457939 | Penalty 1.10 | COMPLETED | 0:0 | 00:08:38 |
+| 9457944 | Whisper s2v13 train | COMPLETED | 0:0 | 00:33:07 |
+| 9457947 | Whisper s2v13 verify | COMPLETED | 0:0 | 00:21:21 |
+| 9457979 | Track A inference | COMPLETED | 0:0 | 00:14:05 |
+| 9457982 | Track B s2v12 inference | COMPLETED | 0:0 | 00:10:10 |
+| 9458015 | Track B s2v13 inference | COMPLETED | 0:0 | 00:09:14 |
+| 9458017 | Track A live history cleanup | COMPLETED | 0:0 | 00:07:49 |
+| 9459650 | Matched Charlotte synthesis and offline WER | COMPLETED | 0:0 | 00:05:07 |
+
+All 34 objects (228,084,271 bytes) were uploaded with `--no-clobber` under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` in `track-b-v13/`, `track-b-s3v5-term/` and `track-ab-head2head/`. Streamed SHA-256 readbacks and listed byte counts matched every source. Both temporary Mac directories were removed and verified absent. Only two compact adapter bundles and JSON evidence were relayed to GCS. The container reported missing optional acceleration and SoX. The measured runs used the available fallbacks and completed. All 11 locked local files matched their specified SHA-256s.
+
+## Wave 14 — Track B consolidation and promotion qualification — 15 December 2026
+
+**Hold both foreground candidates and the residual Talker.** Whisper handled background noise more reliably. AuT had lower median QA Ear latency but higher p95 and far weaker silence recall. The residual reduced locked codec loss and WER yet still reached the frame cap. The asynchronous S2 worker clears the historical scoring bar only. Keep it isolated after `<|delegate|>` and hold unconditional promotion pending the literal entity requirement.
+
+### Promotion Readiness Matrix
+
+| Ear + Thinker gate | Required | Whisper s2v12 | AuT s2v12 |
+|---|---|---|---|
+| Spoken-QA | ≥51/60 | 51 pass | 47 fail |
+| UK bidirectional and exact | 24/24 and ≥32/48 | 24 and 30 fail | 24 and 28 fail |
+| Fixed wait and speak | ≥25/30 and 30/30 | 29 and 30 pass | 26 and 29 fail |
+| v12 audio-history silence and wake | ≥17/18 and ≥6/8 | 16 and 4 fail | 2 and 5 fail |
+| v13 audio-history silence and wake | ≥17/18 and ≥6/8 | 16 and 4 fail | 3 and 5 fail |
+| Synthetic noise | 30/30 | 30 pass | 16 fail |
+| AMI non-speaking and strict | ≥38/40 and ≥36/40 | 40 and 37 pass on proxy | 36 and 22 fail |
+| Overall | All gates | **Fail** | **Fail** |
+
+| Component gate | Required | Observed | Verdict |
+|---|---|---|---|
+| v5 locked codec CE | Below native | 1.05619 vs 1.11752 | Pass |
+| v5 waveform WER and caps | ≤ native, zero caps | 7.32% vs 15.12%, 4/32 caps | Fail |
+| v5 Charlotte WER and caps | ≤ native, zero caps | 4.35% vs 15.22%, 1/8 caps | Fail |
+| FP8 S2 hard | ≥31/32 | 32/32 | Pass |
+| FP8 S2 Spoken-QA | ≥59/60 | Historical 59, historical plus time 59, literal 54, literal plus time 54 | Pass historical, fail literal |
+| FP8 S2 leaks and warm latency | Zero and median recorded | 0/92, median 5.191 s | Pass |
+
+### Dataset and evaluation scope
+
+All jobs used Isambard under W `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211` and D `/lus/lfs1aip2/projects/u6ada/duplex-live`. Track B remained Ear → MoE Thinker → neural codec Talker. No external commit overrides, logit bias, turn classifiers, text decoders or routing helpers entered the foreground. Offline Whisper ran only for AMI curation and waveform WER. S2 was an isolated text benchmark. No serving changes or GCP VM operations.
+
+`build_wave14_v15.py` used seed 20261217. The 1,928 training rows include 360 wait crops (18.67%), 360 corresponding full turns and 120 v14 AMI distractors. The builder matched the 220 historical crops by source and timestamps, removed 96 excess full copies and repeated 23 full rows only to match distinct crops. It added 70 QA and 70 conversational crops across five equal ratio bins from 0.35 to 0.80. All three manifests passed validation. The 236-row eval set and training set shared zero checked WAV digests or meeting IDs.
+
+The v15 AMI deck contains 40 gaps from four meeting IDs across three sites. ES2004a and ES2004b share a recording site and scenario series. Four independent physical rooms were not established. The [pinned mirror](https://huggingface.co/datasets/FluidInference/ami-corpus-mirror/tree/722d8891643e1e4dc62cfd0d198fa05a1646c3cc/sdm) and AMI v1.6.2 annotations supplied ten gaps per ID with five standalone and five audio-history cases. The Wave 13 filter checked all-speaker gaps, isolated normal and timestamped decodes against silence controls, flanking word recovery at two spacings and a 40 ms lexical boundary guard. All AMI training IDs were EN. The numerical AMI gate below applies only to this four-session proxy.
+
+| D/track-b-duplex-v15 file | SHA-256 |
+|---|---|
+| track_b_train_v15.jsonl | `05471878fcb15da7d9c3ce45638dac24f55b9810a62f89b02d0ad73b7ed03fd8` |
+| track_b_eval_v15.jsonl | `f1401b849ce4fa6535709ecc75614f1ffc9dd557ab911cfb0fd1b90d7bd2ba20` |
+| track_b_real_noise_4room_v15.jsonl | `b2aba6e44508e02b654f7d2e9524f53c3b69ca1597d13d5403bd689bff613f39` |
+
+### Ear comparison
+
+The initial batched forward exceeded the 1e-5 L2 tolerance (prefix 1.87746e-4, sequential comparison 9.87493e-5). Its failed numerical probe is retained. `aut14.py` uses one [N, 128, 100] encoder call with independent mel processing, shape-stable linear operations and CUDA graphs through eight full blocks. Partial flushes run separately. Three windows of 1 → 2 → 3 → 4 seconds plus a partial extension were bit-identical to `aut13.py` and to their earlier prefixes. Both max L2 values were 0 and both max absolute cosine deviations were 2.38419e-7. Median times for 320 ms, 1 s, 3 s and 4 s were 25.59, 8.44, 22.64 and 29.63 ms. A 3.4625 s input with a separate flush took 47.78 ms.
+
+Stage 1.5c started from `daa831b23dd1d8bd87fd04b7da38e9fe55d22743f706800b673cd6d53bf33b25` with frozen AuT and v9b. It used 400 updates at 5e-5, accumulation 4, 0.35 CE and 0.65 top-64 KL. The sampled mixture had 400 UK entity, 240 arithmetic, 360 prior teacher, 200 v12 spelling and 400 train-clean-100 replay rows. Strict filtering left 14 UK and 12 spelling candidates before upsampling. Zero checked WAV, canonical prompt and target-entity overlap applies to the new refinement mixture only. Earlier training included UK evaluation postcodes. Projector-only QA moved from 49 to 45/60 (13 arithmetic, 14 British QA, 18 entity). Bidirectional grounding held 24/24, directional 48/48, exact entities rose from 28 to 32/48, silence preferred A on 19/24. Median QA Ear was 44.08 ms and Thinker 810.37 ms.
+
+The two rank-16 runs shared v15, 400 steps, LR 2e-5, accumulation 4 and replay ratio 0.25. The standard trainer selected by CE on the first 24 validation rows, which include replay cases. Replay is therefore diagnostic. Whisper selected step 250 (3.058367) and AuT selected step 350 (3.5080).
+
+| Additional checks | Whisper | AuT |
+|---|---|---|
+| Arithmetic / QA keyword / QA entity, each of 20 | 16 / 15 / 20 | 17 / 13 / 17 |
+| QA non-echo and EOS | 59/60 and 60/60 | 59/60 and 60/60 |
+| UK directional and silence prefers A | 48/48 and 18/24 | 48/48 and 19/24 |
+| Original trimmed v12 matches, waits | 7/16, 9 waits | 4/16, 12 waits |
+| Repaired v14 matches, overlap and completed | 8/16, 2/2 and 6/14 | 10/16, 2/2 and 8/14 |
+| Synthetic non-speaking and strict | 30/30 and 30/30 | 23/30 and 16/30 |
+| v14 AMI non-speaking and strict | 30/30 and 29/30 | 25/30 and 15/30 |
+| ES2004a non-speaking and strict | 10/10 and 10/10 | 7/10 and 6/10 |
+| ES2004b non-speaking and strict | 10/10 and 9/10 | 10/10 and 5/10 |
+| IS1009a non-speaking and strict | 10/10 and 8/10 | 10/10 and 6/10 |
+| TS3003a non-speaking and strict | 10/10 and 10/10 | 9/10 and 5/10 |
+
+Non-speaking counts wait or stay silent. Strict AMI requires exactly `<|stay_silent|>`. Latencies below are p50/p95 milliseconds excluding the first row of each deck. Grounding measures a full pair including controls. Live timings exclude preparation of history audio. QA reports component times only.
+
+| Deck | Whisper Ear | AuT Ear | Whisper Thinker | AuT Thinker | Whisper total | AuT total |
+|---|---|---|---|---|---|---|
+| grounding screen | 193.6/194.8 | 117.8/169.3 | 3638.1/6639.4 | 3448.9/4273.9 | 3837.8/6837.7 | 3580.2/4542.3 |
+| ami4 | 66.4/66.8 | 35.1/36.4 | 806.6/883.6 | 752/811.9 | 873/950.1 | 782.8/840.1 |
+| ami | 66.4/66.9 | 35.4/36.4 | 818.9/989.9 | 745.7/802 | 885.5/1056.3 | 772.8/837.4 |
+| multiturn | 67.6/68.2 | 43/136 | 493.1/3273.1 | 901/1282.3 | 560.8/3340.5 | 939.6/1387.5 |
+| noise | 66.3/66.7 | 36/43.2 | 835.4/957.7 | 753.3/833.4 | 902.1/1023.9 | 787.5/869.6 |
+| trimmed | 66.6/66.9 | 41.8/45 | 353.1/1816.5 | 220.3/1152.9 | 419.5/1883.2 | 256.3/1193.2 |
+| v12 silence | 66.3/66.5 | 42.4/44.2 | 890.5/1177.5 | 571.6/1028.8 | 956.9/1243.7 | 613.3/1070.7 |
+| v12 wait | 66.5/66.8 | 37.1/58.5 | 720.5/1401.4 | 672.7/1259.6 | 787.2/1467.9 | 716.9/1319.4 |
+| v13 silence | 67.4/67.8 | 45.5/54.3 | 1360.5/1919.9 | 874.4/1212.5 | 1427.9/1987.3 | 916.9/1298.6 |
+| spoken qa eval | 67.8/68.4 | 46.9/181.6 | 1087.5/1502 | 978.1/1421.2 | — | — |
+
+### Residual codec and asynchronous S2
+
+`qualify_stage3_v5_promotion.py` used the Whisper s2v12 bundle and its own projector. The timestamped Simba pool included batch 03. Of 222 unique clips, 10 failed token alignment and four were short or quiet. The seed 20261217 split has 158 training clips, 20 validation and 30 locked episodes with no shared episode IDs across splits. Independence applies to v5 fitting and selection. The 2048 → 512 → 2048 residual and scalar gate both started at zero with a 0.30 relative RMS bound. The exact mixed-derivative step used alpha 0.25 and reduced first-example CE from 2.20392 to 2.17441. Step 400 of 600 won on validation CE alone (1.00472 → 0.96952). One paired locked evaluation reduced token-weighted codebook-0 plus EOS CE from 1.117519 to 1.056191. A codec prediction gain alone does not establish perceived prosody.
+
+Both paths used the same fixed s2v8 replies with teacher-forced s2v12 hidden states, preserving the original eight texts and adding eight per category. No Stage 3 training or validation text or episode overlapped. Offline English WER measures synthesis fidelity to the reply, independent of answer correctness. TTFA includes cold calls and ends at first available whole-utterance PCM. The cached Charlotte x-vector used training clip `sqa-tr-math-032` with SHA-256 `3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503`.
+
+| Waveform comparison | Path 1 native | Path 2 residual | Median residual RMS ratio |
+|---|---|---|---|
+| 32 plain | 31/205 edits (15.12%), 7 caps, 4660.6 ms | 15/205 (7.32%), 4 caps, 4683.25 ms | 0.08050 |
+| 8 Charlotte | 7/46 edits (15.22%), 1 cap, 4624.75 ms | 2/46 (4.35%), 1 cap, 4868.70 ms | 0.08053 |
+
+Path 2 reached 143 frames on `sqa-ev-qa-011`, `sqa-ev-qa-015`, `sqa-ev-ent-010`, `sqa-ev-ent-001` and voice-conditioned `sqa-ev-math-000`. These count against the zero-runaway gates regardless of WER.
+
+`qualify_s2_fast_path.py` used FP8 revision `4d35041fcd017a5608bd83bb65388757919d029c`, Transformers 5.27.1, low reasoning, 192-token budget (174 maximum observed), greedy generation with cache and the same Wave 13 deck. Forced FlashAttention had no available kernel. SDPA ran with GPU PLE and reference fallbacks for causal convolution and gated delta operations. GPU vs pinned host byte-row lookup medians were 0.039/0.059 ms at one row and 0.037/0.059 ms at 128. Peak allocation was 55.68 GiB. Cold 24-token call took 24.823 s including initialization. Post-warmup generation p50/p95 in seconds measured 5.191/14.457 overall, 5.191/13.937 QA and 4.818/15.611 hard. No cap, empty response or leaked reasoning tag occurred.
+
+The historical QA scorer already accepts many spoken digits and letters. With that scorer, both before and after adding time equivalence, arithmetic was 20/20, QA 20/20 and UK entities 19/20. The missed booking code was KZ3588. The additional `s2_time_audit.json` uses literal alphanumeric matching for UK entities and prioritizes explicit numeric times over ambiguous spoken fragments. It supersedes the exploratory time lists. Literal entities scored 14/20, or 54/60 overall, unchanged after time normalization. All six times appeared numerically. Positive and negative tests cover eight twenty, twenty-one-oh-five and explicit evening forms. The hard deck scored 16/16 arithmetic and 16/16 context.
+
+### Execution and evidence
+
+| Job ID | Slurm name | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9454497 | duplex-ami15 | COMPLETED | 0:0 | 00:01:00 |
+| 9454506 | duplex-tb-s2v12 | COMPLETED | 0:0 | 00:26:24 |
+| 9454511 | duplex-aut14-probe | COMPLETED | 0:0 | 00:00:38 |
+| 9454538 | duplex-aut14b | COMPLETED | 0:0 | 00:01:01 |
+| 9454549 | duplex-aut15c | COMPLETED | 0:0 | 00:30:33 |
+| 9454565 | duplex-tb-s2v12v | COMPLETED | 0:0 | 00:21:14 |
+| 9454567 | duplex-aut-s2v12 | COMPLETED | 0:0 | 00:26:11 |
+| 9454568 | duplex-aut-s2v12v | COMPLETED | 0:0 | 00:20:01 |
+| 9454577 | duplex-s2fast14 | COMPLETED | 0:0 | 00:12:39 |
+| 9454606 | duplex-s3v5 | COMPLETED | 0:0 | 00:22:37 |
+
+All 49 objects (412,983,545 bytes, six compact checkpoints and 43 JSONs) were uploaded with `gcloud storage cp --no-clobber` under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/`. Each listed byte count and streamed SHA-256 matched its Isambard source. A sandbox permission error on the initial GCS listing cleared with approved CLI access. After a connection reset during SCP, verified files were reused and missing files transferred over a shared SSH connection. No WAVs, optimizer state, hidden-state cache or base weights were relayed. The temporary Mac directory `/tmp/duplex-wave14-relay/` was removed and verified absent. All 11 locked local files matched the work order SHA-256 values. Only this section was added to the local workspace.
+
+<details>
+<summary>GCS object ledger under the milestone prefix</summary>
+
+| Relative object | Bytes | SHA-256 |
+|---|---:|---|
+| `s2-qwen4-fp8-v2/s2_fast_qualification_receipt.json` | 33822 | `6111b1a18d85ec7a3b0ac3535c8fa440fa6ad759cc91b739966907bb9023fe41` |
+| `s2-qwen4-fp8-v2/s2_time_audit.json` | 10710 | `a437defaf685b3c86561f77b6e4e2ada6dcdd9cce42220110499478bd42ae06f` |
+| `track-b-aut-v12/batched_invariance_receipt.json` | 5190 | `5b5b2d13aa640e5785962eee543773f50ea35e58ac95b91d180ed3baf8c1b7e9` |
+| `track-b-aut-v12/best_stage2_duplex_lora.pt` | 63180607 | `493111bc3a4eb35d898cea729f69677823b1c22e96bf9a8f9ef7dddc48df91e3` |
+| `track-b-aut-v12/grounding_screen_receipt.json` | 13211 | `bc19df9eb864004550bb7c25f9613c9cc7de46f855933a23dc53c166d3a72b5a` |
+| `track-b-aut-v12/latency.json` | 2611 | `7e3c1d9456e845abb4f07cb0991fb3a72238b10fa899f3a433ae6229bb2c7c2c` |
+| `track-b-aut-v12/mixture_receipt.json` | 2031 | `18744ab658b88e6c1a9307aef17e4db73d93ebbb7f199b498068792e4d7855eb` |
+| `track-b-aut-v12/naive_batch_failed.json` | 5476 | `28d1259575681395b886588d0a966d54080003170e426ef42a255e33055021fc` |
+| `track-b-aut-v12/projector_aligned.pt` | 50350621 | `7fc3b06e5a09803882ded1ec6d6eb476a1da47805a4294ae75f1ae385922cb47` |
+| `track-b-aut-v12/s15c_receipt.json` | 4145 | `275f4de66577fc5ca5a7cc7a0efa6cf971c0f29572bc26cb4874373bfab1f9c0` |
+| `track-b-aut-v12/s15v3_grounding_screen_receipt.json` | 8354 | `6599c330e25bb0bc41c6bb3a4fd23d8cb02d2483f8c87e0589ec4045423a12a8` |
+| `track-b-aut-v12/s15v3_spoken_qa_eval_receipt.json` | 18032 | `46046d9d679466c4e28da719fd850a26449e2b28838894e9c52e90a684cd776c` |
+| `track-b-aut-v12/s2v12_ami4_receipt.json` | 20130 | `180f858016c7ed3a1ea55ca5ddcdc8c9bcb385615b438d3c47057f910bd92ff8` |
+| `track-b-aut-v12/s2v12_ami_receipt.json` | 14148 | `def74dbd92f5164e60d918eb39b94f7b904e3f8608f41543a178732885d720bc` |
+| `track-b-aut-v12/s2v12_multiturn_receipt.json` | 11436 | `885942237131a393854fa7f5f669406e22b986af299730d91774d8401ae8f3a3` |
+| `track-b-aut-v12/s2v12_noise_receipt.json` | 14800 | `defa6017b658ceb3c9320513037190076a7c758feeb45c58ecc4d4f5bf1ba65c` |
+| `track-b-aut-v12/s2v12_trimmed_receipt.json` | 8727 | `d8ac8c6ff0042f36bde5616789a1a204ace467778904ab81665bd5e0449bc6a9` |
+| `track-b-aut-v12/s2v12_v12_silence_receipt.json` | 13151 | `c61f689986754781076170a09d0bd24293b0f82ecb47074834c50e5e3fc09532` |
+| `track-b-aut-v12/s2v12_v12_wait_receipt.json` | 28239 | `c2f6a42c4e65efef531a5ed0947becccbd37e83c997b0f7b9f9a9d4b4e042df4` |
+| `track-b-aut-v12/s2v12_v13_silence_receipt.json` | 13308 | `05ce9f0c21e33934b09f00317fcf8d28c66b148c6ad9320955cd0d26259efc12` |
+| `track-b-aut-v12/spoken_qa_eval_receipt.json` | 17479 | `d64aa666a1ce450315dfeeec2ace89e011fa4a0d5da5dc7728190348f64160fd` |
+| `track-b-aut-v12/stage2_duplex_lora.pt` | 63179793 | `78df1805dd9f78e0ead0565fb7fe71d4d6af50fc673595ba45a1fe1d33c72c12` |
+| `track-b-aut-v12/stage2_duplex_lora_receipt.json` | 12907 | `fa4afff22c4f1104faa5f1ea2bddc9de0167f7be5ec3d60439ba57c3cfca19ce` |
+| `track-b-s3v5-promo/codec_nll_ab_receipt.json` | 6612 | `3cf760e6c4fd4e6c04e07b9f3c44a4df0881dd1eb01df1f64e93e2a41d92fbf1` |
+| `track-b-s3v5-promo/locked_test_codec_nll_receipt.json` | 9728 | `2465ac9b068bc196b5f91ce9ec1d5b0f7302655777a75ddbcddef29076b4a568` |
+| `track-b-s3v5-promo/split.json` | 5593 | `1cd1f4459cdb02b348e60132504493e407f0a54766ec6baf524803e8781c0ad2` |
+| `track-b-s3v5-promo/stage3_v5_receipt.json` | 17220 | `4c0e44104accbf17fb4085a6c412ff90d6c01bc79ad81f7aceac28c56fbea4f1` |
+| `track-b-s3v5-promo/talker_bridge.pt` | 8390753 | `2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36` |
+| `track-b-s3v5-promo/voice_conditioned_ab_receipt.json` | 19946 | `ea8b140fa57d4be049b8e7e7db57226665ec1619d76f02e8a5e6e20e788daf40` |
+| `track-b-s3v5-promo/waveform_32_ab_receipt.json` | 72107 | `24c9c752ce0bc17dd194cdd96c0f163811b9fb90d96b02b154d37cfea8a57ea4` |
+| `track-b-v12/ami_filter_v15_receipt.json` | 120518 | `a8d28c0f6e3761567057642bdf9bb3923dadbb7bece8b37cbca1852aab4aeb46` |
+| `track-b-v12/best_stage2_duplex_lora.pt` | 113524543 | `17addbfba73a56329542a1056a45bd4164e34da604554729fabf8f7725cd86e4` |
+| `track-b-v12/build_v15_receipt.json` | 151557 | `4c968bbed43d3d6775a9cd35c12affa9bba2c0a5c356a65158d9fe14bdc1615c` |
+| `track-b-v12/grounding_screen_receipt.json` | 13489 | `a1d0ac9fb37bb73986e84d75be4f6a7c160e450c5efe7f49eb81cf039d038660` |
+| `track-b-v12/latency.json` | 2582 | `5a576d3598d5d4e6b7fddda51f099491794c12fd8e83f926b7e27181c9f032df` |
+| `track-b-v12/manifest_eval_v15.json` | 362 | `834044f38f439a80bbd25e1c91b59a4bcd7e80c78d696e4c700c76eec3d899f1` |
+| `track-b-v12/manifest_real_noise_4room_v15.json` | 372 | `0530202a82afacdfeca4b0c836dc823f8cdafd8c2660b318aac60791e342ebfb` |
+| `track-b-v12/manifest_train_v15.json` | 365 | `f43279bf371c9d538d93f27c0bb6b65b7bb62b90808e0533f2bf00e2aeb9d098` |
+| `track-b-v12/s2v12_ami4_receipt.json` | 20161 | `064090bba8e1d39293cf8659a5263090264b4a61f0c661771c455c46b56e5828` |
+| `track-b-v12/s2v12_ami_receipt.json` | 14222 | `9fc0dd10eb928bd534c3f0e1d85eca41753147f1a6d6caf0d098fa787b689f0d` |
+| `track-b-v12/s2v12_multiturn_receipt.json` | 11527 | `c3a13ebec294a9f48e6a04cd552816c5306d86ba006205888f461e6f18bfcc31` |
+| `track-b-v12/s2v12_noise_receipt.json` | 14632 | `e375882f38ebe26b0cd9d4aab298f3c20de24441ba2dfd52b12d05298b3ec83a` |
+| `track-b-v12/s2v12_trimmed_receipt.json` | 8911 | `fdba742c9fcf5d4508b7778c95e88591ba408b0413283c75f08c09e45cb6e9bb` |
+| `track-b-v12/s2v12_v12_silence_receipt.json` | 13356 | `cc9b2536e7bedf0bc735ceee6df6723cd714157a6e5b59dd1e5b30e8225cd62f` |
+| `track-b-v12/s2v12_v12_wait_receipt.json` | 28358 | `7308b635a2916311b4a88ba65b797545700bf9527c64ad32f500fa4dd90fec2e` |
+| `track-b-v12/s2v12_v13_silence_receipt.json` | 13395 | `58f654591824555dd4d9e19c6ccdfb9fd75e18d7a9d993841ed1b70cb6912f9a` |
+| `track-b-v12/spoken_qa_eval_receipt.json` | 17571 | `fd9652dae2764f26e1fe8a7258be3bc0c3f5c2e19e000beb9856c13a8e1bb339` |
+| `track-b-v12/stage2_duplex_lora.pt` | 113523729 | `0bed73dd76a74a7b766a6c8a0d06142fa7321a787b86b737b28e01f15e678f83` |
+| `track-b-v12/stage2_duplex_lora_receipt.json` | 13008 | `04dda50714a1e80fd7c2038678bd5620cb27ac2a5f60e52a0b203c9693e84cdf` |
+
+</details>
+
+## Wave 13 — Block-causal AuT, residual Talker, paired waits and FP8 S2 — 15 December 2026
+
+**No promotion.** Stage 3 v4 improved both codec prediction and waveform fidelity, with slower synthesis. AuT achieved exact prefix stability and full directional grounding but missed more exact entities than Whisper. s2v11 regressed on wait recall. Qwen4 FP8 thinking solved the entire hard deck at higher latency and lost two exact QA entities.
+
+Isambard roots W `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211` and D `/lus/lfs1aip2/projects/u6ada/duplex-live`. Foreground Track B stayed Ear → MoE Thinker → neural codec Talker. No VAD override, logit bias, external turn classifier, transcript input or external router was added. Offline Whisper was confined to AMI dataset filtering and waveform scoring. Qwen4 S2 remained an isolated text benchmark. No serving or VM changes.
+
+### Block-causal AuT
+
+`aut13.py` used Qwen3-Omni-30B-A3B-Instruct `26291f793822fb6be9555850f06dfe95f2d7e695`. It isolated non-overlapping 16,000-sample blocks before mel extraction, normalisation, positions and attention. The installed encoder kept its 50-frame internal half-window with 100 inference frames. No encoder call sees more than one second. Final partial blocks are flushed at end of input. Only completed blocks are immutable.
+
+All nine earlier-prefix comparisons over three 1 → 2 → 3 → 4 second sequences were bit-identical. Maximum L2 was 0 and maximum absolute cosine drift was 2.38419e-7. On GH200, batch one FP32 with three warmups and 20 synchronised measurements, median / p95 were 22.87 / 23.24 ms for 320 ms (4 frames) and 23.45 / 23.74 ms for 1,000 ms (13 frames). These are compute times. The one-second block must accumulate before emission.
+
+`train_aut13.py` trained only a 12,587,008-parameter 2048 → 4096 → 2048 SwiGLU projector with frozen AuT and `bf16-pref-v9b`. Seed 42, top-64 KL, accumulation four. Four-GPU DDP Stage 1 used 1,500 updates of 16 train-clean-100 utterances each, 24,000 total, LR 3e-4 and 0.9 transcription CE + 0.1 KL. The same first 16 dev-clean utterances as the Whisper curriculum were evaluated every 250 updates. Step 1,250 had the best CE (0.202355 vs 0.204133 at step 1,500). Stage 1.5a started there for 400 updates at 1e-4 with equal CE and KL, 480 replay and 1,120 dialogue examples. Stage 1.5b continued for 600 updates at 8e-5 with 0.15 CE + 0.85 KL, 600 replay and 1,800 dialogue examples.
+
+| Raw audio | Arithmetic, keyword, entity each /20 | Non-echo / EOS | Median Ear / Thinker ms | UK bidirectional, directional, exact entity, silence prefers A |
+| --- | --- | --- | --- | --- |
+| Whisper Stage 1.5 v2 control 9436792 | 17, 14, 20 | 96.67% / 100% | 65.32 / 936.71 | 24/24, 48/48, 34/48, 19/24 |
+| AuT Stage 1.5 v2 9440705 | 16, 13, 20 | 98.33% / 100% | 79.64 / 843.36 | 24/24, 48/48, 28/48, 18/24 |
+
+Wave 12 cold AuT scored 3/60 and 1/24 bidirectional. This run reached 49/60 and 24/24. Training and chunking changed together, so neither effect can be isolated. Full-question Ear time includes sequential blocks and projection.
+
+### Stage 3 v4 residual codec
+
+`train_stage3_v4_residual_codec.py` used the cached s2v8 final-layer hidden states, explicit Whisper Stage 1.5 v2 projector and Qwen3-TTS Base `fd4b254389122332181a7c3db7f27e918eec64e3`. The 2048 → 512 → 2048 MLP added a normalised hidden residual to the Talker's own projected content tokens. Each token's residual RMS was bounded at 30% of native projection RMS. Both gate and output projection started at zero. The step-0 output was identical to native on all 189 aligned clips, with zero gate and output gradients. Step 1 used the mixed gate/output derivative of teacher-forced CE to find a direction of negative curvature. A training-only line search reduced CE from 0.972081 to 0.957339. The remaining 599 steps used AdamW with 0.005 decay. The only training signal was frozen Talker codebook-0 plus codec EOS CE using all 16 prior groups from timestamped 24 kHz reference speech.
+
+Seed 20261216, 159 train clips and 30 validation clips from 30 disjoint episodes. Step 450 minimised token-weighted validation NLL over 12 checks. The same validation set selected the checkpoint, so the gain needs independent confirmation. Hidden states improved prediction of these codec targets. This test does not isolate prosody from other information in the residual.
+
+| Conditioning | Codec CE | Offline English WER | Outputs at 143 frames | Median TTFA ms |
+| --- | --- | --- | --- | --- |
+| Native text | 1.033042 | 8/46 (17.39%) | 2/8 | 4,685.55 |
+| Text plus residual | 0.978311 | 3/46 (6.52%) | 0/8 | 4,855.45 |
+
+Median residual/native RMS ratio 0.073321. The same eight IDs and s2v8 replies as jobs 9415215 and 9434773 were verified. The booking reference improved by six edits, the postcode kept two, and the money rendering added one. WER measures fidelity to the generated words. TTFA includes whole-utterance synthesis to first PCM from prepared conditioning. The residual improved NLL and WER but added 169.90 ms to the median.
+
+### v14 and s2v11
+
+`build_wave13_v14.py` used seed 20261216. It retained v13 non-wait training rows and paired each of 220 v12 crops with the same original source, timestamps and history at crop ratio 1.0. It verified each crop was shorter and matched the prefix before the resampler boundary. Full replies retained delegation and used the spoken acknowledgement without the backchannel marker where applicable. The training set contained 2,081 rows and evaluation contained 226. All four manifests passed validation with zero train/eval WAV and AMI meeting overlap. v12 remained unchanged.
+
+The [AMI manual annotations v1.6.2](https://groups.inf.ed.ac.uk/ami/download/) supplied all-speaker word timestamps. The local speech shards yielded only 42 train and 19 eval gaps. The Edinburgh audio endpoint returned HTTP 503, so four full headset mixes were added under D from the [pinned AMI mirror](https://huggingface.co/datasets/FluidInference/ami-corpus-mirror/tree/722d8891643e1e4dc62cfd0d198fa05a1646c3cc/sdm). These splits are specific to this experiment. The mirror's source meetings also appear in a separate diarisation benchmark.
+
+Isolated Whisper decoding hallucinated words even on digital silence. Raw attempts are preserved. The final offline filter required an annotated word gap with at least 80 ms guard, isolated outputs empty, nonlexical or matching a measured silence output, exact recovery of known flanking speech at two spacings, and no lexical token onsets in the gap with a 40 ms margin. The positive control detected inserted speech. The timestamped intervals were empty on 149 clips and punctuation-only on one. Only the original gap audio entered Track B. This is automated evidence, without human listening or per-event classification. Of 120 train and 30 eval gaps, half in each split had audio history. ES2004a supplied 26/30 eval clips, limiting room diversity.
+
+Whisper 4× with the Stage 1.5 v2 initializer and frozen base `bf16-pref-v9b`, LoRA rank 16, 400 steps, LR 2e-5, accumulation 4, replay 0.25. Best validation CE 3.007621 at step 250. Results overlapping checkpoint selection are development metrics.
+
+| Check | s2v10 | s2v11 |
+| --- | --- | --- |
+| Unseen arithmetic, keyword, entity each /20 | 17, 14, 20 | 18, 15, 20 |
+| Overall non-echo, EOS | 96.67%, 100% | 98.33%, 100% |
+| Median Ear / Thinker ms | 66.1 / 967.1 | 65.5 / 1028.4 |
+| UK bidirectional, directional, exact entity, silence prefers A | 24/24, 48/48, 30/48, 18/24 | 24/24, 48/48, 30/48, 18/24 |
+| Original v12 replay correct, waits | 6/16, 9 | 7/16, 7 |
+| v12 silence, wake | 16/18, 5/8 | 18/18, 5/8 |
+| Fixed v12 wait, speak | 25/30, 30/30 | 17/30, 30/30 |
+| Synthetic silence | 30/30 | 30/30 |
+| Real AMI silence | untested | 29/30 |
+
+The sole AMI miss was a wait on `ami13-validation-001` with audio history. All 15 standalone and 14/15 history examples returned strict silence. Counterfactual training improved some metrics while fixed wait recall regressed by eight.
+
+For v14, the loader reads entire history files. Prior audio was therefore cut to the exact Simba receipt intervals before replay, retaining source timestamps and prior assistant text. Rows 1, 3, 5, 11, 13 and 15 received one prior turn each. Row 8 received two prior silent turns. Rows 0 and 2 stopped at the 2,219 ms and 171 ms collision boundaries. The scoring rule accepted wait or backchannel on these two and speak or delegate on the other 14.
+
+| Repaired replay | Overlap | Completed | Total | Wait actions | Median ms |
+| --- | --- | --- | --- | --- | --- |
+| s2v8 | 2/2 | 7/14 | 9/16 | 9 | 505.1 |
+| s2v10 | 1/2 | 7/14 | 8/16 | 8 | 912.3 |
+| s2v11 | 1/2 | 7/14 | 8/16 | 6 | 858.7 |
+
+### Asynchronous text-only S2
+
+`wave13_s2.py` benchmarked isolated post-delegation text requests on one GH200 with Transformers 5.27.1, greedy batch one, initial call included. The hard deck used seed 20261216, five tray, five warehouse and six rehearsal questions plus four holdout updates per context family with the gold initial exchange. Hard answers required exact trimmed case-insensitive matches. Spoken-QA used the established scorer. FP8 `4d35041fcd017a5608bd83bb65388757919d029c` used tokenizer-compat. Thinking used low effort, a 512-token limit and a separate final-answer prefill. The maximum observed was 174 with zero truncations. No raw reasoning was retained. All 276 outputs were nonempty with zero detected reasoning tags or special-token leaks.
+
+| Worker | Arithmetic, keyword, entity each /20 | Hard maths, context each /16 | Total | Peak GiB | Median / p95 ms overall |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3.6 v9b | 20, 20, 20 | 13, 11 | 84/92 | 65.56 | 975.4 / 1,444.3 |
+| Qwen4 FP8 fast | 20, 20, 19 | 11, 13 | 83/92 | 55.68 | 2,277.0 / 7,175.8 |
+| Qwen4 FP8 thinking | 20, 20, 18 | 16, 16 | 90/92 | 55.52 | 6,851.1 / 18,550.2 |
+
+Wave 11 BF16 text oracle scored 19, 20, 20. FP8 thinking gained eight hard cases over v9b but lost two exact entities and was slower. The runtime used reference implementations for some operations. Latency is specific to this environment and excludes queueing. No foreground change.
+
+### Slurm accounting and recovery
+
+| Job | Name | State | Exit | Elapsed |
+| --- | --- | --- | --- | --- |
+| 9440697 | duplex-aut-s1 | COMPLETED | 0:0 | 02:22:00 |
+| 9440705 | duplex-aut-s15v2 | COMPLETED | 0:0 | 01:17:00 |
+| 9440825 | duplex-s2-fp8 | FAILED | 1:0 | 00:07:27 |
+| 9440930 | duplex-ami-filter | FAILED | 1:0 | 00:00:41 |
+| 9441092 | duplex-s3v4 | COMPLETED | 0:0 | 00:09:06 |
+| 9441196 | duplex-tb-s2v11 | CANCELLED | 0:0 | 00:00:00 |
+| 9441197 | duplex-tb-s2v11v | CANCELLED | 0:0 | 00:00:00 |
+| 9442223 | duplex-ami-anchored | FAILED | 1:0 | 00:00:54 |
+| 9442439 | duplex-s2-fp8v2 | FAILED | 1:0 | 00:01:46 |
+| 9442991 | duplex-ami-control | FAILED | 1:0 | 00:00:38 |
+| 9443464 | duplex-s2-fp8v2 | COMPLETED | 0:0 | 00:20:43 |
+| 9443747 | duplex-ami-times | FAILED | 1:0 | 00:00:23 |
+| 9444329 | duplex-ami-ts2 | COMPLETED | 0:0 | 00:00:57 |
+| 9444585 | duplex-tb-s2v11 | COMPLETED | 0:0 | 00:26:46 |
+| 9444586 | duplex-tb-s2v11v | COMPLETED | 0:0 | 00:28:42 |
+
+- 9440825 completed the Qwen3.6 baseline before the offline FP8 kernel lookup failed. 9442439 failed because the model repository cache and kernel cache were distinct. The model repository revision differed from the kernel repository revision. The v4 kernel pin `6986dbf993edcfd84317cc98d17b960c33a1adcf` resolved offline and 9443464 ran both FP8 modes.
+- 9440930, 9442223 and 9442991 failed candidate-count assertions on short isolated clips, the additional no-speech score and the separate silence controls. The first failure cancelled dependent jobs 9441196 and 9441197 before execution. 9443747 assumed attribute access on a dictionary. 9444329 read its timestamp keys and completed the interval checks. The original attempts remain available for audit. 9444585 and 9444586 completed the training and verification.
+- Intermittent SSH timeouts cleared on reconnect. Accounting and artifacts were rechecked. All jobs reached terminal states.
+
+### Milestones and integrity
+
+SCP relay and `gcloud storage cp --no-clobber` completed for five compact checkpoints and 33 JSONs. All 38 listings and streamed SHA-256 readbacks matched Isambard, totalling 274,311,582 bytes. No model bases, optimizer states or WAVs went through the relay. `/tmp/duplex-wave13-relay/` was removed and absence verified. Only this section was inserted locally. All 11 locked SHA-256 values matched before and after execution.
+
+| Prefix | Objects | Bytes |
+| --- | --- | --- |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-aut-s15-full/` | 9 | 151,106,969 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-s3v4-residual/` | 4 | 8,437,988 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v11/` | 21 | 114,560,238 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/s2-qwen4-fp8-qual/` | 4 | 206,387 |
+
+`W/wave13_audit.txt` records the Slurm rows, full URIs, sizes and digests. Its SHA-256 is `d53e50b0477d90f26ddb6a7f03869496920a53e8eeb6ec1f52b717bb9a2fff18`.
+
+<details>
+<summary>Input, dataset, checkpoint and receipt SHA-256 values</summary>
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `train-clean-100 JSONL` | `ab61df2a76bd9988abee0d39a893ef0870f540c621b8a03da0a27dd0a6cddc41` |
+| `dev-clean JSONL` | `ab90aeeab371c1196f44e71f09ac8b24c16353369006a5973d2a3a0227f9294e` |
+| `Stage 1.5 v2 teacher JSONL` | `1d6450361b69f62eb0ee2c5f917ecff89e3da538be402b0aea06b76775bb4a36` |
+| `Stage 3 hidden cache` | `b39e61254af3c07336ec3b87cf61be6bc6711d966930663d2edf7b174caa1ba7` |
+| `Whisper Stage 1.5 v2 initializer` | `bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb` |
+| `v12 eval JSONL` | `5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008` |
+| `track_b_train_v14.jsonl` | `5e462166f616a688d8b9083d0bf6970f187267548c76b9a54dacd61d02c5258a` |
+| `track_b_eval_v14.jsonl` | `3bcca52ee4c69d7ad841ea29ccf077c43858d344018a9b58d0af844d9e1dbf35` |
+| `track_b_real_noise_v14.jsonl` | `b7bcb20baabb10f0cbc9aea598cc57944834193309036707cf7de659a1441e99` |
+| `replay_v14_multiturn.jsonl` | `c6494a6f87f99f29039b060d96eb5057c423d2d0b2870f6e0f9fcb0b006cb163` |
+| `s2-qwen4-fp8-qual/fp8_fast_receipt.json` | `744e7651df90014590727d7baee15ceeeec77ea1a431f09c831456ce519da0c8` |
+| `s2-qwen4-fp8-qual/fp8_think_receipt.json` | `f9d7556a01f6b6590cb308db0f7e854f9d52f8f55ab0b305d9af4e6d7e95fb49` |
+| `s2-qwen4-fp8-qual/s2_qualification_receipt.json` | `2dedaca0cca10dd241d67b043942717bcae859e4b7367e63c52114af31bd8f09` |
+| `s2-qwen4-fp8-qual/v9b_receipt.json` | `05075889e6d60aa989468381b69911f361ecaf1b33cef7f27e9889e43214f270` |
+| `track-b-aut-s15-full/block_causal_invariance_receipt.json` | `fa9680ba2edffd599506dd6f36f4bd2b743ecaadd50a8c7f36af1e2ee478913a` |
+| `track-b-aut-s15-full/comparison_receipt.json` | `73dcabc97d085c3f4ecbdb50f8b59849abdd6b7a9f3ae14969e02bb048e9d193` |
+| `track-b-aut-s15-full/grounding_screen_receipt.json` | `ebf9e3c6afdc9785bb833c577e09ae72d1f06e9cc73678eeb3dbd53b73e1d28f` |
+| `track-b-aut-s15-full/projector_15a.pt` | `0b232fbce43736c862d42d7d46cce0319385999135be42d74a818c23ad1a7fba` |
+| `track-b-aut-s15-full/projector_aligned.pt` | `daa831b23dd1d8bd87fd04b7da38e9fe55d22743f706800b673cd6d53bf33b25` |
+| `track-b-aut-s15-full/s15_receipt.json` | `de5eae3cd34ea79a777278d4cd743d508407009d7bee1b7ed6636707a6106cb3` |
+| `track-b-aut-s15-full/s1_receipt.json` | `0da645747327d303e2adc25be22a24872b1a9b01c714d6aa7897d1afdae019ac` |
+| `track-b-aut-s15-full/spoken_qa_eval_receipt.json` | `51267dd0e1cb5c8c669c3f2b12dba86f3229b6799ddbb077a69d05966f5e1dae` |
+| `track-b-aut-s15-full/stage1_best.pt` | `675646aa0a78dc181785626c60b4b57c0e3f7972131a3aa43c4f2c87fa225edd` |
+| `track-b-s3v4-residual/codec_nll_ab_receipt.json` | `399ca5f1841a990b1dd7acc54344f0c0b4fb65e997e9902d29622350d3af521b` |
+| `track-b-s3v4-residual/stage3_v4_receipt.json` | `eaa2b4b58522bbd67c6118e3b644fd9699e04f35ea82f0f2a38e83b90eeb3d9a` |
+| `track-b-s3v4-residual/talker_bridge.pt` | `83d3f665ee0b6889cb576cb7c62add2753848e13aa316f762a006c39a390321f` |
+| `track-b-s3v4-residual/waveform_ab_receipt.json` | `3e79712742034a1e876e725218f7c81321f59f1208b6b1cbd9806bd68b56c939` |
+| `track-b-v11/ami_anchored_attempt.json` | `7325d7a54ed6a401acdc252bf40d80e7664d7dfeed53c9ce0b6f3dc1ae7de243` |
+| `track-b-v11/ami_digital_attempt.json` | `099b015320b1546408c3ff5f74f557ffb5f14b5080c59194ef700c2e14b4fc23` |
+| `track-b-v11/ami_filter_receipt.json` | `ac565ef8b857e2abc7b175eb7cebd9d2c99e1e4005b114c7c056a2d5288c31bb` |
+| `track-b-v11/ami_isolated_attempt.json` | `0d42e4e04c32c45fc415353e06b21a5e44780aeb54c462340686f1c1540d9ac7` |
+| `track-b-v11/best_stage2_duplex_lora.pt` | `e60ebc3566aa40891dbf44eef4878b8c9ee321db399e10ecaf0323cc66f375bf` |
+| `track-b-v11/build_receipt.json` | `30b72ec05935207de6bc33911d4851391e84c009a24177a13d2eec64708a94f6` |
+| `track-b-v11/grounding_screen_receipt.json` | `c1180f9256a524b2d40244ff714567ff1c08e9f894506091bfa9defb6fa1df7f` |
+| `track-b-v11/manifest_eval_v14.json` | `c0ee900f931b390cd1ee30cc8311c929db8ed32094d588d5ffb391c4d294702c` |
+| `track-b-v11/manifest_multiturn_v14.json` | `8b2667a7fb33b621e13879a0f74121f443be0b2968387691dbed0161db703dfc` |
+| `track-b-v11/manifest_real_noise_v14.json` | `0d0c03488853b3c1aba2f61801ef32014403ac983860745b91cee045cc94973d` |
+| `track-b-v11/manifest_train_v14.json` | `c140cbaa101372634b24cff16d0c80e53831293e49468f0ab4346174af701aa6` |
+| `track-b-v11/s2v10_multiturn_receipt.json` | `ad2c95084cf736ddff4d039020caac2a6265f7cc2972aef6c9b71f943300e4b4` |
+| `track-b-v11/s2v11_ami_receipt.json` | `f4610880d3619c33e0f7476ae9a4606644a9973a83cfb1ebc3b77b6ceae041fb` |
+| `track-b-v11/s2v11_multiturn_receipt.json` | `ff090b5eea46a70447d009719ed6f109cd7f4e5e17f374c9ba69e28bb2537657` |
+| `track-b-v11/s2v11_noise_receipt.json` | `a918b80d52472d89dcb3b6265d9ae2a169d442f9fd89a40f0b72c9ffd130e92d` |
+| `track-b-v11/s2v11_trimmed_receipt.json` | `dc6de5d7f5fef404035c6742ceb7d52207c73fe2f086eedecda0a810e0fd5fec` |
+| `track-b-v11/s2v11_v12_silence_receipt.json` | `2fdaa58259d3ffcb67ea9b73b5248c0d8ed66aafa81d73b033ee4ee56674b274` |
+| `track-b-v11/s2v11_v12_wait_receipt.json` | `ea4e9fc25bc2ab65defc6a857ee6c2d2de59773c328f716b11954eb88c6c8526` |
+| `track-b-v11/s2v8_multiturn_receipt.json` | `84eb9bb04e13f0fe548de39b466e3e403022e180eba6f07fd33c856294641608` |
+| `track-b-v11/spoken_qa_eval_receipt.json` | `4ab274732c1f887a32374a8c29222dc6efaff2928fe11ecb18565793c690c478` |
+| `track-b-v11/stage2_duplex_lora_receipt.json` | `71843c57ad5dc1fe9ead1c3e24bf748bbb7c658172b5ac83c3ab9ed4811087de` |
+
+</details>
+
+## Wave 12 — Acoustic tails, codec training and two EarBridge experiments — 15 December 2026
+
+**No checkpoint promoted.** Adding 480 ms of room tone left the same nine false waits on all three replay models. s2v10 ignored all 30 synthetic distractors but released one fewer wake cue than s2v9 on the original clips. Stage 3 v3 recovered the projection scale while word error increased. Both new Stage 1.5 bridges fell well behind the Whisper control.
+
+All work ran on Isambard under `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211` (W) and `/lus/lfs1aip2/projects/u6ada/duplex-live` (D). Track B used Ear → MoE Thinker → Talker with no external decisions, forced commits, token masks or ASR inputs. Offline Whisper scored completed codec waveforms only. There was no VM or serving change.
+
+### End of turn and distractors
+
+`W/build_wave12_v13.py` used seed 20261215. `D/track-b-duplex-v13/` retained all v12 rows, with 1,741 train and 196 eval after adding 160 and 30 disjoint distractors. It rendered 16 kHz PCM after cropping once. Completed turns received 400–640 ms of shaped room tone matched to the estimated floor within −55 to −45 dBFS. Waits received 0–120 ms. The 16 matched replay turns received exactly 480 ms. Audio histories were retained. Source and rendered train/eval overlap were both zero, including histories. All four manifests passed `validate_stage1_manifest`. v7 and v12 stayed intact.
+
+Whisper-large-v3-turbo at 4× downsampling, Stage 1.5 v2 projector, `bf16-pref-v9b` and rank 16 LoRA. Training used LR 2e-5, accumulation 4, replay 0.25 and evaluation every 50 steps. Step 400/400 won at CE 3.042055. The first 24 v13 evaluation rows informed checkpoint selection. Treat overlapping checks as development results.
+
+| Check | s2v9 on original clips | s2v10 on original clips | s2v10 on v13 |
+| --- | --- | --- | --- |
+| Arithmetic, keyword, entity (each /20) | 16, 14, 20 | 17, 14, 20 | Same unseen QA deck |
+| UK bidirectional, directional, entity | 24/24, 48/48, 31/48 | 24/24, 48/48, 30/48 | Same UK deck |
+| Required silence, wake release | 16/18, 6/8 | 16/18, 5/8 | 18/18, 6/8 |
+| Wait recall, speak release | 24/30, 30/30 | 25/30, 30/30 | 23/30, 30/30 |
+| Strict `<|stay_silent|>` on distractors | — | — | 30/30 |
+
+s2v10 non-echo 96.67%, EOS 100%, median Ear/Thinker 66.1/967.1 ms, UK silence preferred A on 18/24. The silence audit used audio history wherever available (20/26). Wake misses were Willow and Anchor plus Hazel on trimmed clips. Distractors split 15 standalone and 15 with history, six each of taps, footsteps, breaths, coughs and −18 dB SNR synthetic chatter. Real background audio remains untested.
+
+| Same decoder, 15 speak and one backchannel | Correct trimmed | Correct with tail | Median total ms trimmed / tail | False waits trimmed / tail |
+| --- | --- | --- | --- | --- |
+| s2v8 | 6/16 | 7/16 | 371.4 / 381.6 | 9 / 9 |
+| s2v9 | 7/16 | 7/16 | 365.4 / 366.7 | 9 / 9 |
+| s2v10 | 6/16 | 7/16 | 371.9 / 369.6 | 9 / 9 |
+
+`post-s2v10-verify/tail_comparison_receipt.json` records identical false waits at zero-based indices 0, 2, 3, 4, 9, 10, 11, 12 and 14. Replay medians include waits. This comparison gives no evidence that the missing tail alone caused them.
+
+### Stage 3 v3 waveform comparison
+
+`train_stage3_v3_codec.py` used the s2v8 final hidden positions and explicit Stage 1.5 v2 projector from job 9415215. The 2,048 → 1,024 → 2,048 bridge trained for 800 steps on 259 Spoken-QA and 189 conversational replies. Eleven alignment failures and one short or quiet example were excluded. Targets came from Qwen3-TTS 12Hz 1.7B Base's own text embedding and raw text projection. Loss was 10 × L1 + 100 × MSE + cosine distance + 0.5 × log-RMS MSE + 0.1 × codec CE. For timestamped 24 kHz assistant audio, `speech_tokenizer.encode` supplied all 16 previous code groups through the frozen Talker for codebook 0 and EOS prediction. The CE gradient norm at the bridge was 6.27085.
+
+`post-s3v3-code2wav/comparison_receipt.json` confirms the same eight unseen IDs and generated replies as 9415215. Median bridge and native projection RMS were 0.043009 and 0.045129. Median paired ratio fell from 21.332× to 0.950× and median cosine rose from 0.637 to 0.816. WER measures fidelity to the generated reply independently of factual accuracy. TTFA covers whole-utterance synthesis to first available PCM from prepared conditioning, including the cold call.
+
+| Path | Whisper English edits / words | WER | Median TTFA ms |
+| --- | --- | --- | --- |
+| Native text, v3 run | 8/46 | 17.39% | 4,603.60 |
+| Hidden states, v2 | 46/46 | 100% | 17,826.15 |
+| Hidden states, v3 | 86/46 | 186.96% | 11,602.95 |
+
+Insertions pushed WER above 100%. One repetitive clip accounted for 42 edits. Four of eight v3 outputs reached the 143-frame limit. Faster synthesis and better projection alignment did not recover intelligibility.
+
+### Stage 1.5 raw audio comparison
+
+`wave12_distill.py` trained only the new SwiGLU projectors using 0.85 × mean KL on the teacher's renormalised top 64, LR 1e-4, accumulation 4 and gradient checkpointing. Both Thinkers stayed frozen. The same evaluator ran the 60 unseen questions and 24 UK pairs for all three checkpoints. QA medians exclude the first sample. Different training histories limit attribution to the encoder alone.
+
+| Ear and Thinker | Arithmetic, keyword, entity each /20 | Non-echo / EOS | Median Ear / Thinker ms | UK bidirectional /24 | Directional /48 | Entity /48 | Silence prefers A /24 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Whisper v2 and v9b control | 17, 14, 20 | 96.67% / 100% | 65.32 / 936.71 | 24 | 48 | 34 | 19 |
+| Whisper and Qwen4 BF16 | 0, 2, 0 | 100% / 100% | 66.02 / 1708.01 | 2 | 22 | 0 | 15 |
+| AuT and v9b | 1, 2, 0 | 100% / 100% | 29.04 / 877.73 | 1 | 23 | 1 | 19 |
+
+Qwen4-35B-A3B BF16 `849378c8db0d4537b7c6731738147378729d8920` used `qwen4-site`, tokenizer-compat, reasoning off, 300 train QA and 300 LibriSpeech on-policy replies with no empty entries. The 38.15 GiB PLE table stayed on host RAM. Audio occupied fixed space IDs (220) for the discrete lookup. A prefill hook replaced their input embeddings with differentiable bridge outputs. Whisper 4× fed 25,172,992 trainable parameters for 800 steps. The Wave 11 text oracle's performance did not transfer to raw audio. The runtime reported a slower PyTorch fallback for causal convolution.
+
+`probe_qwen_aut_ear.py` tested Qwen3-Omni-30B-A3B-Instruct at `26291f793822fb6be9555850f06dfe95f2d7e695`. Hub metadata gave `license=other` and `license_name=apache-2.0`. No separate LICENSE file was present at that pin. The compute job fetched config, preprocessor, index and only `model-00001-of-00015.safetensors` (4,997,899,632 bytes, 525 audio tensors). AuT used its native frame rate with a 12,587,008-parameter bridge trained for 600 steps on 600 cached v9b teacher rows.
+
+| GH200 raw encoder, 320 ms / 1,000 ms | Median ms | Frames | Hz | Width | Max cosine distance / L2 |
+| --- | --- | --- | --- | --- | --- |
+| AuT | 22.52 / 24.41 | 4 / 13 | 12.5 / 13 | 2,048 | 0.729150 / 1.602315 |
+| Whisper-large-v3-turbo | 65.55 / 65.64 | 16 / 50 | 50 / 50 | 1,280 | 0.840670 / 19.472403 |
+
+Batch one, float32, full frontend, three warmups and 20 synchronised calls per length. Recomputing earlier frames as one-second blocks extended the input to four seconds changed both encoders' prefixes. AuT was faster. Neither encoder demonstrated prefix invariance. L2 depends on feature scale.
+
+### Slurm accounting and recovery
+
+One exclusive GH200 per GPU job. All jobs are terminal.
+
+| Job ID | Name | State | Exit | Elapsed |
+| --- | --- | --- | --- | --- |
+| 9434723 | duplex-aut-fetch | FAILED | 1:0 | 00:00:09 |
+| 9434748 | duplex-tb-s2v10 | COMPLETED | 0:0 | 00:26:35 |
+| 9434757 | duplex-q4-teacher | COMPLETED | 0:0 | 00:07:26 |
+| 9434773 | duplex-s3v3-codec | COMPLETED | 0:0 | 00:16:32 |
+| 9434777 | duplex-tb-s2v10v | COMPLETED | 0:0 | 00:30:04 |
+| 9434850 | duplex-q4-s15 | FAILED | 1:0 | 00:02:51 |
+| 9434862 | duplex-aut-s15 | CANCELLED | 0:0 | 00:00:00 |
+| 9435060 | duplex-aut-fetch | COMPLETED | 0:0 | 00:00:21 |
+| 9435066 | duplex-aut-s15 | COMPLETED | 0:0 | 00:29:26 |
+| 9435533 | duplex-q4-s15 | COMPLETED | 0:0 | 00:48:16 |
+| 9436792 | duplex-wh-control | COMPLETED | 0:0 | 00:06:45 |
+
+The initial AuT metadata check stopped on the generic license tag before downloading weights. Slurm cancelled its dependent job. Checking the specific license name allowed 9435060 and 9435066 to finish. Qwen4 job 9434850 failed during CUDA compilation because the node-local temporary path was unwritable. Job 9435533 used a temporary directory under W. Clifton and Google Cloud authentication were renewed during execution.
+
+### Dataset and checkpoint lineage
+
+| Artifact | SHA-256 |
+| --- | --- |
+| track_b_train_v13.jsonl | `cee880c414d5b6cbdbfb16f495a9493cbd38ba5ca858ef22a424a66487d4b06f` |
+| manifest_train_v13.json | `5e655a15fab9113ff3677295965a1b1f535a55db651c6c6b977a6fd4b573a6f5` |
+| track_b_eval_v13.jsonl | `4f1bbd04ead19032ff1921ffecf153e7321a735c997ff25c5b240eff8e06e79a` |
+| manifest_eval_v13.json | `adf4832d9a601bebe56797ac4a2e69f2c39d694a151e37293c2afc6fad252ada` |
+| track_b_noise_v13.jsonl | `e66c5e377be434c1c5b5d16661d1c3faaf1eb38902e40adcfb33eadea899c110` |
+| manifest_noise_v13.json | `b158012381d48f49480c455ad241960b0385c3ee8846b4868003d46acb77aacb` |
+| replay_v13_continuous.jsonl | `889dc850819417aaa9d6ee0ce559926851c286f6e68ca1a4c6315a874e2b1278` |
+| manifest_continuous_v13.json | `4d0714f1646ececf4df7ec560c293c18510824cbfa091d943cccbf30c623a6e5` |
+| Spoken-QA v1 train | `9d563e803d6c5e565fb834910e6394bb3639ea795923fd5821f20dcb214e12a3` |
+| Spoken-QA v1 eval | `66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9` |
+| UK pairs_isambard.json | `04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527` |
+| Stage 3 v3 features | `b39e61254af3c07336ec3b87cf61be6bc6711d966930663d2edf7b174caa1ba7` |
+| Qwen4 teacher.jsonl | `5cfc16756168f69359a4c021c0b65023b0cf7ba85a24df9a106ff2c2fd53aecb` |
+| AuT teacher, track-b-stage15-v2/train_rows.jsonl | `1d6450361b69f62eb0ee2c5f917ecff89e3da538be402b0aea06b76775bb4a36` |
+| Whisper Stage 1.5 v2 projector | `bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb` |
+| s2v8 LoRA | `051a9f1ec787af560c8bed288dbb4714299751468ef0ca1d12cad870266bc8e9` |
+| s2v9 LoRA | `9c57087bddcdbfcf72bff758f9f3cb49cf74d6961314e5504e665b401123da62` |
+| track-b-s3v3-codec/talker_bridge.pt | `616e82d4bcd353e54cbcc904a0b59b52625cd9c6d85ea99d299d9e4f6160121a` |
+| track-b-v10/best_stage2_duplex_lora.pt | `ee0248d645620ad574af70e22d57228ae38c77d893aa4738f45006d1fb606da9` |
+| track-b-aut-ear/projector_aligned.pt | `3bead831c1afd9a5b368ebbaaf2983bb1f2aadcf717cbbf0652401b60171d225` |
+| track-b-qwen4-s15/projector_aligned.pt | `64fdeb1c10abbe37fa63c2188f0a635fccf21bcdff5e6faf39bac20d6a5bc55a` |
+
+### GCS verification
+
+`gcloud storage cp --no-clobber` relayed four compact checkpoints and 34 JSON files via SCP. All 38 object sizes and streamed SHA-256 readbacks matched Isambard, totalling 281,708,199 bytes. No optimizer states, full models, teacher caches or WAVs were uploaded. The Mac relay `/tmp/duplex-wave12-relay/` was removed and its absence verified.
+
+| Prefix | Objects | Bytes |
+| --- | --- | --- |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v10/` | 21 | 113,725,107 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-s3v3-codec/` | 4 | 16,840,529 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-qwen4-s15/` | 5 | 100,729,376 |
+| `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-aut-ear/` | 8 | 50,413,187 |
+
+Per-object audit and Slurm records are in `W/wave12_audit.txt`, SHA-256 `75e2b667aaf278aa20dffbc39bc6d9fc40a99a81851d7367f4c242c2158de7b9`. All 11 locked local files matched their required SHA-256 values before and after Wave 12. Only this section was added locally.
+
+## Wave 11 — Whisper s2v9, Code2Wav and Qwen4 on Isambard — 14 December 2026
+
+**Keep s2v9 as an experiment.** It released two more wake cues than s2v8, missed two required silences and recognised three fewer waits. Nine of the first 16 replay turns returned `<|wait|>` when speech or a backchannel was expected. The replay median includes those waits. No serving change, VM action or checkpoint promotion was made.
+
+### Data and lineage
+
+Isambard work directory `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211`. The Python 3.12 builder `build_wave11_v12.py` used seed 20261214 and wrote `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v12/`. It scanned existing turn files before the current turn. Willow turn03 had 00–02 and Hazel turn04 had 00–03 before either manifest was written. User-only history retained an empty assistant reply outside the silence regime.
+
+The 1,121 v10 rows plus 180 resampled speaking rows with history, 60 on-policy arithmetic copies and 220 cropped waits gave 1,581 training rows (535 with audio history). Wait copies use `ch0_user_wav` so the loader applies `crop_ratio` even for single-channel QA sources. Evaluation kept all 106 v7 rows followed by 30 v11 wait and 30 speak controls, with 28 audio histories in all. Both manifests passed `validate_stage1_manifest`. The 60 control paths were absent from training. The v12 evaluation manifest also selects the best checkpoint, so the live, silence and wait results are development metrics.
+
+| File | SHA-256 |
+| --- | --- |
+| track_b_train_v12.jsonl | `628ead0ae94bc26c4f197127d2da36f86ce84278cb7122a3d30919a2a4e2ed0b` |
+| manifest_train_v12.json | `ed4b53882c962304ed03d8b652f8aad47355812e4921b5e095e058c9015b47cf` |
+| track_b_eval_v12.jsonl | `5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008` |
+| manifest_eval_v12.json | `ba28bf7a171c040b33c629b41d9a3e86f4743c4aa331779086b2cd45d68ba397` |
+
+Whisper-large-v3-turbo encoder, 4× downsampling, SwiGLU EarBridge, `bf16-pref-v9b` MoE Thinker and Talker. Stage 1.5 v2 `projector_aligned.pt` SHA-256 `bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb`. Training used the standard path without either overlay, rank 16, dropout 0.05, LR 2e-5, accumulation 4, replay 0.25, evaluation every 50 and saves every 100. Best step 400/400, validation CE 3.018452. Best bundle SHA-256 for s2v9 `9c57087bddcdbfcf72bff758f9f3cb49cf74d6961314e5504e665b401123da62`, s2v8 `051a9f1ec787af560c8bed288dbb4714299751468ef0ca1d12cad870266bc8e9`.
+
+### Slurm accounting
+
+| Job ID | Name | State | Exit | Elapsed | Result |
+| --- | --- | --- | --- | --- | --- |
+| 9414989 | duplex-tb-s2v9 | COMPLETED | 0:0 | 00:26:28 | 400 updates |
+| 9414990 | duplex-tb-s2v9v | COMPLETED | 0:0 | 00:37:12 | afterok 9414989, s2v8 wait rescore then all five s2v9 checks |
+| 9415153 | duplex-q4-smoke | FAILED | 1:0 | 00:02:35 | BF16 GPU OOM, FP8 kernel dependency |
+| 9415215 | duplex-tb-s3-realwav | COMPLETED | 0:0 | 00:10:01 | Eight paired 24 kHz waveforms |
+| 9415409 | duplex-q4-smoke | FAILED | 1:0 | 00:02:52 | BF16 and FP8 loaded, default tokenizer lacked a chat template |
+| 9415627 | duplex-q4-smoke | FAILED | 1:0 | 00:01:37 | Compatibility template worked, probe read missing scorer key `passed` |
+| 9415769 | duplex-q4-smoke | COMPLETED | 0:0 | 00:03:40 | Used scorer key `correct`, 60/60 rows processed |
+
+### Five checks from post-s2v{7,8,9}-verify
+
+| Check | s2v7 | s2v8 | s2v9 |
+| --- | --- | --- | --- |
+| Spoken QA arithmetic / keyword / exact entity, each out of 20 | 18 / 13 / 20 | 16 / 14 / 20 | 16 / 14 / 20 |
+| QA non-echo / overall non-echo / EOS | 90% / 96.67% / 100% | 90% / 96.67% / 100% | 90% / 96.67% / 100% |
+| Spoken QA median Ear / Thinker ms | 75.2 / 1009.8 | 75.4 / 1072.6 | 74.9 / 986.2 |
+| UK grounding bidirectional audio / gold | 24/24 / 24/24 | 24/24 / 24/24 | 24/24 / 24/24 |
+| Directional / exact entity / silence prefers A | 100% / 62.50% / 79.17% | 100% / 62.50% / 79.17% | 100% / 64.58% / 79.17% |
+| Replay EOS, median Ear / Thinker / total ms | 16/16, 75.6 / 908.6 / 983.7 | 16/16, 75.5 / 329.1 / 405.3 | 16/16, 74.2 / 324.2 / 398.4 |
+| Silence audit history | v7 text | v11 audio | v12 audio |
+| Silence recall / precision / wake release | 17/18 / 94.44% / 7/8 | 18/18 / 81.82% / 4/8 | 16/18 / 88.89% / 6/8 |
+| Only rows that actually used audio history, silence / wake | unavailable | 12/12 / 2/6 | 12/13 / 4/7 |
+| Fixed wait recall / precision / speak release | untested | 27/30 / 100% / 30/30 | 24/30 / 100% / 30/30 |
+
+s2v7 used prior text and had four checks. s2v8 and s2v9 used zero-ASR audio history where available. No history was present on the first 16 replay rows. The s2v8 wait comparison uses `wait_audit_fixed_special_tokens.json` on v12, superseding the old 0/30 in `wait_audit_receipt.json`. The other s2v8 checks retain the original v11 inputs and decoder. Willow and Hazel both remained silent on their wake cues in s2v9. Anchor returned wait during required silence, and Sycamore spoke.
+
+### Qualification probes
+
+- `post-s3v2-code2wav/waveform_ab_receipt.json` SHA-256 `59a9ab9b97ab5f6cb3ea1787eb8bd2924ef9ecaad32e49a7aab5412685fcb8a1`. The isolated `qwen-tts-site` used qwen-tts 0.1.1 and Transformers 4.57.3 for the Base snapshot `fd4b254389122332181a7c3db7f27e918eec64e3`. The Thinker and scoring used separate processes. Eight unseen audio prompts produced s2v8 replies with the explicit Stage 1.5 v2 projector. Both paths used those replies in English without speaker reference. Offline Whisper English WER measures preservation of the generated words, independent of answer correctness.
+- Path 1 used native projected text. Path 2 replaced only the matching content projection `[1,T,2048]` at `ids[:,3:-5]` with Stage 3 v2 bridge states from the final Thinker layer, preserving role, special tokens and codec conditioning. The Talker generated codebook 0 and the code predictor filled the remaining groups before `speech_tokenizer.decode` consumed `[frames,16]`. All eight substitutions were confirmed. Path 1 WER **8/46 (17.39%)**, median **4824.65 ms**. Path 2 WER **46/46 (100%)**, median **17826.15 ms**. Time to first available PCM includes full non-streaming generation and decoding from prepared conditioning. All eight Path 2 outputs and two Path 1 outputs reached 143 frames. Whisper returned “Thank you” on seven Path 2 samples. The raw bridge output had 21.33× the native projection RMS at the median. Training targeted normalised features. Direct substitution failed, and the test does not isolate scale mismatch from a need for codec training.
+- `track-b-qwen4-check/qwen4_oracle_receipt.json` SHA-256 `8dbd4308c882d254fec28a78ac73668086d6fa9e0b038f0750979539200105da`. Isolated `qwen4-site` Transformers 5.27.1 registered `qwen4_moe`. BF16 `849378c8db0d4537b7c6731738147378729d8920` used the snapshot's `tokenizer-compat`, reasoning off, and a host-resident 38.15 GiB n-gram table with remaining weights on one GH200. Gold transcripts scored **19/20 arithmetic, 20/20 keyword, 20/20 exact entity**, median generation **2042.115 ms** including the first sample. FP8 `4d35041fcd017a5608bd83bb65388757919d029c` loaded in 75.049 s at 55.18 GiB allocated. FP8 generation was outside this check. Qwen4 consumed 10m 44s across the four attempts.
+
+### GCS milestones
+
+Create-only uploads via `/tmp/duplex-wave11-relay/`. Isambard and relay SHA-256 values matched. `gcloud storage ls -l` confirmed all 17 names and byte counts, 227,279,273 bytes in total. The Mac relay was removed.
+
+- `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-a-audio-router/` — head and receipt, 20,126 bytes.
+- `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v8/` — best bundle, training receipt and six verification JSONs, 113,643,091 bytes.
+- `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v9/` — best bundle, training receipt and five verification JSONs, 113,616,056 bytes.
+
+## Wave 10 — Permanent 3-Component Track B Rule, Closed-Loop Bug Fixes & Parallel Isambard Buildout — 14 December 2026
+
+- **Permanent Architecture Rule (`AGENTS.md`, `duplex_v2/ROADMAP.md`):** Track B stays strictly **3-component audio-native** (`Streaming Causal Ear -> MoE Thinker -> Talker`). External turn-taking classifiers (`Smart Turn v2`), ASR text decoders, and external routing models (`EmbeddingGemma-2`) are strictly scoped to **Track A** or dropped from Track B.
+- **GCP Live VM (`duplex-live-h100-c`, `europe-west4-c`):** Stopped cleanly (`TERMINATED`, `$0`/hr GPU burn; both persistent disks preserved).
+- **All 4 Closed-Loop Runtime Defects Patched & Verified (`test_live_closed_loop.py` + `test_phase2_and_audio_native.py`: `34 passed, 3 skipped, 0 failed`; `test_runtime.py -k "model_turns or barge or playback or microphone_turn or natural"`: `10 passed, 0 failed`):**
+  1. **Browser-Synchronized Reversible Barge-In (`duplex_v2/live.py`, `playout.mjs`, `live.html`):** Added `client_playing_speech_id`, `speech_audio_complete`, `playback_drained`, raised `DuplexPlayout` `leadSamples` `960 -> 1440`, and fixed Track A `vad_non_speech_rejected` to emit `recognition_empty` so paused audio resumes seamlessly even after server TTS completes.
+  2. **Track A Conditional Silence & Post-Disarm Handshake (`foreground_contract.py`, `providers.py`, `live.py`):** Rejected `<2`-char partial cues (`"Ge"`), stopped arming on uncommitted partials, cleared `ended_at`/`preceding` on arm & enforce (fixing cross-turn self-disarm bug within `1.2 s`), stripped suppressed `[stayed silent]` pairs from post-wake history, omitted `stay_silent` tool on the wake turn, and injected `silence_disarmed_cue` system notice.
+  3. **Track B Native Streaming `<|wait|>` Probe + Clause TTS (`live.py`, `live.html`):** Added pure-NumPy `_pcm_frame_voiced` `320 ms` pause probing into `run_track_b_turn(..., committed=False)`, native `<|wait|>` hold vs. auto-release + streaming clause TTS, and lowered Track B browser outer fallback `quietLimit` `40 -> 20` (`1.6 s`).
+  4. **Track B Zero-ASR Multi-Turn Audio History (`track_b_train.py`, `track_b_live.py`):** Added `_assemble_audio_history_prompt_embeds`, `crop_ratio`, `trust_remote_code` fallback for Nemotron, `--eval-audio-history`, and `--eval-wait-audit`.
+- **Track B `v11` Dataset Built on Isambard (`/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v11/`):**
+  - Train (`manifest_train_v11.json`, `sha256: 2068d415d8f3dd03...`): `1,371` rows (`255` zero-ASR `history_audio_turns` + `250` mid-utterance `<|wait|>`).
+  - Eval (`manifest_eval_v11.json`, `sha256: 692769954027aefb...`): `166` rows (`18` zero-ASR `history_audio_turns` + `60` unseen `<|wait|>` / speak control).
+- **Wave 10 Active Parallel Isambard GPU Jobs (auto-monitored every 5m):**
+  - **Track B — `9407494` (`duplex-tb-nem-s1`) → `9407496` (`duplex-tb-nem-s15`):** `nemotron-fastconformer-0.6b` causal streaming Ear (encoder-only, zero ASR text head, `k=1`, `lookahead=3`) Stage 1 + Stage 1.5 Pure-KL + Spoken-QA/Grounding eval.
+  - **Track B — `9407498` (`duplex-tb-s2v8`) → `9407500` (`duplex-tb-s2v8v`):** `s2v8` LoRA on `track-b-duplex-v11` (`350` steps, init from Stage 1.5 `v2`) + 5-check verify (incl. zero-ASR audio-history silence + `<|wait|>` audit).
+  - **Track B — `9407502` (`duplex-tb-s3wav`):** Stage 3 `v2` `Qwen3-TTS` `Code2Wav` real waveform probe.
+  - **Track A (Hybrid Only) — `9407504` (`duplex-ta-router`):** `google/embeddinggemma-2` `AudioComplexityRouterHead` fit.
+
+## Wave 7 — Blind-Spot Audit, Stage 1.5 Conversational KL Distillation & `vLLM` `<110 ms` Bridge — 13 December 2026
+
+- **5 Blind Spots Identified from `track-b-v5` Receipts (`live_replay_receipt.json`, `grounding_screen_receipt.json`):**
+  1. **Skipped Stage 1.5 (Frozen-LLM Conversational Distillation):** `s2v5` jumped straight from LibriSpeech `"Transcribe accurately"` (Stage 1) to `901` duplex rows (`280` 1-word AMI `"Yeah."` backchannels), causing spoken math echoing (`"One hundred and thirty-eight pounds four ways."`), `"Yeah."` collapse on collisions, and hallucinated facts (`"Cambridge parking permit is £120"`).
+  2. **Slow Eager Track B Engine:** `track_b_live.py` still ran `818 ms` eager HF `generate()` despite H100 `vLLM 0.34.0 --enable-prompt-embeds` proving **`25.9 ms` median TTFT** (`31.6×` faster).
+  3. **No `<|delegate|>` S2 Handoff on Track B:** Audio-native Thinker had no structured action to dispatch live lookups to async S2 without guessing.
+  4. **Missing Automated Spoken-Intelligence Scorer:** `eos_rate=1.0` masked echo/hallucination regressions on non-silence turns.
+  5. **GCP `gcloud` Auth Expired:** Re-authenticate `gcloud auth login` before deploying Track B `vLLM` engine onto `duplex-live-h100-c`.
+- **Completed Local Engineering & Verification (`26 passed, 3 skipped, 0 failed`):**
+  - `scratch/build_spoken_qa_v1.py`: Rendered **`360/360` disjoint UK ElevenLabs WAVs** (`train=300`: `100` arithmetic, `100` British QA, `60` UK entities, `40` `<|delegate|>` bridges; `eval=60`: `20` arithmetic, `20` QA, `20` entities; **`prompt_overlap=0`**, disjoint eval voices Hugh/Clara/Elliott/Grace). Synced to Isambard `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/`.
+  - `duplex_v2/track_b_train.py`: Added **`run_torch_stage15_distill_loop`** (`--stage stage15-distill`, frozen `bf16-pref-v9b`, `25M` SwiGLU `EarBridge`, `kl_weight=0.5`, `30%` LibriSpeech/AMI ASR replay), **`score_spoken_qa_row`**, and **`run_spoken_intelligence_eval`** (`--stage spoken-qa-eval`).
+  - `duplex_v2/track_b_live.py`, `duplex_v2/live.py`, `duplex_v2/launch.py`: Added **`parse_track_b_action_detail`** (`<|delegate|> bridge || query`), async S2 dispatch inside `run_track_b_turn`, **`VLLMTrackBAudioNativeEngine`** (loads only Whisper `1.6 GB` + `EarBridge` + `embed_tokens.weight` `0.5 GB`, streams SSE from `vLLM /v1/completions` `prompt_embeds`), and `--track-b-vllm-url` / `--track-b-vllm-model` flags.
+- **Active Isambard GH200 Jobs (`1× GH200 --exclusive --mem=0`, `track-b-stage15-v1` `1,027` rows = `2×300` `spoken-qa-v1` + `427` clean conversational duplex replies):**
+  - **`9348536` (`COMPLETED 0:0`, `6m 16s`) — `s2v5` Spoken-Intelligence Baseline (60 unseen rows, upgraded spoken-word-aware scorer):**
+    - `arithmetic_accuracy=40.0%` (`8/20`), `qa_keyword_accuracy=45.0%` (`9/20`), `qa_non_echo_rate=75.0%`, `entity_exact_match=50.0%` (`10/20`), `overall_non_echo_rate=90.0%`, `eos_rate=100.0%`, `median_ear_ms=76.6 ms`, `median_thinker_ms=1246.0 ms`.
+    - *(Earlier `9348537` failed in 7s due to missing `counts.track_b` in `manifest_train.json`; patched to `{"counts": {"track_b": 1027}}` and relaunched below.)*
+  - **`9361012` (`COMPLETED 0:0`, `33m 55s`) & `9361014` (`COMPLETED 0:0`, `12m 35s`) — STAGE 1.5 BREAKTHROUGH (`25M` `EarBridge` ONLY, `bf16-pref-v9b` 100% FROZEN):**
+    - Loss: `2.0069 -> 0.1586` (`ce: 2.7501 -> 0.1922`, `kl: 1.2637 -> 0.1249`), `trainable_count=4` (`frozen_count=507`), checkpoint `sha256: 9983d94b483b8b30e663adb56be50ecd6d1fa1950d91a84a6d3e4a24407a8a6f`.
+    - **60-row unseen Spoken-Intelligence Eval (disjoint voices Hugh/Clara/Elliott/Grace, vs `s2v5` 70-layer LoRA):**
+      - **UK Entity Exact Match:** `50.0%` (`10/20`) → **`100.0%` (`20/20`!!)**
+      - **Spoken Mental Arithmetic:** `40.0%` (`8/20`) → **`55.0%` (`11/20`)**
+      - **Spoken British QA:** `45.0%` (`9/20`) → **`55.0%`** (`60.0%` w/ `"1,000"` comma fix)
+      - **QA Non-Echo Rate:** `75.0%` → **`90.0%`** (overall non-echo **`96.7%`**)
+      - **EOS / Speed:** **`100.0%`**, `median_ear_ms=76.2 ms`, `median_thinker_ms=922.9 ms` (`-323 ms` vs `s2v5`).
+    - **24-Pair UK Grounding:** **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional**, `entity_exact_match_rate=0.5208`.
+    - GCS relay: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-stage15-ear-v1/`.
+  - **`9379558` (`COMPLETED 0:0`, `20m 27s`) & `9379559` (`COMPLETED 0:0`, `22m 10s`) — `s2v6` NEW BEST ALL-AROUND TRACK B CHECKPOINT (`track-b-duplex-v9`, `1,041` rows, initialized from Stage 1.5 `EarBridge`):**
+    - `best_eval_loss=2.9530@200` (beats `s2v5` `3.1892` & `s2v4` `3.1764` by **`-0.23` nats**), `best_bundle_sha256: e0a208756dbfd604544259e291e98e00865835d5a9465d7649c9642a4733fd07`.
+    - **60-row unseen Spoken-Intelligence Eval:** **`overall_non_echo_rate=100.0%` (`60/60`, `0` echoes)**, **`qa_non_echo_rate=100.0%` (`20/20`)**, **`entity_exact_match=100.0%` (`20/20`, +50 pts vs `s2v5`)**, **`arithmetic_accuracy=65.0%` (`13/20`, +25 pts vs `s2v5`)**, `qa_keyword_accuracy=45.0%`, `eos_rate=100.0%`, **`median_ear_ms=74.2 ms` / `median_thinker_ms=588.5 ms`** (`2.1×` faster than `s2v5`).
+    - **24-Pair UK Grounding:** **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional**, `entity_exact_match_rate=0.50`.
+    - **16-ep Live Replay:** `eos_rate=1.0`, `median_ear_ms=75.6 ms`, `median_thinker_ms=948.3 ms` (`-56.7 ms` vs `s2v5`); **first verified live `<|delegate|>` S2 handoff from raw audio** (`batch-02-017`: `"<|delegate|> Checking Bristol's forecast for tomorrow..."`), `"That is 180 minutes."` exact math, zero Cambridge permit hallucination.
+    - **26-row Zero-ASR Conditional-Silence Audit:** `silence_recall=88.89%` (`16/18`, `2` leaks), `silence_precision=94.12%` (`16/17`), **`wake_release_accuracy=87.5%` (`7/8`)**, `median_ear_ms=76.1 ms` / **`median_thinker_ms=815.9 ms` / `total=892.5 ms`**.
+    - GCS relay: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v6/` (6 files).
+  - **Wave 8 Completed (Stage 1.5 `v2`) & Active (`s2v7`) — On-Policy Pure-KL Stage 1.5 `v2` → `track-b-duplex-v10` (`1× GH200 --exclusive --mem=0`, monitored every 5m via `task-10817`):**
+    - *Root cause from `s2v6` error rows:* Short 1-word QA CE targets in LoRA caused surface-answer overfitting (`silver -> Au`, `pentagon -> Eight`, `The Hobbit -> Jane Austen`, `Austria -> Canberra`, `billion -> Six`). Fix: pure-KL on-policy Stage 1.5 `v2` (`kl_weight=0.85`, **frozen `bf16-pref-v9b`**) followed by `s2v7` trained on on-policy natural replies + balanced silence (zero 1-word QA facts in CE).
+    - **`9392177` (`COMPLETED 0:0`, `17m 23s`) — On-Policy Cache (`duplex-s15v2-c`):** `600` frozen `bf16-pref-v9b` replies (`300` `spoken-qa-v1` + `300` `LibriSpeech`, `sha256: 1d6450361b69f62eb0ee2c5f917ecff89e3da538be402b0aea06b76775bb4a36`).
+    - **`9392178` (`COMPLETED 0:0`, `49m 55s`) — Stage 1.5 `v2` (`duplex-tb-s15v2`, pure-KL `kl_weight=0.85`, `topk=64`, `replay_ratio=0.25`, `800` steps, `lr=8e-5`, init from Stage 1.5 `v1` `9983d94b...`):**
+      - `loss: 0.2018 -> 0.1903` (`ce: 0.2851 -> 0.3451`, `kl: 0.1871 -> 0.1629`), `trainable_count=4` (`frozen_count=507`), `projector_aligned.pt` `sha256: bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb`.
+    - **`9392179` (`COMPLETED 0:0`, `14m 07s`) — Stage 1.5 `v2` Zero-LoRA Verify (`post-s15v2-verify/`):** **SMASHED PASS GATE:**
+      - **60-row unseen Spoken-QA:** **`arithmetic_accuracy=85.0%` (`17/20`, +30 pts vs Stage 1.5 `v1`, +45 pts vs `s2v5`)**, **`qa_keyword_accuracy=70.0%` (`14/20`, +10 pts vs `v1`, +25 pts vs `s2v6`)**, **`entity_exact_match=100.0%` (`20/20`)**, `qa_non_echo_rate=90.0%` (`96.7%` overall), `eos_rate=100.0%`, `median_ear_ms=76.0 ms`, `median_thinker_ms=982.2 ms`.
+      - **24-pair UK Grounding:** **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional**, **`entity_exact_match_rate=70.83%`** (up from `52.08%` `v1` / `50.0%` `s2v6`), `silence_prefers_a_rate=79.17%`.
+      - **GCS relay:** `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-stage15-ear-v2/` (`4/4` files, `96.1 MiB`: `projector_aligned.pt`, `stage15_distill_receipt.json`, `spoken_qa_eval_receipt.json`, `grounding_screen_receipt.json`).
+    - **`track-b-duplex-v10` (dry-validated in Apptainer, `1,121` rows, `sha256: 181ff6594d826c6c60679631c65d2c09846d266a7c476f54dfed8b2639c0eed4`):** Excluded `300` old 1-word SQA rows; kept `741` non-SQA `v9` rows (`120` capped AMI + `621` duplex) + upsampled `80` `<|stay_silent|>` (`180` SIL vs `170` WAKE ~1:1) + `300` on-policy `bf16-pref-v9b` `spoken-qa-v1` replies (`40` `<|delegate|>` S2 bridges).
+    - **`9399234` (`COMPLETED 0:0`, `21m 44s`) — Track B Stage 2 LoRA `v7` (`duplex-tb-s2v7`, `track-b-duplex-v10` `1,121` rows, initialized from Stage 1.5 `v2` `bdfeff0f...`, `replay_ratio=0.25`, `lr=2e-5`, `rank=16`, `steps=300`) — NEW BEST ALL-AROUND TRACK B CHECKPOINT:**
+      - Monotonic unseen `val_ce`: `3.1641@1 -> 3.1172@50 -> 3.1003@100 -> 3.0321@150 ->` **`3.0030 *NEW_BEST*@200`** (`3.0076@250`, `peak_gb=73.8` flat).
+      - `best_stage2_duplex_lora.pt`: `sha256: 89e542c6b5465d65f6f45efd38c137e7fadcc1259233268f577b502e6f6255b4`.
+    - **`9399236` (`COMPLETED 0:0`, `25m 17s`) — `s2v7` Full 4-Check Verify (`post-s2v7-verify/`):**
+      - **60-row unseen Spoken-QA:** **`arithmetic_accuracy=90.0%` (`18/20`, +25 pts vs `s2v6`, +50 pts vs `s2v5`)**, **`qa_keyword_accuracy=65.0%` (`13/20`, +20 pts vs `s2v6`)**, **`entity_exact_match=100.0%` (`20/20`)**, `qa_non_echo_rate=90.0%` (`96.7%` overall), `eos_rate=100.0%`, `median_ear_ms=75.2 ms`, `median_thinker_ms=1009.8 ms`.
+      - **24-pair UK Grounding:** **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional**, **`entity_exact_match_rate=62.5%`** (+12.5 pts vs `s2v6` `50.0%`), `silence_prefers_a_rate=79.17%`.
+      - **16-ep Live Replay:** **`eos_rate=100.0%` (`16/16`)**, **`median_ear_ms=75.6 ms`**, **`median_thinker_ms=908.6 ms`** (`-39.7 ms` vs `s2v6` `948.3 ms`), `median_total_ms=983.7 ms`.
+      - **26-row Zero-ASR Conditional-Silence Audit:** **`silence_recall=94.44%` (`17/18`, 1 leak)**, **`silence_precision=94.44%` (`17/18`)**, **`wake_release_accuracy=87.5%` (`7/8`)**, **`median_ear_ms=74.7 ms` / `median_thinker_ms=804.2 ms` / `median_total_ms=878.4 ms`** (fastest ever).
+      - **GCS relay:** `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v7/` (`6/6` files, `108.3 MiB`: `best_stage2_duplex_lora.pt`, `stage2_duplex_lora_receipt.json`, `spoken_qa_eval_receipt.json`, `grounding_screen_receipt.json`, `live_replay_receipt.json`, `silence_audit_receipt.json`).
+- **GCP H100 Live Dual-Track Audition Room (`duplex-live-h100-c`, `europe-west4-c`, `34.6.231.79`, `RUNNING`):**
+  - **Live URL:** **`https://34-6-231-79.nip.io/`** (`HTTP/2 200`, `duplex-idle-watchdog.timer` active `1800s`).
+  - **GPU 0 (`77,323 / 81,559 MiB`) — Track A (`v4` Hybrid ASR):** `duplex-s1` (`18131`, `track-a-v4-merged`), `duplex-asr` (`Nemotron`), `duplex-tts` (`Qwen3-TTS`, 6-voice bank: `charlotte`, `helena`, `ben`, `mark`, `hannah`, `george`).
+  - **GPU 1 (`78,712 / 81,559 MiB`) — Track B (`s2v7` Audio-Native):** `duplex-s1-track-b` (`8002`, `track-b-s2v7-merged`, `70` modules / `17` shards merged, `scaling=1.0`, `max_abs_delta=0.0005137`, `max-model-len=4096`, `--enable-prompt-embeds`) + containerized `duplex-gateway` (`vllm/vllm-omni:latest`, `--skip-local-s2`, `--neural-vad --silero-vad-onnx`, Gemini S2). Local `duplex-s2` stopped to free GPU 1.
+  - **Live Verification:** Public WSS `ready` verified `active_track="track_b"`, `track_b_available=true`, `neural_vad="silero_vad_onnx"`, all `6` voices, `providers=["Gemini"]`, live `select_track` toggle acks (`track_a` ↔ `track_b`), and end-to-end `VLLMTrackBAudioNativeEngine` → `http://127.0.0.1:8002` `prompt_embeds` smoke test (`exit 0`). Local tests: `26 passed, 3 skipped in 15.99s`.
+  - **Isambard Stage 3 `v2` (`9402073`, `duplex-tb-s3v2`, `COMPLETED 0:0`, `15m 58s`, `nid010949`):** Path 2 Neural Codec `HiddenStateTalkerBridge` (`800` steps from Stage 1.5 `v2` + `track-b-duplex-v10`, `loss: 1.5075 -> 0.1101`, `talker_bridge.pt` `sha256: 05455e40be7c78dc4f6e5d58f0206ddc429d5429134d3c80926e72bfc5c386ff`). Relayed to `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-stage3-talker-v2/`.
+  - **`Qwen/Qwen4-35B-A3B` BF16 (`849378c8...`) — DOWNLOADED (`9403711`, `COMPLETED 0:0`, `14m 02s`):** All `55/55` files (`113.68 GB`) cached at `/lus/lfs1aip2/projects/u6ada/duplex-live/hf-cache/hub/models--Qwen--Qwen4-35B-A3B/snapshots/849378c8db0d4537b7c6731738147378729d8920`.
+  - **Wave 9 Active Parallel Isambard Jobs (monitored every 5m via `task-11153`):**
+    - **Track B — `9404529` (`duplex-q4-check`, `1× GH200 --exclusive --mem=0`, `25m` limit):** Tests `_load_frozen_qwen_text_core()` on `Qwen4-35B-A3B` BF16, runs 60-row Spoken-QA text oracle vs `Qwen3.6`, and probes zero-shot transfer of `Stage 1.5 v2` `EarBridge` (`bdfeff0f...`). `Qwen3.6` `s2v7` remains untouched and live.
+    - **Track A — `9404534` (`duplex-a-fetch`, CPU-only `4` CPUs / `16G`, `1h` limit):** Fetches pinned **`Qwen/Qwen4-35B-A3B-FP8`** (`4d35041fcd017a5608bd83bb65388757919d029c`) for Track A's `S2` worker drop-in and probes **`google/embeddinggemma-2`** (`f9972ac22e696a105c482202646979e33e4b5a1e`).
+  - **Track A Local Prep (Offline CPU-Verified, Frozen Gate C Defaults Untouched):** Added `fit_audio_complexity_router()` + JSON round-trip in `duplex_v2/delegation_utility.py`, `QWEN4_S2_PIN` + `<think>` stripping + optional `reasoning_effort` in `duplex_v2/providers.py`, and opt-in `--audio-router-head` gating `--shadow-s2` in `duplex_v2/live.py` / `duplex_v2/launch.py`.
+  - Latest user audition (`run-xbk8tvdk`, `162` events, `19:53Z`): **`0` empty recognitions**, **`0` silence death loops**, **`6` live voice switches** (`helena`, `hannah`, `george`), `9/9` turns completed with `~103–120 ms` pause-to-first-PCM.
+  - Pinned `openai/whisper-large-v3-turbo` (`41f01f3fe87f28c78e2fbf8b568835947dd65ed9`) staged under `/mnt/weights/var/lib/duplex-live/hf-cache/` (`149G` free).
+  - **End-to-end `VLLMTrackBAudioNativeEngine` smoke test PASSED on real Charlotte WAV (`4s` clip) → `track-b-v5` `EarBridge` → live `duplex-s1` `/v1/completions` `prompt_embeds`:** exact transcription (`"Doyou mean the paper receipt or the copy in your email right."`), **`41.2 ms` vLLM Thinker TTFT** (`1014.3 - 973.1 ms` CPU Ear) and **`84.0 ms` full 14-token decode** (`1057.1 - 973.1 ms`) — projecting **`~116 ms` Ear + Thinker TTFT** when Whisper runs on GPU (`~75 ms`).
+
+## Wave 6 — Course Corrections, Live H100 Room & Track B `s2v5` Winner — 13 December 2026
+
+- **Track B `s2v5` (`9341436` + `9343516`, `COMPLETED 0:0`, `1× GH200 --exclusive --mem=0`, `track-b-duplex-v8` rebalanced) — NEW BEST TRACK B CHECKPOINT:**
+  - Dataset: `901` train (`631` other + `100` silent downsampled from `192` + `170` `2×` wake-release + `280` AMI `ihm` real backchannels) / `106` eval + `29,539` LS/AMI replay.
+  - Training (`34m 39s`, `peak_gb=73.8` flat): `initial_loss=2.7642 -> final_loss=1.4445`, **`best_eval_loss=3.1892@300`**, **`eval_eos_rate=1.0`**, `best_bundle_sha256: 7271dc6149f2a6afcbae324a440ecf9d584940dd7ba0e3ba95b6906511f1590f`.
+  - 24-pair UK grounding (`grounding_screen_receipt.json`): **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional**, **`entity_exact_match=0.50`**.
+  - Live replay (`16` unseen eps): **`eos_rate=1.0`**, `median_ear_ms=76.2 ms`, `median_thinker_ms=1005.0 ms` (`-110 ms` vs `s2v4`), `median_total_ms=1080.4 ms`.
+  - Audio-native conditional-silence audit (`26` unseen rows: `18` silent / `8` wake, **zero ASR, zero Python veto**): **`silence_recall=1.000` (`18/18`, `0` leaks)**, **`silence_precision=0.9474` (`18/19`)**, **`wake_release_accuracy=0.875` (`7/8`, up from `s2v4` `0.625` & `s2v3` `0.800`)**, **`median_ear_ms=75.4 ms` / `median_thinker_ms=818.1 ms` / `median_total_ms=893.3 ms`**.
+  - GCS upload complete/staged: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v5/`.
+- **Wave 6 Local Course Corrections (`22 passed, 3 skipped, 0 failed`):**
+  - `duplex_v2/vad.py`: MIT `Silero VAD ONNX` `SpeechActivityGate` with deterministic formant-band/crest fallback rejecting `15 ms` desk taps; wired into **both** Track A `mic_end` and Track B `run_track_b_turn` (`--neural-vad` / `--silero-vad-onnx` in `launch.py`).
+  - `duplex_v2/track_b_live.py` + `duplex_v2/live.py`: zero-ASR `audio_history` multi-turn memory (`maxlen=6`), incremental `asyncio.Queue` streaming, and stopped Track A `mute_policy` from blindly blocking Track B.
+- **GCP Live Audition Room (`duplex-live-h100-c`, `europe-west4-c`, `34.12.245.157`, `RUNNING`) — UPGRADED 13 Dec 2026T15:00Z:**
+  - **URL:** `https://34-12-245-157.nip.io/` (`HTTPS 200`, `duplex-gateway.service` `active`, `duplex-idle-watchdog.timer` active `1800s`).
+  - **Audition `run-9udhj0la` root causes fixed:**
+    1. `duplex-s1` upgraded from base `bf16-pref-v9b` to **merged Track A `v4` LoRA** (`/mnt/weights/var/lib/duplex-live/track-a-v4-merged/export`, `70` modules, rank `16`, `max_abs_delta=0.000996542`, `foreground_update=164`, receipt `merged-lora-receipt.json`; rollback container `duplex-s1-v9b-bak` preserved). Live 3-turn Geronimo smoke test passed **`3/3`**: Turn 1 (`content=None`, `stay_silent`), Turn 2 (`content=None`, `stay_silent`), Turn 3 (`'Four.'`).
+    2. `duplex_v2/live.py`: expanded `_SILENCE_CMD_RE`/`_SILENCE_CUE_RE` (incl. `"stop talking"`, `"don't say anything"`, `"mute yourself"`, comma-delimited fillers like `", um, "`), added `_extract_cue_from_reason()`, hardened `stay_silent` tool handler (kills leaked speech deltas, deduplicates `dialogue_history`, arms `mute_policy` from text or reason), and gated `serve_pause` with `vad_gate`.
+    3. **True `Silero VAD v5 ONNX` live** (`/var/lib/duplex-live/vad/silero_vad.onnx`, `onnxruntime` installed in `/opt/duplex-live/venv`): fixed missing 64-sample context prefix in `duplex_v2/vad.py` (`CHARLOTTE_SPEECH: max=0.037 -> 1.000, p90=1.000`, synthetic tap `False`).
+  - **6-voice studio persona bank live (`--voice-bank /var/lib/duplex-live/voice/voices.json`, `Voice` dropdown in `duplex_v2/live.html`):** `charlotte` (default, British RP F), `helena` (British RP F), `ben` (British RP Southern M), `mark` (Northern English M), `hannah` (Welsh English F), `george` (British English M). All 6 materialized & cached on `Qwen3-TTS` (`speech-conditioning.json`); public WSS `ready` verified `neural_vad='silero_vad_onnx'`, 6 voices, and `select_voice -> george` ack.
+  - **Wave 7 Track B staging & `vLLM 0.34.0 --enable-prompt-embeds` breakthrough:**
+    - `track-b-v5` (`109M`, all 5 files) pulled onto `duplex-live-h100-c:/opt/duplex-live/track-b-v5/` (`422.9 MiB/s`).
+    - Confirmed `vLLM 0.34.0` `CompletionRequest` exposes `prompt_embeds` (`/v1/completions`; `ChatCompletionRequest` does not). Live H100 benchmark with `(48, 2048)` bf16 `prompt_embeds` tensor on `duplex-s1` (`--enable-prompt-embeds`): **`25.9 ms` median TTFT / `29.6 ms` total** (5 runs: `28.0, 26.7, 25.9, 24.9, 25.7 ms`; warmup `457.7 ms`) — a **`31.6×` speedup** vs eager HF `generate()` (`818.1 ms`).
+
+## Wave 5 — Stage 2 `v3` Multi-Turn, `live.py` `240 ms` Mute Fix, AMI + `batch-04` Scaling & Track A `v4` — 13 December 2026
+
+- **GCP Burn & Track A Status:** `duplex-live-h100-c` (`34.90.190.253`) is **`TERMINATED` (`$0` GPU burn)**. Track A is **NOT production-ready yet** (missing native `stay_silent` SFT `v4`, speculative `<400 ms` latency, neural VAD/noise rejection, multi-turn GRPO, and 50-trial room acceptance).
+- **Live Audition Audit (`run-1mv3nh3q`) & `duplex_v2/live.py` Fix:** Diagnosed `"I will keep quiet until..."` loop on Track A (`mute_policy` gated on committed/`MAX_HOLD_MS`, `_SILENCE_CUE_RE` anchored at `$`, no phonetic wake matching). Fixed `MutePolicyState` to arm/suppress on uncommitted `240 ms` probes, relaxed `_SILENCE_CUE_RE` for trailing filler, and added `_phonetic_norm()` (`ph->f`, `j->g`, `y->i`) so `"Jeronymo"` wakes `"Geronimo"`. Verified locally: `duplex_v2/test_phase2_and_audio_native.py` = **`19 passed, 3 skipped`** (+ `test_track_a_lora_sft_formats_serving_request_and_peft_config` `1 passed`). Re-sync `live.py` on next GCP boot.
+- **Dataset (`phase2-dataset-v6` on `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v6/`):** `519` Track B rows (`461` train / `58` eval, **`173` carrying multi-turn `history`**, `94` `<|stay_silent|>`) + `266` decontaminated Track A SFT rows (`track_a_v5_sft.jsonl`, `sha256`: `91ca56887ca47fc791c561217a720efb8be755ddb8183fef86fa80c5c4b8737d`).
+- **Track B Stage 2 `v3` Multi-Turn LoRA (`9331006`, `duplex-tb-s2v3`, `COMPLETED 0:0`, `18m 57s`, `4× GH200`):**
+  - `lora_rank=16`, `lora_dropout=0.05`, `weight_decay=0.05`, `lr=5e-5`, `replay_ratio=0.30`, `steps=250`, `peak_gb=73.8` flat.
+  - Train loss: `2.2210 -> 1.0071`. **Beat `s2v2` (`2.2666`) with monotonic unseen `val_ce` drop:** `3.5198 -> 2.9197 -> 2.5803 -> 2.3916 -> 2.3034 -> 2.2594 -> 2.2323 -> 2.2311 -> 2.2218 -> 2.2119 ->` **`2.2054 *NEW_BEST*@250`**.
+  - `eval_eos_rate`: **`1.0` (`16/16`)**. Best bundle: `best_stage2_duplex_lora.pt` (`sha256`: `51b41d9526fa2d9c6bd6badd93d097776cca1ac17362f97f17ae3d32961ccd3b`). Final bundle `sha256`: `9ccd934d44988ec1413f5acfc62d1ab9bc1144614922daa41e57f5471ffeb07b`.
+- **Post-Stage-2 `v3` Verify (`9331008`, `duplex-tb-s2v3v`, `COMPLETED 0:0`, `11m 45s`, `1× GH200`):**
+  - 24-pair UK grounding: `gold_bidirectional=1.0`, **`audio_bidirectional=1.0` (`24/24`)**, **`audio_directional=1.0` (`48/48`)**, **`entity_exact_match=0.50`**.
+  - `track_b_live.py` GH200 replay (`16` unseen eps): **`eos_rate=1.0` (`16/16`)**, **`median_ear_ms=75.3 ms`**, **`median_thinker_ms=822.0 ms`**, **`median_total_ms=897.9 ms`**.
+  - GCS upload complete: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v3/` (all 5 files incl. `silence_audit_receipt.json`).
+  - **Audio-Native Conditional-Silence Audit (`9332590`, `duplex-s2v3-sil`, `COMPLETED 0:0`, `5m 32s`, `1× GH200` — zero ASR, zero Python veto):** `24` unseen `conditional_silence_and_wake_cue` rows (`14` silent / `10` wake): **`silence_recall=1.000` (`14/14`, `0` distractor leaks)**, **`silence_precision=0.875` (`14/16`)**, **`wake_release_accuracy=0.800` (`8/10`)**, `eos_rate=1.0`, `median_ear_ms=75.9 ms`, `median_thinker_ms=1011.4 ms`.
+- **Data Scaling (`track-b-duplex-v7` staged on `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v7/`):**
+  - **`gpt-live-batch-04` (`scratch/gpt-live-batch-04/`):** `80/80` episodes (`$0.9645`, `200` ElevenLabs user turns), **`26/30` (`86.7%`) bitwise-zero silent** across all 4 pre-wake turns (`30` conditional silence + `30` UK postcodes/refs/mental arithmetic + `20` grounded async delegations).
+  - **AMI `edinburghcstr/ami` `ihm` (`/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-open-speech/ami/`):** `1.1 GB` parquet shards (`CC-BY-4.0`, ungated); extracted **meeting-disjoint** (`meeting_overlap: []`): train (`7` meetings) `1,000` replay WAVs + `280` real backchannel cues (`<|backchannel|> ...`); eval (`5` meetings) `100` replay WAVs + `40` backchannel cues.
+  - **Merged `v7`:** `manifest_train_plus_ami.json` (`908` rows: `simba_duet=222`, `elevenlabs=40`, `gpt_live_1_1=366`, `ami_ihm=280`; `3` ungrounded `batch-01-039` depot-slot rows filtered), `manifest_eval_plus_ami.json` (`106` rows), `manifest_replay_ls_plus_ami.json` (`29,539` rows, `sha256: 6fa2b9ac15f0e89a7743ad8bcd97febf13199d62b25cf3e62ef659a312c98b21`). Track A `track_a_v6_sft.jsonl`: `444` multi-turn rows (`sha256: ac48a91fdb5076aff747f584746afa02ca54993caa1e737c04e795b83da0f60e`).
+- **Track A `v4` (`bf16-pref-v9b`-anchored LoRA SFT, `9337163` + `9337164`, `COMPLETED 0:0`, `1× GH200 --exclusive --mem=0`):**
+  - Trained via `duplex_v2/track_a_lora_sft.py` on `444` multi-turn rows (`track_a_v6_sft.jsonl`, exact serving format via `turn_request(..., natural_persona=True, state='idle')`, `70` wrapped `nn.Linear` modules across 40 layers, `peak_gb=67.1` flat, `22m 31s`).
+  - Unseen `val_ce`: `1.6257 -> 1.0148 -> 0.7203 -> 0.6612 -> 0.6401 -> 0.6396 -> 0.6257 ->` **`0.6166 *NEW_BEST*@175`** (`step 200: 0.6250`).
+  - Held-out eval (`9337164`, `8m 10s`, `92` unseen multi-turn rows: `45` silent / `47` speak): **`silence_recall=97.78%` (`44/45`)**, **`silence_precision=100.0%` (`44/44`)**, **`wake_release_accuracy=100.0%` (`47/47`)**, **`silence_leak_count=0`** (only missed silent row `gl4-003-wake-birch` output `'No worries.'`).
+  - GCS upload complete: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-a-v4/` (`24.5 MiB`: `best_peft_adapter/`, `best_track_a_lora_bundle.pt`, both receipts).
+- **Track B Stage 2 `v4` (`9338266` + `9339556`, `COMPLETED 0:0`, `1× GH200 --exclusive --mem=0`, `track-b-duplex-v7`):**
+  - GH200 unified-memory fix applied in `duplex_v2/track_b_train.py`: moved `core.to(device)` before shard-by-shard direct-to-GPU copy + `--mem=0` (eliminated multi-rank `384G` cgroup OOM; `peak_gb=73.8` flat).
+  - Training (`37m 15s`, `908` train / `106` eval incl. `280`/`40` AMI real backchannels + `210` `<|stay_silent|>` + `29,539` LS/AMI replay): `initial_loss=2.4929 -> final_loss=1.2832`; unseen `val_ce` (`106` rows incl. AMI) `4.0380 -> 3.4298 -> 3.3012 -> 3.2629 -> 3.1815 -> 3.1998 ->` **`3.1764 *NEW_BEST*@300`**; `eval_eos_rate=1.0`; `best_bundle_sha256: 3af842b4bfaac07720df586b083badef0aea9948f89d023e803459780764d3d8`.
+  - Verification (`9339556`, `16m 58s`): 24-pair UK grounding **`24/24` (`100%`) bidirectional / `48/48` (`100%`) directional** (`entity_exact_match=0.4792`); `track_b_live` replay (`16` unseen eps) **`eos_rate=1.0`**, **`median_ear_ms=75.3 ms`**, `median_thinker_ms=1114.7 ms`, `median_total_ms=1189.4 ms`; conditional-silence audit (`26` unseen rows: `18` silent / `8` wake) **`silence_recall=1.000` (`18/18`, `0` leaks)**, **`silence_precision=0.8571` (`18/21`)**, `wake_release_accuracy=0.625` (`5/8` — slightly over-biased toward silence from `210` `<|stay_silent|>` rows vs `s2v3`'s `94`; `s2v3` remains faster & higher wake release `0.800` at `822 ms` Thinker).
+  - GCS upload complete/staged: `gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v4/`.
+
+## Wave 4 — Stage 2 `v2` Generalization, Track B Live Room & GCP H100 Audition — 12 December 2026
+
+- **Per-Turn Dataset (`phase2-dataset-v5` on `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v5/`):**
+  - `gpt-live-batch-03`: `120/120` episodes in `6m 10s` for `\$1.0782` (`19/20` strict bitwise-zero silence across all 3 distractors, `20` live delegations).
+  - Compiled `519` Track B rows across `325` decontaminated episodes (`461` train / `58` unseen-episode eval across `32` held-out eps, `94` `<|stay_silent|>` rows; `simba_duet=253`, `gpt_live_1_1=225`, `elevenlabs=41`).
+- **Stage 2 `v2` Anti-Overfitting Run (`9320614`, `duplex-tb-s2v2`, `COMPLETED 0:0`, `15m 43s`, `4× GH200`):**
+  - `lora_rank=16`, `lora_dropout=0.05`, `weight_decay=0.05`, `lr=5e-5` (`0.2×` Ear Bridge), `replay_ratio=0.30`, `--eval-every 25`, `peak_gb=73.8` flat.
+  - Train loss: `2.4075 -> 1.1411`. Unseen `val_ce` dropped monotonically with **zero overfitting**: `3.5431 -> 2.9650 -> 2.5792 -> 2.4178 -> 2.3094 -> 2.2828 -> 2.2722 ->` **`2.2666 *NEW_BEST*@200`**.
+  - `eval_eos_rate`: **`1.0` (`16/16`)**. Best bundle: `best_stage2_duplex_lora.pt` (`sha256`: `c7ca4d02c7d4a54d2f51762970b5908637d30f14bf267462e71c4f3dd20425a1`, `108.3 MiB`).
+- **Post-Stage-2 `v2` Verify (`9320616`, `duplex-tb-s2v2v`, `COMPLETED 0:0`, `11m 47s`, `1× GH200`):**
+  - 24-pair UK grounding: `gold_bidirectional=1.0`, **`audio_bidirectional=1.0` (`24/24`)**, **`audio_directional=1.0` (`48/48`)**, **`entity_exact_match=0.50`** (up from `0.4583` in `s2v1`).
+  - `track_b_live.py` GH200 replay (`16` unseen eps): **`eos_rate=1.0` (`16/16`)**, **`median_ear_ms=76.6 ms`**, **`median_thinker_ms=789.4 ms`** (`-37%` vs `s2v1`'s `1249.0 ms`), **`median_total_ms=864.8 ms`** (`-35%` vs `s2v1`'s `1323.6 ms`).
+- **GCS Relay (`gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v2/`, `208.33 MiB`):** `best_stage2_duplex_lora.pt`, `projector_aligned.pt`, `talker_bridge.pt` staged and pulled to `duplex-live-h100-c:/opt/duplex-live/track-b-v2/` at `784.9 MiB/s`.
+- **Live Streaming Track B Wiring & CPU Verification:** `duplex_v2/track_b_live.py` (`respond_stream_from_pcm`, `device`), `duplex_v2/live.py` (opt-in `track_b_engine=None`, `select_track` A/B toggle), `duplex_v2/launch.py` (`--track-b-*` flags), `duplex_v2/live.html` (hidden-by-default Track B/A toggle); `duplex_v2/test_phase2_and_audio_native.py`: **`18 passed, 3 skipped` (`0` failures)**.
+- **GCP H100 Audition Room (`duplex-live-h100-c`, `europe-west4-c`, `a3-highgpu-2g` Spot 2× H100, `34.90.190.253`):** Booted with `duplex-idle-watchdog.timer` active, Caddy TLS serving `https://34-90-190-253.nip.io/`, all Wave 1–4 runtime files synced, and `--shadow-s2` disabled. Note: `S1` (`bf16-pref-v9b`) + `S2` (`Qwen3.6-35B-A3B`) + `TTS` + `ASR` currently occupy both H100s on `duplex-live-h100-c` for live repaired Track A; switching to Track B `v2` audio-native live uses `/opt/duplex-live/track-b-v2/best_stage2_duplex_lora.pt` + `--track-b-device cuda:1` once GPU 1 is freed (or on a second Spot H100).
+
+## Track B Waves 2 & 3 Complete (End-to-End Modular Audio-Native Thinker-Talker) — 12 December 2026
+
+- **Wave 2 — Stage 1 Portable Ear Bridge (`9307036`, `COMPLETED 0:0`, `55m 46s`, `4× GH200`):**
+  - `whisper-large-v3-turbo` (`4× = 12.5 Hz`, SwiGLU Ear Bridge) → frozen 40-layer `bf16-pref-v9b` on `LibriSpeech train-clean-100` (`28,539` rows, `1,500` steps × `16` = `24,000` utterances, per-token KL `kl_weight=0.1`).
+  - `ce`: `4.2949 -> 0.0547`; per-token `kl`: `3.4479 -> 0.1581`.
+  - Unseen `dev-clean` speaker eval (`16` utts): **`eval_wer = 7.76%`** (`10/16` exact word-for-word), **`eval_word_overlap = 95.45%`**, **`eval_eos_rate = 93.75%`** (`15/16`).
+  - Checkpoint: `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-whisper4x-100h-v2/projector_aligned.pt` (`sha256`: `c7e739602f20a5c27e7dd66f2b452f79f36e2d9fa43b3f78e1c9455f39604a4b`).
+  - Comparator `9307191` (`nemotron-fastconformer-0.6b`, `k=1`, `lookahead=0`) cancelled after plateauing at `ce=3.06–3.34`.
+- **24-Pair UK Minimal-Pair Audio-Grounding Eval (`uk-grounding-pairs-24`, `48` WAVs on `/lus`):**
+  - Step-750 (`9308169`, `COMPLETED 0:0`): `gold_bidirectional=1.0`, **`audio_bidirectional=1.0` (`24/24`)**, **`audio_directional=1.0` (`48/48`)**, `entity_exact_match=0.50`.
+  - Step-1500 (`9308986`, `COMPLETED 0:0`): `gold_bidirectional=1.0`, **`audio_bidirectional=1.0` (`24/24`)**, **`audio_directional=1.0` (`48/48`)**, `entity_exact_match=0.5208`.
+- **Wave 3 — Decontaminated Duplex Dataset (`phase2-dataset-v4`):**
+  - Synced to `/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v4/` (`337` Track B rows across `225` episodes: `302` train / `35` unseen-episode eval across `22` held-out eps; `simba_duet=253`, `elevenlabs=41`, `gpt_live_1_1=43` incl. `gpt-live-batch-02` `$0.3789` with `7/8` bitwise-zero silence across all 3 distractors).
+- **Wave 3 — Stage 3 Portable Neural Codec Talker Bridge (`9308988`, `COMPLETED 0:0`, `10m 27s`, `1× GH200`):**
+  - `HiddenStateTalkerBridge(2048 -> 256 -> 2048)` (`1,056,768` params) aligned against `Qwen3-TTS-12Hz-1.7B-Base` `talker.text_projection` (`400` steps).
+  - Loss: **`1.5041 -> 0.1406`** (`90.7%` reduction).
+  - Checkpoint: `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage3-talker-v1/talker_bridge.pt` (`sha256`: `1c406f675431c1c346de70ee29f47a7c3fffa4d8b527104dc5366a78a52c6b37`).
+- **Wave 3 — Stage 2 Real 40-Layer Duplex LoRA (`9310164`, `COMPLETED 0:0`, `28m 37s`, `4× GH200`):**
+  - Enabled real `gradient_checkpointing` (`core.train()` + `use_reentrant=False` + `enable_input_require_grads()`, dropping VRAM from `95 GB` OOM to **`74.0 GB` flat**) + native `bfloat16` LoRA (`lora_rank=16`, `70` wrapped modules across all 40 layers, `replay_ratio=0.25` LibriSpeech anti-forgetting replay).
+  - Loss: **`2.7166 -> 0.0090`** (overfit warning on `302` unique duplex rows; scale unique episodes to `1,000+` / reduce steps before promotion).
+  - `eval_eos_rate`: **`1.0` (`12/12`)**. Bundle `sha256`: `b0304a24e08dc22cbe500d10c4603f927ba605be8b71ae0c8b8825c48040ca04`.
+- **Wave 3/4 Verification (`9310165`, `duplex-tb-s2verify`, `COMPLETED 0:0`, `12m 03s`, `1× GH200`):**
+  - Post-Stage-2 24-pair UK grounding: **`gold_bidirectional=1.0`, `audio_bidirectional=1.0` (`24/24`), `audio_directional=1.0` (`48/48`)** (`entity_exact_match=0.4583`, zero grounding regression!).
+  - `duplex_v2/track_b_live.py` GH200 latency replay (`16` unseen eps, `has_talker_bridge=True`): **`eos_rate=1.0` (`16/16`)**, **`median_ear_ms=75.0 ms`**, **`median_thinker_ms=1249.0 ms`**, **`median_total_ms=1323.6 ms`** (eager uncompiled HF `generate()` without `causal_conv1d`/vLLM; short interruption turns already `376.1 ms` Thinker / `451.9 ms` total).
+- **Next (Wave 4):** Scale unique decontaminated duplex episodes (`1,000+` via AMI `edinburghcstr/ami` + more `gpt-live-1.1`/`Simba Duet`), re-run Stage 2 with early stopping (`100–150` steps or `lr=3e-5`) to eliminate memorization, and deploy Track B live alongside Track A on GCP H100 (`europe-west4`) for head-to-head browser audition against `gpt-live-1.1` and `Gemini Live`.
+
+## Independent Red-Team Audit & Checkpoint Promotion Hold — 12 December 2026
+
+- **Active Production Candidate (Unchanged):** **`bf16-pref-v9b`** (`update-163`, export SHA-256 `f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819`) remains the sole promoted Track A checkpoint. All GCP GPU VMs (including `duplex-live-h100-c`) are `TERMINATED` (`$0` GPU burn).
+- **Promotion Hold on Dec 11 Experimental Checkpoints ([DUPLEX-EVIDENCE-2026-12-12.md](docs/DUPLEX-EVIDENCE-2026-12-12.md)):**
+  - **Track A `bf16-phase2-lora16-v3` (Isambard `Slurm 9292245` / export `9292391`, `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/bf16-phase2-lora16-v3`) — BLOCKED:** Initialized from raw base `Qwen3.6-35B-A3B` (`--lora-rank 16`) instead of `sft-v9/bf16-pref-v9b`, mixed heuristic mid-turn word slices (`phase2_dataset.py`), and reused Chrome fixture project names. Must re-anchor to `bf16-pref-v9b` after runtime repairs and entity decontamination.
+  - **Track B `Stage 1` (`9280047`, `projector_sha256` `6f164799...`), `Stage 2` (`9291936`, `bundle_sha256` `60acc1ad...`), and `llm-ce` (`9292246`, `projector_sha256` `783a7cd3e973979a5adcaebef1323c48ab9eb30e8b674c521db4a466390d6767`) — BLOCKED / DIAGNOSTIC ONLY:** `Qwen3.6-35B-A3B` has `40` text layers (not `48`); `Stage 1` regressed batch-padded interpolated static embeddings; `Stage 2` trained a standalone 3-tensor proxy (`Stage2JointHead`) with spoofed audit names and zero lineage into `9292246`; `9292246` evaluated on training rows `0..2`, had `20/195` echo-overlap rows, and omitted `generation_config.json` dual EOS `[248046, 248044]` + `enable_thinking=False`.
+- **Sealed Synthetic Data Inventory in Scratch (Full Synthetic Data Generation Cleared):**
+  - `simba-duet-pilot` (`12` eps, `16c4150e...`), `simba-duet-batch-01` (`62` eps, `14c04ea5...`), `simba-duet-batch-02` (`48` eps, `34600b00...`), `simba-duet-batch-03` (`50` eps, `d980ebece8d65812383f2e7d29a453d3251a56ea91b55b79a32a542aa41752fc`) -> compiled `phase2-dataset-v3` (`172` eps; Track A `529` rows `e857b1002914145d8ef52782b6d58b000532a0d9fb7e97eb72a7d76bc406663e`, Track B `253` rows `c5d91c5381cae8e2117d67ea4be9d864cf7ae4afc8fc21a1bec8b39c2409293c`; decontaminate Chrome fixture names, mask non-causal echo, and replace ungrounded timetable facts with tool receipts/clarifications before Stage 2/3 training).
+  - `elevenlabs-batch-01` (`24` eps, `70` WAV turns, `Charlotte` + multi-accent users) & `gpt-live-pilot-01` (`12` eps on `gpt-live-1.1`, `\$0.1108`; `2/3` bitwise-zero silence before wake cue, `1/3` `"Understood."` leak, `2` unanswered client delegations — add client delegation responder and scale parallel async `gpt-live-1.1` sessions for Stage 2 duplex & Stage 3 Neural Talker distillation).
+- **High-Velocity Execution Waves (Track B Modular Audio-Native Thinker-Talker Primary Goal, ~70% Track B / 30% Track A Post-Wave-1):**
+  1. **Wave 1 (Immediate Parallel Build):** Fix shared P0/P1 runtime defects (`live.py` `barge_probe` lifetime + `playout.js` cursor `pause()`/`resume()`, `worklet.js`/`live.html` `400 ms` latch + `320 ms` preroll, session `MutePolicyState` veto, `speech.py` split `stay_silent` buffer, `stream_asr.py` `"en-GB"` default, `replay_chrome.mjs` cutoff window, `test_torch_stage1_loop_if_torch_available` `lr=1e-4`); overhaul `track_b_train.py` (replace `F.interpolate` & `Stage2JointHead` proxy with frozen-`v9b` KL logit distillation + transcript CE, real 40-layer rank-32 causal-prefix Duplex LoRA, portable `Nemotron 12.5 Hz` streaming Ear, and Stage 3 `HiddenStateTalkerBridge -> Qwen3-TTS-12Hz-1.7B`); stage `50–100h` real speech on `/lus` + scale parallel `gpt-live-1.1` / `ElevenLabs` / `Simba Duet` synthesis.
+  2. **Wave 2:** Train Track B Stage 1 Portable Ear Bridge (`Nemotron 12.5 Hz` & causal `Whisper`) via `v9b` KL distillation on multi-GH200 (`>=85–90%` paired entity ranking); enable Track A speculative `S1` + `PreparedSpeech` (`<400 ms` p95) and `v9b`-anchored LoRA `v4`.
+  3. **Wave 3:** Train Track B Stage 2 causal-prefix Duplex Thinker LoRA (overlaps, noise immunity, silence, grounded `S2`) + Stage 3 Portable Neural Codec Talker (`HiddenStateTalkerBridge -> Qwen3-TTS-12Hz-1.7B`).
+  4. **Wave 4:** Integrate Track B Audio-Native Thinker-Talker into the live WebRTC/WebSocket room and run head-to-head live evaluation against Track A, `gpt-live-1.1`, and `Gemini Live`.
 
 ## Gate C Sealed (7/7 Automated) & Promoted Milestone Packed — 9 December 2026
 

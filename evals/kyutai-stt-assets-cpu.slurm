@@ -8,6 +8,12 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=logs/dl-stt-assets-cpu-%j.out
 set -euo pipefail
+download=()
+if [[ ${1:-} == --allow-download ]]; then
+    download+=(--allow-download)
+    shift
+fi
+[[ $# == 0 ]]
 DL=/projects/u6si/duplex-live
 : "${DL_TASK_SOURCE:?Immutable source required}"
 : "${DL_TASK_COMMIT:?Immutable commit required}"
@@ -22,4 +28,4 @@ apptainer exec --bind /projects,/lus,/home \
  --env HF_HOME="$DL/models/hf-cache" --env HF_HUB_OFFLINE=0 --env HF_HUB_DISABLE_XET=1 \
  "$DL/pytorch-new.sif" python -u -m evals.kyutai_stt_assets \
  --compat "$DL/runs/kyutai-tts-cpu-compat-$KYUTAI_TTS_COMPAT_JOB" \
- --out "$DL/runs/kyutai-stt-assets-${SLURM_JOB_ID}"
+ --out "$DL/runs/kyutai-stt-assets-${SLURM_JOB_ID}" "${download[@]}"

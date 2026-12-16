@@ -14,4 +14,4 @@ git rev-parse HEAD
 apptainer exec --bind /projects,/lus,/home \
     --env PYTHONPATH="$DL/pylibs-new:$DL/repo" --env HF_HOME="$DL/models/hf-cache" \
     "$DL/pytorch-new.sif" python -u -m evals.moshi_model_download \
-    --out "$DL/runs/moshi-models-${SLURM_JOB_ID}"
+    --out "$DL/runs/moshi-models-${SLURM_JOB_ID}" "$@"

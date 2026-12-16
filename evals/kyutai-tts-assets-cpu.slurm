@@ -8,6 +8,12 @@
 #SBATCH --time=00:30:00
 #SBATCH --output=logs/dl-tts-assets-cpu-%j.out
 set -euo pipefail
+download=()
+if [[ ${1:-} == --allow-download ]]; then
+    download+=(--allow-download)
+    shift
+fi
+[[ $# == 0 ]]
 DL=/projects/u6si/duplex-live
 : "${DL_TASK_SOURCE:?Immutable source required}"
 : "${DL_TASK_COMMIT:?Immutable commit required}"
@@ -24,4 +30,4 @@ apptainer exec --bind /projects,/lus,/home \
  --compat "$DL/runs/kyutai-tts-cpu-compat-$KYUTAI_TTS_COMPAT_JOB" \
  --vendor-root "$DL/vendor" \
  --reuse-mimi "$DL/models/hf-cache/hub/models--nvidia--personaplex-7b-v1/snapshots/fdaf4090a61cb315c138a1faee287ffd6c716309/tokenizer-e351c8d8-checkpoint125.safetensors" \
- --out "$DL/runs/kyutai-tts-assets-${SLURM_JOB_ID}"
+ --out "$DL/runs/kyutai-tts-assets-${SLURM_JOB_ID}" "${download[@]}"

@@ -13,6 +13,32 @@ from duplex_v2.worker_math import DECLARATIONS, tool_answer
 LOCAL_WORKER_CONTEXT_TOKENS = 16_384
 LOCAL_WORKER_REASONING_TOKENS = 2_048
 
+QWEN4_S2_PIN = {
+    "repo": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "4d35041fcd017a5608bd83bb65388757919d029c",
+    "bf16_comparator_revision": "849378c8db0d4537b7c6731738147378729d8920",
+    "vllm_image": "vllm/vllm-openai@sha256:5db74326d369be645e368454e81e0fd46e5bc0b383996254838bd776ebcd88ae",
+    "reasoning_parser": "qwen4",
+}
+
+
+def _clean_spoken_worker_reply(text):
+    """Strip leaked <think> blocks, markdown formatting, and list bullets so S2 replies read cleanly aloud."""
+    text = re.sub(r'<think>.*?</think>', '', text, flags=re.IGNORECASE | re.DOTALL)
+    lines = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        line = re.sub(r'^#{1,6}\s+', '', line)
+        line = re.sub(r'^(?:[-*+•]|\d+[.)])\s+', '', line)
+        line = re.sub(r'\*\*(.+?)\*\*', r'\1', line)
+        line = re.sub(r'__(.+?)__', r'\1', line)
+        line = re.sub(r'`([^`]+)`', r'\1', line)
+        if line:
+            lines.append(line)
+    return re.sub(r'\s+', ' ', ' '.join(lines)).strip()
+
 
 def foreground_prompt(text):
     return (text + "\nRespond to the latest user turn in one or two short sentences. "
@@ -107,7 +133,8 @@ def register_tool_grade(choice, fixture, *, operation="lookup_record"):
 class LocalVLLM(BackgroundModelProvider):
     name = "local-vllm"
 
-    def __init__(self, model, endpoint, *, reasoning_budget=None, session=None, action_token_ids=ACTION_TOKEN_IDS):
+    def __init__(self, model, endpoint, *, reasoning_budget=None, reasoning_effort=None, session=None,
+                 action_token_ids=ACTION_TOKEN_IDS):
         url = urlsplit(endpoint)
         if url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("Expected a loopback vLLM endpoint")
@@ -116,6 +143,7 @@ class LocalVLLM(BackgroundModelProvider):
         if reasoning_budget is not None and (type(reasoning_budget) is not int or reasoning_budget < 1):
             raise ValueError('Expected a positive local worker reasoning budget')
         self.reasoning_budget = reasoning_budget
+        self.reasoning_effort = reasoning_effort
         self.session = session
         self.action_token_ids = tuple(action_token_ids)
 
@@ -177,19 +205,25 @@ class LocalVLLM(BackgroundModelProvider):
         raise RuntimeError("vLLM stream ended before completion")
 
     def foreground_turn_payload(self, text, *, pause_ms, history=(), state='idle', pending=None,
-                                prosody=None, s1_micro_tools=False, forbid_actions=False):
+                                prosody=None, s1_micro_tools=False, forbid_actions=False,
+                                natural_persona=False, silence_disarmed_cue=None):
         request = turn_request(text, pause_ms=pause_ms, history=history, state=state, pending=pending,
-                               prosody=prosody, s1_micro_tools=s1_micro_tools)
+                               prosody=prosody, s1_micro_tools=s1_micro_tools,
+                               natural_persona=natural_persona,
+                               silence_disarmed_cue=silence_disarmed_cue)
         return foreground_model_payload(self.model, request, forbid_actions=forbid_actions,
                                         action_ids=self.action_token_ids)
 
     async def foreground_turn_stream(self, text, *, pause_ms, history=(), state='idle', pending=None,
-                                     prosody=None, s1_micro_tools=False, forbid_actions=False):
+                                     prosody=None, s1_micro_tools=False, forbid_actions=False,
+                                     natural_persona=False, silence_disarmed_cue=None):
         """Stream both text and the structured tool delta without committing either."""
         payload = self.foreground_turn_payload(text, pause_ms=pause_ms, history=history,
                                                state=state, pending=pending,
                                                prosody=prosody, s1_micro_tools=s1_micro_tools,
-                                               forbid_actions=forbid_actions)
+                                               forbid_actions=forbid_actions,
+                                               natural_persona=natural_persona,
+                                               silence_disarmed_cue=silence_disarmed_cue)
         async with self._post(payload) as response:
             response.raise_for_status()
             async for line in response.content:
@@ -259,7 +293,8 @@ class LocalVLLM(BackgroundModelProvider):
             payload = self._payload(question)
             payload['messages'][0]['content'] = (
                 'Complete only the delegated goal using the supplied dialogue. Check calculations. '
-                'Give the result in at most 60 words of natural British English. Say when a fact is unavailable.'
+                'Reply in 1 to 3 natural spoken British English sentences (under 160 words) with no markdown, '
+                'headings, or bullet lists. Say when a fact is unavailable.'
                 ' For a requested exact final integer, call the appropriate calculation function with all operands.'
                 ' The call supplies your final answer.'
             )
@@ -267,6 +302,8 @@ class LocalVLLM(BackgroundModelProvider):
                            thinking_token_budget=self.reasoning_budget, include_reasoning=False,
                            chat_template_kwargs={'enable_thinking': True}, temperature=0, tool_choice='auto',
                            tools=[dict(type='function', function=tool) for tool in DECLARATIONS])
+            if self.reasoning_effort is not None:
+                payload['reasoning_effort'] = self.reasoning_effort
             async with self._post(payload) as response:
                 response.raise_for_status()
                 data = await response.json()
@@ -279,9 +316,12 @@ class LocalVLLM(BackgroundModelProvider):
                 if not isinstance(call.get('arguments'), str) or len(call['arguments']) > 2048:
                     raise ValueError('Local worker returned invalid calculation arguments')
                 return tool_answer(call['name'], json.loads(call['arguments']))
-            reply = (choice['message'].get('content') or '').strip()
-            if (choice['finish_reason'] != 'stop' or not reply or len(reply) > 1200
-                    or len(reply.split()) > 60 or re.search(r'</?think>|<\|[^>]+\|>', reply, re.IGNORECASE)):
+            raw_reply = (choice['message'].get('content') or '').strip()
+            if (choice['finish_reason'] != 'stop' or not raw_reply
+                    or re.search(r'</?think>|<\|[^>]+\|>', raw_reply, re.IGNORECASE)):
+                raise ValueError('Local worker did not return a complete bounded final answer')
+            reply = _clean_spoken_worker_reply(raw_reply)
+            if not reply or len(reply) > 1800 or len(reply.split()) > 160:
                 raise ValueError('Local worker did not return a complete bounded final answer')
             return reply
         async with aclosing(self.foreground_stream(question)) as stream:
@@ -309,8 +349,9 @@ class GeminiWorker:
         self.remaining -= 1
         request = dict(
             systemInstruction=dict(parts=[dict(text=(
-                'Complete only the delegated goal using the context supplied with it. Reply in at most '
-                '60 words of natural British English. Be explicit if a needed fact cannot be verified. '
+                'Complete only the delegated goal using the context supplied with it. Reply in 1 to 3 '
+                'natural spoken British English sentences (under 160 words) with no markdown, headings, or '
+                'bullet lists. Be explicit if a needed fact cannot be verified. '
                 'For a requested exact final integer, use the appropriate calculation function. '
                 'Supply all operands from the request and use the call as your final answer. '
                 'Do not claim a live lookup happened.'))]),
@@ -334,8 +375,11 @@ class GeminiWorker:
                 raise ValueError('Gemini did not provide one final calculation')
             call = calls[0]
             return tool_answer(call['name'], call.get('args'))
-        text = ''.join(part.get('text', '') for part in parts if not part.get('thought')).strip()
-        if not text or len(text) > 1200 or len(text.split()) > 60 or re.search(r'<\|[^>]+\|>', text):
+        raw_text = ''.join(part.get('text', '') for part in parts if not part.get('thought')).strip()
+        if not raw_text or re.search(r'<\|[^>]+\|>', raw_text):
+            raise ValueError('Gemini returned text outside the room speech limits')
+        text = _clean_spoken_worker_reply(raw_text)
+        if not text or len(text) > 1800 or len(text.split()) > 160:
             raise ValueError('Gemini returned text outside the room speech limits')
         return text
 

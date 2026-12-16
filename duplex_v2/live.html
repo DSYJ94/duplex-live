@@ -1,35 +1,71 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duplex Live · model switch</title>
+<title>Duplex Live</title>
 <style>
-body {margin:0;background:#f5f4ef;color:#232923;font:16px/1.55 system-ui}
-main {max-width:42rem;margin:8vh auto;padding:0 1.4rem}
-h1 {line-height:1.1;font-size:clamp(1.8rem,5vw,3rem);letter-spacing:-.04em}
-label {display:block;font-weight:600;margin-top:1.2rem}
-textarea,select,button {font:inherit;padding:.6rem;margin:.3rem 0;background:#fff;border:1px solid #8b958b;border-radius:6px}
-textarea {width:100%;resize:vertical;box-sizing:border-box}
-button {padding:.6rem 1rem} button[type=submit] {color:#fff;background:#23563f}
-output {display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1.2rem}
+:root { color-scheme: light; --bg: #f4f3ee; --card: #ffffff; --ink: #1e241e; --muted: #5b635b; --border: #d8ddd6; --accent: #23563f; --accent-hover: #1b4331; --active: #b3261e; --active-hover: #8f1d17; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+main { max-width: 34rem; margin: 7vh auto; padding: 1.75rem; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, .05); }
+h1 { margin: 0 0 .35rem; line-height: 1.1; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.03em; }
+.subtitle { margin: 0 0 1.4rem; color: var(--muted); font-size: .95rem; }
+label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; color: var(--muted); }
+select, textarea, button { font: inherit; border-radius: 10px; border: 1px solid var(--border); }
+select { width: 100%; padding: .65rem .8rem; background: #fff; color: var(--ink); }
+.talk-btn { width: 100%; margin-top: 1rem; padding: .95rem 1.2rem; font-size: 1.05rem; font-weight: 600; color: #fff; background: var(--accent); border: none; border-radius: 999px; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.talk-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.talk-btn[data-active="true"] { background: var(--active); box-shadow: 0 0 0 4px rgba(179, 38, 30, .18); }
+.talk-btn[data-active="true"]:hover:not(:disabled) { background: var(--active-hover); }
+.talk-btn:disabled { opacity: .55; cursor: not-allowed; }
+.status-card { margin-top: 1.25rem; padding: .9rem 1rem; background: #f8f8f5; border: 1px solid var(--border); border-radius: 12px; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+#status { margin: 0; font-weight: 600; font-size: .95rem; }
+#mic-status { margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }
+#heard { margin: .65rem 0 0; font-size: .95rem; color: var(--muted); }
+output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; font-size: 1rem; }
+button.secondary { padding: .4rem .75rem; font-size: .85rem; background: #fff; color: var(--ink); cursor: pointer; }
+button.secondary:disabled { opacity: .5; cursor: not-allowed; }
+details { margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: .9rem; }
+summary { cursor: pointer; color: var(--muted); font-size: .9rem; font-weight: 600; }
+textarea { width: 100%; padding: .6rem .75rem; margin: .35rem 0 .5rem; resize: vertical; background: #fff; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .4rem; }
+button[type=submit] { padding: .5rem .95rem; color: #fff; background: var(--accent); border: none; cursor: pointer; }
+#mic-help { margin: .75rem 0 0; font-size: .85rem; color: var(--muted); }
 </style>
 <main>
-<h1>Switch the background model</h1>
-<p>Use test questions. Cloud workers receive the delegated task and relevant conversation context.</p>
-<form id="task">
-<label for="provider">Background model</label>
+<h1>Duplex Live</h1>
+<p class="subtitle">Choose a delegation model and press Talk. Use headphones to avoid speaker echo.</p>
+<label for="provider">Delegation model</label>
 <select id="provider" disabled></select>
-<label for="question">Question</label>
-<textarea id="question" rows="3" maxlength="4000" required>What is seven times six? Answer in one sentence.</textarea>
-<button type="submit" id="send" disabled>Delegate</button>
-<button type="button" id="cancel" disabled>Cancel task</button>
-</form>
-<button type="button" id="readout" hidden>Read replies aloud</button>
-<button type="button" id="mic" hidden>Start microphone</button>
-<button type="button" id="manual-turn" hidden>Start question</button>
-<p id="mic-help" hidden>Try “Check the inspection code for Cedar Beacon.” To redirect, say “Actually, check the inspection code for Birch Harbour.” To cancel, say “Stop that lookup.”</p>
+<label for="track" id="track-label" hidden>Voice stack</label>
+<select id="track" hidden>
+<option value="track_b">Track B (Audio-Native)</option>
+<option value="track_a">Track A (Hybrid ASR)</option>
+</select>
+<label for="voice" id="voice-label" hidden>Voice</label>
+<select id="voice" hidden></select>
+<button type="button" id="mic" class="talk-btn" hidden>Start microphone</button>
+<div class="status-card">
+<div class="status-row">
+<p id="status" role="status">Connecting…</p>
+<button type="button" id="cancel" class="secondary" disabled>Cancel task</button>
+</div>
 <p id="mic-status" role="status" hidden></p>
 <p id="heard" aria-live="polite"></p>
-<p id="status" role="status">Connecting…</p>
 <output id="result"></output>
+</div>
+<details>
+<summary>Manual text &amp; controls</summary>
+<form id="task">
+<label for="question">Question</label>
+<textarea id="question" rows="3" maxlength="4000" required>What is seven times six? Answer in one sentence.</textarea>
+<div class="actions">
+<button type="submit" id="send" disabled>Delegate</button>
+<button type="button" id="readout" class="secondary" hidden>Read replies aloud</button>
+<button type="button" id="manual-turn" class="secondary" hidden>Start question</button>
+</div>
+</form>
+<p id="mic-help" hidden>Try “Check the inspection code for Cedar Beacon.” To redirect, say “Actually, check the inspection code for Birch Harbour.” To cancel, say “Stop that lookup.”</p>
+</details>
 </main>
 <script type="module">
 import { DuplexPlayout, acceptsSpeechStart } from "/assets/playout.mjs";
@@ -37,17 +73,20 @@ const el = id => document.getElementById(id);
 const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
 const send = message => ws.send(JSON.stringify(message));
 const manualCapture = new URLSearchParams(location.search).get('capture') === 'manual';
-const MIC_LEVEL = .018;
-const MIC_HOLD_LEVEL = .008;
+const MIC_LEVEL = .028;
+const MIC_HOLD_LEVEL = .0095;
+const BARGE_LEVEL = .055;
 const WINDOW_SAMPLES = 240;
 let revision, player, activeSpeech, context, inputStream, microphone, microphoneSource, captureFrames, quietFrames;
 let micStartupTimer;
-let voicedWindows = 0, peakRms = 0, gainControl = null, preRoll = [];
-let bargeCandidate;
+let voicedWindows = 0, peakRms = 0, gainControl = null, preRoll = [], ambientRms = 0, speechStartedAt = 0;
+let bargeCandidate, pendingEarlyConfirmed;
+const EARLY_AEC_GUARD_MS = 180;
 let captureEpoch = 0;
 let capturing = false;
 let extendedEndpoint = false;
-let modelTurns = false, continuingSpeech = false;
+let modelTurns = false, continuingSpeech = false, naturalPersona = false, deferredBarge = false;
+let activeTrack = 'track_a', speechAudioCompleteId = 0;
 let rtcMicrophone = false, rtcTurn = false, rtcReplies = false, microphonePeer, microphoneSignal, replyAudio;
 const replyCallbacks = {
   play(id, sequence, pcm) {
@@ -85,27 +124,47 @@ function retireSpeech(identity) {
     window.dispatchEvent(new CustomEvent('duplex-playback-cutoff', {detail: receipt}));
   }
 }
+function markSpeechDrained(identity) {
+  if (activeSpeech !== identity) return;
+  activeSpeech = undefined;
+  continuingSpeech = false;
+  speechStartedAt = 0;
+  deferredBarge = false;
+  speechAudioCompleteId = 0;
+  microphone?.port?.postMessage?.({kind:'config', playing:false});
+  if (naturalPersona && ws.readyState === WebSocket.OPEN) {
+    send({kind:'playback_drained', speech_id:identity});
+  }
+}
 function stopSpeech() {
   retireSpeech(activeSpeech);
   activeSpeech = undefined;
   continuingSpeech = false;
+  speechStartedAt = 0;
+  speechAudioCompleteId = 0;
+  microphone?.port?.postMessage?.({kind:'config', playing:false});
 }
-function startCapture(onsetSample) {
+function startCapture(onsetSample, isBargeProbe = false) {
   if (capturing) return;
   const onset = onsetSample === undefined ? {} : {worklet_sample:onsetSample, browser_ms:performance.now()};
   capturing = true;
+  deferredBarge = isBargeProbe === true;
   captureEpoch++;
-  stopSpeech();
+  if (!deferredBarge) stopSpeech();
   el('heard').textContent = '';
   el('mic-status').textContent = 'Capturing your question';
-  send({kind:'mic_start', capture_epoch:captureEpoch, ...onset});
+  send({kind:'mic_start', capture_epoch:captureEpoch, ...onset, ...(deferredBarge ? {barge_probe:true} : {})});
   for (const frame of preRoll) ws.send(frame);
   captureFrames += preRoll.length;
   preRoll = [];
 }
 function resetCapture() {
-  if (bargeCandidate) player.duck(bargeCandidate.speech, false);
+  if (bargeCandidate) {
+    player?.resumeInPlace?.(bargeCandidate.speech);
+    player?.duck?.(bargeCandidate.speech, false);
+  }
   bargeCandidate = undefined;
+  pendingEarlyConfirmed = undefined;
   capturing = false;
   captureFrames = quietFrames = voicedWindows = peakRms = 0;
   preRoll = [];
@@ -130,6 +189,7 @@ function closeMicrophone() {
   }
   resetCapture();
   el('mic').textContent = 'Start microphone';
+  if (el('mic').dataset) el('mic').dataset.active = 'false';
   el('mic-status').textContent = 'Microphone off';
   el('manual-turn').hidden = true;
 }
@@ -138,7 +198,11 @@ async function enableAudio() {
   context = new AudioContext({sampleRate:24000});
   await context.resume();
   if (context.sampleRate !== 24000) throw Error('Expected a 24 kHz audio context');
-  player = new DuplexPlayout(context);
+  player = new DuplexPlayout(context, receipt => {
+    if (receipt?.kind === 'playback_drained' && receipt.event === activeSpeech && speechAudioCompleteId === activeSpeech) {
+      markSpeechDrained(receipt.event);
+    }
+  });
   send({kind:'enable_readout'});
   el('readout').disabled = true;
 }
@@ -290,7 +354,8 @@ el('mic').onclick = async () => {
     });
     if (rtcMicrophone) await connectOpusMicrophone(track);
     const node = new AudioWorkletNode(context, 'capture-frames', {
-      processorOptions:{onsetThreshold:MIC_LEVEL, confirmBargeIn:true}
+      processorOptions:{onsetThreshold:MIC_LEVEL, bargeThreshold:BARGE_LEVEL, confirmBargeIn:true, minOnsetWindows:4,
+        speechBandFilter:true}
     });
     microphone = node;
     const mute = context.createGain(); mute.gain.value = 0;
@@ -313,18 +378,32 @@ el('mic').onclick = async () => {
         if (continuingSpeech) stopSpeech();
         if (!manualCapture && !capturing) {
           if (player.hasPendingAudio(activeSpeech)) {
-            bargeCandidate = {sample:data.sample, speech:activeSpeech};
-            player.duck(activeSpeech, true);
+            const earlyGuard = speechStartedAt > 0 && performance.now() - speechStartedAt < EARLY_AEC_GUARD_MS;
+            bargeCandidate = {sample:data.sample, speech:activeSpeech, earlyGuard};
+            if (!earlyGuard) player.duck(activeSpeech, true);
           } else startCapture(data.sample);
         }
         return;
       }
       if (data?.kind === 'barge_confirmed' || data?.kind === 'barge_brief') {
         if (bargeCandidate?.sample !== data.sample) return;
-        const {speech} = bargeCandidate;
+        const {speech, earlyGuard} = bargeCandidate;
         bargeCandidate = undefined;
-        if (data.kind === 'barge_confirmed') startCapture(data.sample);
-        else player.duck(speech, false);
+        if (data.kind === 'barge_confirmed') {
+          const stillInGuard = earlyGuard && speechStartedAt > 0 && performance.now() - speechStartedAt < EARLY_AEC_GUARD_MS;
+          if (stillInGuard) {
+            pendingEarlyConfirmed = {sample:data.sample, speech};
+          } else {
+            const useProbe = naturalPersona && player.hasPendingAudio(speech);
+            if (useProbe) {
+              player.pause?.(speech);
+              player.duck(speech, true);
+            }
+            startCapture(data.sample, useProbe);
+          }
+        } else {
+          if (!earlyGuard) player.duck(speech, false);
+        }
         return;
       }
       const samples = new Float32Array(data);
@@ -344,11 +423,34 @@ el('mic').onclick = async () => {
         }
       }
       const meanPower = power / samples.length;
+      const effectiveOnset = Math.max(MIC_LEVEL, Math.min(0.08, ambientRms * 2.6));
       if (!capturing && !manualCapture && !bargeCandidate && !player.hasPendingAudio(activeSpeech) &&
-          meanPower >= MIC_LEVEL ** 2) startCapture();
+          meanPower >= effectiveOnset ** 2) {
+        startCapture();
+      } else if (!capturing && !player.hasPendingAudio(activeSpeech)) {
+        const frameRms = Math.sqrt(meanPower);
+        if (frameRms < effectiveOnset) {
+          ambientRms = ambientRms === 0 ? frameRms : ambientRms * 0.94 + frameRms * 0.06;
+          microphone?.port?.postMessage?.({kind:'config', playing:false,
+            onsetThreshold:Math.max(MIC_LEVEL, Math.min(0.08, ambientRms * 2.6))});
+        }
+      }
+      if (!capturing && !manualCapture && pendingEarlyConfirmed &&
+          speechStartedAt > 0 && performance.now() - speechStartedAt >= EARLY_AEC_GUARD_MS) {
+        const {sample, speech} = pendingEarlyConfirmed;
+        pendingEarlyConfirmed = undefined;
+        if (voice >= 3 && player.hasPendingAudio(speech)) {
+          const useProbe = naturalPersona;
+          if (useProbe) {
+            player.pause?.(speech);
+            player.duck(speech, true);
+          }
+          startCapture(sample, useProbe);
+        }
+      }
       if (!capturing) {
         if (!rtcMicrophone) preRoll.push(data);
-        if (preRoll.length > 3) preRoll.shift();
+        if (preRoll.length > 5) preRoll.shift();
         return;
       }
       if (continuingSpeech && voice >= 2) stopSpeech();
@@ -357,13 +459,14 @@ el('mic').onclick = async () => {
       voicedWindows += voice;
       peakRms = Math.max(peakRms, Math.min(1, Math.sqrt(loudest / WINDOW_SAMPLES)));
       quietFrames = voice >= 2 ? 0 : quietFrames + 1;
-      const quietLimit = modelTurns ? 40 : extendedEndpoint ? 34 : voicedWindows >= 20 ? 6 : 12;
+      const quietLimit = activeTrack === 'track_b' ? 20 : modelTurns ? 40 : extendedEndpoint ? 34 : voicedWindows >= 20 ? 6 : 12;
       if ((!manualCapture && quietFrames >= quietLimit) || captureFrames >= 146) {
         endCapture();
         resetCapture();
       }
     };
     el('mic').textContent = 'Stop microphone';
+    if (el('mic').dataset) el('mic').dataset.active = 'true';
     el('manual-turn').hidden = !manualCapture;
   } catch (error) {
     closeMicrophone();
@@ -403,6 +506,8 @@ ws.onmessage = ({data}) => {
   switch (message.kind) {
     case 'ready':
       modelTurns = message.model_turns === true;
+      naturalPersona = message.natural_persona === true;
+      activeTrack = message.active_track || 'track_a';
       rtcMicrophone = message.webrtc_microphone === true;
       rtcTurn = message.webrtc_turn === true;
       rtcReplies = message.webrtc_replies === true;
@@ -416,7 +521,37 @@ ws.onmessage = ({data}) => {
         el('mic-help').append(` The test register waits ${message.lookup_delay_ms / 1000} seconds before reading.`);
       }
       el('provider').disabled = el('send').disabled = el('cancel').disabled = false;
+      if (message.track_b_available === true) {
+        el('track-label').hidden = el('track').hidden = false;
+        el('track').value = message.active_track || 'track_b';
+        el('track').onchange = () => send({kind: 'select_track', track: el('track').value});
+      }
+      if (Array.isArray(message.voices) && message.voices.length > 0) {
+        const voiceSelect = el('voice');
+        voiceSelect.innerHTML = '';
+        const catalog = Array.isArray(message.voice_catalog) ? message.voice_catalog : [];
+        const byId = new Map(catalog.map(item => [item.voice_id, item]));
+        for (const id of message.voices) {
+          const meta = byId.get(id);
+          const label = meta
+            ? `${meta.display_name} — ${meta.accent} (${meta.gender_style})`
+            : id;
+          voiceSelect.add(new Option(label, id));
+        }
+        voiceSelect.value = message.active_voice || message.voices[0];
+        el('voice-label').hidden = voiceSelect.hidden = false;
+        voiceSelect.onchange = () => send({kind: 'select_voice', voice: voiceSelect.value});
+      }
       el('status').textContent = 'Connected'; break;
+    case 'voice_selected': {
+      el('voice').value = message.voice;
+      const opt = el('voice').selectedOptions?.[0];
+      el('status').textContent = 'Voice switched to ' + (opt ? opt.textContent : message.voice);
+      break;
+    }
+    case 'track_selected':
+      activeTrack = message.track;
+      el('status').textContent = 'Switched to ' + (message.track === 'track_b' ? 'Track B (Audio-Native)' : 'Track A (Hybrid ASR)'); break;
     case 'background_model_selected':
       el('status').textContent = 'Next request will use ' + message.provider; break;
     case 'background_started':
@@ -433,8 +568,17 @@ ws.onmessage = ({data}) => {
       else {
         stopSpeech();
         activeSpeech = message.id;
+        speechAudioCompleteId = 0;
         continuingSpeech = message.continuing === true;
+        speechStartedAt = performance.now();
+        microphone?.port?.postMessage?.({kind:'config', playing:true});
         replyAudio?.begin(activeSpeech);
+      }
+      break;
+    case 'speech_audio_complete':
+      speechAudioCompleteId = message.id;
+      if (activeSpeech === message.id && player && !player.hasPendingAudio(message.id)) {
+        markSpeechDrained(message.id);
       }
       break;
     case 'speech_alignment':
@@ -452,6 +596,10 @@ ws.onmessage = ({data}) => {
       if (activeSpeech === message.id) {
         activeSpeech = undefined;
         continuingSpeech = false;
+        speechStartedAt = 0;
+        deferredBarge = false;
+        speechAudioCompleteId = 0;
+        microphone?.port?.postMessage?.({kind:'config', playing:false});
       }
       break;
     case 'heard':
@@ -459,6 +607,8 @@ ws.onmessage = ({data}) => {
     case 'foreground_result':
       el('status').textContent = 'Answered by the foreground model';
       el('result').textContent = message.text; break;
+    case 'foreground_silent':
+      el('status').textContent = 'Staying silent'; break;
     case 'microphone_listening':
       el('status').textContent = 'Listening'; break;
     case 'microphone_recognizing':
@@ -471,6 +621,11 @@ ws.onmessage = ({data}) => {
       }
       break;
     case 'recognition_empty':
+      if (deferredBarge && activeSpeech) {
+        deferredBarge = false;
+        player?.resumeInPlace?.(activeSpeech);
+        player?.duck(activeSpeech, false);
+      }
       el('status').textContent = 'No words came through. Try the question again.'; break;
     case 'foreground_failed':
       el('status').textContent = message.stage === 'recognition' ? 'Speech recognition missed that turn.' :

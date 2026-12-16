@@ -264,6 +264,7 @@ def ssh_command(key,known_hosts,host,port):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--allow-artifact-transfer',action='store_true',help='Enable the explicitly selected legacy backup collection')
     p.add_argument('--remote-snapshot',action='store_true');p.add_argument('--last-marker')
     p.add_argument('--ephemeral-snapshots',action='store_true',help='Stage backup replicas on container disk; originals stay on the network volume')
     p.add_argument('--source-commit',required=True)
@@ -279,6 +280,8 @@ def main():
             raise ValueError('Exact clean committed backup source required')
         print(json.dumps(snapshot(Path('/workspace/migration'),a.last_marker,
                                   EPHEMERAL_SNAPSHOTS if a.ephemeral_snapshots else None)));return
+    if not a.allow_artifact_transfer:
+        p.error("Legacy bulk copyback is opt-in; use --allow-artifact-transfer for an approved collection")
     if not all((a.key,a.known_hosts,a.remote_source,a.out,a.deadline_utc,a.host,a.port,a.pod_id)):
         p.error('Local copyback requires actual Pod/SSH host/port, exact SSH paths, output and finite deadline')
     deadline=datetime.fromisoformat(a.deadline_utc.replace('Z','+00:00')).timestamp()

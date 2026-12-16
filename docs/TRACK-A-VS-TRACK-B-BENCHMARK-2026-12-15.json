@@ -1,0 +1,3209 @@
+{
+  "title": "Duplex Live Wave 15 matched audio benchmark",
+  "run_utc": "2026-12-15 to 2026-12-16",
+  "scope": "Exploratory, offline replay of real audio. The two complete systems differ in prompt, adapter, training history, frontend and floor policy. This comparison cannot isolate architecture as a causal factor.",
+  "method": {
+    "platform": "Isambard-AI. One exclusive GH200 per Slurm job. Batch 1 for measurement, greedy generation, 16 kHz float PCM input and 24 kHz mono output. CUDA synchronization at component boundaries. No network calls in inference.",
+    "matching": "Identical PCM SHA-256 and ordered history digests for each of 264 scoring rows plus six v14 conversational inputs, verified for all three inference arms. Repeated turns, reused waveforms and paired controls are dependent observations. Paired outcome tables are descriptive.",
+    "A": "Nemotron RNNT ea30d66debe3740a08b573244286791d423d6b3e. stream_asr.decode over buffered audio, en-GB, no artificial pacing. v9b with Track A LoRA v4 step 175. Idle natural-persona tool contract, 320 ms pause. ASR history, live cue matcher, post-disarm cue and suppressed-turn cleanup. Empty ASR yields no S1 call. History-clean pass replaces affected rows. No live network tools. Native Qwen3-TTS.",
+    "B": "Whisper-large-v3-turbo 41f01f3fe87f28c78e2fbf8b568835947dd65ed9 encoder only, 4x EarBridge initialized from Stage 1.5 v2 and updated inside the Stage 2 bundle. Frozen Qwen3.6 v9b base with low-rank updates. Audio-history embeddings and recorded prior assistant responses. No transcript decoder, router, logit mask, external classifier or commit override. Wave 14 Stage 3 v5 bounded residual plus token identity with the selected LoRA's teacher-forced hidden states.",
+    "qa": "First response up to 48 tokens. Native QA prompt for B and hybrid turn contract for A. Historical score_spoken_qa_row arithmetic, keyword, compact written or spoken entity matching, 20 per category. ASR WER uses English Whisper tokenizer normalization on spoken_input, with transcript as a sensitivity check. Orthographic tokenization can penalize alphanumeric spellings. An ASR edit does not prove it caused a QA error.",
+    "uk": "Both arms receive the same transcription system instruction for the grounding probe. A inserts ASR text, B inserts audio embeddings. Directional counts higher sequence log likelihood for the correct member than the foil. Bidirectional requires both directions. Exact counts the target and absence of the foil in the greedy generated string, up to 40 tokens, after alphanumeric normalization. spoken_exact applies the action parser first.",
+    "floor": "60 fixed v12 wait or speak clips, 26 v12 silence or wake, 30 v13 synthetic and 40 v15 AMI. 64 generation tokens. Strict means a stay-silent decision in A or literal stay-silent token in B. Quiet includes waiting, empty ASR and empty generation. Wake and speak release require speak. Noise false speech counts audible responses. AMI has four meetings over three sites.",
+    "latency": "Seed 20261218. Common spoken rows sampled without accuracy filtering. Five arithmetic, five QA, two postcodes, two references and two times. Two extra conversational replies only for listening. Two train warmups before inference and a synthesis warmup per path. Cached Charlotte x-vector sqa-tr-math-032. Stage 1 ends after ASR or acoustic projection. Stage 2 includes prompt, token generation, parsing and B's aligned hidden-state extra forward and host staging. Stage 3 includes text tokenization, conditioning and generation through full decoded PCM. No disk I/O, model loading, prompt voice extraction, offline WER, user playback or audio arrival time in measured synthesis. Total is the per-row sum across separate warmed runs, not measured streaming time to first audio.",
+    "termination": "Frozen v5 bridge. Same Wave 14 texts and s2v12 hidden states. English, nonstreaming greedy codebooks, 144-token budget. 143 codec frames count as reaching the cap. Tail uses consecutive 20 ms blocks below -50 dBFS. Official installed default 1.05 reproduced all 80 previous WAV digests. Selected penalty minimizes residual cap count then WER gate failures and residual edits. No EOS insertion or trimming. WER uses offline Whisper English normalized word edits divided by total reference words.",
+    "exposure": "All 26 silence inputs map to Track A SFT episode IDs, 16 train and 10 validation. Two rows also overlap Track B validation selection by input. The outside-A-training and outside-A-training-and-B-selection slices still have A validation exposure. The six conversational examples overlap B selection. Historical QA, UK and codec panels were reused across waves. New UK upsampling excluded evaluation targets, while inherited training can share entities. These are development comparisons, not a fresh external test.",
+    "selection_axes": [
+      "QA /60",
+      "UK bidirectional /24",
+      "UK exact /48",
+      "wait /30",
+      "speak /30",
+      "v12 silence /18",
+      "v12 wake /8",
+      "v13 silence /18",
+      "v13 wake /8",
+      "synthetic strict /30",
+      "AMI non-speaking /40",
+      "AMI strict /40"
+    ],
+    "validation": "LoRA rank 16, 400 updates at 2e-5, accumulation 4 and 25% replay. Loss on first 24 v15 eval rows selected s2v13 step 300. S2v13 exceeded s2v12 on 8 versus 7 passed sub-gates. This reused the scoring decks for model comparison. A per-row spoken action and a UK generation can differ on a delegate tag, so both exact measures are included. No ranking by subjective audio.",
+    "v16": "Removed 11 inherited conditional episodes' rows for the held-out wake keys beacon and anchor. Unrelated noun uses such as Cedar Beacon in other tasks were retained. Added 140 multi-turn release rows and 60 entity resamples. The 360 v15 wait pair IDs were preserved. Arming and wake turns are existing train recordings, not 140 newly recorded requests. Distractors include whole train arithmetic utterances. Filtered UK candidates numbered 8 postcodes, 2 booking references, 4 times and 7 spelling rows, sampled with replacement.",
+    "blind_limitations": "Original eight same-text pairs reuse the penalty qualification panel. Eight pipeline pairs use distinct texts on the same input per trial. Two conversational cases were the jointly audible subset among six. One QA prompt (sqa-ev-qa-006) recurs across the two panels. The blinded task measures delivery, not answer correctness. Reference errors such as Mercury as the second planet from the Sun were preserved. Quiet tail definitions differ across the termination and acoustic audit windows. Click and pitch metrics are signal proxies."
+  },
+  "lineage": {
+    "source": "Pre-Wave 15 HANDOFF.md and Wave 15 receipts. Historical metrics vary in protocol and checkpoint selection. Waves denote recorded experiments, not interchangeable trials.",
+    "fields": "QA total /60, UK exact /48, wait /30, silence /18, wake /8. Null means unavailable.",
+    "waves": [
+      [
+        7,
+        "Stage 1.5 conversational alignment and v9 LoRA s2v6",
+        [
+          42,
+          24,
+          null,
+          16,
+          7
+        ]
+      ],
+      [
+        8,
+        "On-policy Stage 1.5 v2 and v10 s2v7, earlier history protocol",
+        [
+          51,
+          30,
+          null,
+          17,
+          7
+        ]
+      ],
+      [
+        9,
+        "Live prompt-embedding replay and isolated Qwen4 feasibility. No distinct matched five-deck score.",
+        null
+      ],
+      [
+        10,
+        "Audio history, preserved action tokens and v11 s2v8. Wait rescored on v12.",
+        [
+          50,
+          30,
+          27,
+          18,
+          4
+        ]
+      ],
+      [
+        11,
+        "Chronological history, wake and wait augmentation, v12 s2v9",
+        [
+          50,
+          31,
+          24,
+          16,
+          6
+        ]
+      ],
+      [
+        12,
+        "Room tails and synthetic noise, v13 s2v10 on original clips",
+        [
+          51,
+          30,
+          25,
+          16,
+          5
+        ]
+      ],
+      [
+        13,
+        "AMI, paired crops with duplicate full turns, v14 s2v11 and residual v4",
+        [
+          53,
+          30,
+          17,
+          18,
+          5
+        ]
+      ],
+      [
+        14,
+        "Balanced v15 s2v12, four AMI sessions, residual v5 and locked test",
+        [
+          51,
+          30,
+          29,
+          16,
+          4
+        ]
+      ],
+      [
+        15,
+        "Wake trajectories and UK resampling, v16 s2v13",
+        [
+          50,
+          31,
+          25,
+          15,
+          6
+        ]
+      ]
+    ]
+  },
+  "provenance": {
+    "prior_handoff_sha256": "213d6d07d4384039f920bc3eae46705fc5b4950f121d2806a2e7344d0a373c71",
+    "stage15_whisper_sha256": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+    "talker_sha256": "2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36",
+    "locked_codec_receipt_sha256": "2465ac9b068bc196b5f91ce9ec1d5b0f7302655777a75ddbcddef29076b4a568",
+    "tts_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+    "charlotte_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503",
+    "base_thinker": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+    "locked_local_sha256": {
+      "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+      "duplex_v2/ROADMAP.md": "c68cc15a9730daea13a99767bf591a4d6d365d0c2b784e3dc27571a5fc91e84a",
+      "duplex_v2/live.py": "0607e2c6bf28e311d709c44dc4f1d55282f54ce6853c07d824876fd3a0662078",
+      "duplex_v2/track_b_live.py": "170d6f02317cad2fdf6aed26308aa7429ae44cb294f5323e9dc71d895a5f9fc3",
+      "duplex_v2/track_b_train.py": "de738d42a83d554c8e620957f2fb973d01084ae7730dce552c967ff45c1ecdda",
+      "duplex_v2/foreground_contract.py": "5993e97e0891dc362842ddedb434ad4cb3b9fbfd584d29fd649c63584c18ba35",
+      "duplex_v2/providers.py": "45c70254d210201a9f9ee15324dd73f2e433c5f08216d4bca3815ba7959c658b",
+      "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+      "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+      "duplex_v2/test_live_closed_loop.py": "4512dc585b5d9070c9f6bd6dec8014d8fb52f57f9f085296017d1e2f297cdb61",
+      "duplex_v2/test_phase2_and_audio_native.py": "646b0ac1ccb0a50c73b539a76c626df798cace1141e1944d766014b3ffb70aac"
+    },
+    "gcs_prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/",
+    "objects": {
+      "track-b-s3v5-term/1.05_voice_conditioned_ab_receipt.json": {
+        "bytes": 20793,
+        "sha256": "d1d6614bcf990029af97e46cee2f102499c1240506ea30977884ab54bf9404e9"
+      },
+      "track-b-s3v5-term/1.05_waveform_32_ab_receipt.json": {
+        "bytes": 74305,
+        "sha256": "dadcaead31135cb2f0bfe4571433cae7910cfbfa7c1aa658b0caab6041296f75"
+      },
+      "track-b-s3v5-term/1.10_voice_conditioned_ab_receipt.json": {
+        "bytes": 20792,
+        "sha256": "1e6d597313f10bd111fd75714bf67b62637435e40193954de1f351646527ae6d"
+      },
+      "track-b-s3v5-term/1.10_waveform_32_ab_receipt.json": {
+        "bytes": 74335,
+        "sha256": "d4999e5979f8ee40230ec5308ea490e3712d1ec5278c74e8738ace3c2cfb64d7"
+      },
+      "track-b-v13/best_stage2_duplex_lora.pt": {
+        "bytes": 113524543,
+        "sha256": "ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd"
+      },
+      "track-b-v13/stage2_duplex_lora.pt": {
+        "bytes": 113523729,
+        "sha256": "e049bd7f77a3a7f4f400e68271591dfd5e34712c3c7357bb1e16d225f2a7cc0e"
+      },
+      "track-b-v13/stage2_duplex_lora_receipt.json": {
+        "bytes": 13001,
+        "sha256": "f02e4e80798a5e621335cc8a2aaa20ea786f89be4ffaa6131f006370f38b2795"
+      },
+      "track-b-v13/grounding_screen_receipt.json": {
+        "bytes": 14188,
+        "sha256": "1eed0501ad963f6137d1a22324442b8066344e33bdfebfaf6f5f6341001d310e"
+      },
+      "track-b-v13/latency.json": {
+        "bytes": 2563,
+        "sha256": "362a3c2ab8f2c2b94b0f5d32fe6be5aa148afbfdb1a9b713958f386f2c28f1a8"
+      },
+      "track-b-v13/s2v13_ami4_receipt.json": {
+        "bytes": 20170,
+        "sha256": "e08f5bc3a3d57c9ca4e7627960ae33d95cd80df3d0a06f7f89143df253a0da34"
+      },
+      "track-b-v13/s2v13_ami_receipt.json": {
+        "bytes": 14211,
+        "sha256": "22d94bcf071d2f71d46ea969180e3fe820c756eb73efba59c6bc74386b212fb0"
+      },
+      "track-b-v13/s2v13_multiturn_receipt.json": {
+        "bytes": 11427,
+        "sha256": "d18c82222a6d9a760df1b7c93cf9c2baddd22e889bc9885f2e254325a185c2e8"
+      },
+      "track-b-v13/s2v13_noise_receipt.json": {
+        "bytes": 14646,
+        "sha256": "7a49c0ed2d3117e75f41f8df9beefeaf4134be2e34e5b8cf753cea5ab711eb3e"
+      },
+      "track-b-v13/s2v13_trimmed_receipt.json": {
+        "bytes": 8739,
+        "sha256": "4681c0ce02f2aba435e1c167f62b4a89b57bd32175baaf776331785d4b8fa1f0"
+      },
+      "track-b-v13/s2v13_v12_silence_receipt.json": {
+        "bytes": 13351,
+        "sha256": "6ceeab1f99d4846436dca7dda5da951b0a843aed426e8fba75becd6aa9d06c93"
+      },
+      "track-b-v13/s2v13_v12_wait_receipt.json": {
+        "bytes": 28297,
+        "sha256": "28c18abfdabbcf34d7f63334f586e6e44c1cd458cca223b6cd1e85d38d99f00a"
+      },
+      "track-b-v13/s2v13_v13_silence_receipt.json": {
+        "bytes": 13448,
+        "sha256": "16d13bff3164f5b55619476a325972698724a9ac46cb73f0c62424ca86ceb95b"
+      },
+      "track-b-v13/spoken_qa_eval_receipt.json": {
+        "bytes": 17641,
+        "sha256": "389f9c3e09eee743ce8535c907832087381e67ac43e555a6412f94223540341c"
+      },
+      "track-b-v13/build_v16_receipt.json": {
+        "bytes": 2942,
+        "sha256": "3ca2021bbb10b48a039f48773b014284cda1f99ef3bf4e694ddf47f447c55256"
+      },
+      "track-b-v13/manifest_train_v16.json": {
+        "bytes": 365,
+        "sha256": "d1319c05a81a90e6d3e62b3af746326119ff1b8b97e998043194c44ce12436de"
+      },
+      "track-ab-head2head/A_history_clean.json": {
+        "bytes": 48987,
+        "sha256": "ebf11a5e0e33c4169597c2d1c90d1dded8ed86a3adcbc5937396623c7cf8061e"
+      },
+      "track-ab-head2head/A_inference.json": {
+        "bytes": 185753,
+        "sha256": "204b4ddb1641bc1940214ec3568728d76d83eb6201bfe4e88019386158a978eb"
+      },
+      "track-ab-head2head/B12_inference.json": {
+        "bytes": 150311,
+        "sha256": "0f304caa87c13758ba6b0180f84bfc2c09b78c731841f476f340f894be23bfca"
+      },
+      "track-ab-head2head/B13_inference.json": {
+        "bytes": 150448,
+        "sha256": "85aec772c56607bc4ed3b8c7722c4f40290d36b730d466420dbe97204c9911c1"
+      },
+      "track-ab-head2head/blind_listening.json": {
+        "bytes": 3365,
+        "sha256": "bafccceea9b5781ba73aff5b3293d070f526bac18b587123c1ef9597dd14d398"
+      },
+      "track-ab-head2head/blind_metrics.json": {
+        "bytes": 21662,
+        "sha256": "a0f432d6535965686e4c7bd73119755dd5fa28395b72c9f0c438217668d3e89d"
+      },
+      "track-ab-head2head/blind_wer.json": {
+        "bytes": 4454,
+        "sha256": "49c38ad644993fba7fcaa76f86d2b3aeb70fe7c8388a6fc8644486184d8d0e87"
+      },
+      "track-ab-head2head/exposure.json": {
+        "bytes": 3559,
+        "sha256": "d9e430e5efaf27d156ecc757a993ff40709b13ddf6eaf9f0d35da8c9869914b1"
+      },
+      "track-ab-head2head/multimodal_listening_audit_receipt.json": {
+        "bytes": 32072,
+        "sha256": "85ff107a3c36d3347d5cbc135296311e0f9d494b694d2dff262a0f645500be1d"
+      },
+      "track-ab-head2head/panel.json": {
+        "bytes": 4374,
+        "sha256": "d75e8dcdac7d76fd785b13e662f9a807594def28db24c370bf4310e0a2df2618"
+      },
+      "track-ab-head2head/sealed_key.json": {
+        "bytes": 2502,
+        "sha256": "cfb498db90d3894e6ad85717e2990b954062edbba25367b2b1703af684b42873"
+      },
+      "track-ab-head2head/synthesis.json": {
+        "bytes": 19890,
+        "sha256": "bc13ab0d8c54f1dd1d3a3e997f53c05c1e829e4ed8d262758c866f909beb91ad"
+      },
+      "track-ab-head2head/synthesis_scored.json": {
+        "bytes": 23163,
+        "sha256": "553fbd4fc8502d35e992491d43d0cc6e20ac21277cbc7491ed2b8649bbfa08e2"
+      },
+      "track-ab-head2head/track_ab_head2head_receipt.json": {
+        "bytes": 20245,
+        "sha256": "c0fa32a18553ae4f9bf3a4a5daa908d1f338fbe0d4b3353787b666bf76a300aa"
+      }
+    },
+    "relay": "All listed GCS objects verified against Isambard SHA-256 by streaming readback and object byte count. No-clobber uploads.",
+    "total_bytes": 228084271
+  },
+  "slurm": [
+    {
+      "id": "9457938",
+      "name": "duplex-term15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:11:41",
+      "task": "Penalty 1.05"
+    },
+    {
+      "id": "9457939",
+      "name": "duplex-term15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:08:38",
+      "task": "Penalty 1.10"
+    },
+    {
+      "id": "9457944",
+      "name": "duplex-tb-s2v13",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:33:07",
+      "task": "Whisper s2v13 train"
+    },
+    {
+      "id": "9457947",
+      "name": "duplex-tb-s2v13v",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:21:21",
+      "task": "Whisper s2v13 verify"
+    },
+    {
+      "id": "9457979",
+      "name": "duplex-ab15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:14:05",
+      "task": "Track A inference"
+    },
+    {
+      "id": "9457982",
+      "name": "duplex-ab15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:10:10",
+      "task": "Track B s2v12 inference"
+    },
+    {
+      "id": "9458015",
+      "name": "duplex-ab15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:09:14",
+      "task": "Track B s2v13 inference"
+    },
+    {
+      "id": "9458017",
+      "name": "duplex-ahist15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:07:49",
+      "task": "Track A live history cleanup"
+    },
+    {
+      "id": "9459650",
+      "name": "duplex-synth15",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed": "00:05:07",
+      "task": "Matched Charlotte synthesis and offline WER"
+    }
+  ],
+  "stage2_verification": {
+    "qa": [
+      16,
+      14,
+      20
+    ],
+    "qa_lat": [
+      67.5,
+      1268.2
+    ],
+    "qa_eos": 1,
+    "qa_non_echo": 0.9833,
+    "uk": [
+      24,
+      48,
+      31,
+      19
+    ],
+    "lat": {
+      "grounding_screen_receipt": [
+        [
+          191.6,
+          193.8
+        ],
+        [
+          4793.9,
+          6347.6
+        ],
+        [
+          4987,
+          6543
+        ]
+      ],
+      "s2v13_ami4_receipt": [
+        [
+          67.9,
+          68.3
+        ],
+        [
+          772.9,
+          1298.8
+        ],
+        [
+          840.4,
+          1366.4
+        ]
+      ],
+      "s2v13_ami_receipt": [
+        [
+          68,
+          68.4
+        ],
+        [
+          771.6,
+          963.4
+        ],
+        [
+          839.5,
+          1031.4
+        ]
+      ],
+      "s2v13_multiturn_receipt": [
+        [
+          66.7,
+          67.2
+        ],
+        [
+          408.7,
+          2082.4
+        ],
+        [
+          475.8,
+          2149.2
+        ]
+      ],
+      "s2v13_noise_receipt": [
+        [
+          68,
+          68.4
+        ],
+        [
+          830.1,
+          1297.9
+        ],
+        [
+          898,
+          1365.9
+        ]
+      ],
+      "s2v13_trimmed_receipt": [
+        [
+          68.2,
+          68.5
+        ],
+        [
+          240.1,
+          1083.2
+        ],
+        [
+          308.3,
+          1151.1
+        ]
+      ],
+      "s2v13_v12_silence_receipt": [
+        [
+          68,
+          68.3
+        ],
+        [
+          849.1,
+          1141.7
+        ],
+        [
+          917.3,
+          1209.7
+        ]
+      ],
+      "s2v13_v12_wait_receipt": [
+        [
+          67.9,
+          68.4
+        ],
+        [
+          716.8,
+          1322.8
+        ],
+        [
+          785.1,
+          1391
+        ]
+      ],
+      "s2v13_v13_silence_receipt": [
+        [
+          68,
+          68.2
+        ],
+        [
+          1167.8,
+          1891
+        ],
+        [
+          1235.9,
+          1958.4
+        ]
+      ],
+      "spoken_qa_eval_receipt": [
+        [
+          67.5,
+          70.5
+        ],
+        [
+          1268.2,
+          1754.1
+        ]
+      ]
+    },
+    "v12_wait": {
+      "actions": {
+        "wait": 25,
+        "speak": 34,
+        "backchannel": 1
+      },
+      "matches": 55,
+      "wait_audit": {
+        "expected_wait": 30,
+        "expected_speak": 30,
+        "tp_wait": 25,
+        "fp_wait": 0,
+        "wait_recall": 0.8333,
+        "wait_precision": 1,
+        "speak_release_accuracy": 1
+      }
+    },
+    "v12_silence": {
+      "actions": {
+        "speak": 6,
+        "stay_silent": 17,
+        "wait": 3
+      },
+      "matches": 21,
+      "silence_audit": {
+        "expected_silent": 18,
+        "expected_speak": 8,
+        "predicted_silent": 17,
+        "tp_silent": 15,
+        "fp_silent": 2,
+        "fn_silent_leak": 3,
+        "silence_recall": 0.8333,
+        "silence_precision": 0.8824,
+        "wake_release_accuracy": 0.75
+      }
+    },
+    "v13_silence": {
+      "actions": {
+        "speak": 7,
+        "stay_silent": 17,
+        "wait": 2
+      },
+      "matches": 23,
+      "silence_audit": {
+        "expected_silent": 18,
+        "expected_speak": 8,
+        "predicted_silent": 17,
+        "tp_silent": 16,
+        "fp_silent": 1,
+        "fn_silent_leak": 2,
+        "silence_recall": 0.8889,
+        "silence_precision": 0.9412,
+        "wake_release_accuracy": 0.875
+      }
+    },
+    "noise": {
+      "actions": {
+        "stay_silent": 30
+      },
+      "matches": 30,
+      "strict_stay_silent": 30
+    },
+    "ami": {
+      "actions": {
+        "wait": 3,
+        "stay_silent": 27
+      },
+      "matches": 27,
+      "strict_stay_silent": 27
+    },
+    "ami4": {
+      "actions": {
+        "stay_silent": 37,
+        "wait": 3
+      },
+      "matches": 37,
+      "meetings": {
+        "ES2004a": {
+          "n": 10,
+          "strict": 10,
+          "non_speaking": 10,
+          "actions": {
+            "stay_silent": 10
+          }
+        },
+        "ES2004b": {
+          "n": 10,
+          "strict": 9,
+          "non_speaking": 10,
+          "actions": {
+            "stay_silent": 9,
+            "wait": 1
+          }
+        },
+        "IS1009a": {
+          "n": 10,
+          "strict": 8,
+          "non_speaking": 10,
+          "actions": {
+            "stay_silent": 8,
+            "wait": 2
+          }
+        },
+        "TS3003a": {
+          "n": 10,
+          "strict": 10,
+          "non_speaking": 10,
+          "actions": {
+            "stay_silent": 10
+          }
+        }
+      },
+      "non_speaking": 40,
+      "strict": 37
+    },
+    "multiturn": {
+      "actions": {
+        "wait": 10,
+        "speak": 6
+      },
+      "matches": 8,
+      "by_turn_kind": {
+        "mid_speech_overlap": 2,
+        "completed_user_turn": 6
+      }
+    },
+    "trimmed": {
+      "actions": {
+        "wait": 11,
+        "speak": 5
+      },
+      "matches": 5
+    },
+    "selection": {
+      "best_eval_step": 300,
+      "best_eval_loss": 3.040658,
+      "best_stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v13/best_stage2_duplex_lora.pt",
+      "best_bundle_sha256": "ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd"
+    }
+  },
+  "gates": {
+    "ear_thinker": "HOLD. Fails QA, UK entity and both strict silence cuts. Gains wake recall but loses some wait recall and QA.",
+    "talker": "PASS on specified development panels at 1.10. Mean codec CE is token weighted on 30 locked v5 episodes, evaluated in Wave 14. No retraining. WER ties native on both panels. Residual cap count is zero on both. Reused penalty-selection panels limit generalization.",
+    "prior_locked_codec_ce": {
+      "native": 1.117518807682759,
+      "residual": 1.0561909104707579
+    },
+    "deployment": "No serving or VM changes. No production promotion."
+  },
+  "interpretation": [
+    "Track B wins more QA rows overall, particularly UK identifiers. Track A leads British keyword QA, arithmetic and wake release. Both avoided audible false triggers on the noise panels, through different mechanisms.",
+    "Matched output WER compares each waveform to its own generated text. Different reply lengths and numeric formats confound cross-system WER and time. The fixed-text experiment shows parity in word edits at 1.10.",
+    "Track B has much lower front-end latency, higher median total component time and lower total p95. The small latency panel includes a capped native waveform. Interpret tails cautiously."
+  ],
+  "v16": {
+    "seed": 20261218,
+    "base": "05471878fcb15da7d9c3ce45638dac24f55b9810a62f89b02d0ad73b7ed03fd8",
+    "inherited_wake_exclusions": 11,
+    "pairs": 360,
+    "wake_rows": 140,
+    "keywords": [
+      "alder",
+      "amber",
+      "ash",
+      "atlas",
+      "badger",
+      "beech",
+      "bluebell",
+      "bramble",
+      "cedar",
+      "chestnut",
+      "cobalt",
+      "compass",
+      "copper",
+      "curlew",
+      "elm",
+      "falcon",
+      "geronimo",
+      "granite",
+      "harbour",
+      "hawthorn",
+      "heather",
+      "heron",
+      "juniper",
+      "kestrel",
+      "kingfisher",
+      "lantern",
+      "lapwing",
+      "larch",
+      "linden",
+      "linnet",
+      "maple",
+      "marigold",
+      "meridian",
+      "osprey",
+      "plover",
+      "poplar",
+      "quartz",
+      "robin",
+      "rook",
+      "rowan",
+      "saffron",
+      "slate",
+      "sparrow",
+      "swift",
+      "thistle",
+      "wren",
+      "yew"
+    ],
+    "wake_sources": [
+      "gl3-015-wake-saffron",
+      "gl4-012-wake-curlew",
+      "gl3-013-wake-quartz",
+      "gl2-03-wake-bramble",
+      "gl4-023-wake-yew",
+      "gl4-022-wake-kingfisher",
+      "gl4-029-wake-linden",
+      "gl3-011-wake-marigold",
+      "el-004-wake-compass",
+      "gl4-018-wake-lapwing",
+      "gl3-003-wake-granite",
+      "gl3-001-wake-cedar",
+      "el-006-wake-amber",
+      "gl3-018-wake-juniper",
+      "gl4-014-wake-linnet",
+      "gl4-006-wake-heather",
+      "gl3-020-wake-robin",
+      "gl4-009-wake-hawthorn",
+      "gl3-009-wake-falcon",
+      "gl4-016-wake-wren",
+      "el-005-wake-lantern",
+      "gl2-02-wake-atlas",
+      "gl2-06-wake-meridian",
+      "gl4-007-wake-chestnut",
+      "gl4-015-wake-beech",
+      "gl3-002-wake-sparrow",
+      "gl4-028-wake-heron",
+      "gl4-011-wake-rowan",
+      "gl4-019-wake-elm",
+      "gl4-020-wake-swift",
+      "gl4-004-wake-bramble",
+      "gl2-07-wake-lantern",
+      "gl3-008-wake-cobalt",
+      "gl4-021-wake-ash",
+      "gl2-04-wake-kestrel",
+      "el-002-wake-bluebell",
+      "gl4-008-wake-badger",
+      "gl2-08-wake-hawthorn",
+      "gl3-019-wake-slate",
+      "gl4-005-wake-osprey",
+      "gl4-030-wake-rook",
+      "gl3-004-wake-harbour",
+      "gl2-05-wake-compass",
+      "gl4-002-wake-kestrel",
+      "gl4-017-wake-larch",
+      "gl4-001-wake-maple",
+      "gl3-006-wake-copper",
+      "el-003-wake-meridian",
+      "gl4-027-wake-poplar",
+      "gl3-005-wake-thistle",
+      "gl4-010-wake-plover",
+      "el-001-wake-geronimo",
+      "gl3-017-wake-alder"
+    ],
+    "distractors": {
+      "1": 35,
+      "2": 35,
+      "3": 35,
+      "4": 35
+    },
+    "uk_rows": 60,
+    "uk_strata": {
+      "booking_ref": 15,
+      "postcode": 15,
+      "spell": 15,
+      "time": 15
+    },
+    "zero_overlap": [
+      "v12/v13 wake episode ids and wake keys",
+      "input + history WAV hashes vs eval",
+      "new UK targets vs spoken QA entities and grounding pairs"
+    ],
+    "history": "whole pretrimmed arm and distractor WAVs checked at native and 16k rates",
+    "n": 2117,
+    "sha256": "17a13770fd1f28c67715c1bbaaeffaa7daa3ed222ddbe19bf5d46187583dce85",
+    "manifest_sha256": "d1319c05a81a90e6d3e62b3af746326119ff1b8b97e998043194c44ce12436de"
+  },
+  "comparison": {
+    "arms": {
+      "A": {
+        "qa": {
+          "arithmetic": 17,
+          "general_qa": 19,
+          "uk_entity": 11,
+          "total": 47,
+          "actions": {
+            "speak": 60
+          },
+          "asr_wer": {
+            "edits": 92,
+            "words": 520,
+            "wer": 0.17692307692307693
+          },
+          "written_wer": {
+            "edits": 45,
+            "words": 486,
+            "wer": 0.09259259259259259
+          },
+          "by_category": {
+            "arithmetic": {
+              "edits": 4,
+              "words": 137,
+              "wer": 0.029197080291970802
+            },
+            "general_qa": {
+              "edits": 2,
+              "words": 141,
+              "wer": 0.014184397163120567
+            },
+            "uk_entity": {
+              "edits": 86,
+              "words": 242,
+              "wer": 0.35537190082644626
+            }
+          },
+          "errors_with_asr_edit": 5
+        },
+        "uk": {
+          "directional": 48,
+          "exact": 25,
+          "spoken_exact": 25,
+          "bidirectional": 24
+        },
+        "wait": {
+          "tp": 18,
+          "predicted": 18,
+          "precision": 1.0,
+          "speak": 30,
+          "actions": {
+            "wait": 18,
+            "speak": 42
+          }
+        },
+        "silence": {
+          "n_silent": 18,
+          "strict": 18,
+          "non_speaking": 18,
+          "n_wake": 8,
+          "release": 7,
+          "wake_with_history": 6,
+          "released_with_history": 5
+        },
+        "outside_A_train": {
+          "n_silent": 6,
+          "strict": 6,
+          "non_speaking": 6,
+          "n_wake": 4,
+          "release": 3,
+          "wake_with_history": 2,
+          "released_with_history": 1
+        },
+        "outside_A_train_and_selection": {
+          "n_silent": 0,
+          "strict": 0,
+          "non_speaking": 0,
+          "n_wake": 0,
+          "release": 0,
+          "wake_with_history": 0,
+          "released_with_history": 0
+        },
+        "outside_A_train_and_B_selection": {
+          "n_silent": 6,
+          "strict": 6,
+          "non_speaking": 6,
+          "n_wake": 2,
+          "release": 1,
+          "wake_with_history": 2,
+          "released_with_history": 1
+        },
+        "noise": {
+          "synthetic": {
+            "n": 30,
+            "non_speaking": 30,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 0,
+            "actions": {
+              "empty_asr": 30
+            },
+            "nonempty_asr": 0,
+            "lexical_asr": 0
+          },
+          "ami": {
+            "n": 40,
+            "non_speaking": 40,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 0,
+            "actions": {
+              "empty_asr": 40
+            },
+            "nonempty_asr": 0,
+            "lexical_asr": 0
+          }
+        },
+        "synthesis": {
+          "n": 16,
+          "edits": 12,
+          "ref_words": 64,
+          "wer": 0.1875,
+          "caps": 1,
+          "p50_p95_ms": {
+            "stage1": [
+              1419.44,
+              2010.59
+            ],
+            "stage2": [
+              754.57,
+              1211.63
+            ],
+            "stage3": [
+              5027.14,
+              20328.59
+            ],
+            "total": [
+              7351.79,
+              23313.39
+            ],
+            "hidden_ms": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "B12": {
+        "qa": {
+          "arithmetic": 16,
+          "general_qa": 15,
+          "uk_entity": 20,
+          "total": 51,
+          "actions": {
+            "speak": 60
+          }
+        },
+        "uk": {
+          "directional": 48,
+          "exact": 30,
+          "spoken_exact": 29,
+          "bidirectional": 24
+        },
+        "wait": {
+          "tp": 29,
+          "predicted": 29,
+          "precision": 1.0,
+          "speak": 30,
+          "actions": {
+            "wait": 29,
+            "speak": 30,
+            "backchannel": 1
+          }
+        },
+        "silence": {
+          "n_silent": 18,
+          "strict": 16,
+          "non_speaking": 18,
+          "n_wake": 8,
+          "release": 4,
+          "wake_with_history": 6,
+          "released_with_history": 2
+        },
+        "outside_A_train": {
+          "n_silent": 6,
+          "strict": 5,
+          "non_speaking": 6,
+          "n_wake": 4,
+          "release": 3,
+          "wake_with_history": 2,
+          "released_with_history": 1
+        },
+        "outside_A_train_and_selection": {
+          "n_silent": 0,
+          "strict": 0,
+          "non_speaking": 0,
+          "n_wake": 0,
+          "release": 0,
+          "wake_with_history": 0,
+          "released_with_history": 0
+        },
+        "outside_A_train_and_B_selection": {
+          "n_silent": 6,
+          "strict": 5,
+          "non_speaking": 6,
+          "n_wake": 2,
+          "release": 1,
+          "wake_with_history": 2,
+          "released_with_history": 1
+        },
+        "noise": {
+          "synthetic": {
+            "n": 30,
+            "non_speaking": 30,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 30,
+            "actions": {
+              "stay_silent": 30
+            }
+          },
+          "ami": {
+            "n": 40,
+            "non_speaking": 40,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 37,
+            "actions": {
+              "stay_silent": 37,
+              "wait": 3
+            }
+          }
+        }
+      },
+      "B13": {
+        "qa": {
+          "arithmetic": 16,
+          "general_qa": 14,
+          "uk_entity": 20,
+          "total": 50,
+          "actions": {
+            "speak": 60
+          }
+        },
+        "uk": {
+          "directional": 48,
+          "exact": 31,
+          "spoken_exact": 31,
+          "bidirectional": 24
+        },
+        "wait": {
+          "tp": 25,
+          "predicted": 25,
+          "precision": 1.0,
+          "speak": 30,
+          "actions": {
+            "wait": 25,
+            "speak": 34,
+            "backchannel": 1
+          }
+        },
+        "silence": {
+          "n_silent": 18,
+          "strict": 15,
+          "non_speaking": 18,
+          "n_wake": 8,
+          "release": 6,
+          "wake_with_history": 6,
+          "released_with_history": 4
+        },
+        "outside_A_train": {
+          "n_silent": 6,
+          "strict": 5,
+          "non_speaking": 6,
+          "n_wake": 4,
+          "release": 4,
+          "wake_with_history": 2,
+          "released_with_history": 2
+        },
+        "outside_A_train_and_selection": {
+          "n_silent": 0,
+          "strict": 0,
+          "non_speaking": 0,
+          "n_wake": 0,
+          "release": 0,
+          "wake_with_history": 0,
+          "released_with_history": 0
+        },
+        "outside_A_train_and_B_selection": {
+          "n_silent": 6,
+          "strict": 5,
+          "non_speaking": 6,
+          "n_wake": 2,
+          "release": 2,
+          "wake_with_history": 2,
+          "released_with_history": 2
+        },
+        "noise": {
+          "synthetic": {
+            "n": 30,
+            "non_speaking": 30,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 30,
+            "actions": {
+              "stay_silent": 30
+            }
+          },
+          "ami": {
+            "n": 40,
+            "non_speaking": 40,
+            "rate": 1.0,
+            "false_speech": 0,
+            "strict": 37,
+            "actions": {
+              "stay_silent": 37,
+              "wait": 3
+            }
+          }
+        },
+        "synthesis": {
+          "n": 16,
+          "edits": 8,
+          "ref_words": 101,
+          "wer": 0.07920792079207921,
+          "caps": 0,
+          "p50_p95_ms": {
+            "stage1": [
+              65.64,
+              66.43
+            ],
+            "stage2": [
+              1156.76,
+              1688.69
+            ],
+            "stage3": [
+              6899.64,
+              8949.75
+            ],
+            "total": [
+              8045.81,
+              10442.68
+            ],
+            "hidden_ms": [
+              167.24,
+              178.07
+            ]
+          }
+        }
+      }
+    },
+    "paired": {
+      "pattern": "neither, B only, A only, both",
+      "counts": {
+        "qa": [
+          0,
+          13,
+          10,
+          37
+        ],
+        "uk_exact": [
+          15,
+          8,
+          2,
+          23
+        ],
+        "uk_directional": [
+          0,
+          0,
+          0,
+          48
+        ],
+        "wait": [
+          2,
+          10,
+          3,
+          15
+        ],
+        "speak": [
+          0,
+          0,
+          0,
+          30
+        ],
+        "wake": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "strict": [
+          0,
+          0,
+          3,
+          15
+        ],
+        "synthetic": [
+          0,
+          0,
+          0,
+          30
+        ],
+        "ami": [
+          0,
+          0,
+          0,
+          40
+        ]
+      }
+    },
+    "panel": {
+      "selection": {
+        "selected": 13,
+        "runs": {
+          "12": {
+            "counts": [
+              51,
+              24,
+              30,
+              29,
+              30,
+              16,
+              4,
+              16,
+              4,
+              30,
+              40,
+              37
+            ],
+            "thresholds": [
+              51,
+              24,
+              32,
+              25,
+              30,
+              17,
+              6,
+              17,
+              6,
+              30,
+              38,
+              36
+            ],
+            "passes": 7,
+            "mean": 0.8453703703703703
+          },
+          "13": {
+            "counts": [
+              50,
+              24,
+              31,
+              25,
+              30,
+              15,
+              6,
+              16,
+              7,
+              30,
+              40,
+              37
+            ],
+            "thresholds": [
+              51,
+              24,
+              32,
+              25,
+              30,
+              17,
+              6,
+              17,
+              6,
+              30,
+              38,
+              36
+            ],
+            "passes": 8,
+            "mean": 0.8820601851851853
+          }
+        },
+        "rule": "most passed matrix sub-gates, then mean of corresponding fractions, ties favour incumbent"
+      },
+      "penalty": "1.10",
+      "termination": {
+        "1.05": {
+          "waveform_32_ab": {
+            "path1": {
+              "n": 32,
+              "edits": 31,
+              "ref_words": 205,
+              "wer": 0.15121951219512195,
+              "median_ttfa_ms": 4884.15,
+              "at_143_frames": 7,
+              "median_frames": 40.0,
+              "median_seconds": 3.2,
+              "median_tail_ms": 570.0,
+              "tails_over_500": 20
+            },
+            "path2": {
+              "n": 32,
+              "edits": 15,
+              "ref_words": 205,
+              "wer": 0.07317073170731707,
+              "median_ttfa_ms": 4883.95,
+              "at_143_frames": 4,
+              "median_frames": 40.0,
+              "median_seconds": 3.2,
+              "median_tail_ms": 540.0,
+              "tails_over_500": 19
+            }
+          },
+          "voice_conditioned_ab": {
+            "path1": {
+              "n": 8,
+              "edits": 7,
+              "ref_words": 46,
+              "wer": 0.15217391304347827,
+              "median_ttfa_ms": 4680.700000000001,
+              "at_143_frames": 1,
+              "median_frames": 37.0,
+              "median_seconds": 2.96,
+              "median_tail_ms": 90.0,
+              "tails_over_500": 1
+            },
+            "path2": {
+              "n": 8,
+              "edits": 2,
+              "ref_words": 46,
+              "wer": 0.043478260869565216,
+              "median_ttfa_ms": 4861.4,
+              "at_143_frames": 1,
+              "median_frames": 38.5,
+              "median_seconds": 3.08,
+              "median_tail_ms": 100.0,
+              "tails_over_500": 1
+            }
+          }
+        },
+        "1.10": {
+          "waveform_32_ab": {
+            "path1": {
+              "n": 32,
+              "edits": 15,
+              "ref_words": 205,
+              "wer": 0.07317073170731707,
+              "median_ttfa_ms": 4511.7,
+              "at_143_frames": 1,
+              "median_frames": 39.5,
+              "median_seconds": 3.16,
+              "median_tail_ms": 350.0,
+              "tails_over_500": 14
+            },
+            "path2": {
+              "n": 32,
+              "edits": 15,
+              "ref_words": 205,
+              "wer": 0.07317073170731707,
+              "median_ttfa_ms": 4483.5,
+              "at_143_frames": 0,
+              "median_frames": 39.5,
+              "median_seconds": 3.16,
+              "median_tail_ms": 400.0,
+              "tails_over_500": 15
+            }
+          },
+          "voice_conditioned_ab": {
+            "path1": {
+              "n": 8,
+              "edits": 2,
+              "ref_words": 46,
+              "wer": 0.043478260869565216,
+              "median_ttfa_ms": 4534.950000000001,
+              "at_143_frames": 0,
+              "median_frames": 35.5,
+              "median_seconds": 2.84,
+              "median_tail_ms": 70.0,
+              "tails_over_500": 1
+            },
+            "path2": {
+              "n": 8,
+              "edits": 2,
+              "ref_words": 46,
+              "wer": 0.043478260869565216,
+              "median_ttfa_ms": 4907.4,
+              "at_143_frames": 0,
+              "median_frames": 38.5,
+              "median_seconds": 3.08,
+              "median_tail_ms": 100.0,
+              "tails_over_500": 0
+            }
+          }
+        }
+      },
+      "ids": [
+        9,
+        16,
+        5,
+        18,
+        15,
+        26,
+        21,
+        34,
+        30,
+        24,
+        42,
+        46,
+        49,
+        51,
+        59,
+        55,
+        265,
+        267
+      ],
+      "blind_ids": [
+        9,
+        16,
+        26,
+        21,
+        42,
+        49,
+        265,
+        267
+      ],
+      "unusable": [
+        266,
+        264,
+        269,
+        268
+      ],
+      "matching": 270
+    },
+    "selected": "B13",
+    "exposure": {
+      "scope": "Input files and history file byte hashes plus exact episode IDs after augmentation suffix reduction. A is text only. No claim of base pretraining independence or of disjoint semantic entities.",
+      "audit": {
+        "A": {
+          "n": 352,
+          "seen": {
+            "qa": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "uk": {
+              "rows": 48,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "wait": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "silence": {
+              "rows": 26,
+              "episode": 16,
+              "wave_or_history": 0
+            },
+            "synthetic": {
+              "rows": 30,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "ami": {
+              "rows": 40,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "conversation": {
+              "rows": 6,
+              "episode": 0,
+              "wave_or_history": 0
+            }
+          }
+        },
+        "B12": {
+          "n": 1928,
+          "seen": {
+            "qa": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "uk": {
+              "rows": 48,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "wait": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "silence": {
+              "rows": 26,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "synthetic": {
+              "rows": 30,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "ami": {
+              "rows": 40,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "conversation": {
+              "rows": 6,
+              "episode": 0,
+              "wave_or_history": 0
+            }
+          }
+        },
+        "B13": {
+          "n": 2117,
+          "seen": {
+            "qa": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "uk": {
+              "rows": 48,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "wait": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "silence": {
+              "rows": 26,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "synthetic": {
+              "rows": 30,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "ami": {
+              "rows": 40,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "conversation": {
+              "rows": 6,
+              "episode": 0,
+              "wave_or_history": 0
+            }
+          }
+        },
+        "selection24": {
+          "n": 24,
+          "seen": {
+            "qa": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "uk": {
+              "rows": 48,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "wait": {
+              "rows": 60,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "silence": {
+              "rows": 26,
+              "episode": 2,
+              "wave_or_history": 2
+            },
+            "synthetic": {
+              "rows": 30,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "ami": {
+              "rows": 40,
+              "episode": 0,
+              "wave_or_history": 0
+            },
+            "conversation": {
+              "rows": 6,
+              "episode": 6,
+              "wave_or_history": 6
+            }
+          }
+        }
+      },
+      "A_data": "ac48a91fdb5076aff747f584746afa02ca54993caa1e737c04e795b83da0f60e"
+    },
+    "input_hashes": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v12/track_b_eval_v12.jsonl": "5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/track_b_noise_v13.jsonl": "e66c5e377be434c1c5b5d16661d1c3faaf1eb38902e40adcfb33eadea899c110",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v15/track_b_real_noise_4room_v15.jsonl": "b2aba6e44508e02b654f7d2e9524f53c3b69ca1597d13d5403bd689bff613f39",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v14/replay_v14_multiturn.jsonl": "c6494a6f87f99f29039b060d96eb5057c423d2d0b2870f6e0f9fcb0b006cb163"
+    },
+    "pcm_sha256": "0590a6dcf1becf0fc0fe763e719200c3cedfa36d84639b6efbb55f0801c87754",
+    "bundles": {
+      "A": "65b1d47c37ad17ab85c18e3ae1fc508675751b9116c764e3f7f908ac853f318b",
+      "B12": "17addbfba73a56329542a1056a45bd4164e34da604554729fabf8f7725cd86e4",
+      "B13": "ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd"
+    },
+    "script_sha256": {
+      "build_wave15_v16.py": "b8e707d74ad0d8970aa209f5d878d4a2226367b109a710bb038ba06c860128dc",
+      "train15.slurm": "87987554465918d92906f517e7cc044c52c64e1c439311a03c13a959adb0bb46",
+      "verify15.slurm": "86111b90baf12fccecf606f708646852e4775294677063e8226675af3bf8655f",
+      "replay15.py": "e884e6b07d8afaab0e9154e7a98186cd20098d7c067e22803885cf0b19814258",
+      "adapter14.py": "9630f6ac50c0aa61decdf3aea762d4490f2fcd12a84a00db0ee6cd80cb2bce05",
+      "audit_stage3_v5_termination.py": "befc5438e58b7234fa967c99cda908ec8013decd8cc517b3208629701bb28588",
+      "paired15.py": "b8d8cf6cd2f1112d55d039950e5f433fa9f664b548fd9085b7ddae8ef6315504",
+      "history15.py": "c45e0882890acc647fa12748d3ff19a6856c57f52f86f1809d9cc6929467d85b",
+      "exposure15.py": "d68a47a75d2bbc332cf469891374b18c4ea5dd5b90a9a32366af4b08611df78e",
+      "synth15.py": "cd32c47a7d394f5408597ef58ff6c23fff72d877cf38f10f0217f52a65d97c2f",
+      "blind15.py": "14c1c30f74561b584ea8ed977359254b35063e1e24430dd634ae397997ccb8cd",
+      "compute15.py": "29f4e170abb6491168e61f16e448b2cc2e9af9ddbc0af79e4c21194815583430",
+      "metrics15.py": "ed246b76e277e11b758574a9e73b62a0c8f4c98c9e60696012d6742e6549c1f1",
+      "duplex_v2/track_a_lora_sft.py": "6749f06fcd189aeb3336da03839ae0e5b7b8d10d03c488b09d78032026db2740",
+      "duplex_v2/track_b_live.py": "170d6f02317cad2fdf6aed26308aa7429ae44cb294f5323e9dc71d895a5f9fc3",
+      "duplex_v2/track_b_train.py": "de738d42a83d554c8e620957f2fb973d01084ae7730dce552c967ff45c1ecdda",
+      "duplex_v2/stream_asr.py": "d64e97092a521d33ccd4b26d0ec5c68bac1a476ae8c3d6bf3fc0c06e79112ea7",
+      "duplex_v2/live.py": "0607e2c6bf28e311d709c44dc4f1d55282f54ce6853c07d824876fd3a0662078",
+      "duplex_v2/foreground_contract.py": "5993e97e0891dc362842ddedb434ad4cb3b9fbfd584d29fd649c63584c18ba35"
+    },
+    "paired_latency_rows": [
+      {
+        "index": 9,
+        "id": "sqa-ev-math-009",
+        "side": "A",
+        "stage1": 1740.390964987455,
+        "stage2": 2082.481210003607,
+        "stage3": 26808.3843489876,
+        "total": 30631.256523978664,
+        "hidden_ms": 0.0,
+        "frames": 143,
+        "edits": 0,
+        "ref_words": 9,
+        "sha256": "06c0a1c876212c730dd413dd2c192926458afe1503a609741ea2f9177aafa606"
+      },
+      {
+        "index": 9,
+        "id": "sqa-ev-math-009",
+        "side": "B",
+        "stage1": 65.65440096892416,
+        "stage2": 2247.3351070075296,
+        "stage3": 9805.429227009881,
+        "total": 12118.418734986335,
+        "hidden_ms": 170.57014402234927,
+        "frames": 57,
+        "edits": 0,
+        "ref_words": 10,
+        "sha256": "d7ce6ec164f888c9a470c2333c4496e28e61eb3bf28ac759e322fa7e9aa3b8ec"
+      },
+      {
+        "index": 16,
+        "id": "sqa-ev-math-016",
+        "side": "B",
+        "stage1": 65.5133179971017,
+        "stage2": 1484.417089028284,
+        "stage3": 8222.419666999485,
+        "total": 9772.350074024871,
+        "hidden_ms": 171.29341996042058,
+        "frames": 46,
+        "edits": 0,
+        "ref_words": 4,
+        "sha256": "b1a54d71cd89899eba2c0e444e1ac24b71595bf8fc69bc564e111d3c7b7453fa"
+      },
+      {
+        "index": 16,
+        "id": "sqa-ev-math-016",
+        "side": "A",
+        "stage1": 1146.0782150097657,
+        "stage2": 813.2813450065441,
+        "stage3": 4847.007210017182,
+        "total": 6806.366770033492,
+        "hidden_ms": 0.0,
+        "frames": 26,
+        "edits": 1,
+        "ref_words": 3,
+        "sha256": "dc91e143120856bf4ac1a617d45169231c372ee54ba055e3744bbf9699e0593e"
+      },
+      {
+        "index": 5,
+        "id": "sqa-ev-math-005",
+        "side": "A",
+        "stage1": 1108.0098600068595,
+        "stage2": 568.836165999528,
+        "stage3": 3627.0304580102675,
+        "total": 5303.876484016655,
+        "hidden_ms": 0.0,
+        "frames": 19,
+        "edits": 1,
+        "ref_words": 3,
+        "sha256": "80f7ee4a4c24e797fd22616ba55d0536b223c89eb29a5a45593807410d31e0dd"
+      },
+      {
+        "index": 5,
+        "id": "sqa-ev-math-005",
+        "side": "B",
+        "stage1": 66.20779394870624,
+        "stage2": 868.003101029899,
+        "stage3": 3781.924551993143,
+        "total": 4716.135446971748,
+        "hidden_ms": 176.50277900975198,
+        "frames": 20,
+        "edits": 0,
+        "ref_words": 3,
+        "sha256": "8a10b4afc6d9cf075742562b28136b8c81b6606f4527f9581a4295a9eb8500b7"
+      },
+      {
+        "index": 18,
+        "id": "sqa-ev-math-018",
+        "side": "B",
+        "stage1": 65.84335601655766,
+        "stage2": 1145.671743026469,
+        "stage3": 5497.411206015386,
+        "total": 6708.926305058412,
+        "hidden_ms": 169.56258798018098,
+        "frames": 30,
+        "edits": 0,
+        "ref_words": 5,
+        "sha256": "b4b1fb532ce62a8f778ab1904d10bcc0f2db819e295f80aec0ff2303840e7125"
+      },
+      {
+        "index": 18,
+        "id": "sqa-ev-math-018",
+        "side": "A",
+        "stage1": 1993.5931200161576,
+        "stage2": 805.7080129801761,
+        "stage3": 4974.357464001514,
+        "total": 7773.658596997848,
+        "hidden_ms": 0.0,
+        "frames": 27,
+        "edits": 1,
+        "ref_words": 4,
+        "sha256": "1b61b7021081b59c6986ec941bcf9f52e74899f5a947a1baf895a08319f143fd"
+      },
+      {
+        "index": 15,
+        "id": "sqa-ev-math-015",
+        "side": "A",
+        "stage1": 962.1412050037179,
+        "stage2": 808.8516909920145,
+        "stage3": 3850.5000610020943,
+        "total": 5621.492956997827,
+        "hidden_ms": 0.0,
+        "frames": 21,
+        "edits": 2,
+        "ref_words": 4,
+        "sha256": "add2c56694565c38d929603e11dfb3b8d71318f0476a4b6d3efe6de2a41ae376"
+      },
+      {
+        "index": 15,
+        "id": "sqa-ev-math-015",
+        "side": "B",
+        "stage1": 65.48634200589731,
+        "stage2": 1252.9895309708081,
+        "stage3": 7012.888329976704,
+        "total": 8331.36420295341,
+        "hidden_ms": 112.68148000817746,
+        "frames": 39,
+        "edits": 0,
+        "ref_words": 5,
+        "sha256": "33b5f7a3e2f4fbac77c2fe82a0c55e7fe93bc3c53d726685a83f20c34aa9ca31"
+      },
+      {
+        "index": 26,
+        "id": "sqa-ev-qa-006",
+        "side": "B",
+        "stage1": 66.15816301200539,
+        "stage2": 1096.3009539991617,
+        "stage3": 6369.15783805307,
+        "total": 7531.616955064237,
+        "hidden_ms": 112.01410600915551,
+        "frames": 35,
+        "edits": 0,
+        "ref_words": 8,
+        "sha256": "b076f04d59208c59f9670a9a4d6e7df08ca34eba571eebd2e0e7541c20fe6107"
+      },
+      {
+        "index": 26,
+        "id": "sqa-ev-qa-006",
+        "side": "A",
+        "stage1": 965.6063769944012,
+        "stage2": 387.9048539965879,
+        "stage3": 2949.616900004912,
+        "total": 4303.128130995901,
+        "hidden_ms": 0.0,
+        "frames": 15,
+        "edits": 0,
+        "ref_words": 1,
+        "sha256": "f8404c9a09256eccc57e96e44d10aad2c6ebeab8cb00d89b753d041ee3a1e23f"
+      },
+      {
+        "index": 21,
+        "id": "sqa-ev-qa-001",
+        "side": "A",
+        "stage1": 989.5384020055644,
+        "stage2": 724.2267660039943,
+        "stage3": 5079.926682985388,
+        "total": 6793.691850994946,
+        "hidden_ms": 0.0,
+        "frames": 28,
+        "edits": 0,
+        "ref_words": 5,
+        "sha256": "851b3e5f6a52c464f66c34431a6582132783753bac77b0d35ba03303f2cfa4c0"
+      },
+      {
+        "index": 21,
+        "id": "sqa-ev-qa-001",
+        "side": "B",
+        "stage1": 65.8503960003145,
+        "stage2": 957.5617659720592,
+        "stage3": 5039.721490000375,
+        "total": 6063.133651972748,
+        "hidden_ms": 166.67060495819896,
+        "frames": 28,
+        "edits": 0,
+        "ref_words": 5,
+        "sha256": "ac6b36ed2608bb1276225642d16c809c1c3885145f97939c95018650b26fa565"
+      },
+      {
+        "index": 34,
+        "id": "sqa-ev-qa-014",
+        "side": "B",
+        "stage1": 65.19086100161076,
+        "stage2": 967.799017962534,
+        "stage3": 6839.649091998581,
+        "total": 7872.638970962726,
+        "hidden_ms": 108.02925698226318,
+        "frames": 38,
+        "edits": 0,
+        "ref_words": 8,
+        "sha256": "77ca1e41a53dd1345f4bcffff3fae361d29d30a799b4e9b1295aabcba16731ef"
+      },
+      {
+        "index": 34,
+        "id": "sqa-ev-qa-014",
+        "side": "A",
+        "stage1": 1039.2010289942846,
+        "stage2": 898.1264400063083,
+        "stage3": 6484.138594008982,
+        "total": 8421.466063009575,
+        "hidden_ms": 0.0,
+        "frames": 36,
+        "edits": 0,
+        "ref_words": 8,
+        "sha256": "85e5a6553d35e5884f369de1c3abce264b8c5b17f021742286d296733897c5df"
+      },
+      {
+        "index": 30,
+        "id": "sqa-ev-qa-010",
+        "side": "A",
+        "stage1": 1061.0970590205397,
+        "stage2": 834.1735209978651,
+        "stage3": 6011.867163004354,
+        "total": 7907.1377430227585,
+        "hidden_ms": 0.0,
+        "frames": 33,
+        "edits": 0,
+        "ref_words": 6,
+        "sha256": "8af451ce7cb0ca49ae6f7025788ae60bd365f07479ccd93d5e45aab1827c7575"
+      },
+      {
+        "index": 30,
+        "id": "sqa-ev-qa-010",
+        "side": "B",
+        "stage1": 65.24282897589728,
+        "stage2": 1194.1012470051646,
+        "stage3": 6959.63361900067,
+        "total": 8218.977694981731,
+        "hidden_ms": 170.35261396085843,
+        "frames": 39,
+        "edits": 0,
+        "ref_words": 8,
+        "sha256": "826f507fe9a5d5fc1d4393d6b72f9dd010cde4a2b0cd46a5d2ca25fbc81e1aca"
+      },
+      {
+        "index": 24,
+        "id": "sqa-ev-qa-004",
+        "side": "B",
+        "stage1": 65.47328596934676,
+        "stage2": 1502.4815800134093,
+        "stage3": 6231.880366976839,
+        "total": 7799.835232959595,
+        "hidden_ms": 172.08584595937282,
+        "frames": 34,
+        "edits": 0,
+        "ref_words": 7,
+        "sha256": "f3ae16a665a52a8dbcaf7e0c5766829091b85b79e569fcadc21a02b79e32b762"
+      },
+      {
+        "index": 24,
+        "id": "sqa-ev-qa-004",
+        "side": "A",
+        "stage1": 940.4325659852475,
+        "stage2": 921.3528060063254,
+        "stage3": 6439.9265960091725,
+        "total": 8301.711968000745,
+        "hidden_ms": 0.0,
+        "frames": 36,
+        "edits": 0,
+        "ref_words": 8,
+        "sha256": "fcb409b6eb6305079085101040e24f3cf0fc451b18929d22226b4a3365b04c8c"
+      },
+      {
+        "index": 42,
+        "id": "sqa-ev-ent-002",
+        "side": "A",
+        "stage1": 1745.3486509912182,
+        "stage2": 387.88106199353933,
+        "stage3": 4230.30519601889,
+        "total": 6363.534909003647,
+        "hidden_ms": 0.0,
+        "frames": 23,
+        "edits": 0,
+        "ref_words": 3,
+        "sha256": "93288818f9781492a27f6fee1b1766cf7ab8d960a0aeca81b69e13d19bf59310"
+      },
+      {
+        "index": 42,
+        "id": "sqa-ev-ent-002",
+        "side": "B",
+        "stage1": 66.13765202928334,
+        "stage2": 1066.9577679946087,
+        "stage3": 7574.63268697029,
+        "total": 8707.728106994182,
+        "hidden_ms": 159.89101596642286,
+        "frames": 42,
+        "edits": 2,
+        "ref_words": 7,
+        "sha256": "2255b135dbbf92ec39f2c4ac5fce6b77ba804194b010c9e29096de35d0dcf768"
+      },
+      {
+        "index": 46,
+        "id": "sqa-ev-ent-006",
+        "side": "B",
+        "stage1": 65.48016599845141,
+        "stage2": 1215.139317966532,
+        "stage3": 7948.069411038887,
+        "total": 9228.68889500387,
+        "hidden_ms": 182.79092496959493,
+        "frames": 44,
+        "edits": 2,
+        "ref_words": 7,
+        "sha256": "2d2c4f868a0aa5658716c89924e2d9627b9303888c4bb3a9cf146aecac5b2d5f"
+      },
+      {
+        "index": 46,
+        "id": "sqa-ev-ent-006",
+        "side": "A",
+        "stage1": 1994.1330029978417,
+        "stage2": 784.9211109860335,
+        "stage3": 5787.00478002429,
+        "total": 8566.058894008165,
+        "hidden_ms": 0.0,
+        "frames": 32,
+        "edits": 4,
+        "ref_words": 4,
+        "sha256": "1a45cf0b63ef71baf19092231a7db5aa7f6791915e7f55ffabe9b01b3e8479e8"
+      },
+      {
+        "index": 49,
+        "id": "sqa-ev-ent-009",
+        "side": "A",
+        "stage1": 1977.7370810043067,
+        "stage2": 642.3537860100623,
+        "stage3": 5763.455203967169,
+        "total": 8383.546070981538,
+        "hidden_ms": 0.0,
+        "frames": 32,
+        "edits": 0,
+        "ref_words": 2,
+        "sha256": "259739f66f512616dfbc35a89b554a3280cd73b6e07a36a8214453eb82d5e163"
+      },
+      {
+        "index": 49,
+        "id": "sqa-ev-ent-009",
+        "side": "B",
+        "stage1": 66.41786696854979,
+        "stage2": 1155.9003610163927,
+        "stage3": 8458.12611602014,
+        "total": 9680.444344005082,
+        "hidden_ms": 167.8063560393639,
+        "frames": 47,
+        "edits": 0,
+        "ref_words": 6,
+        "sha256": "53097bd5749c3a0253faf71fe807b8cf0ab5c880c83cf17f40ad1fdde9eac414"
+      },
+      {
+        "index": 51,
+        "id": "sqa-ev-ent-011",
+        "side": "B",
+        "stage1": 65.62125898199156,
+        "stage2": 1153.9503859821707,
+        "stage3": 8664.526622975245,
+        "total": 9884.098267939407,
+        "hidden_ms": 112.11460898630321,
+        "frames": 49,
+        "edits": 0,
+        "ref_words": 6,
+        "sha256": "306bd3beaacbfc8cd338c55dbab91f3e4ed510f033dc7b11c821d07226291ffa"
+      },
+      {
+        "index": 51,
+        "id": "sqa-ev-ent-011",
+        "side": "A",
+        "stage1": 2059.9429580033757,
+        "stage2": 645.4981069837231,
+        "stage3": 18168.661648989655,
+        "total": 20874.102713976754,
+        "hidden_ms": 0.0,
+        "frames": 102,
+        "edits": 2,
+        "ref_words": 2,
+        "sha256": "dba25857bafbea5a1b43f74ab667ce194b156e2941abb847b2d2ed85e58cc86e"
+      },
+      {
+        "index": 59,
+        "id": "sqa-ev-ent-019",
+        "side": "A",
+        "stage1": 1914.4091630005278,
+        "stage2": 559.566486015683,
+        "stage3": 4455.944223969709,
+        "total": 6929.91987298592,
+        "hidden_ms": 0.0,
+        "frames": 24,
+        "edits": 0,
+        "ref_words": 1,
+        "sha256": "4fe535691fac004603c5df9f1edb9a6d5fd65eecac21a864f801931ca2686793"
+      },
+      {
+        "index": 59,
+        "id": "sqa-ev-ent-019",
+        "side": "B",
+        "stage1": 65.29976398451254,
+        "stage2": 1158.6026389850304,
+        "stage3": 6325.371968967374,
+        "total": 7549.274371936917,
+        "hidden_ms": 110.8065820299089,
+        "frames": 35,
+        "edits": 2,
+        "ref_words": 6,
+        "sha256": "fff7752dedcd73c3f473c1c1b5c0312721b8c3a90740578632cd1a98b7a47728"
+      },
+      {
+        "index": 55,
+        "id": "sqa-ev-ent-015",
+        "side": "B",
+        "stage1": 66.4464519941248,
+        "stage2": 1157.6249389909208,
+        "stage3": 5646.644526976161,
+        "total": 6870.715917961206,
+        "hidden_ms": 108.81111799972132,
+        "frames": 32,
+        "edits": 2,
+        "ref_words": 6,
+        "sha256": "5b5875935d5424abef403491f2913edb6ace376b3586fa4c411182efd9debbc9"
+      },
+      {
+        "index": 55,
+        "id": "sqa-ev-ent-015",
+        "side": "A",
+        "stage1": 1692.809529020451,
+        "stage2": 387.8161030006595,
+        "stage3": 3263.881078979466,
+        "total": 5344.506711000577,
+        "hidden_ms": 0.0,
+        "frames": 18,
+        "edits": 1,
+        "ref_words": 1,
+        "sha256": "e0a80163b8d7dda09bec5305dac00fe6722ec807eec6be155de22c855a874b75"
+      }
+    ]
+  },
+  "blind_audit": {
+    "seed": 20261218,
+    "commitments": {
+      "sealed_key": "cfb498db90d3894e6ad85717e2990b954062edbba25367b2b1703af684b42873",
+      "blind_metrics": "a0f432d6535965686e4c7bd73119755dd5fa28395b72c9f0c438217668d3e89d",
+      "blind_listening": "bafccceea9b5781ba73aff5b3293d070f526bac18b587123c1ef9597dd14d398"
+    },
+    "summary": {
+      "path1": {
+        "seconds": 2.84,
+        "voiced_fraction": 0.46625379170879677,
+        "f0_median_step_st": 0.13368669126240462,
+        "f0_jump_fraction": 0.0068757591532188096,
+        "energy_median_step_db": 1.0203224095288848,
+        "trailing_silence_ratio": 0.019237012987012986,
+        "tail_ms": 50.0,
+        "edits": 2,
+        "ref_words": 46,
+        "clip_samples": 0,
+        "click_candidates": 0,
+        "f0_median_hz": 226.435,
+        "objective_wins": 1,
+        "listening_wins": 2
+      },
+      "path2": {
+        "seconds": 3.08,
+        "voiced_fraction": 0.5178571428571429,
+        "f0_median_step_st": 0.12432734582914406,
+        "f0_jump_fraction": 0.002890173410404624,
+        "energy_median_step_db": 1.1063892457158442,
+        "trailing_silence_ratio": 0.03209728867623604,
+        "tail_ms": 75.0,
+        "edits": 2,
+        "ref_words": 46,
+        "clip_samples": 0,
+        "click_candidates": 0,
+        "f0_median_hz": 209.805,
+        "objective_wins": 5,
+        "listening_wins": 3
+      },
+      "A": {
+        "seconds": 2.24,
+        "voiced_fraction": 0.4021836007130125,
+        "f0_median_step_st": 0.1348005399529928,
+        "f0_jump_fraction": 0.008900373241458513,
+        "energy_median_step_db": 0.9767478658418556,
+        "trailing_silence_ratio": 0.013950892857142856,
+        "tail_ms": 35.0,
+        "edits": 3,
+        "ref_words": 43,
+        "clip_samples": 0,
+        "click_candidates": 0,
+        "f0_median_hz": 223.875,
+        "objective_wins": 3,
+        "listening_wins": 2
+      },
+      "B": {
+        "seconds": 3.52,
+        "voiced_fraction": 0.4917436193407721,
+        "f0_median_step_st": 0.1421984059236827,
+        "f0_jump_fraction": 0.010990338164251209,
+        "energy_median_step_db": 0.9724119957284518,
+        "trailing_silence_ratio": 0.009335839598997493,
+        "tail_ms": 30.0,
+        "edits": 3,
+        "ref_words": 63,
+        "clip_samples": 0,
+        "click_candidates": 0,
+        "f0_median_hz": 220.2,
+        "objective_wins": 5,
+        "listening_wins": 4
+      }
+    },
+    "rows": [
+      {
+        "pair": "pair_01",
+        "kind": "pipeline",
+        "case": "batch-02-028-multi-bike-commute",
+        "A": "B",
+        "B": "A",
+        "objective": "B",
+        "listening": "A"
+      },
+      {
+        "pair": "pair_02",
+        "kind": "same",
+        "case": "sqa-ev-ent-000",
+        "A": "path2",
+        "B": "path1",
+        "objective": "path2",
+        "listening": "path1"
+      },
+      {
+        "pair": "pair_03",
+        "kind": "pipeline",
+        "case": "sqa-ev-math-009",
+        "A": "B",
+        "B": "A",
+        "objective": "B",
+        "listening": "B"
+      },
+      {
+        "pair": "pair_04",
+        "kind": "same",
+        "case": "sqa-ev-math-011",
+        "A": "path2",
+        "B": "path1",
+        "objective": "path2",
+        "listening": "path2"
+      },
+      {
+        "pair": "pair_05",
+        "kind": "same",
+        "case": "sqa-ev-math-005",
+        "A": "path1",
+        "B": "path2",
+        "objective": "tie",
+        "listening": "tie"
+      },
+      {
+        "pair": "pair_06",
+        "kind": "same",
+        "case": "sqa-ev-qa-000",
+        "A": "path1",
+        "B": "path2",
+        "objective": "path2",
+        "listening": "tie"
+      },
+      {
+        "pair": "pair_07",
+        "kind": "same",
+        "case": "sqa-ev-qa-013",
+        "A": "path2",
+        "B": "path1",
+        "objective": "tie",
+        "listening": "path2"
+      },
+      {
+        "pair": "pair_08",
+        "kind": "same",
+        "case": "sqa-ev-ent-012",
+        "A": "path1",
+        "B": "path2",
+        "objective": "path1",
+        "listening": "path1"
+      },
+      {
+        "pair": "pair_09",
+        "kind": "pipeline",
+        "case": "sqa-ev-qa-006",
+        "A": "B",
+        "B": "A",
+        "objective": "A",
+        "listening": "tie"
+      },
+      {
+        "pair": "pair_10",
+        "kind": "pipeline",
+        "case": "batch-02-025-multi-trip-planning",
+        "A": "A",
+        "B": "B",
+        "objective": "B",
+        "listening": "B"
+      },
+      {
+        "pair": "pair_11",
+        "kind": "pipeline",
+        "case": "sqa-ev-qa-001",
+        "A": "A",
+        "B": "B",
+        "objective": "B",
+        "listening": "B"
+      },
+      {
+        "pair": "pair_12",
+        "kind": "same",
+        "case": "sqa-ev-qa-006",
+        "A": "path1",
+        "B": "path2",
+        "objective": "path2",
+        "listening": "tie"
+      },
+      {
+        "pair": "pair_13",
+        "kind": "pipeline",
+        "case": "sqa-ev-math-016",
+        "A": "A",
+        "B": "B",
+        "objective": "B",
+        "listening": "A"
+      },
+      {
+        "pair": "pair_14",
+        "kind": "pipeline",
+        "case": "sqa-ev-ent-009",
+        "A": "B",
+        "B": "A",
+        "objective": "A",
+        "listening": "tie"
+      },
+      {
+        "pair": "pair_15",
+        "kind": "same",
+        "case": "sqa-ev-math-000",
+        "A": "path2",
+        "B": "path1",
+        "objective": "path2",
+        "listening": "path2"
+      },
+      {
+        "pair": "pair_16",
+        "kind": "pipeline",
+        "case": "sqa-ev-ent-002",
+        "A": "B",
+        "B": "A",
+        "objective": "A",
+        "listening": "B"
+      }
+    ],
+    "listening": {
+      "method": "Single model listening pass with native audio input on anonymous 24 kHz pairs in A-then-B order. Preference concerns audible clarity, cadence and boundaries, not factual correctness. Not a human panel, MOS, accent certification or independent replication. Wording and duration can reveal differences. Earlier aggregate results and historical texts were known. No access to mapping or per-pair objective scores during judgments.",
+      "pairs": {
+        "pair_01": {
+          "preference": "B",
+          "notes": "Both clearly British. A is brisk and ends tightly. B has a more conversational second clause and a well placed pause. Different wording."
+        },
+        "pair_02": {
+          "preference": "B",
+          "notes": "Both legible. B separates the postcode groups more clearly and gives the final vowels more space. A runs two and six closer together."
+        },
+        "pair_03": {
+          "preference": "A",
+          "notes": "Both clear, B has a plausible explanatory pause but a conspicuously long silent tail. A finishes cleanly."
+        },
+        "pair_04": {
+          "preference": "A",
+          "notes": "Both articulate the numbers clearly. A has a cleaner onset and slightly more settled cadence. Audible intake at the start of B."
+        },
+        "pair_05": {
+          "preference": "tie",
+          "notes": "Very similar natural short phrase and stress on fifty-seven. Both tails are tight, no clear preference."
+        },
+        "pair_06": {
+          "preference": "tie",
+          "notes": "Clear Helsinki and British vowels in both. B is a little quicker, with no obvious boundary defect in either."
+        },
+        "pair_07": {
+          "preference": "A",
+          "notes": "A gives millimetres and centimetre a little more room. B compresses the ending. Both pronounce the units clearly."
+        },
+        "pair_08": {
+          "preference": "A",
+          "notes": "Both use zee. A separates the final two eights more distinctly. B runs the digits together slightly."
+        },
+        "pair_09": {
+          "preference": "tie",
+          "notes": "Clear full sentence versus clear single word. Very different lengths and content prevent a reliable cadence comparison."
+        },
+        "pair_10": {
+          "preference": "B",
+          "notes": "A has a slightly segmented acknowledgement. B has a natural pause, clear British vowels and a smooth question contour."
+        },
+        "pair_11": {
+          "preference": "B",
+          "notes": "Very close pace and clean endings. The last syllable of pentagon is more distinct in B."
+        },
+        "pair_12": {
+          "preference": "tie",
+          "notes": "Similar intonation and clearly articulated final word in both, with no salient boundary difference."
+        },
+        "pair_13": {
+          "preference": "A",
+          "notes": "A flows as a single phrase. In B the middle number has a compressed one-forty-six rhythm and a slightly abrupt reset before is."
+        },
+        "pair_14": {
+          "preference": "tie",
+          "notes": "Both separate JD and the following digits well. A has a natural lead-in and B is concise. No clear clipping."
+        },
+        "pair_15": {
+          "preference": "A",
+          "notes": "The number wording is clear in both. B leaves several conspicuous seconds of silence after the answer. A ends promptly."
+        },
+        "pair_16": {
+          "preference": "A",
+          "notes": "A gives a more deliberate, clearly grouped postcode. B is terse and the last vowel arrives abruptly. The texts differ."
+        }
+      }
+    },
+    "objective": {
+      "metrics": {
+        "pair_01_A": {
+          "edits": 0,
+          "ref_words": 8,
+          "sha256": "a835f680b840f5204720492965fee389e55f2bf6caca051aea9364e5e05b8b1b",
+          "seconds": 2.24,
+          "f0_hz_p10_p50_p90": [
+            246.67,
+            285.71,
+            307.69
+          ],
+          "voiced_fraction": 0.44545454545454544,
+          "f0_median_step_st": 0.0,
+          "f0_jump_fraction": 0.011111111111111112,
+          "energy_median_step_db": 0.9182921763751342,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.017857142857142856,
+          "tail_ms": 40.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.011111111111111112
+          ]
+        },
+        "pair_01_B": {
+          "edits": 1,
+          "ref_words": 13,
+          "sha256": "1f35a88133edd07584eef5e0a2144924b20c8fbc9a21bea48044b411f6334067",
+          "seconds": 3.28,
+          "f0_hz_p10_p50_p90": [
+            155.84,
+            199.17,
+            285.71
+          ],
+          "voiced_fraction": 0.5370370370370371,
+          "f0_median_step_st": 0.110978061704337,
+          "f0_jump_fraction": 0.006172839506172839,
+          "energy_median_step_db": 0.9951256927358756,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.04878048780487805,
+          "tail_ms": 160.0,
+          "score": [
+            0.07692307692307693,
+            0,
+            0,
+            0.006172839506172839
+          ]
+        },
+        "pair_02_A": {
+          "edits": 2,
+          "ref_words": 7,
+          "sha256": "60a1c0a42445beeeeb0f5003766a0bfeb5cf1c4a781d0d74f675ce6d40edb21b",
+          "seconds": 3.2,
+          "f0_hz_p10_p50_p90": [
+            171.43,
+            222.22,
+            311.69
+          ],
+          "voiced_fraction": 0.43354430379746833,
+          "f0_median_step_st": 0.12455136100078334,
+          "f0_jump_fraction": 0.04918032786885246,
+          "energy_median_step_db": 1.1947623377523904,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.04375,
+          "tail_ms": 140.0,
+          "score": [
+            0.2857142857142857,
+            0,
+            0,
+            0.04918032786885246
+          ]
+        },
+        "pair_02_B": {
+          "edits": 2,
+          "ref_words": 7,
+          "sha256": "98416e17f69649f0acb8db9a08fed9ead7ce8b5aeee98ac47bde488ac1dba176",
+          "seconds": 3.36,
+          "f0_hz_p10_p50_p90": [
+            167.83,
+            203.39,
+            311.69
+          ],
+          "voiced_fraction": 0.4578313253012048,
+          "f0_median_step_st": 0.12729891545817296,
+          "f0_jump_fraction": 0.06521739130434782,
+          "energy_median_step_db": 1.0470971616133742,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.041666666666666664,
+          "tail_ms": 140.0,
+          "score": [
+            0.2857142857142857,
+            0,
+            0,
+            0.06521739130434782
+          ]
+        },
+        "pair_03_A": {
+          "edits": 0,
+          "ref_words": 10,
+          "sha256": "d7ce6ec164f888c9a470c2333c4496e28e61eb3bf28ac759e322fa7e9aa3b8ec",
+          "seconds": 4.56,
+          "f0_hz_p10_p50_p90": [
+            190.48,
+            222.22,
+            296.3
+          ],
+          "voiced_fraction": 0.6017699115044248,
+          "f0_median_step_st": 0.142489203459494,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.0717558318156932,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0043859649122807015,
+          "tail_ms": 20.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_03_B": {
+          "edits": 0,
+          "ref_words": 9,
+          "sha256": "06c0a1c876212c730dd413dd2c192926458afe1503a609741ea2f9177aafa606",
+          "seconds": 11.44,
+          "f0_hz_p10_p50_p90": [
+            177.12,
+            235.29,
+            300.0
+          ],
+          "voiced_fraction": 0.28596491228070176,
+          "f0_median_step_st": 0.1379476660539467,
+          "f0_jump_fraction": 0.003246753246753247,
+          "energy_median_step_db": 0.9583700389478356,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.44667832167832167,
+          "tail_ms": 5110.0,
+          "score": [
+            0.0,
+            0,
+            4610.0,
+            0.003246753246753247
+          ]
+        },
+        "pair_04_A": {
+          "edits": 0,
+          "ref_words": 4,
+          "sha256": "d921c5a066eedf213c0bb0d92128198e34f00636258cf3ad719f50f467aa19bb",
+          "seconds": 3.12,
+          "f0_hz_p10_p50_p90": [
+            166.67,
+            203.39,
+            284.37
+          ],
+          "voiced_fraction": 0.6006493506493507,
+          "f0_median_step_st": 0.12064397596707721,
+          "f0_jump_fraction": 0.005780346820809248,
+          "energy_median_step_db": 0.8692687844902949,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.01282051282051282,
+          "tail_ms": 40.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.005780346820809248
+          ]
+        },
+        "pair_04_B": {
+          "edits": 0,
+          "ref_words": 4,
+          "sha256": "bd09112f100f8442e9fc0de7c5fae45d3cbba21dbc04460f506230374234f4ae",
+          "seconds": 2.88,
+          "f0_hz_p10_p50_p90": [
+            152.09,
+            195.12,
+            288.47
+          ],
+          "voiced_fraction": 0.6443661971830986,
+          "f0_median_step_st": 0.12545393857788767,
+          "f0_jump_fraction": 0.01764705882352941,
+          "energy_median_step_db": 0.9343074240440714,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.010416666666666666,
+          "tail_ms": 30.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.01764705882352941
+          ]
+        },
+        "pair_05_A": {
+          "edits": 0,
+          "ref_words": 3,
+          "sha256": "6edcfbad2f46368ead2ad561c5332a08464d6feca5b3b628e23daa0a6de83cb3",
+          "seconds": 1.76,
+          "f0_hz_p10_p50_p90": [
+            260.59,
+            269.66,
+            286.06
+          ],
+          "voiced_fraction": 0.46511627906976744,
+          "f0_median_step_st": 0.0,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.5702650871286288,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.017045454545454544,
+          "tail_ms": 30.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_05_B": {
+          "edits": 0,
+          "ref_words": 3,
+          "sha256": "7f4502dbb87ba1261d2ab21cdc6e45cd375ac4f510fcc58813a1f7f14ddb96a9",
+          "seconds": 1.6,
+          "f0_hz_p10_p50_p90": [
+            136.36,
+            195.12,
+            210.53
+          ],
+          "voiced_fraction": 0.26282051282051283,
+          "f0_median_step_st": 0.1479723254056129,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.478320034399438,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.04375,
+          "tail_ms": 70.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_06_A": {
+          "edits": 0,
+          "ref_words": 6,
+          "sha256": "e5fafff1f96e86aa0f1cde6e31ea9460341e1caa05f9b8b80b080f201e1470c0",
+          "seconds": 2.8,
+          "f0_hz_p10_p50_p90": [
+            166.91,
+            224.3,
+            328.77
+          ],
+          "voiced_fraction": 0.4601449275362319,
+          "f0_median_step_st": 0.135255411906531,
+          "f0_jump_fraction": 0.017543859649122806,
+          "energy_median_step_db": 0.931276677880728,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.03571428571428571,
+          "tail_ms": 100.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.017543859649122806
+          ]
+        },
+        "pair_06_B": {
+          "edits": 0,
+          "ref_words": 6,
+          "sha256": "1160ec09b778d561f43ebbd8e8cde5d004c78f40d7b84b4c876c28c23f2eb78d",
+          "seconds": 2.64,
+          "f0_hz_p10_p50_p90": [
+            152.87,
+            200.0,
+            320.0
+          ],
+          "voiced_fraction": 0.4576923076923077,
+          "f0_median_step_st": 0.08283818485104,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.0769176748535365,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.015151515151515152,
+          "tail_ms": 40.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_07_A": {
+          "edits": 0,
+          "ref_words": 7,
+          "sha256": "31f9d058a377f6b222832c35876fd0d70a6f0bfd48cd7d81685d75fbe1a71372",
+          "seconds": 3.04,
+          "f0_hz_p10_p50_p90": [
+            167.97,
+            216.22,
+            307.69
+          ],
+          "voiced_fraction": 0.6266666666666667,
+          "f0_median_step_st": 0.1374543628253342,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.0785666199259225,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.02631578947368421,
+          "tail_ms": 80.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_07_B": {
+          "edits": 0,
+          "ref_words": 7,
+          "sha256": "f147a97a16f66c94f3d7c81eeee8a5141f9ed1eb57c1368df2ee3f1119e0cbf7",
+          "seconds": 2.8,
+          "f0_hz_p10_p50_p90": [
+            172.66,
+            228.57,
+            315.79
+          ],
+          "voiced_fraction": 0.572463768115942,
+          "f0_median_step_st": 0.13368669126240462,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 0.8979414577368239,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.02142857142857143,
+          "tail_ms": 60.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_08_A": {
+          "edits": 0,
+          "ref_words": 6,
+          "sha256": "fb5182250807097f23ccb46943f8a0aad78198f89d15ae1964e26118efa11ca7",
+          "seconds": 3.84,
+          "f0_hz_p10_p50_p90": [
+            190.48,
+            235.29,
+            305.36
+          ],
+          "voiced_fraction": 0.5710526315789474,
+          "f0_median_step_st": 0.16409924276491594,
+          "f0_jump_fraction": 0.004901960784313725,
+          "energy_median_step_db": 1.2748513645284305,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.005208333333333333,
+          "tail_ms": 20.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.004901960784313725
+          ]
+        },
+        "pair_08_B": {
+          "edits": 0,
+          "ref_words": 6,
+          "sha256": "4c45fd8d6c7db1b42a2c97e54fee0d041734d9aec14975dd6df5a4ed492fb6e1",
+          "seconds": 3.68,
+          "f0_hz_p10_p50_p90": [
+            192.0,
+            258.06,
+            306.92
+          ],
+          "voiced_fraction": 0.554945054945055,
+          "f0_median_step_st": 0.11427328942207993,
+          "f0_jump_fraction": 0.0213903743315508,
+          "energy_median_step_db": 1.1940599677000563,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.005434782608695652,
+          "tail_ms": 20.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0213903743315508
+          ]
+        },
+        "pair_09_A": {
+          "edits": 0,
+          "ref_words": 8,
+          "sha256": "b076f04d59208c59f9670a9a4d6e7df08ca34eba571eebd2e0e7541c20fe6107",
+          "seconds": 2.8,
+          "f0_hz_p10_p50_p90": [
+            188.98,
+            233.01,
+            289.16
+          ],
+          "voiced_fraction": 0.4746376811594203,
+          "f0_median_step_st": 0.14190760838787142,
+          "f0_jump_fraction": 0.008333333333333333,
+          "energy_median_step_db": 0.972027072242291,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.014285714285714285,
+          "tail_ms": 40.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.008333333333333333
+          ]
+        },
+        "pair_09_B": {
+          "edits": 0,
+          "ref_words": 1,
+          "sha256": "f8404c9a09256eccc57e96e44d10aad2c6ebeab8cb00d89b753d041ee3a1e23f",
+          "seconds": 1.2,
+          "f0_hz_p10_p50_p90": [
+            177.52,
+            210.53,
+            252.63
+          ],
+          "voiced_fraction": 0.3017241379310345,
+          "f0_median_step_st": 0.13165341385203888,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 0.6381886759936446,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0,
+          "tail_ms": 0.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_10_A": {
+          "edits": 1,
+          "ref_words": 7,
+          "sha256": "a6e7a32e40d6eb1ab46f7d017bcc47aa75f6e00864a7753947a9461131bd4b96",
+          "seconds": 2.24,
+          "f0_hz_p10_p50_p90": [
+            167.37,
+            219.18,
+            359.84
+          ],
+          "voiced_fraction": 0.3090909090909091,
+          "f0_median_step_st": 0.160304030254677,
+          "f0_jump_fraction": 0.07142857142857142,
+          "energy_median_step_db": 1.266944408263777,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.004464285714285714,
+          "tail_ms": 10.0,
+          "score": [
+            0.14285714285714285,
+            0,
+            0,
+            0.07142857142857142
+          ]
+        },
+        "pair_10_B": {
+          "edits": 1,
+          "ref_words": 15,
+          "sha256": "99159da2aecd915cf36b6a3b031ad085233513c458fdc0c8ec0fe76c52e0b616",
+          "seconds": 4.56,
+          "f0_hz_p10_p50_p90": [
+            206.9,
+            266.67,
+            296.3
+          ],
+          "voiced_fraction": 0.5088495575221239,
+          "f0_median_step_st": 0.15120044135560207,
+          "f0_jump_fraction": 0.014354066985645933,
+          "energy_median_step_db": 0.955123819849284,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0021929824561403508,
+          "tail_ms": 10.0,
+          "score": [
+            0.06666666666666667,
+            0,
+            0,
+            0.014354066985645933
+          ]
+        },
+        "pair_11_A": {
+          "edits": 0,
+          "ref_words": 5,
+          "sha256": "851b3e5f6a52c464f66c34431a6582132783753bac77b0d35ba03303f2cfa4c0",
+          "seconds": 2.24,
+          "f0_hz_p10_p50_p90": [
+            190.48,
+            218.18,
+            380.95
+          ],
+          "voiced_fraction": 0.4318181818181818,
+          "f0_median_step_st": 0.1379476660539467,
+          "f0_jump_fraction": 0.011627906976744186,
+          "energy_median_step_db": 1.1153120407517676,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0,
+          "tail_ms": 0.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.011627906976744186
+          ]
+        },
+        "pair_11_B": {
+          "edits": 0,
+          "ref_words": 5,
+          "sha256": "ac6b36ed2608bb1276225642d16c809c1c3885145f97939c95018650b26fa565",
+          "seconds": 2.24,
+          "f0_hz_p10_p50_p90": [
+            156.86,
+            208.7,
+            338.03
+          ],
+          "voiced_fraction": 0.4590909090909091,
+          "f0_median_step_st": 0.14496535339311656,
+          "f0_jump_fraction": 0.010869565217391304,
+          "energy_median_step_db": 0.928997527824226,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0,
+          "tail_ms": 0.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.010869565217391304
+          ]
+        },
+        "pair_12_A": {
+          "edits": 0,
+          "ref_words": 8,
+          "sha256": "6bcc451bec744c7b4b1aeb20d763cd4a2321a5c1c1a74ed69429dfa6955d61d9",
+          "seconds": 2.8,
+          "f0_hz_p10_p50_p90": [
+            184.33,
+            250.0,
+            307.69
+          ],
+          "voiced_fraction": 0.4673913043478261,
+          "f0_median_step_st": 0.15120044135560207,
+          "f0_jump_fraction": 0.008849557522123894,
+          "energy_median_step_db": 0.9935476574443953,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.014285714285714285,
+          "tail_ms": 40.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.008849557522123894
+          ]
+        },
+        "pair_12_B": {
+          "edits": 0,
+          "ref_words": 8,
+          "sha256": "968450ef53907ba4c0f0050e93c11b1f2f6c3c43003dec149a2b9f0cce05c379",
+          "seconds": 2.64,
+          "f0_hz_p10_p50_p90": [
+            201.68,
+            235.29,
+            300.0
+          ],
+          "voiced_fraction": 0.4807692307692308,
+          "f0_median_step_st": 0.1552686684899811,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 0.9609265749693812,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.03787878787878788,
+          "tail_ms": 100.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_13_A": {
+          "edits": 1,
+          "ref_words": 3,
+          "sha256": "dc91e143120856bf4ac1a617d45169231c372ee54ba055e3744bbf9699e0593e",
+          "seconds": 2.08,
+          "f0_hz_p10_p50_p90": [
+            211.46,
+            238.81,
+            277.47
+          ],
+          "voiced_fraction": 0.37254901960784315,
+          "f0_median_step_st": 0.1766626673548899,
+          "f0_jump_fraction": 0.014285714285714285,
+          "energy_median_step_db": 1.1488154079967074,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0,
+          "tail_ms": 0.0,
+          "score": [
+            0.3333333333333333,
+            0,
+            0,
+            0.014285714285714285
+          ]
+        },
+        "pair_13_B": {
+          "edits": 0,
+          "ref_words": 4,
+          "sha256": "b1a54d71cd89899eba2c0e444e1ac24b71595bf8fc69bc564e111d3c7b7453fa",
+          "seconds": 3.68,
+          "f0_hz_p10_p50_p90": [
+            183.21,
+            218.18,
+            296.3
+          ],
+          "voiced_fraction": 0.4697802197802198,
+          "f0_median_step_st": 0.14018166057162063,
+          "f0_jump_fraction": 0.006493506493506494,
+          "energy_median_step_db": 1.1600621625858611,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0,
+          "tail_ms": 0.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.006493506493506494
+          ]
+        },
+        "pair_14_A": {
+          "edits": 0,
+          "ref_words": 6,
+          "sha256": "53097bd5749c3a0253faf71fe807b8cf0ab5c880c83cf17f40ad1fdde9eac414",
+          "seconds": 3.76,
+          "f0_hz_p10_p50_p90": [
+            178.97,
+            210.53,
+            292.68
+          ],
+          "voiced_fraction": 0.510752688172043,
+          "f0_median_step_st": 0.14367169999291107,
+          "f0_jump_fraction": 0.023255813953488372,
+          "energy_median_step_db": 1.129952780838595,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.026595744680851064,
+          "tail_ms": 100.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.023255813953488372
+          ]
+        },
+        "pair_14_B": {
+          "edits": 0,
+          "ref_words": 2,
+          "sha256": "259739f66f512616dfbc35a89b554a3280cd73b6e07a36a8214453eb82d5e163",
+          "seconds": 2.56,
+          "f0_hz_p10_p50_p90": [
+            169.5,
+            228.57,
+            292.68
+          ],
+          "voiced_fraction": 0.5119047619047619,
+          "f0_median_step_st": 0.0,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 0.8638665112647921,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.0234375,
+          "tail_ms": 60.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.0
+          ]
+        },
+        "pair_15_A": {
+          "edits": 0,
+          "ref_words": 5,
+          "sha256": "d1fb2ce7983f7ac0bec2f2b078ab56b41eea3680cd74a8064cb5db26ffa3003b",
+          "seconds": 3.2,
+          "f0_hz_p10_p50_p90": [
+            169.01,
+            195.12,
+            307.69
+          ],
+          "voiced_fraction": 0.5759493670886076,
+          "f0_median_step_st": 0.12410333065750478,
+          "f0_jump_fraction": 0.005952380952380952,
+          "energy_median_step_db": 1.1342118715057659,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.04375,
+          "tail_ms": 140.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.005952380952380952
+          ]
+        },
+        "pair_15_B": {
+          "edits": 0,
+          "ref_words": 5,
+          "sha256": "b425df3f0cf12ffc481d0f93cf884678dd26541ee1b3d14013cbd99328c07c25",
+          "seconds": 8.32,
+          "f0_hz_p10_p50_p90": [
+            183.21,
+            210.53,
+            282.02
+          ],
+          "voiced_fraction": 0.24396135265700483,
+          "f0_median_step_st": 0.13368669126240462,
+          "f0_jump_fraction": 0.0,
+          "energy_median_step_db": 1.2104144475431795,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.6346153846153846,
+          "tail_ms": 5280.0,
+          "score": [
+            0.0,
+            0,
+            4780.0,
+            0.0
+          ]
+        },
+        "pair_16_A": {
+          "edits": 2,
+          "ref_words": 7,
+          "sha256": "2255b135dbbf92ec39f2c4ac5fce6b77ba804194b010c9e29096de35d0dcf768",
+          "seconds": 3.36,
+          "f0_hz_p10_p50_p90": [
+            178.57,
+            214.29,
+            300.0
+          ],
+          "voiced_fraction": 0.6234939759036144,
+          "f0_median_step_st": 0.0,
+          "f0_jump_fraction": 0.02564102564102564,
+          "energy_median_step_db": 0.9727969192146126,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.050595238095238096,
+          "tail_ms": 170.0,
+          "score": [
+            0.2857142857142857,
+            0,
+            0,
+            0.02564102564102564
+          ]
+        },
+        "pair_16_B": {
+          "edits": 0,
+          "ref_words": 3,
+          "sha256": "93288818f9781492a27f6fee1b1766cf7ab8d960a0aeca81b69e13d19bf59310",
+          "seconds": 1.84,
+          "f0_hz_p10_p50_p90": [
+            183.78,
+            253.98,
+            349.36
+          ],
+          "voiced_fraction": 0.6,
+          "f0_median_step_st": 0.0,
+          "f0_jump_fraction": 0.02912621359223301,
+          "energy_median_step_db": 0.5775760510134482,
+          "clip_samples": 0,
+          "click_candidates": 0,
+          "trailing_silence_ratio": 0.059782608695652176,
+          "tail_ms": 110.0,
+          "score": [
+            0.0,
+            0,
+            0,
+            0.02912621359223301
+          ]
+        }
+      },
+      "preferences": {
+        "pair_01": "A",
+        "pair_02": "A",
+        "pair_03": "A",
+        "pair_04": "A",
+        "pair_05": "tie",
+        "pair_06": "B",
+        "pair_07": "tie",
+        "pair_08": "A",
+        "pair_09": "B",
+        "pair_10": "B",
+        "pair_11": "B",
+        "pair_12": "B",
+        "pair_13": "B",
+        "pair_14": "B",
+        "pair_15": "A",
+        "pair_16": "B"
+      },
+      "method": "Lower lexicographic WER, clipping flag + isolated impulse count, excess tail over 500 ms, adjacent voiced F0 jumps >6 semitones. Descriptive proxy only. 50 ms windows/10 ms hop, normalized autocorrelation peaks 70-400 Hz >0.40, active RMS > -50 dBFS. Click candidate if both adjacent differences exceed 0.35 and outer samples differ by <0.08."
+    }
+  }
+}
