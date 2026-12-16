@@ -40,7 +40,37 @@ def phase_limit(lease):
         original_admission_source='8b822b0d85ccea4f291255204cbc358fa85469c4',
         new_external_model_API_calls=0,new_purchases=False,new_GCP_compute=False,
         repeat_native_calibration=False,maximum_future_running_intervals=4)
-    if type(lease.get('continuation_interval')) is not int or not 1<=lease['continuation_interval']<=4:
+    intervals=4
+    if lease.get('postupdate_recovery_authorization_sha256') is not None:
+        from .matched_failed_state import authority as recovery_authority
+        if lease['postupdate_recovery_authorization_sha256']!=recovery_authority():
+            raise ValueError('Actual postupdate recovery authorization differs')
+        intervals=6
+    if lease.get('normal88_authorization_sha256') is not None:
+        from .matched_normal88 import authority as normal_authority
+        if lease['normal88_authorization_sha256']!=normal_authority() or intervals!=6:
+            raise ValueError('Exact paired rollback and postupdate authorities required')
+    if lease.get('storage_recovery_authorization_sha256') is not None:
+        from .matched_storage_recovery import authority as storage_authority
+        if lease['storage_recovery_authorization_sha256']!=storage_authority() or intervals!=6:
+            raise ValueError('Exact storage recovery and all earlier authorities required')
+        intervals=8
+    if lease.get('rpc_recovery_authorization_sha256') is not None:
+        from .matched_rpc_recovery import authority as rpc_authority
+        if (lease['rpc_recovery_authorization_sha256']!=rpc_authority() or intervals!=8
+                or lease.get('continuation_interval') not in ((9,10,11,12) if lease.get('evaluation_recovery_authorization_sha256') else (9,10) if lease.get('rpc_startup_authorization_sha256') else (7,8))):
+            raise ValueError('Exact failed6 recovery authority required for7/8')
+    if lease.get('rpc_startup_authorization_sha256') is not None:
+        from .matched_rpc_startup import authority as startup_authority
+        if (lease['rpc_startup_authorization_sha256']!=startup_authority() or intervals!=8
+                or not lease.get('rpc_recovery_authorization_sha256')):
+            raise ValueError('Exact startup8/9 amendment and all previous grants required')
+        intervals=10
+    if lease.get('evaluation_recovery_authorization_sha256') is not None:
+        from .evaluation_recovery_policy import validate as evaluation_authority
+        if intervals!=10:raise ValueError('Original complete authority chain required')
+        evaluation_authority(lease);intervals=12
+    if type(lease.get('continuation_interval')) is not int or not 1<=lease['continuation_interval']<=intervals:
         raise ValueError('Bounded actual continuation interval required')
     if sha(EXTENSION)!=digest or any(authority.get(k)!=v for k,v in required.items()):
         raise ValueError('Exact owner-approved training-only amendment required')
@@ -87,8 +117,10 @@ def ensure(lease,guard,now=None,environ=None,needed=0):
     env=os.environ if environ is None else environ
     if env.get('SLURM_JOB_ID')!=lease['job_id'] or env.get('SLURM_JOB_ACCOUNT')!=ACCOUNT:
         raise RuntimeError('Native learner must remain inside its scheduler allocation')
-    for key in ('job_id','account','node','source','authorization_sha256','stop_unix','GPU_count','prior_GPU_seconds','continuation_authorization_sha256','continuation_interval'):
+    for key in ('job_id','account','node','source','authorization_sha256','stop_unix','GPU_count','prior_GPU_seconds','continuation_authorization_sha256','continuation_interval','postupdate_recovery_authorization_sha256','normal88_authorization_sha256','storage_recovery_authorization_sha256','rpc_recovery_authorization_sha256','rpc_startup_authorization_sha256'):
         if guard.get(key)!=lease.get(key):raise RuntimeError('Independent matched guard identity differs: '+key)
+    if lease.get('evaluation_recovery_authorization_sha256')!=guard.get('evaluation_recovery_authorization_sha256'):
+        raise RuntimeError('Evaluation recovery guard authority differs')
     if (not 0<=now-guard['checked_unix']<=45
             or not now<min(guard['expires_unix'],guard['stop_unix']-30)
             or needed<0 or now+needed>=lease['stop_unix']-180):
@@ -103,12 +135,18 @@ def check(path,needed=0):
 
 
 def refresh(lease,output,last_success=None):
+    from concurrent.futures import ThreadPoolExecutor
     now=time.time();deadline=now+20 if last_success is None else min(now+20,last_success+44)
+    def query(command):
+        return subprocess.check_output(command,universal_newlines=True,
+            timeout=max(1,deadline-time.time()))
     try:
-        job=subprocess.check_output(['scontrol','show','job','-o',lease['job_id']],
-            universal_newlines=True,timeout=max(1,deadline-time.time()))
-        queue=subprocess.check_output(['squeue','-A',ACCOUNT,'-h','-o','%i'],
-            universal_newlines=True,timeout=max(1,deadline-time.time()))
+        # Same two authoritative reads and shared deadline; neither read spends
+        # the other's response budget. Failed/partial pairs never renew a guard.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            job_future=pool.submit(query,['scontrol','show','job','-o',lease['job_id']])
+            queue_future=pool.submit(query,['squeue','-A',ACCOUNT,'-h','-o','%i'])
+            job=job_future.result();queue=queue_future.result()
     except subprocess.TimeoutExpired:
         if last_success is None or time.time()>=last_success+44:raise
         print(json.dumps(dict(event='observation_timeout',original_success_unix=last_success)),flush=True)
@@ -120,6 +158,18 @@ def refresh(lease,output,last_success=None):
     if lease.get('continuation_authorization_sha256') is not None:
         row['continuation_authorization_sha256']=lease['continuation_authorization_sha256']
         row['continuation_interval']=lease['continuation_interval']
+    if lease.get('postupdate_recovery_authorization_sha256') is not None:
+        row['postupdate_recovery_authorization_sha256']=lease['postupdate_recovery_authorization_sha256']
+    if lease.get('normal88_authorization_sha256') is not None:
+        row['normal88_authorization_sha256']=lease['normal88_authorization_sha256']
+    if lease.get('storage_recovery_authorization_sha256') is not None:
+        row['storage_recovery_authorization_sha256']=lease['storage_recovery_authorization_sha256']
+    if lease.get('rpc_recovery_authorization_sha256') is not None:
+        row['rpc_recovery_authorization_sha256']=lease['rpc_recovery_authorization_sha256']
+    if lease.get('rpc_startup_authorization_sha256') is not None:
+        row['rpc_startup_authorization_sha256']=lease['rpc_startup_authorization_sha256']
+    if lease.get('evaluation_recovery_authorization_sha256') is not None:
+        row['evaluation_recovery_authorization_sha256']=lease['evaluation_recovery_authorization_sha256']
     row.update(checked_unix=now,expires_unix=min(now+45,lease['stop_unix']-30))
     path=Path(output);tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(row));os.replace(str(tmp),str(path))
     return now

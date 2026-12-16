@@ -1,0 +1,2016 @@
+{
+  "job_id": "8317068",
+  "actual_sbatch_exit": 0,
+  "actual_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+  "actual_HOSTCPU_tests": 47,
+  "actual_HOSTCPU_exit": 0,
+  "native_and_nine_math_dependencies_unchanged": true,
+  "owner_grant_sha256": "f661027f2aceba9de5a2c11a129133fa4faef22ce7dae0bca9a3b687d784a45b",
+  "interval": 9,
+  "actual_prior_GPU_seconds": 135137,
+  "maximum_aggregate_GPU_hours": 112,
+  "maximum_running_intervals": 10,
+  "first_fresh_observation_UTC": "2026-11-11T17:19:04Z",
+  "first_actual_queue": "8317068|RUNNING|0:15|nid010999",
+  "actual_completed_native_restores_at_first_observation": 0,
+  "actual_new_updates_at_first_observation": 0,
+  "observer_tool_session": 49569,
+  "root": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068",
+  "OneDrive_writes": false,
+  "actual_native_restores_all4_passed": true,
+  "actual_restore_reports": [
+    {
+      "passed": true,
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "lineage_source": "8b822b0d85ccea4f291255204cbc358fa85469c4",
+      "base": "context-spanning",
+      "capacity": "broad",
+      "data_report_sha256": "72e2b514b1c922f6591e18e1d30b198628170db2a2cc5e2efdb12d8d3d538e26",
+      "actual_CUDA": true,
+      "checkpoint_sha256": "93d0cc0b3a377cfa7f9d24f88b145e3d6fbfae99fd6c40b15b7d37a5bff023a4",
+      "reference_execution_id": "053f64786fc542a2a9ad9ce9142c0a70",
+      "execution_id": "020718d6f69e453680648280f7917349",
+      "pid": 50,
+      "all_Adam_RNG_OPAL_fields_exact": true,
+      "native_logits_exact": true,
+      "optimizer_updates": 0,
+      "restored_training_step": 63,
+      "adopted": false
+    },
+    {
+      "passed": true,
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "lineage_source": "8b822b0d85ccea4f291255204cbc358fa85469c4",
+      "base": "context-spanning",
+      "capacity": "narrow",
+      "data_report_sha256": "72e2b514b1c922f6591e18e1d30b198628170db2a2cc5e2efdb12d8d3d538e26",
+      "actual_CUDA": true,
+      "checkpoint_sha256": "504a5f40d9232092a2028a8a92abe79432ca638e4b60712f12a630aeeb2a8670",
+      "reference_execution_id": "c8a52dde43ec45c9b97b8cdd3990340c",
+      "execution_id": "46ef3c3f7c2e4116a4c72c494e4df604",
+      "pid": 49,
+      "all_Adam_RNG_OPAL_fields_exact": true,
+      "native_logits_exact": true,
+      "optimizer_updates": 0,
+      "restored_training_step": 196,
+      "adopted": false
+    },
+    {
+      "passed": true,
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "lineage_source": "8b822b0d85ccea4f291255204cbc358fa85469c4",
+      "base": "personaplex",
+      "capacity": "broad",
+      "data_report_sha256": "72e2b514b1c922f6591e18e1d30b198628170db2a2cc5e2efdb12d8d3d538e26",
+      "actual_CUDA": true,
+      "checkpoint_sha256": "e5c8f62f11c65effc8bb91b7ee6fee226bb46091e8fafc90090e471a28ee7902",
+      "reference_execution_id": "cd104fd28ddd4f0691b86736defb1fbb",
+      "execution_id": "8052fb90fe5045698dc666955a9d21ba",
+      "pid": 50,
+      "all_Adam_RNG_OPAL_fields_exact": true,
+      "native_logits_exact": true,
+      "optimizer_updates": 0,
+      "restored_training_step": 62,
+      "adopted": false
+    },
+    {
+      "passed": true,
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "lineage_source": "8b822b0d85ccea4f291255204cbc358fa85469c4",
+      "base": "personaplex",
+      "capacity": "narrow",
+      "data_report_sha256": "72e2b514b1c922f6591e18e1d30b198628170db2a2cc5e2efdb12d8d3d538e26",
+      "actual_CUDA": true,
+      "checkpoint_sha256": "a5f32f3ed8558ec3e47624003987fdfeacf6d81595ded80d491450a0ccde5e2a",
+      "reference_execution_id": "518d539a905a43198fb6de9d38d27d4b",
+      "execution_id": "37b543ea2c5f488a88d068db32657bd5",
+      "pid": 49,
+      "all_Adam_RNG_OPAL_fields_exact": true,
+      "native_logits_exact": true,
+      "optimizer_updates": 0,
+      "restored_training_step": 196,
+      "adopted": false
+    }
+  ],
+  "restore_metadata_copy_rsync_exit": 0,
+  "restore_copy_inventory": {
+    "rpc-recovery-initial.json": {
+      "bytes": 180,
+      "sha256": "316e8d840b995b46f17efc396b0b1bdd59d5f703dfaad4945ba74f6b1459d24c"
+    },
+    "joint-admission.json": {
+      "bytes": 6795,
+      "sha256": "645fe653713adef7f3fb8ea47d0f71322d34c102f91c3d1917ae58fea3338740"
+    },
+    "execution-8317068/personaplex-narrow-restore-terminal.json": {
+      "bytes": 383,
+      "sha256": "4a2661614bc04a6810f5e487d79966dcad0e0e8dca0f30ccc836282cab2249e4"
+    },
+    "execution-8317068/context-spanning-broad-restore-terminal.json": {
+      "bytes": 387,
+      "sha256": "a140a2f8dc9a04761985414828adc77d0b10c3af8aada990196918fd7d1017ff"
+    },
+    "execution-8317068/lease.json": {
+      "bytes": 1401,
+      "sha256": "b088edebcaa07bd22c0cd3cf1e1eff6a5cb5ea9a53190253b60c549f3852652d"
+    },
+    "execution-8317068/personaplex-broad-restore-terminal.json": {
+      "bytes": 382,
+      "sha256": "bd05a854c5ef3cbfa9e45b0c1492bba6bcf9f359f2855c488d3283dc0632bcda"
+    },
+    "execution-8317068/context-spanning-narrow-restore-terminal.json": {
+      "bytes": 388,
+      "sha256": "553d24eeb633064f0394caf8b78deeed21366e3fcb361aa186d34429b802f562"
+    },
+    "context-spanning/broad/train/restore.json": {
+      "bytes": 682,
+      "sha256": "1244d16f1932a54027f1f52127ea7a9cd395f808a259b449079a302fd66e0079"
+    },
+    "context-spanning/broad/train/native-restore-comparison.json": {
+      "bytes": 2077,
+      "sha256": "0a20ddcd87c49049aa8f387b369d26766c2c6982ecd13fe4a0c283d80962ad9c"
+    },
+    "context-spanning/broad/train/joint-admission.json": {
+      "bytes": 578,
+      "sha256": "89098615b0ec3b9b9f0645842e6eead5db59d121554386312f9382910f294bf4"
+    },
+    "context-spanning/broad/restore/restore.json": {
+      "bytes": 682,
+      "sha256": "936cc7f1131e8de7271d10023c0d0369f38c4ae88b97669531e616dcf204ef27"
+    },
+    "context-spanning/broad/restore/native-restore-comparison.json": {
+      "bytes": 2077,
+      "sha256": "0a20ddcd87c49049aa8f387b369d26766c2c6982ecd13fe4a0c283d80962ad9c"
+    },
+    "context-spanning/narrow/restore/restore.json": {
+      "bytes": 684,
+      "sha256": "d7b4eefa1656936d670f966a5890261fd8c14d60616196be8d4f513a8a6b3f53"
+    },
+    "context-spanning/narrow/restore/native-restore-comparison.json": {
+      "bytes": 2078,
+      "sha256": "3f3ea9a6ca7e5c95f144af8a2a9de225f57667586d33ab46fb6b3796528dd6f7"
+    },
+    "personaplex/broad/train/restore.json": {
+      "bytes": 677,
+      "sha256": "90da13126c28b8c5e8807dde2abcfa2704df1bdb59aeb0d94270e7e98745d762"
+    },
+    "personaplex/broad/train/native-restore-comparison.json": {
+      "bytes": 2072,
+      "sha256": "d1764ebed64d4a2b5c998dbcd078a850a81cf064e9575db18a569ec9b808addb"
+    },
+    "personaplex/broad/train/joint-admission.json": {
+      "bytes": 578,
+      "sha256": "f4308b470386f333ae80906eeb5c5041375f0a9e5ed0a7b668fe7827d51cca88"
+    },
+    "personaplex/broad/restore/restore.json": {
+      "bytes": 677,
+      "sha256": "93df11687fa6eb04e38a58d41f05abaf6fd158556dcdfc538dacf338a7ff1207"
+    },
+    "personaplex/broad/restore/native-restore-comparison.json": {
+      "bytes": 2072,
+      "sha256": "d1764ebed64d4a2b5c998dbcd078a850a81cf064e9575db18a569ec9b808addb"
+    },
+    "personaplex/narrow/restore/restore.json": {
+      "bytes": 679,
+      "sha256": "35e8b8d08ef064a40ba99c9e4911cdf839cec519c1a3f9db0cac388d69826155"
+    },
+    "personaplex/narrow/restore/native-restore-comparison.json": {
+      "bytes": 2073,
+      "sha256": "b0763a7de092d557fbb178fa3adc9f8dab20c1292e33c55305ecc52a5c127345"
+    }
+  },
+  "actual_train_workers_started_UTC": "2026-11-11T17:20:27Z",
+  "actual_train_execution_ids": {
+    "personaplex": "6270c278cb7540619efa069966f870cd",
+    "context-spanning": "a4bcd826a05e4e9c8bdf134922b90349"
+  },
+  "actual_new_logged_updates_at_172324UTC": 0,
+  "actual_training_resumed": true,
+  "first_updates_observed_UTC": "2026-11-11T17:29:00Z",
+  "actual_first_new_updates": {
+    "personaplex": {
+      "saved_step": 62,
+      "first_new_update": {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "step": 63,
+        "epoch": 2,
+        "seconds": 463.34295973496046,
+        "LR": 1.6946583704589972e-06,
+        "objective": 495.39815999770644,
+        "components": [
+          {
+            "group": "actual",
+            "id": "6:/projects/u6si/duplex-live/runs/context-training-proof-7495656",
+            "weight": 0.21875,
+            "ret_scale": 24.5,
+            "weighted_loss": 0.29570260643959045,
+            "text_ce": 1.3517833948135376,
+            "ret_raw": 5.6973450263120284e-11
+          },
+          {
+            "group": "reference",
+            "id": "teacher-recovery-train-019",
+            "weight": 1.0208333333333333,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.1480780839920044,
+            "kl": 0.0044136554934084415,
+            "hidden_mse": 0.01406424306333065,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "old25",
+            "id": "teacher-cf-recovery-train-002-3",
+            "weight": 0.3223684210526316,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.29569000005722046,
+            "text_ce": 0.9172424674034119,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "new24",
+            "id": "teacher-native2-train-019",
+            "weight": 1.53125,
+            "ret_scale": 0.0,
+            "weighted_loss": 1.6693716049194336,
+            "text_ce": 1.0902018547058105,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "word",
+            "id": "teacher-recovery-train-010",
+            "weight": 62.720000000000006,
+            "ret_scale": 0.0,
+            "weighted_loss": 204.21705627441406,
+            "kl": 0.38095811009407043,
+            "hidden_mse": 0.2875053584575653,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "clock",
+            "id": "clock-teacher-native2-train-010",
+            "weight": 74.66666666666667,
+            "ret_scale": 0.0,
+            "weighted_loss": 196.4299774169922,
+            "kl": 0.10752351582050323,
+            "hidden_mse": 0.25232353806495667,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "audio49",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.9999999999999999,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.5454333424568175,
+            "acoustic_ce": 0.5454333424568176,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                513,
+                512,
+                512,
+                512,
+                512,
+                512,
+                512,
+                512
+              ],
+              "per_head_ce": [
+                0.47610169649124146,
+                0.76796954870224,
+                0.946204423904419,
+                1.0883727073669434,
+                1.0260504484176636,
+                1.0551947355270386,
+                1.1964324712753296,
+                1.2043895721435547
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "stream49",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.45370370370370366,
+            "ret_scale": 49.0,
+            "weighted_loss": 32.2716633458841,
+            "text_ce": 1.0617531391243369,
+            "ret_raw": 0.6487743268213133,
+            "gradient_calls": 514,
+            "recorded_call_count": 516,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged"
+          },
+          {
+            "group": "control40",
+            "id": "native-control3-train-022",
+            "weight": 1.225,
+            "ret_scale": 49.0,
+            "weighted_loss": 0.8777727542042821,
+            "text_ce": 0.5399729841117988,
+            "ret_raw": 1.4615920393337409e-10,
+            "gradient_calls": 800,
+            "recorded_call_count": 801,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.17657619714736938,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                800,
+                799,
+                799,
+                799,
+                799,
+                799,
+                799,
+                799
+              ],
+              "per_head_ce": [
+                0.15857109427452087,
+                0.39157766103744507,
+                0.23112040758132935,
+                0.2807590365409851,
+                0.26222145557403564,
+                0.3837698996067047,
+                0.3411698639392853,
+                0.245670348405838
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "reasoning32",
+            "id": "native-reasoning4-train-030",
+            "weight": 0.765625,
+            "ret_scale": 24.5,
+            "weighted_loss": 56.873535674842216,
+            "text_ce": 1.2590102041404618,
+            "ret_raw": 2.2740445141555776,
+            "gradient_calls": 729,
+            "recorded_call_count": 731,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.2553670406341553,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                728,
+                727,
+                727,
+                727,
+                727,
+                727,
+                727,
+                727
+              ],
+              "per_head_ce": [
+                0.23124685883522034,
+                0.3661622405052185,
+                0.36364519596099854,
+                0.42813870310783386,
+                0.3813953399658203,
+                0.574058473110199,
+                0.4519563615322113,
+                0.4282216429710388
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "ordinary48",
+            "id": "venus-retention-request-v2-train-ordinary-0014",
+            "weight": 1.0208333333333333,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.77387889350454,
+            "text_ce": 0.872897744178772,
+            "ret_raw": 1.4699638728465914e-10,
+            "acoustic_ce": 0.864779531955719,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                141,
+                140,
+                140,
+                140,
+                140,
+                140,
+                140,
+                140
+              ],
+              "per_head_ce": [
+                0.6925414204597473,
+                1.4824155569076538,
+                2.2779018878936768,
+                2.061784505844116,
+                2.0788097381591797,
+                2.2731776237487793,
+                2.103802442550659,
+                2.3874692916870117
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          }
+        ],
+        "sampler": [
+          {
+            "group": "actual",
+            "index": 6,
+            "id": "6:/projects/u6si/duplex-live/runs/context-training-proof-7495656",
+            "weight": 0.21875,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.008928571428571428
+          },
+          {
+            "group": "reference",
+            "index": 2,
+            "id": "teacher-recovery-train-019",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 12,
+            "original_component_weight": 0.25
+          },
+          {
+            "group": "old25",
+            "index": 12,
+            "id": "teacher-cf-recovery-train-002-3",
+            "weight": 0.3223684210526316,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.013157894736842105
+          },
+          {
+            "group": "new24",
+            "index": 14,
+            "id": "teacher-native2-train-019",
+            "weight": 1.53125,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.0625
+          },
+          {
+            "group": "word",
+            "index": 2,
+            "id": "teacher-recovery-train-010",
+            "weight": 62.720000000000006,
+            "visits_this_epoch": 5,
+            "original_component_weight": 6.4
+          },
+          {
+            "group": "clock",
+            "index": 6,
+            "id": "clock-teacher-native2-train-010",
+            "weight": 74.66666666666667,
+            "visits_this_epoch": 3,
+            "original_component_weight": 4.571428571428571
+          },
+          {
+            "group": "audio49",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.9999999999999999,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.02040816326530612
+          },
+          {
+            "group": "stream49",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.45370370370370366,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.009259259259259259
+          },
+          {
+            "group": "control40",
+            "index": 22,
+            "id": "native-control3-train-022",
+            "weight": 1.225,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.025
+          },
+          {
+            "group": "reasoning32",
+            "index": 30,
+            "id": "native-reasoning4-train-030",
+            "weight": 0.765625,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.03125
+          },
+          {
+            "group": "ordinary48",
+            "index": 14,
+            "id": "venus-retention-request-v2-train-ordinary-0014",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.020833333333333332
+          }
+        ],
+        "opal": {
+          "upstream_commit": "8b16759a3e9930916ed582e28068267859f935f8",
+          "update": 63,
+          "program_version": 0,
+          "programs": {
+            "updater.py": "374ae6d85a9198eeaa7b8843cc3ddd06b688b8ef2cc9c7e9346bbad941d0b301",
+            "analysis.py": "39aab2354740c1d61f5eacf00720ce33940defe382833d998b2246235e0647af"
+          },
+          "complete_wrapped_state_required": true
+        },
+        "gradient_norm": 884.2860107421875,
+        "nonzero_B_paths": 97,
+        "all_trainable_gradients_present_finite": true
+      },
+      "latest_copied_update": {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "step": 63,
+        "epoch": 2,
+        "seconds": 463.34295973496046,
+        "LR": 1.6946583704589972e-06,
+        "objective": 495.39815999770644,
+        "components": [
+          {
+            "group": "actual",
+            "id": "6:/projects/u6si/duplex-live/runs/context-training-proof-7495656",
+            "weight": 0.21875,
+            "ret_scale": 24.5,
+            "weighted_loss": 0.29570260643959045,
+            "text_ce": 1.3517833948135376,
+            "ret_raw": 5.6973450263120284e-11
+          },
+          {
+            "group": "reference",
+            "id": "teacher-recovery-train-019",
+            "weight": 1.0208333333333333,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.1480780839920044,
+            "kl": 0.0044136554934084415,
+            "hidden_mse": 0.01406424306333065,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "old25",
+            "id": "teacher-cf-recovery-train-002-3",
+            "weight": 0.3223684210526316,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.29569000005722046,
+            "text_ce": 0.9172424674034119,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "new24",
+            "id": "teacher-native2-train-019",
+            "weight": 1.53125,
+            "ret_scale": 0.0,
+            "weighted_loss": 1.6693716049194336,
+            "text_ce": 1.0902018547058105,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "word",
+            "id": "teacher-recovery-train-010",
+            "weight": 62.720000000000006,
+            "ret_scale": 0.0,
+            "weighted_loss": 204.21705627441406,
+            "kl": 0.38095811009407043,
+            "hidden_mse": 0.2875053584575653,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "clock",
+            "id": "clock-teacher-native2-train-010",
+            "weight": 74.66666666666667,
+            "ret_scale": 0.0,
+            "weighted_loss": 196.4299774169922,
+            "kl": 0.10752351582050323,
+            "hidden_mse": 0.25232353806495667,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "audio49",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.9999999999999999,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.5454333424568175,
+            "acoustic_ce": 0.5454333424568176,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                513,
+                512,
+                512,
+                512,
+                512,
+                512,
+                512,
+                512
+              ],
+              "per_head_ce": [
+                0.47610169649124146,
+                0.76796954870224,
+                0.946204423904419,
+                1.0883727073669434,
+                1.0260504484176636,
+                1.0551947355270386,
+                1.1964324712753296,
+                1.2043895721435547
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "stream49",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.45370370370370366,
+            "ret_scale": 49.0,
+            "weighted_loss": 32.2716633458841,
+            "text_ce": 1.0617531391243369,
+            "ret_raw": 0.6487743268213133,
+            "gradient_calls": 514,
+            "recorded_call_count": 516,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged"
+          },
+          {
+            "group": "control40",
+            "id": "native-control3-train-022",
+            "weight": 1.225,
+            "ret_scale": 49.0,
+            "weighted_loss": 0.8777727542042821,
+            "text_ce": 0.5399729841117988,
+            "ret_raw": 1.4615920393337409e-10,
+            "gradient_calls": 800,
+            "recorded_call_count": 801,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.17657619714736938,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                800,
+                799,
+                799,
+                799,
+                799,
+                799,
+                799,
+                799
+              ],
+              "per_head_ce": [
+                0.15857109427452087,
+                0.39157766103744507,
+                0.23112040758132935,
+                0.2807590365409851,
+                0.26222145557403564,
+                0.3837698996067047,
+                0.3411698639392853,
+                0.245670348405838
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "reasoning32",
+            "id": "native-reasoning4-train-030",
+            "weight": 0.765625,
+            "ret_scale": 24.5,
+            "weighted_loss": 56.873535674842216,
+            "text_ce": 1.2590102041404618,
+            "ret_raw": 2.2740445141555776,
+            "gradient_calls": 729,
+            "recorded_call_count": 731,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.2553670406341553,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                728,
+                727,
+                727,
+                727,
+                727,
+                727,
+                727,
+                727
+              ],
+              "per_head_ce": [
+                0.23124685883522034,
+                0.3661622405052185,
+                0.36364519596099854,
+                0.42813870310783386,
+                0.3813953399658203,
+                0.574058473110199,
+                0.4519563615322113,
+                0.4282216429710388
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "ordinary48",
+            "id": "venus-retention-request-v2-train-ordinary-0014",
+            "weight": 1.0208333333333333,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.77387889350454,
+            "text_ce": 0.872897744178772,
+            "ret_raw": 1.4699638728465914e-10,
+            "acoustic_ce": 0.864779531955719,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                141,
+                140,
+                140,
+                140,
+                140,
+                140,
+                140,
+                140
+              ],
+              "per_head_ce": [
+                0.6925414204597473,
+                1.4824155569076538,
+                2.2779018878936768,
+                2.061784505844116,
+                2.0788097381591797,
+                2.2731776237487793,
+                2.103802442550659,
+                2.3874692916870117
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          }
+        ],
+        "sampler": [
+          {
+            "group": "actual",
+            "index": 6,
+            "id": "6:/projects/u6si/duplex-live/runs/context-training-proof-7495656",
+            "weight": 0.21875,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.008928571428571428
+          },
+          {
+            "group": "reference",
+            "index": 2,
+            "id": "teacher-recovery-train-019",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 12,
+            "original_component_weight": 0.25
+          },
+          {
+            "group": "old25",
+            "index": 12,
+            "id": "teacher-cf-recovery-train-002-3",
+            "weight": 0.3223684210526316,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.013157894736842105
+          },
+          {
+            "group": "new24",
+            "index": 14,
+            "id": "teacher-native2-train-019",
+            "weight": 1.53125,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.0625
+          },
+          {
+            "group": "word",
+            "index": 2,
+            "id": "teacher-recovery-train-010",
+            "weight": 62.720000000000006,
+            "visits_this_epoch": 5,
+            "original_component_weight": 6.4
+          },
+          {
+            "group": "clock",
+            "index": 6,
+            "id": "clock-teacher-native2-train-010",
+            "weight": 74.66666666666667,
+            "visits_this_epoch": 3,
+            "original_component_weight": 4.571428571428571
+          },
+          {
+            "group": "audio49",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.9999999999999999,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.02040816326530612
+          },
+          {
+            "group": "stream49",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.45370370370370366,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.009259259259259259
+          },
+          {
+            "group": "control40",
+            "index": 22,
+            "id": "native-control3-train-022",
+            "weight": 1.225,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.025
+          },
+          {
+            "group": "reasoning32",
+            "index": 30,
+            "id": "native-reasoning4-train-030",
+            "weight": 0.765625,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.03125
+          },
+          {
+            "group": "ordinary48",
+            "index": 14,
+            "id": "venus-retention-request-v2-train-ordinary-0014",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.020833333333333332
+          }
+        ],
+        "opal": {
+          "upstream_commit": "8b16759a3e9930916ed582e28068267859f935f8",
+          "update": 63,
+          "program_version": 0,
+          "programs": {
+            "updater.py": "374ae6d85a9198eeaa7b8843cc3ddd06b688b8ef2cc9c7e9346bbad941d0b301",
+            "analysis.py": "39aab2354740c1d61f5eacf00720ce33940defe382833d998b2246235e0647af"
+          },
+          "complete_wrapped_state_required": true
+        },
+        "gradient_norm": 884.2860107421875,
+        "nonzero_B_paths": 97,
+        "all_trainable_gradients_present_finite": true
+      },
+      "copied_rows": 1
+    },
+    "context-spanning": {
+      "saved_step": 63,
+      "first_new_update": {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "step": 64,
+        "epoch": 2,
+        "seconds": 442.11260239302646,
+        "LR": 1.6819983600624985e-06,
+        "objective": 251.18839557757696,
+        "components": [
+          {
+            "group": "actual",
+            "id": "7:/projects/u6si/duplex-live/runs/context-training-proof-7495657",
+            "weight": 0.21875,
+            "ret_scale": 24.5,
+            "weighted_loss": 0.32301875948905945,
+            "text_ce": 1.4766278266906738,
+            "ret_raw": 2.61643435806036e-07
+          },
+          {
+            "group": "reference",
+            "id": "teacher-recovery-train-020",
+            "weight": 1.0208333333333333,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.0281995702534914,
+            "kl": 0.00438939081504941,
+            "hidden_mse": 0.0023234677501022816,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "old25",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.3223684210526316,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.31254369020462036,
+            "text_ce": 0.9695233106613159,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "new24",
+            "id": "teacher-native2-train-023",
+            "weight": 1.53125,
+            "ret_scale": 0.0,
+            "weighted_loss": 1.689595103263855,
+            "text_ce": 1.1034090518951416,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "word",
+            "id": "teacher-recovery-train-011",
+            "weight": 62.720000000000006,
+            "ret_scale": 0.0,
+            "weighted_loss": 192.69288635253906,
+            "kl": 1.5645787715911865,
+            "hidden_mse": 0.15076929330825806,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "clock",
+            "id": "clock-teacher-native2-train-011",
+            "weight": 56.0,
+            "ret_scale": 0.0,
+            "weighted_loss": 6.316155910491943,
+            "kl": 0.03751398250460625,
+            "hidden_mse": 0.007527451030910015,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "audio49",
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.9999999999999999,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.5864983797073363,
+            "acoustic_ce": 0.5864983797073364,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                474,
+                473,
+                473,
+                473,
+                473,
+                473,
+                473,
+                473
+              ],
+              "per_head_ce": [
+                0.5168775320053101,
+                1.0297091007232666,
+                1.052824854850769,
+                1.046387791633606,
+                1.0410016775131226,
+                1.1015387773513794,
+                1.0935993194580078,
+                1.2214727401733398
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "stream49",
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.45370370370370366,
+            "ret_scale": 49.0,
+            "weighted_loss": 0.6220255788138316,
+            "text_ce": 0.93384850501619,
+            "ret_raw": 0.004047654150812641,
+            "gradient_calls": 475,
+            "recorded_call_count": 477,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged"
+          },
+          {
+            "group": "control40",
+            "id": "native-control3-train-023",
+            "weight": 1.225,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.2895929093289658,
+            "text_ce": 0.9622848497428969,
+            "ret_raw": 1.2002640374972643e-05,
+            "gradient_calls": 850,
+            "recorded_call_count": 851,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.08996395021677017,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                850,
+                849,
+                849,
+                849,
+                849,
+                849,
+                849,
+                849
+              ],
+              "per_head_ce": [
+                0.08568375557661057,
+                0.09055022150278091,
+                0.16201631724834442,
+                0.11895079910755157,
+                0.10478102415800095,
+                0.19746294617652893,
+                0.07433569431304932,
+                0.09566040337085724
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "reasoning32",
+            "id": "native-reasoning4-train-031",
+            "weight": 0.765625,
+            "ret_scale": 24.5,
+            "weighted_loss": 45.557690462889575,
+            "text_ce": 1.1517045624181286,
+            "ret_raw": 1.8109220788060938,
+            "gradient_calls": 722,
+            "recorded_call_count": 724,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.4027111530303955,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                721,
+                720,
+                720,
+                720,
+                720,
+                720,
+                720,
+                720
+              ],
+              "per_head_ce": [
+                0.37712234258651733,
+                0.4418206214904785,
+                0.5496500730514526,
+                0.5839592218399048,
+                0.5908606648445129,
+                0.6969833970069885,
+                0.6025556921958923,
+                0.6325886845588684
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "ordinary48",
+            "id": "venus-retention-request-v2-train-ordinary-0015",
+            "weight": 1.0208333333333333,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.7701888605952263,
+            "text_ce": 0.7781749367713928,
+            "ret_raw": 4.172750413999893e-05,
+            "acoustic_ce": 0.9538847208023071,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                107,
+                106,
+                106,
+                106,
+                106,
+                106,
+                106,
+                106
+              ],
+              "per_head_ce": [
+                0.7600805163383484,
+                2.525313138961792,
+                2.285287380218506,
+                2.2958927154541016,
+                2.295717239379883,
+                2.1903133392333984,
+                2.4315850734710693,
+                2.343291997909546
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          }
+        ],
+        "sampler": [
+          {
+            "group": "actual",
+            "index": 7,
+            "id": "7:/projects/u6si/duplex-live/runs/context-training-proof-7495657",
+            "weight": 0.21875,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.008928571428571428
+          },
+          {
+            "group": "reference",
+            "index": 3,
+            "id": "teacher-recovery-train-020",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 12,
+            "original_component_weight": 0.25
+          },
+          {
+            "group": "old25",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.3223684210526316,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.013157894736842105
+          },
+          {
+            "group": "new24",
+            "index": 15,
+            "id": "teacher-native2-train-023",
+            "weight": 1.53125,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.0625
+          },
+          {
+            "group": "word",
+            "index": 3,
+            "id": "teacher-recovery-train-011",
+            "weight": 62.720000000000006,
+            "visits_this_epoch": 5,
+            "original_component_weight": 6.4
+          },
+          {
+            "group": "clock",
+            "index": 7,
+            "id": "clock-teacher-native2-train-011",
+            "weight": 56.0,
+            "visits_this_epoch": 4,
+            "original_component_weight": 4.571428571428571
+          },
+          {
+            "group": "audio49",
+            "index": 14,
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.9999999999999999,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.02040816326530612
+          },
+          {
+            "group": "stream49",
+            "index": 14,
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.45370370370370366,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.009259259259259259
+          },
+          {
+            "group": "control40",
+            "index": 23,
+            "id": "native-control3-train-023",
+            "weight": 1.225,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.025
+          },
+          {
+            "group": "reasoning32",
+            "index": 31,
+            "id": "native-reasoning4-train-031",
+            "weight": 0.765625,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.03125
+          },
+          {
+            "group": "ordinary48",
+            "index": 15,
+            "id": "venus-retention-request-v2-train-ordinary-0015",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.020833333333333332
+          }
+        ],
+        "opal": {
+          "upstream_commit": "8b16759a3e9930916ed582e28068267859f935f8",
+          "update": 64,
+          "program_version": 0,
+          "programs": {
+            "updater.py": "374ae6d85a9198eeaa7b8843cc3ddd06b688b8ef2cc9c7e9346bbad941d0b301",
+            "analysis.py": "39aab2354740c1d61f5eacf00720ce33940defe382833d998b2246235e0647af"
+          },
+          "complete_wrapped_state_required": true
+        },
+        "gradient_norm": 2722.18115234375,
+        "nonzero_B_paths": 97,
+        "all_trainable_gradients_present_finite": true
+      },
+      "latest_copied_update": {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "step": 64,
+        "epoch": 2,
+        "seconds": 442.11260239302646,
+        "LR": 1.6819983600624985e-06,
+        "objective": 251.18839557757696,
+        "components": [
+          {
+            "group": "actual",
+            "id": "7:/projects/u6si/duplex-live/runs/context-training-proof-7495657",
+            "weight": 0.21875,
+            "ret_scale": 24.5,
+            "weighted_loss": 0.32301875948905945,
+            "text_ce": 1.4766278266906738,
+            "ret_raw": 2.61643435806036e-07
+          },
+          {
+            "group": "reference",
+            "id": "teacher-recovery-train-020",
+            "weight": 1.0208333333333333,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.0281995702534914,
+            "kl": 0.00438939081504941,
+            "hidden_mse": 0.0023234677501022816,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "old25",
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.3223684210526316,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.31254369020462036,
+            "text_ce": 0.9695233106613159,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "new24",
+            "id": "teacher-native2-train-023",
+            "weight": 1.53125,
+            "ret_scale": 0.0,
+            "weighted_loss": 1.689595103263855,
+            "text_ce": 1.1034090518951416,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "word",
+            "id": "teacher-recovery-train-011",
+            "weight": 62.720000000000006,
+            "ret_scale": 0.0,
+            "weighted_loss": 192.69288635253906,
+            "kl": 1.5645787715911865,
+            "hidden_mse": 0.15076929330825806,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "clock",
+            "id": "clock-teacher-native2-train-011",
+            "weight": 56.0,
+            "ret_scale": 0.0,
+            "weighted_loss": 6.316155910491943,
+            "kl": 0.03751398250460625,
+            "hidden_mse": 0.007527451030910015,
+            "ret_raw": 0.0
+          },
+          {
+            "group": "audio49",
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.9999999999999999,
+            "ret_scale": 0.0,
+            "weighted_loss": 0.5864983797073363,
+            "acoustic_ce": 0.5864983797073364,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                474,
+                473,
+                473,
+                473,
+                473,
+                473,
+                473,
+                473
+              ],
+              "per_head_ce": [
+                0.5168775320053101,
+                1.0297091007232666,
+                1.052824854850769,
+                1.046387791633606,
+                1.0410016775131226,
+                1.1015387773513794,
+                1.0935993194580078,
+                1.2214727401733398
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "stream49",
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.45370370370370366,
+            "ret_scale": 49.0,
+            "weighted_loss": 0.6220255788138316,
+            "text_ce": 0.93384850501619,
+            "ret_raw": 0.004047654150812641,
+            "gradient_calls": 475,
+            "recorded_call_count": 477,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged"
+          },
+          {
+            "group": "control40",
+            "id": "native-control3-train-023",
+            "weight": 1.225,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.2895929093289658,
+            "text_ce": 0.9622848497428969,
+            "ret_raw": 1.2002640374972643e-05,
+            "gradient_calls": 850,
+            "recorded_call_count": 851,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.08996395021677017,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                850,
+                849,
+                849,
+                849,
+                849,
+                849,
+                849,
+                849
+              ],
+              "per_head_ce": [
+                0.08568375557661057,
+                0.09055022150278091,
+                0.16201631724834442,
+                0.11895079910755157,
+                0.10478102415800095,
+                0.19746294617652893,
+                0.07433569431304932,
+                0.09566040337085724
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "reasoning32",
+            "id": "native-reasoning4-train-031",
+            "weight": 0.765625,
+            "ret_scale": 24.5,
+            "weighted_loss": 45.557690462889575,
+            "text_ce": 1.1517045624181286,
+            "ret_raw": 1.8109220788060938,
+            "gradient_calls": 722,
+            "recorded_call_count": 724,
+            "native_text_truncation": "recorded call boundaries; forward KV values unchanged",
+            "acoustic_ce": 0.4027111530303955,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                721,
+                720,
+                720,
+                720,
+                720,
+                720,
+                720,
+                720
+              ],
+              "per_head_ce": [
+                0.37712234258651733,
+                0.4418206214904785,
+                0.5496500730514526,
+                0.5839592218399048,
+                0.5908606648445129,
+                0.6969833970069885,
+                0.6025556921958923,
+                0.6325886845588684
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          },
+          {
+            "group": "ordinary48",
+            "id": "venus-retention-request-v2-train-ordinary-0015",
+            "weight": 1.0208333333333333,
+            "ret_scale": 49.0,
+            "weighted_loss": 1.7701888605952263,
+            "text_ce": 0.7781749367713928,
+            "ret_raw": 4.172750413999893e-05,
+            "acoustic_ce": 0.9538847208023071,
+            "acoustic_objective": {
+              "assistant_audio_targets": [
+                107,
+                106,
+                106,
+                106,
+                106,
+                106,
+                106,
+                106
+              ],
+              "per_head_ce": [
+                0.7600805163383484,
+                2.525313138961792,
+                2.285287380218506,
+                2.2958927154541016,
+                2.295717239379883,
+                2.1903133392333984,
+                2.4315850734710693,
+                2.343291997909546
+              ],
+              "user_audio_loss_targets": 0,
+              "output_already_aligned": true,
+              "prefix_and_span_exclusion_requires_approved_audio_mask": true,
+              "original_text_and_kl_hidden_losses_must_be_preserved": true
+            }
+          }
+        ],
+        "sampler": [
+          {
+            "group": "actual",
+            "index": 7,
+            "id": "7:/projects/u6si/duplex-live/runs/context-training-proof-7495657",
+            "weight": 0.21875,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.008928571428571428
+          },
+          {
+            "group": "reference",
+            "index": 3,
+            "id": "teacher-recovery-train-020",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 12,
+            "original_component_weight": 0.25
+          },
+          {
+            "group": "old25",
+            "index": 13,
+            "id": "teacher-cf-recovery-train-003-2",
+            "weight": 0.3223684210526316,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.013157894736842105
+          },
+          {
+            "group": "new24",
+            "index": 15,
+            "id": "teacher-native2-train-023",
+            "weight": 1.53125,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.0625
+          },
+          {
+            "group": "word",
+            "index": 3,
+            "id": "teacher-recovery-train-011",
+            "weight": 62.720000000000006,
+            "visits_this_epoch": 5,
+            "original_component_weight": 6.4
+          },
+          {
+            "group": "clock",
+            "index": 7,
+            "id": "clock-teacher-native2-train-011",
+            "weight": 56.0,
+            "visits_this_epoch": 4,
+            "original_component_weight": 4.571428571428571
+          },
+          {
+            "group": "audio49",
+            "index": 14,
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.9999999999999999,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.02040816326530612
+          },
+          {
+            "group": "stream49",
+            "index": 14,
+            "id": "teacher-cf-recovery-train-004-1",
+            "weight": 0.45370370370370366,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.009259259259259259
+          },
+          {
+            "group": "control40",
+            "index": 23,
+            "id": "native-control3-train-023",
+            "weight": 1.225,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.025
+          },
+          {
+            "group": "reasoning32",
+            "index": 31,
+            "id": "native-reasoning4-train-031",
+            "weight": 0.765625,
+            "visits_this_epoch": 2,
+            "original_component_weight": 0.03125
+          },
+          {
+            "group": "ordinary48",
+            "index": 15,
+            "id": "venus-retention-request-v2-train-ordinary-0015",
+            "weight": 1.0208333333333333,
+            "visits_this_epoch": 1,
+            "original_component_weight": 0.020833333333333332
+          }
+        ],
+        "opal": {
+          "upstream_commit": "8b16759a3e9930916ed582e28068267859f935f8",
+          "update": 64,
+          "program_version": 0,
+          "programs": {
+            "updater.py": "374ae6d85a9198eeaa7b8843cc3ddd06b688b8ef2cc9c7e9346bbad941d0b301",
+            "analysis.py": "39aab2354740c1d61f5eacf00720ce33940defe382833d998b2246235e0647af"
+          },
+          "complete_wrapped_state_required": true
+        },
+        "gradient_norm": 2722.18115234375,
+        "nonzero_B_paths": 97,
+        "all_trainable_gradients_present_finite": true
+      },
+      "copied_rows": 1
+    }
+  },
+  "first_update_metadata_rsync_exit": 0,
+  "first_update_metadata_inventory": {
+    "execution-8317068/guard.json": {
+      "bytes": 1059,
+      "sha256": "f8db249f5bd995d48dbb365a86c584b6ef1fda0bdf15cfc0314a5a87adb4ddc7"
+    },
+    "execution-8317068/lease.json": {
+      "bytes": 1401,
+      "sha256": "b088edebcaa07bd22c0cd3cf1e1eff6a5cb5ea9a53190253b60c549f3852652d"
+    },
+    "context-spanning/broad/train/training.jsonl": {
+      "bytes": 7138,
+      "sha256": "33164a7b7f6b2825bf80cc235bd4a2899a4c1948fc05cc03eead5f9fb2e902ad"
+    },
+    "personaplex/broad/train/training.jsonl": {
+      "bytes": 7160,
+      "sha256": "1e44fd119b64836c17226588dae5de446c4116e9db25da99449f24ca877463f7"
+    }
+  },
+  "metrics_limit": "Per-update weighted objectives on different batches; not validation loss, convergence or behavioral acceptance. No new epoch/window backup yet verified at this observation.",
+  "rolling_checkpoint_backups": {
+    "context-spanning/broad/64": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0064/live.pt",
+      "step": 64,
+      "bytes": 1556863065,
+      "sha256": "61c532666cabb8d889e9e2a0534f19a2e662f7a1d6a55606cedabcfe1e251a2c",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T17:34:55Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1556863065,
+          "sha256": "61c532666cabb8d889e9e2a0534f19a2e662f7a1d6a55606cedabcfe1e251a2c"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "3e4522a5cc3693c83ec6638691f5d63208d1d6091d400dcdca4ee760d5822c88"
+        },
+        "context-spanning-rolling64-backup-input.json": {
+          "bytes": 688,
+          "sha256": "8b115423879bfff0694d0581254ea8f3610af8d8e69a5242fb7fbaad053fffe6"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/64": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0064/live.pt",
+      "step": 64,
+      "bytes": 1556970265,
+      "sha256": "9fd1d3fead335ea870f041fb6f86e7c533a23cda726753d6da44938cedee1698",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T17:39:00Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1556970265,
+          "sha256": "9fd1d3fead335ea870f041fb6f86e7c533a23cda726753d6da44938cedee1698"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "4a33c9bf2c1e041cc902346fc59a012b5eeda9a5fb49301b310e57fc3ef8b382"
+        },
+        "personaplex-rolling64-backup-input.json": {
+          "bytes": 678,
+          "sha256": "7d9b4cf5f8dc778817c02ea0344748298d62c035ade0cb9e5c5c75d0219600b7"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/72": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0072/live.pt",
+      "step": 72,
+      "bytes": 1557031449,
+      "sha256": "be218c6869cb4b49a78e057a10ce0b2777106655c8f29a901f3c6a860486a26b",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T18:37:35Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557031449,
+          "sha256": "be218c6869cb4b49a78e057a10ce0b2777106655c8f29a901f3c6a860486a26b"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "ebfeb6cc6ac9d9e587924b69bc719a05373706ec1002672265798f774c5352e6"
+        },
+        "personaplex-rolling72-backup-input.json": {
+          "bytes": 678,
+          "sha256": "4e759755fa6b3780149058aa7c6928667286f023ac52e371883e8c2fd3cfa532"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "context-spanning/broad/72": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0072/live.pt",
+      "step": 72,
+      "bytes": 1557023257,
+      "sha256": "1130bbf033534c11bd3dab574953e7aab307fcbc48cf2f0dfe6b2dd3b5131c23",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T18:26:12Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557023257,
+          "sha256": "1130bbf033534c11bd3dab574953e7aab307fcbc48cf2f0dfe6b2dd3b5131c23"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "1b0ca758b105a8d077736ac1d0a3f83529a2f9abe2a18eeec8d92d1afbf8656e"
+        },
+        "context-spanning-rolling72-backup-input.json": {
+          "bytes": 688,
+          "sha256": "c597d9a46948677c65eae4cf79408d4d88a2d5419710ba8bea16425485396f72"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/80": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0080/live.pt",
+      "step": 80,
+      "bytes": 1557103513,
+      "sha256": "c95bdbc13590bc00522b7fe5d319c1759fe5725f99e6ca7d57c18c46bb205cbb",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T20:16:46Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557103513,
+          "sha256": "c95bdbc13590bc00522b7fe5d319c1759fe5725f99e6ca7d57c18c46bb205cbb"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "56c9417ef4c0d0e1e3363915652ab0985e04fa8b9c57f666f5551a3c230171c2"
+        },
+        "personaplex-rolling80-backup-input.json": {
+          "bytes": 678,
+          "sha256": "5b8b36008dadc849987f44b71e1b9e5fef52635ea68563310d6d46a84c38e513"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "context-spanning/broad/80": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0080/live.pt",
+      "step": 80,
+      "bytes": 1557162969,
+      "sha256": "03e74de0a869e21a337f67cb3737881947148842be07d7b07c016895ac140d45",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T20:16:36Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557162969,
+          "sha256": "03e74de0a869e21a337f67cb3737881947148842be07d7b07c016895ac140d45"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "857e8992f449cae16e93aa1ae84e34dd0b87e704b7229ebe28850564350617c3"
+        },
+        "context-spanning-rolling80-backup-input.json": {
+          "bytes": 688,
+          "sha256": "70c30098ffeeb3ebe37a95f5a08207757586143344dc192f8620cef66f1c0369"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/88": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0088/live.pt",
+      "step": 88,
+      "bytes": 1557164249,
+      "sha256": "58f3eff619d6a2198b03acb7a785831bd7116ef0a3a9d53dd9908cd99739c80e",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T20:56:50Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557164249,
+          "sha256": "58f3eff619d6a2198b03acb7a785831bd7116ef0a3a9d53dd9908cd99739c80e"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "2be7609e2a1280bd292cbc3f22ca527a25641000c07f34800ca793501e21f013"
+        },
+        "personaplex-rolling88-backup-input.json": {
+          "bytes": 678,
+          "sha256": "d6123bef899be7cc4a52bac178238da7872f27f684c43025bc8bd364b7d0aad1"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "context-spanning/broad/88": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0088/live.pt",
+      "step": 88,
+      "bytes": 1557258201,
+      "sha256": "389284c79b871c2e681318548d6a26e98b48be40e107c25812cd09df42c2775a",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T20:32:29Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557258201,
+          "sha256": "389284c79b871c2e681318548d6a26e98b48be40e107c25812cd09df42c2775a"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "cb52e14f4f46f50d7b4797dc5b18c1ae0b0a2c4d17957bcc875451fb82cfc084"
+        },
+        "context-spanning-rolling88-backup-input.json": {
+          "bytes": 688,
+          "sha256": "33437c65f8f60665a1408be54e4015040d1214a8546c0760ff789c46443890af"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "context-spanning/broad/96": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0096/live.pt",
+      "step": 96,
+      "bytes": 1557318105,
+      "sha256": "fee3eabbc6b8e978e856de984bcc7ec5a43078555fa3b8fd2dd1897ad98a8e55",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T21:28:53Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557318105,
+          "sha256": "fee3eabbc6b8e978e856de984bcc7ec5a43078555fa3b8fd2dd1897ad98a8e55"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "efc3121ad046aaf6b5321ef6438bbaa4f435a9fd77d04c6b29fc9509510dc023"
+        },
+        "context-spanning-rolling96-backup-input.json": {
+          "bytes": 620,
+          "sha256": "5c53008ebc5fdf2e13c8cbc2f66d0e2f4fff7586f029bb0081dfffb74f7fd1e9"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/96": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0096/live.pt",
+      "step": 96,
+      "bytes": 1557215641,
+      "sha256": "1ef88102760622f17a39878deb86b554e38d2d2a43fa0a610f0882cffb7edb7f",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T21:49:04Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557215641,
+          "sha256": "1ef88102760622f17a39878deb86b554e38d2d2a43fa0a610f0882cffb7edb7f"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1102,
+          "sha256": "a5deca1a5323209934985152f574d55eb1d4ff08ffd4813a218b00f2539d4a7d"
+        },
+        "personaplex-rolling96-backup-input.json": {
+          "bytes": 610,
+          "sha256": "9e185b39e9e5996ff2edfcf1c761e079f1f8fa43efb0fa205801077b224aa79c"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "context-spanning/broad/104": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0104/live.pt",
+      "step": 104,
+      "bytes": 1557348377,
+      "sha256": "b75d8542ddf6587ed930b1d5f48d3f6005f54f58ae0159405d9f5db3fdc0c86c",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T22:31:44Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557348377,
+          "sha256": "b75d8542ddf6587ed930b1d5f48d3f6005f54f58ae0159405d9f5db3fdc0c86c"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1103,
+          "sha256": "63d229ae68a6597ee8b928652979d522bdcd375b44804bafe20f77b51b96ec65"
+        },
+        "context-spanning-rolling104-backup-input.json": {
+          "bytes": 10300,
+          "sha256": "bb5fd3489b66a170aa688073cf93c97e24052ef7c7bf97799967f7efa27f997e"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    },
+    "personaplex/broad/104": {
+      "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/live.pt",
+      "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0104/live.pt",
+      "step": 104,
+      "bytes": 1557255001,
+      "sha256": "903db433d3397ec92ab336e8c4c50794a17cb03c4360edf3ed8662a3d1803b52",
+      "actual_rsync_exit_code": 0,
+      "hash_verified": true,
+      "separate_filesystem": true,
+      "actual_UTC": "2026-11-11T22:55:24Z",
+      "native_restore_still_required": true,
+      "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+      "files": {
+        "live.pt": {
+          "bytes": 1557255001,
+          "sha256": "903db433d3397ec92ab336e8c4c50794a17cb03c4360edf3ed8662a3d1803b52"
+        },
+        "live.pt.native-reference.json": {
+          "bytes": 1103,
+          "sha256": "5727caf3b805e67d80f921e5f3c2ffbe7fa5c101bde822c8fe5679ec7c0a3d5e"
+        },
+        "personaplex-rolling104-backup-input.json": {
+          "bytes": 10291,
+          "sha256": "121cf4cc2c453fc584f61ff21d6308511a35736402f2bcf160e9563c090260d9"
+        }
+      },
+      "created": true,
+      "training_interrupted": false,
+      "OneDrive_writes": false
+    }
+  },
+  "rolling_backup_receipt_copy_sha256": "b28cb96be71b6b31fed55aac237fa54381d10daec6f6bca5a1ea0ba321465017",
+  "rolling_backup_metadata_rsync_exit": 0,
+  "last_observed_UTC": "2026-11-11T23:04:44Z",
+  "last_observed_Slurm_state": "RUNNING",
+  "last_logged_steps": {
+    "personaplex/broad": 105,
+    "context-spanning/broad": 109
+  },
+  "new_checkpoint_backup_is_not_native_restore_or_adoption": true,
+  "personaplex_rolling64_receipt_sha256": "af23ce1857d9b98d75cd7c272fbf50d7a3d882d058cfbbccfcc29be1f5f3d2bb",
+  "rolling72_receipt_copy_sha256": {
+    "personaplex": "735044dc72c6aa218b7c1f14913c5676a6e72c552a966bf26ec1e7043a23af7f",
+    "context-spanning": "71f3b91d7e0d472469c95af6b2189a13479d9e15a3f92e4dd225c90447cc7060"
+  },
+  "rolling72_metadata_rsync_exit": 0,
+  "last_storage_bytes": 19061612544,
+  "last_storage_guard_passed": true,
+  "rolling80_receipt_copy_sha256": {
+    "personaplex": "1f9d3ec1d089acf23cc7c3224e29172f32b94de17d4b4a28bd3791c5891ff8a9",
+    "context-spanning": "b0a05d4ba858175f259b2ae35e468963f990b1bb575f7df6ed05e2018cce6817"
+  },
+  "rolling80_metadata_rsync_exit": 0,
+  "rolling88_receipt_copy_sha256": {
+    "personaplex": "b1ae895f52727a8fe8094049554f23dd4ad59a409616597432683aa283a3247d",
+    "context-spanning": "96fb6ff70573eb6addecc6b84aca945c6aabcced9c2d8522a782a60b6daa7a08"
+  },
+  "rolling88_metadata_rsync_exit": 0,
+  "context_spanning_rolling96_receipt_sha256": "eb00030fdcfd08656cf5b0d59994442ec4587479db1a3cbb28ecf9386d646c22",
+  "rolling96_metadata_rsync_exit": 0,
+  "actual_epoch_archive_status": {
+    "job_id": "8317068",
+    "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+    "copies": [
+      {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/context-spanning/broad/train/epoch-02.pt",
+        "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068/context-spanning/broad/epoch-02/epoch-02.pt",
+        "step": 98,
+        "bytes": 1557323389,
+        "sha256": "15490a43397f3a61fd50e901dd59677887d6d8514c3cbd1553979ea8223c4323",
+        "actual_rsync_exit_code": 0,
+        "hash_verified": true,
+        "separate_filesystem": true,
+        "actual_UTC": "2026-11-11T21:42:25Z",
+        "native_restore_still_required": true,
+        "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "files": {
+          "epoch-02.pt": {
+            "bytes": 1557323389,
+            "sha256": "15490a43397f3a61fd50e901dd59677887d6d8514c3cbd1553979ea8223c4323"
+          },
+          "epoch-02.pt.native-reference.json": {
+            "bytes": 1102,
+            "sha256": "233899fdcb408b2ef8eff16887f730cb4b8f643aeceab5eadba2162b6bf8fcc2"
+          },
+          "epoch-02.json": {
+            "bytes": 342,
+            "sha256": "3037ce45efad584abcd432f4a91237214678a60bb513593e369a6ad638c2ed9a"
+          }
+        }
+      },
+      {
+        "source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "checkpoint": "/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068/personaplex/broad/train/epoch-02.pt",
+        "destination": "/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068/personaplex/broad/epoch-02/epoch-02.pt",
+        "step": 98,
+        "bytes": 1557220989,
+        "sha256": "c3397817a877ff98292f77814eee1ca506f9bf57efde9655cd7eaf87969f623e",
+        "actual_rsync_exit_code": 0,
+        "hash_verified": true,
+        "separate_filesystem": true,
+        "actual_UTC": "2026-11-11T22:03:01Z",
+        "native_restore_still_required": true,
+        "backup_program_source": "10e7e0664e47c1222e0492a8367b3c000ed5789d",
+        "files": {
+          "epoch-02.pt": {
+            "bytes": 1557220989,
+            "sha256": "c3397817a877ff98292f77814eee1ca506f9bf57efde9655cd7eaf87969f623e"
+          },
+          "epoch-02.pt.native-reference.json": {
+            "bytes": 1102,
+            "sha256": "f8772c7e49e5498530c6a8ea680ffad31bf1d2a8c652e223b96373bae3752898"
+          },
+          "epoch-02.json": {
+            "bytes": 342,
+            "sha256": "97529b462f144f635e393b12c311a9d59046bf933139189c3c3e2404071b16c1"
+          }
+        }
+      }
+    ],
+    "passed": true,
+    "training_interrupted": false,
+    "OneDrive_writes": false
+  },
+  "epoch_archive_metadata_sha256": "1e44e47ec6f22fb1332d511cd642b548c72b2ce76996216126a04a85089109ed",
+  "epoch_archive_metadata_rsync_exit": 0,
+  "personaplex_rolling96_receipt_sha256": "0277880d21a864172b46371278ffb01b87d209a46e4d6b433306d63fa1c3a10b",
+  "context_spanning_rolling104_receipt_sha256": "95010d500fa572355753e7168ff914012dc5206943d8dac7c48b2623dd92c7ec",
+  "rolling104_metadata_rsync_exit": 0,
+  "personaplex_rolling104_receipt_sha256": "cb94baa3789c87b65d4cbc405fd6ed0a9b0b3131d030dc817d31dade8cfa49a5",
+  "renewed_certificate_expires_UTC": "2026-11-12T11:03:51Z",
+  "renewed_observation_sha256": "72590e901e4c59c01976c6b715d6c54b4ff27db301d1786124f71a1ab16b591b"
+}

@@ -92,10 +92,10 @@ All runtime state machines, reversible browser-synchronized barge-in probes, con
 
 ```bash
 uv run --with pytest --with aiohttp --with numpy --with scipy \
-  pytest -q duplex_v2/test_live_closed_loop.py \
-            duplex_v2/test_phase2_and_audio_native.py \
-            duplex_v2/test_simba_duet.py \
-            duplex_v2/test_gcp_ephemeral.py
+  python -m pytest -q duplex_v2/test_live_closed_loop.py \
+                      duplex_v2/test_phase2_and_audio_native.py \
+                      duplex_v2/test_simba_duet.py \
+                      duplex_v2/test_gcp_ephemeral.py
 ```
 
 ---

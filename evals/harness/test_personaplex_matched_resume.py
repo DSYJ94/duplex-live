@@ -14,6 +14,18 @@ class ResumeAccounting(unittest.TestCase):
     def test_actual_usage_includes_all_windows_and_prior_failed_admission(self):
         self.assertEqual(r.allocation_carry(self.text,self.ordered,'90001'),2239+14400)
 
+    def test_postupdate_failure_and_prior_quota_failure_are_both_carried(self):
+        text=self.text+'8235976|duplex-matched-prior|brics.u6ada|FAILED|1:0|644|gres/gpu=2|\n8260542|duplex-matched-quota-recovery|brics.u6ada|FAILED|1:0|15147|gres/gpu=2|\n'
+        ordered=[dict(lease=dict(self.ordered[0]['lease'],prior_GPU_seconds=33821,postupdate_recovery_authorization_sha256='actual-grant'))]
+        self.assertEqual(r.allocation_carry(text,ordered,'90001'),33821+14400)
+        with self.assertRaises(ValueError):r.allocation_carry(text.replace('|15147|','|15146|'),ordered,'90001')
+
+    def test_normal88_recovery_includes_failed_restore_interval4(self):
+        text=self.text+'8235976|duplex-matched-prior|brics.u6ada|FAILED|1:0|644|gres/gpu=2|\n8260542|duplex-matched-quota|brics.u6ada|FAILED|1:0|15147|gres/gpu=2|\n8273944|duplex-matched-postupdate|brics.u6ada|FAILED|1:0|119|gres/gpu=2|\n'
+        ordered=[dict(lease=dict(self.ordered[0]['lease'],prior_GPU_seconds=34059,normal88_authorization_sha256='actual-rollback-grant'))]
+        self.assertEqual(r.allocation_carry(text,ordered,'90001'),34059+14400)
+        with self.assertRaises(ValueError):r.allocation_carry(text.replace('|119|','|118|'),ordered,'90001')
+
     def test_missing_duplicate_unlisted_failed_and_reset_carry_rejected(self):
         for text in (self.text.replace('|7200|','|86401|'),self.text.replace('COMPLETED|0:0|7200','FAILED|1:0|7200'),
                      self.text+self.text,self.text+'90002|duplex-matched-new|brics.u6ada|COMPLETED|0:0|20|gres/gpu=2|\n',
@@ -34,6 +46,25 @@ class ResumeSelection(unittest.TestCase):
                     final_restore_terminal=str(previous/(base+'-'+cap+'-restore.json'))))
         (previous/'joint-admission.json').write_text(json.dumps(dict(source='worker-A',data_report_sha256=DATA_SHA,original_joint_packet_sha256=r.PACKET_SHA,entries=entries)))
         return previous,dict(lineages=original)
+
+    def test_successful_postquota_window_uses_new_terminal_not_old_interruption(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);previous,original=self.fixture(root)
+            packet=previous/'joint-admission.json';value=json.loads(packet.read_text())
+            value['entries'][0]['quota_interrupted_state']='dl-moshi-quota-interrupted-v1';packet.write_text(json.dumps(value))
+            folder=previous/'personaplex/narrow';(folder/'train').mkdir(parents=True);(folder/'final-restore').mkdir()
+            leaf=folder/'train/window.pt';leaf.write_bytes(b'fixture trained98 state')
+            (folder/'train/training-window-terminal.json').write_text(json.dumps(dict(checkpoint=str(leaf),checkpoint_sha256=g.sha(leaf))))
+            (folder/'final-restore/restore.json').write_text('{"fixture":true}')
+            def actual_step(entry,*args):
+                if entry['checkpoint']==str(leaf):
+                    self.assertNotIn('quota_interrupted_state',entry);return 98
+                return 3 if entry.get('quota_interrupted_state') else 0
+            with patch.object(r,'restored_entry',side_effect=actual_step):
+                plan=r.resume_plan(previous,original,root/'next',root/'execution','worker-A')
+            chosen=next(row for row in plan if row['restored_step']==98)
+            self.assertNotIn('quota_interrupted_state',chosen)
+            self.assertIn('previous_training_terminal',chosen)
 
     def test_positive_real_window_selected_and_other_arms_kept(self):
         with tempfile.TemporaryDirectory() as directory:

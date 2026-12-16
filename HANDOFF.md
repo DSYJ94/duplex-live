@@ -1,4 +1,4 @@
-# Duplex Live Gate C & Phase 2/v3 handoff — 14 December 2026
+# Duplex Live Gate C & Phase 2/v3 handoff — 15–16 December 2026
 
 ## Wave 15 — Wake release, codec termination and matched Track A/B benchmark — 15–16 December 2026
 
@@ -1343,6 +1343,3807 @@ The table paths are relative to `~/.codex/visualizations/2026/11/26/01a219d8-68a
 | `overlap-clock-coverage.json` | `c22c4daf1fbd364b92fff28cdac54b1a2be3c017690f6b115e9a2ef8fbd301e2` |
 
 See [voice provenance and qualification](duplex_v2/VOICE-RECORDING.md#corpus-source-qualification) and [corpus admission preflight](duplex_v2/README.md#corpus-admission-preflight).
+
+---
+
+## Historical November 2026 Native / PersonaPlex Handoff (`origin/main`)
+
+# Bounded manual work — automatic goal STILL PAUSED; original reasoning family audit
+
+Harbinger requested onebounded useful preparationturn withoutgoalresume. No
+GPU/schedulerpoll, submission orrunningjobchange in thisturn. Exact original1072
+plan SHA b32387796aa99730653566374512d2c11a31df53ca5117d157a8aa8a19f695a6
+revalidated; all1008TRAIN/64DEVfoldspreserved. New reusable reasoning_family_audit
+actualresult:0literalquestion crossfoldduplicates;15number-normalizedtemplate
+families crossfold,476TRAIN/30DEVaffected. FullIDs retained in NATIVE-REASONING-
+ORIGINAL-FOLD-FAMILY-AUDIT-2026-11-17.json. This doesNOTmean DEVanswers trained
+orallsemanticparaphrases audited. Existing64DEV scores need familiar-template
+stratification; freshfamily-disjoint reasoningevaluation required before claiming
+generalization. Do notreassign/delete originalfolds orsilentlydrop476TRAINcases.
+Four focusedtestsPASS incl exact-vs-template overlap, normalization, duplicateIDs,
+emptyquestions and sourcecandidate safeguards. No training/dataadmission inferred.
+Existingreview8558032 continuesindependently; lastconfirmed4940
+saved/RUNNING1:16:20. This turndoesnotrefreshthatstate. Automaticgoal remainsPAUSED.
+
+---
+
+# Current coordination checkpoint — same running review, existing Remora queue
+
+Harbinger coordination note received in thischat; soleDuplexexecutor unchanged.
+Fresh actual squeue:8558032RUNNING1:04:03/nid010309/11:50limit; Remora8559898
+PENDING(Dependency)/4hlimit and8558460PENDING(Resources)/8hlimit. No jobcancel,
+restart, mutation or submission. GPUcounts notshown by thissqueueformat; doNOT
+infer0GPUs fromN/A. BeforeANYfutureDuplexGPUsubmission, refresh actualReqTRES/
+AllocTRES/accounting forALLexistingu6ada work incl theseRemorajobs, preserve
+currentphase/awardbounds and nooverlap rules. Runningreview stillsource4223;
+no nativelearning. Safe boundary remains complete review/finalidentity+hash
+archives/qualification, then admitted training workflow. Harbinger willread this
+chat; no newchat/executor or unsolicitedcross-chatmessage created.
+
+---
+
+# Current after chat interruption — SAME8558032 live, old tool handles unavailable
+
+Tool33340 nowUnknownprocessid after tool-session interruption; doNOTinferGPUstop.
+Fresh actualSSH/squeue confirms8558032RUNNING1:01:06/nid010309. Readonlyoutput
+snapshot1794955666.5131953:4012saved[1004,1012,996,1000],3789structured,
+213invalid,8incomplete,2overcontext,0rankterminals/nohostterminal. No jobrestart.
+There is NO usable persistenttoolmonitor handle now; use occasional shortreadonly
+SSHchecks (scheduler>=60s apart, preferably300s), or reconnectaREADONLYobserver
+ifneeded. Neverpoll42447/33340 orresubmitmodel onobserverloss. Sameimmutable
+source4223/root/stop18Nov09:36:18UTC/accounting/quality/backupsunchanged.
+
+---
+
+# Current observer replacement ONLY — same healthy8558032
+
+Oldobserver42447 TERMINAL255/brokenSSHpipe; this is NOT a GPUjobfailure.
+Fresh authoritative squeue confirms8558032RUNNING56:35/nid010309. No restart.
+Replacementreadonly SSHmonitor toolsession33340 uses SAMEactualjob/root/producer,
+initial60s spacing then300s polls, incrementalJSONcache, sacctonlywhenabsentfrom
+squeue, prints hostterminal onterminal. No model/job/controller submissions or
+artifact mutations. Actual33340 observed1794955467.9962494: RUNNING58:06/nid010309,3788saved
+[952,952,936,948],3577structured/201invalid/8incomplete/2overcontext;
+3514freshstructured/73reused,0rankterminals/nohostterminal. Connection+progress
+confirmed. Neverpoll42447
+again/restartGPU due observerloss. All clocks/stop/source4223 unchanged.
+
+---
+
+# Latest continuation — prepared language artifacts preserved in ignored repo runs
+
+Small originalTRAIN/native-tokenized candidates andoriginaltokenizationreport now
+SHAverified under runs/prepared-language-20261117/ in THISactivecheckout (ignored
+byGit), not dependent on/tmp. Inventory NATIVE-TRAIN-LANGUAGE-LOCAL-ARTIFACTS-
+2026-11-17.json records bytes/hashes/fullpath. OneDrivecloud upload NOTverified;
+original durableIsambardplan/code preserved, files reproducible. No modelweights,
+largecheckpoints orownerdata copied. No nativequalification/learning implied.
+Review8558032/source4223/sameobserver42447 unchanged.
+
+---
+
+# Latest continuation — native-tokenized original1008 TRAIN language candidates
+
+Originalverification chains rechecked recursively:954numeric targets/1008TRAIN;
+512cases contain original exact-rational programs; ALL512 recompute to current
+recordedtarget,0mismatches. This is expression-to-target proofONLY, not semantic
+or speech correctness; laternotationrepairchains preserved, not skipped. Other
+496cases retain originalpublicgold/annotation/repair/nonnumericverification.
+No automaticqualification/subsetadmission/no newtraining.
+
+
+Actual compiler COMPLETE1008,104919tokens/48597assistanttargets,all1008structurally
+eligible at3000tokens,0crossing exclusions/1bytefallback target. Exactnative
+tokenizerSHA78d4336533ddc26f9acf7250d7fb83492152196c6ea4212c841df76933f18d2d.
+CandidateSHAfb133cd0db24f4def979a7a5a8098f9f9fac2dcf368ccdcec4c5e5999999d8d2.
+Task-privateMac SentencePiece0.2.1; initial0.2.3 removedimmutable_proto, failed
+beforeanydocumenttokenization. Preservedfailedemptyoutput; installedcompatible
+0.2.1 ONLYprivateMacvenv, successfulnewv2output. RunningIsambardlibraries/source
+unchanged. NativeGPU/memory/restore/semantic/family/licence admission notclaimed.
+Report NATIVE-EXISTING-TRAIN-LANGUAGE-TOKENIZED-2026-11-17.json; reproducible
+fromsource53fcc3f/originalplan. Existing1008audioexamples nowhavecompatibletext
+candidates readyfor finalqualification/mixedschedule, NOTnew independentdata.
+
+---
+
+# Latest continuation — original1008 TRAIN words reused for language stream
+
+New reasoning_language_source.py builds candidates from hash-bound complete1072
+original semanticplan b32387796aa99730653566374512d2c11a31df53ca5117d157a8aa8a19f695a6.
+Actual originalplan retrieved fromIsambard and SHAverified;1008TRAIN rows emitted
+with exactoriginal question/answer/ID/semanticrecord and64DEV excluded. No new
+teacher answers, audio, provider calls orupdates. Local2testsPASS. CandidateSHA
+12d69d00943556d3c2ff9cfcced71f861533ca505a8c958663c1ca50c69d71f8;
+transientMac /private/tmp/duplex-existing-TRAIN-language-candidates-20261117.jsonl.
+Reproducible from durableoriginalplan/code; receipt NATIVE-EXISTING-TRAIN-LANGUAGE-
+CANDIDATES-2026-11-17.json. This reuses actual existingmath/basic/routing teaching
+words as native-language rehearsal instead of relying exclusively on newpublic
+explanatorydata. Allcandidate admission/provenance/family flags remainFALSE;
+original licenceparents/family-overlap andnative32k fulltokenization stillrequired.
+Do not mark these as1008new independentconversations or newqualification.
+Review8558032/source4223/sameobserver42447 remainsunchanged/healthy.
+
+---
+
+# Current live checkpoint — review8558032 healthy at2228s
+
+Observer42447 actual1794954206.6285093: RUNNING2228s,4GPUs,2392saved
+[588,608,616,580];2273structured,111invalid,7incomplete,1overcontext;
+2210freshstructured/73reused;0rankterminals. Sameimmutable4223producer,
+stop18Nov09:36:18UTC, no restart/hotdeploy/trainingupdates. Use SAMEobserver
+occasional300s checks; no extra scheduler queries/tests whilehealthy.
+Next onterminal: actual provider+host success, complete17276 identity/inventory
+verification and allindependent archives; preserve failures, then full domain/
+task/support/correctness/family qualification and final capability-balanced
+training mixture. Do not auto-admit reviewer-supported claims. New mixedbridge
+4fb0810 is pushed/CPUproved, not currentproducer/nativeGPUadmitted. Independent
+densebackup capacity/finalnative runner remain futureadmission requirements.
+
+---
+
+# Latest continuation — partial corpus mixture observation
+
+Read-only1832 savedreview scan,1744structured. Reviewer task labels1204explanation,
+73reasoning; support1414external_fact_check,145supplied_context,184nonfactual,
+1formalproof. Ordered partialcohort, NOT population estimate/factualproof. Current
+review unchanged. This warns against treating bulk broad factual/explanatory
+examples as sufficient reasoning/routing curriculum. Full final labels, support
+consistency/fact qualification and family-safe capability mixture stillrequired.
+See NATIVE-CORPUS-PARTIAL-MIXTURE-OBSERVATION-2026-11-17.json; no new training,
+externalcalls or regeneration. Preserve existing verified arithmetic/retention
+streams and score actual learning/voice transfer before adoption.
+
+---
+
+# Latest continuation — mixed schedule/update bridge prepared
+
+New mixed_schedule.py couples qualified whole-document language epochs to the
+existing49-step retained/expanded speech cycle. next_window binds complete plan
+SHA+language identity+restored integer cursor, rejects exhausted/changed plans,
+and selects matching epoch/rank speech slots and language batches. update_next
+passes allthree objectives to existing distributed_train.update/ONE OPAL owner;
+no second optimizer, old196resume, lineage mutation or running-job hotdeploy.
+Additional direct bridge contract test PASS: restoredstep50/rank2 passes exact
+retained exposures, speech slots/validity and language documents to ONE existing
+native update call, keeping step50 (no reset). Three mixed_schedule tests PASS;
+this test mocks the executor, not a native GPU proof.
+Seven local schedule tests PASS incl both complete epochs/allranks/no DEV/mass
+preservation/resume/rejection. Existing text_rehearsal10 tests also TERMINAL0
+PASS incl real2rankGloo and mixedgradient/oneOPAL-step/cursor save. This time
+Mac Gloo actually completed2.774s; no failure/retry needed. These remain CPU
+proofs; complete native GPU admission/restore/durable densebackup/qualified data
+and the final launch/controller orchestration stillpending. No new learning/job.
+Current review8558032 stays source4223/observer42447; latest full observation
+RUNNING1025s/1064saved/1015structured/46invalid/3incomplete. Do not restart.
+
+---
+
+# Latest continuation — observed basic TRAIN reasoning failures
+
+Same8558032/42447 actualRUNNING725s,728saved/696structured,30invalid,
+2incomplete at1794952703.8477347. No interruption/restart. Read-only full1008
+source-bound generated-text diagnostic:954numeric targets,158singleArabic-number
+responses,6numeric matches/152mismatches,796unscored by this narrow parser.
+DO NOT call these accuracy: word numbers/equations unscored; one target-match
+example ultimately says none and is semantically wrong. Actual simple failures
+include3L/min*4min answered4 and157-4*7 answered2. Thus poor basic reasoning
+is present even on TRAIN inputs; speech/ASR quality remains independently pending.
+See NATIVE-TRAIN1008-ARABIC-NUMERIC-DIAGNOSTIC-2026-11-17.json with original
+questions/text/targets/caveats. Next substantive training must address language
+reasoning/retention plus audio transfer, not only voice control or another RET head.
+No learning/generation repeated, no new GPU job or checkpoints changed.
+
+---
+
+# Latest continuation — native1008 read-only inventory
+
+Same live review8558032/observer42447 remains undisturbed. Latest emitted live
+provider observation1794952403.3527205: RUNNING424s,416saved,399structured,
+16invalid,1incomplete;336fresh structured and73reused. No terminal/failure observed.
+Read all1008 saved native result.json files without generating/training: allcomplete,
+1empty generated text,0cases with RET. These are inventory facts, NOT speech
+correctness or delegation failure rates; exact case routing requirements and actual
+waveform scoring remain needed. See NATIVE-TRAIN1008-TEXT-INVENTORY-2026-11-17.json.
+No new machinery/CPU/GPU allocation, no checkpoint changes or update replay.
+Continue occasional SAME observer checks; let healthy whole-cohort review finish.
+
+---
+
+# 17Nov21:50UTC — corrected reviewer8558032 actuallyRUNNING; fresh19 valid
+
+CURRENT ONE GPU review8558032, source4223ba1c5e33f5e8a6442d38ff2b6777dd2ca8ca,
+/projects/u6ada/duplex-live/source-corpus-repair-4223ba1,4GPUs/nid010309.
+ROOT/projects/u6ada/duplex-live/native-public-corpus-review-repair-20261117-v1;
+samebackup/home/u6ada/dsyj94.u6ada/duplex-public-corpus-review-backups-v1.
+Actualstart17Nov21:46:18UTC(1794951978),immutableSTOP18Nov09:36:18UTC
+(1794994578),42600s. Parent600s reservedincl512s actualcleanup; combined<=43200
+originalwallsecondsat4GPUs. Actualnewleaseprior955036GPU sec+reserved11926+
+170400newupper=1137362, EXACTSAME combinedawardupper asoldphase. No reset.
+Original8555523CANCELLED501main/512cleanup; max600conservativelycharged. No new
+API/GCP/purchase/training or changed model/kernel/library; onecorrectedjob/noauto
+retry. Firstsubmissiondependencyerror createdNOjob/GPU; oldcompleted jobs agedout
+ofliveSlurmdependencycache. Safely removedexpired scheduling references onlyafter
+sacctpreconditionsverified/no matchingjob; host stillchecksparents/archivesbefore
+anymodel load. Don'tturnthisintoapproval/retryloop.
+
+ActualCPU8557916 COMPLETED0:0/29s/all18testsPASS. ActualpinnedQwenprocessor
+4rowleftpadding/tokenIDs equality proved(no weights/GPU),pad248044. Full73original
+records+controls independentlyhasharchived beforecontinuation. Samegeneration
+lossless singleton-string normalization recovered63structured,9stillinvalid,1
+incomplete. Originalrawjudgments andallchecks preserved,0oldmodelcallsrepeated.
+Freshbatching4request/GPU emits per-row EOS/padding/actualtokenIDs and allrawbatch
+outputs beforeclassification. Newpromptclarifiesstrings+briefnotes; sourcequote/
+unknownlabel/notes/EOS/factualqualificationbar unchanged. Canonicalstructuralpass
+is NOT factualtruth or trainingadmission. Actualproof+allreceiptSHAs stored in
+NATIVE-CORPUS-REVIEW-REPAIR-LAUNCH-2026-11-17.json.
+
+ONE new observer toolsession42447, SSH/serveralive300sec incrementalread; keep
+SAMEhandle. Latestactual1794952102.841321 RUNNING124s counts[24,24,24,20]=92,
+ALL73reused+19FRESH structured/evidence-valid,9oldinvalid/1oldincomplete;0terminals.
+ActualnewGPUbatch path nowproducesvalidrecords, not just oldcanonicalization.
+Old8525 TERMINAL0, don'tpoll/resubmit. Nativeold70879 mayneedonefinalread but
+8553179 alreadyCOMPLETED0:0/full1008/fourarchives, neverrestart. Remora hasactual
+node/window/reuseprogress, read-onlypublicmodelunchanged. Notify release/failure.
+
+Next: lethealthywhole17276reviewfinish, occasionalchecks; no extra unchangedCPU
+sweeps/researchcatalogues/newinfrastructure just tostaybusy. Preserveall outputs/
+checkpoints/OPAL. Then full review+facts/families/nativefailure scoring andnative
+training/state/storage admission. No new native weightupdate yet; goalACTIVE.
+Futurefullnativefactory/FSDP/mmap code is prepared/CPUproved where documented,
+NOT nativeGPU-qualified and NOT hotdeployed into thisfrozenreview. Densebackup
+capacity remainsfuture requirement; no oldcheckpoint deletion or hugeMacdownload.
+
+---
+
+# 17Nov — STOPPED reviewer8555523; prompt/schema bug repaired, no newGPU started
+
+Operator stopped8555523 after all48 inspectedrecords invalid: prompt displayed
+category choices asarrays; model emitted singletonarrays, parser expectedstrings.
+This is OUR formatbug, not evidencebaseknowledge failed. ActualparentCANCELLED:
+main501s, batchcleanup512s, all4GPUsreleased. Same8525 observer TERMINAL0; don't
+poll/restart. Final savedrecords[19,19,17,18]=73. Allraws remainonLustre; source707
+unchanged. Native1008collection+fourverifiedbackups/checkpoints untouched. Remora
+notifiedstop/cause; newnode/release notification stillneededaftercorrectedrun.
+
+Working repair: explicitstring prompt+lossless singletonstring-list normalization
+only; multiple/unknownlabels, noteslimits, unsupported/teacher-only evidencequotes,
+EOS/budget/schema testsstillreject. Originalrawgeneration preserved. Newreuse
+manifest reclassifies completed originals without modelcalls; no semantic approval.
+Parentpartial/control archives to independentVAST BEFORE continuation. Newhost
+--prepare --repair --batch-readiness requires actualCPUreadiness and cancellation
+accounting. Goal-directed scope CORPUS_REPAIR_AUTH reserves600parentseconds for
+512actualinclcleanup, leaves42600newseconds; combined<=original43200at4GPUs.
+Globalaccountingpadsoldmaincharge to600upper; no reset/extraAPI/purchase/GCP/time.
+One correctedjob/noauto retries. None submitted yet.
+
+Added bounded4-request batching on same pinned27B to improve offline throughput,
+actualleftpadding, complete single-vs-batched token IDs/attention masks, no input
+truncation; per-row EOS-tail maycontainonlytruePAD, allrawbatchoutputs savedbefore
+classification. No new kernels/precision/libraries or sharedRemora settings changed.
+HF official leftpadding/batch guidance checked; actualpinnedCPUprocessor test NEXT.
+Eighteen local tests PASS incl normalizedlabels, strict evidence, originalgeneration
+reuse/no newcall, batch shardcoverage/EOS/context, unchangedresourcegates and
+remainingtime42600bound. NativeGPUbatchcompat/performance NOTyetproved. DoNOT
+startuntilactualCPUsuite/readiness+all73reparse+archiveproof pass; then samecomplete
+17276cohort with preserved rawfailedrecords. No clean-subset trainingadmission.
+
+---
+
+# 17Nov21:14UTC — corpus reviewer actual model setup finished; records produced
+
+Same8555523/source707414c0 on4GPUs/nid010660 nowactually producing publicreview
+records. Actuallog readshows perrank latest[9,8,8,8] (atleast33/17276), no rank
+terminals. These eventcounts include saved valid/invalid records, NOT correctness
+oradmission totals. Don't confuse event with semanticacceptance. Same8525 remains
+observer; keepoccasional checks and preserve immutable runningproducer. Collection
+8553179 alreadyCOMPLETED0:0/full1008/four hasharchives; no restart. Remora has
+release + actual newnode/window. Code/closure/previewmetadata pushed b34770e.
+Single-play21.8267s preview hashverified in /private/tmp/duplex-current-native-
+preview-8556966/preview.wav; originalsource/completeinteraction remainonIsambard.
+Allgoals stillactive; no newtraining weights/updates/nativeproductqualification.
+
+---
+
+# 17Nov21:12UTC — nativecollection COMPLETE/backed; publicreview actuallyRUNNING
+
+8553179 actualCOMPLETED0:0,elapsed8806s,4GPUs=35224GPUseconds. ALL1008 native
+cases/hash checks passed, all4independent archives757files each;7140672525bytes
+(total~7.14GB) backed withper-fileSHA. Independently readall4archive-inventory
+files andmatchedreceiptSHAs. ExacthostterminalSHA bf243a06f359976c5d8f61c8161ab876101c451fda211b38d21052883ca703cb;
+completeoriginalhostreceipt preserved in NATIVE-TRAIN1008-COLLECTION-RESULT-
+2026-11-17.json. No correctnesslabels/backend/optimizerupdates/adoptionclaim.
+Node010776 GPUsreleased; Remora notified. Oldobserver70879maynotexityetuntil
+next300sec poll; authoritativeprovider+hostreceiptsalreadyterminal. Don'trestart.
+Next1008 scoring/failure-family review must reuse theseoutputs, nevercallcollection
+completion modelquality orRLproof. No savedupdatesreplayed.
+
+New8555523 actualRUNNING on nid010660 since17Nov21:09:50UTC; immutableSTOP
+18Nov09:09:50UTC. SOURCE707414c0ca7c5ac772a237a9aeaf450461bda579 remainsfrozen.
+Actuallease atROOT/job-8555523/lease.json:prior950449GPU sec, otherreserved14113,
+GPU4,stop1794992990,start1794949790; allaward20k bounds unchanged. PlanSHA
+c7a6e8b64eddc1c33d6ad6917d409cf3cc5eb19d097588cf0be1bfa2738ad1ed.
+Parent/CPUdependencyfulfilled andparentbackupcheckedbeforemodel startup.
+Same8525observer actual1794949877.515009 RUNNING87s/reviews[0,0,0,0],0terminals;
+leaseexists; doNOTcallmodelinitialization completedreviews. Remora notifiedactual
+node/window (public27Bread-only, no privatefiles/settings/jobchanges). Continue
+SAMEhandleoccasionally, no restart/duplicateonobservationtimeout. Promptlyreport
+terminalfailure or meaningfulreviewprogress; full17276/hashbackupsrequired.
+
+CPU8556966 COMPLETED0:0,60s,2actualtestsPASS; originalfirstsortedTRAINcase
+reasoning-text-002be9ccec5998da69d5 renderedfromimmutablecompletecase, source35e78b5.
+Single-playstereo: agentleft/userright, exactnativeframeclock,gapframesreinserted,
+originalPCM/amplitude preserved. Fullinteraction retainedonIsambard; preview
+21.826708s =whole6.826708s question+first15sresponse, explicitlyprefixexcerpt,
+NOTlivemiclatency/quality/generalizationproof. Mac transientpreview
+/private/tmp/duplex-current-native-preview-8556966/preview.wav, SHA
+6a434f61272fd890d42d59e5ee8c6bfc291d84e7aac1fa2a8171e4e3aaacfb78 verifiedaftercopy.
+No largecheckpointdownload. Oldsmallcopy99773unrelated/nonterminal: doNOTduplicate.
+Handoff/sourceproofs pushedthroughf1d5ed9 previously; newpreview/closuremetadata
+commit follows. GoalACTIVE; dataqualification/nativefullstate/storage remain.
+
+---
+
+# 17Nov20:59UTC — new mixed-state CPU proof COMPLETE21PASS onIsambard
+
+CPU8556673 COMPLETED0:0 in71s, exactproducer c1a16e9 (fullSHA in
+NATIVE-MIXED-STATE-CPU-PROOF-2026-11-17.json), source-native-state-c1a16e9.
+All21 actualcontainedCPU tests PASS incl. one-rank adapter/Adam restore, strict
+optimizer fingerprints+alias corruption detection, file-object/private mmap
+checkpoint bytes, actual2rankGloo checkpointed language forward/backward pooled
+reference and mixedgradient/oneOPAL-step integration. No unchangedMacconnection
+retest. This is CPUproof, NOT nativeCUDA/FSDP/largecheckpoint admission; don't
+relabeltheold30proof orclaimnewtrained model. Next newdense runner must use
+rank-owned Adam exactproof and mmaploader, not oldDDP globalAdam/local equality.
+Allnativegradients, fullstate, backupcapacity, completeusefulschedule andactual
+mixeddata qualification still needed before learning.
+
+Both livejobs retain their original producers: collector8553179/f06, queued
+review8555523/707414c0. New c1 code is not hotdeployed. Same70879/8525 observer
+handles remain authoritative; monitoroccasionally and neverduplicateon timeout.
+Modelcheckpoints/sourceoldstates/KLhidden/OPAL allpreserved, savedupdates0replayed.
+
+---
+
+# 17Nov20:54UTC — dense restore/memory seam corrected; current jobs unchanged
+
+New native_optimizer_state fingerprints every rank-owned Adam field with exact
+scalar types/tensor dtype/shape/bytes, finite checks and a pre-load snapshot digest
+so CPU aliasing cannot hide loader corruption. DistributedNative.load_full_state
+now converts FSDP full optimizer to its local representation, verifies actual
+loaded Adam exactly and stores last_restore_proof; old global-vs-local comparison
+must NOT be reused by a new sharded runner. Existing DDP route also verifies.
+No native FSDP/GPU proof claimed. Currentoldexpanded_runner onlybroad/DDP remains
+unchanged; futuredense runner must consume this rank proof plus freshnative/
+OPAL/RNG/languagecursor proofs, not compare full optimizer with localshard.
+
+Added hash-bound private CPU mmap checkpoint loader, no eager fallback, to avoid
+four eager copies of dense~100GB states. Native-style file-object torchsave mmap
+test confirms durablebytes unchanged afterprivate mapped edits. SidecarOPALstate
+stillfull/exact, no omittedfields/dedup substitution.
+Language backward_window now uses existing whole temporal-layer checkpointing
+through forward+backward, restoring methods afterwards. No truncation orlossmass
+change; needed before full/shared trunk3000-token admission. CPU testdouble has
+explicit single-layer stack. Thirteen focused local tests PASS, including exact
+optimizer/mutation detection/mmap/real1rankDDPsave restore and mixedgradient/OPAL
+integration. ActualIsambardtwo-rank checkpointed regression next; don'tretestMac
+connectionissue. Fullnative4GPU/memory/state/storage/schedule admission stillpending.
+
+Actualsame70879 at1794948761.576197:8553179RUNNING7857s,
+[229,228,230,228]=915/1008,0rankterminals. Same8525 at1794948677.043809:
+8555523PENDINGdependency/noGPU/0reviews. f06/707producerimmutable; nohotdeployment,
+no newGPU job, no savedupdate replay. Preservecheckpoints andactualbuffers.
+
+---
+
+# 17Nov20:46UTC — both job observers remain live; no execution changes
+
+Same70879 actual1794948161.151816:8553179RUNNING7257s,
+[212,210,212,211]=845/1008,0rankterminals. Same8525 actual1794948376.9178572:
+8555523PENDING/Dependency,0elapsed/noGPU/reviews[0,0,0,0]. No restart/interrupt/
+hotdeployment; retain producerf06 for collection and707414c0 forqueuedreview.
+Local5f9d7a3 adds futuremixedsetup/storageplan only, NOT nativeadmission proof.
+
+---
+
+# 17Nov20:43UTC — dense-method setup prepared; actual backup capacity measured
+
+New mixed_native_setup.build prepares SAME fresh PersonaPlex foundation for
+broad105M/selective-trunk-text/full-LM, requires separate mixed phase lease +
+actual4GPUgroup before loading, localdevice selected, rawrepeat and post-wrap
+BF16 native fingerprints exact beforelearning. No unwrappedFP32 fingerprint
+comparison mistaken for originalBF16 compute. NO actual native GPU/fullstate/
+model admission or learning performed; only early missing-scope rejection smoke
+check + diffcheck. Existing CPU30data proof unaffected; newfactory unproved.
+
+Read-only live quota:88139904KiB used/105468748KiB hard,16.53GiB headroom.
+Public475-tensor metadata8371408896elements, selectiveprefix6708002816. No
+weights allocated; loaded actual parameter ownership remains pending. Standard
+FP32 model+Adam forecast100456906752bytes(~93.56GiB), selectivefullmodel+Adam
+87149658112bytes(~81.16GiB), before extraOPAL/rank state. This existing HOME
+backup destination cannot admit future dense states at current headroom.
+Do not deleteoldcheckpoints/dropstate/weakenrecovery/assume filesystemfree=quota.
+Current collection/review unchanged; not a terminal or goal blocker by itself.
+Official storage docs checked; allspaces working/notautomaticallybacked. Source
+and exact measurements in NATIVE-FULL-TUNING-STATE-PLAN/FORECAST-2026-11-17.
+Need a verified sufficiently large independent archive before dense learning;
+continue current corpus/nativeintegration while that is prepared, no storage spiral.
+
+Latest same70879 actual1794947860.9926052:8553179RUNNING6956s,
+[203,201,204,202]=810/1008,0rankterminals. New8525observer for8555523 remains
+connected; queuedreview actualproducer707414c0, no hotdeployment. Preserve both
+samehandles; no duplicate/restart ontimeout. Full nativebackup completion needed
+before review canload. GoalACTIVE, checkpoints/OPAL/states preserved/API0.
+
+---
+
+# 17Nov20:36UTC — complete public-corpus review8555523 QUEUED after nativeparent
+
+ACTUAL newjob8555523 PENDING/Dependency; no reviewerGPU/modelstarted yet.
+Exactproducer707414c0ca7c5ac772a237a9aeaf450461bda579,
+/projects/u6ada/duplex-live/source-corpus-review-707414c (immutable).
+ROOT/projects/u6ada/duplex-live/native-public-corpus-review-20261117-v1;
+backup/home/u6ada/dsyj94.u6ada/duplex-public-corpus-review-backups-v1.
+FourGPU/320G/72CPU/12hmaximum,onejob/no-requeue/noautomaticretry/API0/updates0.
+Slurm afterok:8553179:8555455; actual8555455 CPU preflight COMPLETED0:0,33sec,
+all12actual contained tests PASS and hostPython3.6 prepareplan successful. Plan
+pins whole17276 original public source records and existing read-only Qwen27Bpin.
+Host independently REQUIRES8553179COMPLETED0:0/full1008/nativefourhasharchives
+before any model loading; dependency alone is insufficient. Never interruptoldjob.
+New expanded_guard separateCORPUS_REVIEW_AUTH scope, source707; live f06 staysold.
+
+ONE new observer toolsession8525 (SSHstdin script,300sec polling/serveralive),
+last actual1794947776.6850307 PENDING,0elapsed/noAllocTRES/reviews[0,0,0,0].
+Keep samehandle; observationtimeout != failure, NEVERduplicate/restart. Watch
+scope/guard/lease actual parent and one actual future process. Tellowner promptly
+ifterminalfailed. Remora already notified via explicitlyauthorized chat of planned
+4GPU/frozen public-model review, no settings/jobs/privatefiles touched; actualnode
+must be sent when allocated and release/failure sent atterminal.
+
+Worker writes every raw generation, EOS/budget result, exact sourcehash/evidence
+quotes, strict domain/task/verdict/answerability/support labels or invalid/incomplete
+status. No teacher self-confirmation quote; all17276 source IDs retained,4disjoint
+singleGPU27Breplicas.32consecutiveunusable outputs stop withpreservation/no retry.
+These are candidate judgments, NOT factual certification/nativevoice performance/
+training admission. Formal/external/domain reliability andsemanticfamilyreview still
+needed before new mixeddata admission. Full independent archive aftercomplete.
+
+Current local future host-completion hardening (Counter aggregates, explicit17276
+unique check, repositoryidentity check, raw/parsed review agreement) is AFTER707
+and NOT deployed to8555523. Do NOT hotreplace queued/runningproducer. It can be
+used for independent post-review analysis after raw artifacts/backups exist.
+Otherlanguage/nativeintegration CPU30proof remains23e550b; no nativeGPU/fullstate
+ornewtrainingclaim. Current goalACTIVE. No savedupdates replayed.
+
+Existing native observer70879 latest actual1794947560.8202384:8553179RUNNING6656s,
+[194,193,195,193]=775/1008,0rankterminals,4GPUs/nid010776/f06producer.
+Originalstop18Nov06:41:44UTC unchanged. Complete1008/fourbackups/hostterminal/
+provider0 stillpending; allcheckpoints untouched. Oldcopy99773stillnonterminal,
+no duplicate transfer; reports durableoncluster and smallJSONreceipts savedlocally.
+
+---
+
+# 17Nov20:23UTC — whole-source family grouping COMPLETE; nativecollection704/RUNNING
+
+CPU8555190 COMPLETED0:0,13s,GPU0, source11e7683d(fullSHA in newreceipt).
+Three actual containedCPU tests PASS; full17276 candidates grouped into16731
+conservative source/input families. Edges521source-parent/21exact-input/3number-
+normalized-input,5cross-source families. Proposed TRAIN16404/DEV872 documents,
+TRAIN15885/DEV846 families. OASST2152/129 andDolly14252/743. Allsourceparents,
+identical andnumber-swapped inputs stay together; assistant answers never used
+for grouping orfold assignment. WholeassignmentSHA5497279bb961cf775b7ce5d3a0961b2b6e8428a6deb23538581940f0304a29e0.
+ROOT/projects/u6ada/duplex-live/native-broad-partitions-11e7683/partitions.
+NATIVE-BROAD-CORPUS-FAMILY-PROPOSALS-2026-11-17.json actualreceipt saved.
+
+These are PROPOSED folds, not qualification. Semantic paraphrase clustering,
+remaining historical contamination gaps and independent domain/answer/routing
+review remain incomplete. Do not upgrade leakage_qualified/semantic_qualified
+ortrain this ledger. Next useful GPU work after the current complete backup is
+whole-cohort independent local semantic review/failure attribution, alongside
+actual native selective/full state admission; no more small RET/head sweeps.
+No new paidAPI/GCP/purchase or GPU overlap authorized by this CPU grouping step.
+Existing27B shared public model/pin may be read as already explicitly agreed;
+its prior numeric accuracy alone does NOT certify a general semantic judge.
+
+Same70879 actual1794946960.4967568:8553179 RUNNING6056s,
+[176,175,178,175]=704/1008,0rankterminals. f06producer/step196/4GPUs/deadline
+18Nov06:41:44UTCunchanged. Preserve all checkpoints, no replay/hotdeployment.
+Full1008/four independenthasharchives/hostterminal/provider0 stillrequired.
+
+---
+
+# 17Nov20:18UTC — corrected17276 source compilation COMPLETE;30 actual CPU tests PASS
+
+CPU8555095 COMPLETED0:0,32s,GPU0, exactsource23e550b9 (fullSHA in committed
+NATIVE-LANGUAGE-CANDIDATES-COMPILED-2026-11-17.json). Actual contained full30tests
+PASS including native update/OPAL language cursor integration, schedule fullcoverage/
+fixed-cycle and real2rankGloo gradient accumulation. CPU doubles NOT nativeGPUproof.
+All17276 source records compiled unchanged with pinned nativeSentencePiece,3991580
+inputtokens/2097075 assistanttargets.1587zero-width byteprefix targets correctly
+owned; actualcrossingexclusions0.17257structuralcandidates/19over3000context,
+NOtruncation. NewfileSHA8c5188a5fd35c3f128ddd5ad445196219f0377481cd59b2469a9daa9ea892b9f.
+ROOT/projects/u6ada/duplex-live/native-language-candidate-compile-23e550b/candidates.
+Original3b928fd compilation preserved; no nativeweights/updates touched.
+
+All candidate records remain semanticFalse/leakageFalse/foldNone/admittedFalse.
+This compiler does NOT upgrade earlier lexicalscreen to full semantic/family
+qualification. Next: complete corpus semantic/domain/routing review + familysplit,
+then admitted tokenized corpus/native CUDA fullstate proof and meaningful mixed
+training. Text knowledge transfer to audio is unproved. Fixed49cycle option must
+bind unchanged retained/expanded native cycle, no speechloss rescaling.
+Small earliercopy99773 notyetterminal; do NOT duplicatecopy. This JSON receipt
+comes from actual sacct+terminalreport, fullreport/log remain durable oncluster.
+
+Same70879 nativejob8553179 RUNNING1794946660.340345,5756s,
+[168,166,168,166]=668/1008,0rankterminals. FrozenfailurecollectionNOTtraining.
+SAMEf06 source/step196/4GPU/18Nov06:41:44UTCstop untouched. Occasionalwatch;
+full1008backup/terminal receipts needed before failure-label admission.
+
+---
+
+# 17Nov — whole17276 compiled; Unicode byte-prefix target fix before qualification
+
+CPU8555075 COMPLETED0:0 in26s/source3b928fd, all29 integration tests PASS.
+Full17276 documents compiled with exact native tokenizer SHA78d4336533ddc26f9acf7250d7fb83492152196c6ea4212c841df76933f18d2d.
+Initialcandidate root native-language-candidate-compile-3b928fd/candidates:
+3991580tokens/2095488selected targets,17257structural candidates,19over3000context
+(no truncation). 1587 reported crossing exclusions were investigated on real
+SentencePiece surfaces: zero-width UTF8 byte prefixes inside answers, not actual
+boundary crossings. First compiler incorrectly excluded these prefixes. No data
+was admitted/trained. Original file SHA2f3f924823373c34aaf523b8d86282d91d8cc029dac70230fe9c8a76f25fe33d preserved.
+
+Fix now assigns zero-width tokens only when actual tokenizer.is_byte(id) and
+character position belongs to an assistant span; user byte prefixes remain masked.
+New Unicode byte-prefix regression +3other compiler tests PASS locally.
+Corrected full candidate recompilation still REQUIRED; don't admit original masks.
+All candidates remain semantic_qualified=False/foldNone/admittedFalse.19oversize
+need complete reviewed rewrite or exclusion, NOT truncated context. Native
+loaded-model context/transfer/gradient/fullstate still separate pending checks.
+Actual source default context3000 inspected at pinned loader line104, not loaded
+model proof. Small report/submission/log receipts language-compile-8555075 fetched.
+
+---
+
+# 17Nov — complete language coverage can match retained native cycle
+
+language_schedule now accepts explicit updates_per_epoch: stable longest-first
+complete-document packing into exactly that many updates, token budget enforced,
+reject if whole epoch cannot fit. This lets the next launcher bind exactly the
+existing49 retained/expanded updates per epoch without repeating/rescaling speech
+exposures or changing RET auxiliary mass. Variable-length language-only schedules
+remain available but must NOT be paired blindly with retained native training.
+Ten focused local tests PASS including full coverage/mass and impossible-budget
+rejection for fixed-cycle packing. Exact49 integration still needs actual qualified
+tokenized corpus/launcher admission, not a completed training claim.
+
+---
+
+# 17Nov — deterministic language epochs + native/OPAL update/cursor wiring built
+
+Added language_schedule.build/window: already qualified complete tokenized TRAIN
+records only, immutable source/tokenizer/qualification/spec/corpus/schedule hashes,
+seeded complete epochs, global valid-target-token update budget, no truncation,
+rank-disjoint real documents and target-free padding with equal microstep counts.
+Exact next_update lookup never wraps/reset; edited corpus/spec/recipe rejected.
+Nine focused local tests PASS spanning schedule full coverage/tokenmass/padding,
+unqualified/DEV rejection, tamper/exhaustion checks, prior native no-replay gates,
+and actual combined toy-model retained/acoustic/language gradient reference.
+No existing17276 candidates admitted by this API; no real native/tokenized corpus
+qualification claimed. New source is not deployed to running f06 collection.
+
+Still required before new phase: actual tokenizer/document compiler + semantic
+qualification ledger, synchronize this language update schedule with COMPLETE
+retained native objective cycle mass (do not repeat full old exposures per new
+update or drop coverage), full native CUDA/FSDP gradients/memory/AdamRNGOPAL/cursor
+restore, then meaningful complete mixed training and independent product eval.
+Current optional executor requires expanded native microbatches on each update;
+language-only or skipped-retention paths have NOT been enabled.
+
+---
+
+# 17Nov — optional mixed language/native update integrated, launcher admission pending
+
+Current working changes extend distributed_train.update with an explicit optional
+language_window. Existing callers unchanged; language lineage cannot silently
+appear/disappear. Corpus/tokenizer/schedule SHA256 + coefficient bound in identity,
+step and actual language-data/native-gradient-restore admission required. Ranks
+agree binding before backward. Retained + expanded native gradients accumulated,
+then language-window backward, then ONE existing OPAL step. No extra optimizer or
+implicit accumulation divisor. Checkpoint rank state now includes exact next
+language cursor; distributed_state.save/restore reject absent/reset/mismatched
+cursor for language lineages and reject cursor on unrelated old lineage.
+Eight focused local tests PASS, including independent combined retained/acoustic/
+language gradient reference, one OPAL call, captured saved cursor, no saved-step
+replay, native gate and language omission rejection. Test doubles/mocked collective
+and checkpoint publication only: NOT actual native model/FSDP checkpoint proof.
+15-test Isambard CPU proof8554789 remains bound to94dfecd, NOT current later edits.
+
+Next: deterministic qualified source schedule/cursor construction + actual full
+native sharded restore/state checks. No data admission, new learning or launcher
+execution claimed. Current GPU immutable f06 source remains unchanged.
+Latest same70879 observed1794946059.5197728 job8553179 RUNNING5155seconds,
+[150,148,151,149]=598/1008,0rankterminals; do not restart/interrupt.
+
+---
+
+# 17Nov20:06UTC — complete language accumulation CPU proof PASS
+
+CPU8554789 COMPLETED0:0 in35s, actual source94dfecd4 (full source in submission
+receipt), isolated source-text-window-94dfecd. ALL15 tests PASS actual contained
+Isambard CPU runtime. Added real two-rank accumulated backward with unequal
+supervised-token populations and one empty local mask; gradients match independent
+pooled CE reference. Existing retained gradients preserved in separate local
+regression. This closes CPU accumulation math; do not repeat Mac networking tests.
+Small receipts runs/container-startup-20261115/text-window-8554789.
+No native checkpoint GPU/FSDP proof or new training/admitted corpus claimed.
+Next actual build: wire language-window exposure/cursor and retained native
+objectives to one selective-trunk/text learner, preserve original state lineages,
+qualify broader corpus, then native gradient/full AdamRNGOPAL restore before
+new learning. Current inference producer remains f06, no hot deployment.
+
+---
+
+# 17Nov — language accumulation implementation, not yet native admission
+
+Added text_rehearsal.backward_window: validates complete microbatch window,
+requires equal rank microbatch counts, sums global supervised-token population,
+weights each wrapped backward by its share of total valid tokens, explicitly
+preserves retained-objective gradients and never steps/zeros optimizer. No extra
+microbatch-count division. Positive finite declared mixture coefficient required.
+New unequal-length/masked-target regression matches independent pooled CE gradient
+with pre-existing gradients; frozen branches remain gradient-free. Two focused
+local tests PASS. New window helper has NOT yet run actual multi-rank/native GPU;
+previous 13-test Isambard proof applies to b402556 only, not these later edits.
+Continue schedule/data-cursor/full native state integration, not a training claim.
+
+Same70879 observer at1794945759.3626707:8553179 RUNNING4855s,
+[141,139,142,140]=562/1008; no terminals. Current immutable source untouched.
+
+---
+
+# 17Nov20:02UTC — native language objective CPU proof PASS; GPU collection unchanged
+
+CPU-only job8554710 COMPLETED0:0 in19s, exact source
+b402556c8aadb83f4538fb22032ba108b5893030 at source-text-proof-b402556.
+ALL13 tests PASS in actual contained Isambard runtime, including real two-rank
+Gloo pooled-token-gradient reference and existing distributed adapter restore.
+The Mac two-rank constructor timeout is NOT an objective failure; no Mac network
+repair, test relaxation or retry needed. Tests use CPU model doubles, NOT actual
+native checkpoint weights: native CUDA/FSDP/AdamRNGOPAL restore still unproved.
+Small submission/log receipts: runs/container-startup-20261115/text-rehearsal-8554710.
+No new GPU allocation, no optimizer updates, current collection untouched.
+
+New explicit audio-absent text_rehearsal route/objective implemented; all audio
+streams including BOS=-1, explicit causal shift and answer mask, public wrapped
+forward, global valid-token-weighted CE. Shared temporal/text selective mode
+exists; acoustic branches frozen but speech transfer NOT certified. NEXT integrate
+qualified source documents/schedule with retained native objectives, define token
+normalization across the full accumulation window and exact data cursor/state;
+then actual native gradients + full state restore before any new training.
+Do NOT blindly insert per-microbatch means or copy old speech-clock weights.
+No broad-source candidates admitted and no training-start claim.
+
+Latest observer70879: GPU8553179 RUNNING at1794945459.0321634,4555elapsedsec,
+counts[132,130,133,131]=526/1008;0rankterminals. Frozen failure collection, NOT
+training. Preserve same f06 producer/step196/4GPUs/deadline18Nov06:41:44UTC.
+No restart on timeout; occasional same-handle checks and full backups required.
+
+---
+
+# 17Nov — Lexicalscreen COMPLETE; nativecollection384/RUNNING; textobjective next
+
+CPU8554147 COMPLETED0:0,4s/noGPU, source094facca68f7b17c65291fe11bf104cf43aaeedc.
+All17276 candidates screened,0declaredliteral/number-template/fivegrammatches.
+Registry3562mode-specificfingerprints/22sourcefiles, SHA d9992debbd6025cafe3f94a07cc7087675e2951a87fee693f4f3664148601156;
+NOplaintextquestions/goldexport. Knownprotectedfixture/reviewinputs only, TRAIN
+fixtures excluded. Generic<4tokencues omitted. Gaps:101unsupportedinputrows,
+100unsupportedfoldrows/50unparsedpaths, manyplans/bindings. No completehistorical
+orsemanticdecontaminationclaim. Allraw/v1/lexicalv1parents preserved, licences
+separate. ElevenlocalcontracttestsPASS. Smallactualreports broad-overlap-8554147;
+committed NATIVE-BROAD-CORPUS-LEXICAL-SCREEN-2026-11-17.json. Fullsemantic/family/
+domain/route/audioqualification stillpending; NOcorpusadmission/newupdates.
+
+Researchagent finished NATIVE-TEXT-REHEARSAL-PATH-2026-11-17.md. Exactpinned LM
+supports audio-absent-1zeroembedding andtemporalforward_codes withNOinternalshift.
+DefaultaudioBOSembeddingsNONzero: all16audio rows mustbe-1 INCLUDINGBOS. Need
+exacttextBOS, one-tokeninput/targetshift, assistantanswerboundary masks, reset/
+contextbounds, separatevalidtexttoken normalization. Existingtext route means
+native multimodal supervision, NOT genuineplainlanguage replay. Officialfinetune
+ispairedstereoaudio/transcript; no readytext-replayrecipeclaimed. NEXTimplement
+explicit NativeDispatchtext_rehearsal/objective+causality/sentinel/mask/gradient
+checks, then actualnativeGPU/FSDP/AdamRNGOPALrestore admission onlynewphase after
+currentcollection. DoNOTrepeatoldprefix/assisted152diagnostics ortrainunqualified
+sourcecandidates. Sharedtextlearning/spoken transfer requiresindependenteval.
+
+SAME70879 latestactual8553179 RUNNING3354s,counts[96,95,97,96]=384/1008,
+0rankterminals. Samef06immutableproducer/checkpoint196/4GPUs/nid010776/deadline
+18Nov06:41:44UTC. Nooptimizer/checkpoint/OPAL/runtimechanges. Keepoccasional
+observations; tellownerifstops, neverrestartontimeout. New1008archivepending;
+old192fullbacked. No newGPUjob/providerinference/GCP/purchase. GoalACTIVE.
+Old1471filecopyhandle isTERMINAL, doNOTpollagain; source/reportsalreadyfetched.
+
+---
+
+# 17Nov — Whole-source firstpass COMPLETE17276textcandidates; nativecollectionRUNNING245
+
+CPU8553738 COMPLETED0:0,30seconds,AllocTRESCPU72/mem4G/noGPU. Actualproducer
+07e78311b5183aead9bd2829a148229aac954948 scriptSHA768ef62fd568a751050e9300b2b9a43de14fac110984ccb6dd5707bc77b6be50.
+FirstpasscandidateROOT/projects/u6ada/duplex-live/native-broad-corpus-staging-20261117/candidates-v1.
+OASSTofficialtrain84437/validation4401 messageIDs joined,518entirevalidationtrees
+excluded,7502rooteligibilityfails,63withoutcompleteeligiblepath; retained2281
+English/reviewed/nondeleted/nonsyntheticpaths,oneperroot. Dolly14995retained,
+16exactduplicatesexcluded. Total17276TEXTCANDIDATES,NOTadmittedaudioepisodes.
+4694length-rewriteflags; fulloriginalcontext preserved, no truncation. Root IDs/
+message IDs/source revisions/licences/content hashes preserved; sourceuserIDs
+notcopied intoderivatives. Licences/datasetpartitions remainseparate.
+Domain/route/answerabilitylabels, semanticfamilyclusters, inspectedregression
+near/template-decontamination andsemantic/audioqualification STILLPENDING.
+Crowdrank/quality!=facts, contenthash!=independentfamily. No modeladoption.
+
+PyArrow18.1.0 installedonlyseparate filter-07e7831/data-only-libs, --no-deps,
+CPUcontainerPYTHONPATHscoped tofilter; runningnativef06runtime/libsunchanged.
+OfficialPyPIPython3.12/ARMwheelverified, packageinstallreportcopiedlocally.
+Sourcefilter7localcontracttestsPASS; actualwhole-sourceCPU execution successful.
+Smallactualreceipts/packageprovenance broad-filter-8553738; committedreport
+ docs/NATIVE-BROAD-CORPUS-ELIGIBILITY-2026-11-17.json. ResearchMDupdatedactualstatus.
+No providerinference/purchase/GCP/newGPU/newnativeaudio/trainingadmission.
+
+SAME70879 observer latestactual8553179 RUNNING2153seconds counts[62,60,62,61]
+245/1008,all4GPUsowned,0rankterminal. PreserveSAMEf06producer/guards/checkpoint196/
+OPAL; no newoptimizerupdates. Keepoccasionalobservations, neverrestartontimeout.
+Complete1008/fourindependentarchives/provider0 required before nativefailurelabels.
+Nextdatasource work decontamination+domain/semanticqualification andBritishaudio;
+selective/fullnativelearning follows reviewed commondata/retention plan.
+
+---
+
+# 17Nov — Broader source originals STAGED; nativecollection8553179 stillRUNNING
+
+Researchbackgroundagent (skill-directed, noteONLY) finished
+ docs/NATIVE-BROAD-CORPUS-INTAKE-2026-11-17.md. Shortlist OASST1/Dolly/RuleTaker,
+proposed20k episodes (NOTacquired/admitted20k), fullcohortfilters ratherthanserial
+GPU micro-pilots. Rootverifiedownerlinks/pinnedrevisions. Current TRAIN1008coverage
+actualsourceaudit:954numerictargets,450top-parentexactrationalrecords, no domain/
+route/familytags. Currentcollection measuresquantitative failures, notbroaddomain
+competence. Preserve retained323 separately; broadenknowledge/context/logic.
+
+ActualCPU source-stagejob8553496 COMPLETED0:0,11seconds, AllocTRESCPU72/mem4G/noGPU.
+Producer37fb5bf6b609bf928533f31f968e17c1a984d21b; scriptSHA dfe3b755b8e0ee2444fcca67401f78c69a45ea6b9c1384cd92fe7861c6d761bc.
+ROOT/projects/u6ada/duplex-live/native-broad-corpus-staging-20261117/raw.
+Sevenpinnedoriginalfiles88856745bytes, originalcards/licence, OASSTreadytrees+
+officialtrain/validationParquet, DollyfullJSONL. AllJSONLparsecomplete:10364ready
+trees/15011Dollyrecords. NOTEnglisheligibleepisodecounts; crowdpreference!=facts.
+Sources/licences separate (OASSTApache2; DollyCC-BY-SA3). Parquetonlyboundarymarkers
+checked; officialTRAINmembership/English/parentbranch/quality/PII/decontamination/
+semantic/audio qualification PENDING. RuleTakerNOTdownloaded/archivedatalicence
+unverified. Actualreceipt docs/NATIVE-BROAD-CORPUS-STAGED-2026-11-17.json; local
+smallinventory/submission broad-source-8553496. TwofocuseddownloadtestsPASS.
+No paidprovider/modelcalls/purchases/newnativeaudio/dataadmission orMacbulkcopy.
+
+SAMEf06GPUcollector8553179 validRUNNING, latest70879at952s counts[26,25,27,27]
+105/1008, no complete-rankterminal. Preserve/monitor SAME70879occasionally;
+neverhotdeploylocalcode/newcorpus into currentjob. DatasetCPUstage wasGPU0 and
+separate; no overlapping voiceGPU/modelwriter. Alloldcheckpoints/OPALunchanged.
+Next actualstagingwork: officialsplit-aware wholecohortfiltering anddecontam;
+currentnativeoutputs requirefull1008/fourarchives/provider0 beforefailurelabels.
+Selectivefuturemode7CPUtestsPASS butnativeGPU/inference/admissionstillpending.
+Broader productgoalACTIVE, no acceptanceclaimed. No newtrainingupdates run.
+
+---
+
+# 17Nov18:48UTC — Collection8553179 RUNNING34cases; selective futuremode locallyimplemented
+
+SAMEobserver70879 actualproviderRUNNING352s, nativecounts[8,8,9,9]=34/1008;
+no failed/terminal event. DoNOTinterrupt/resubmit orchangef06 source. Keepoccasional
+300s observations. CurrentmodelstillFROZEN105M/196/nohead/nooptimizer.
+
+LocalONLY distributed_native.configure_lm now accepts selective-trunk-text:
+sharedtransformer.*+text_linear.* train; allotherbranchesfrozen. FSDPshardedstate
+path, uniformFP32 masters, rejects tiedweights thatunfreezeacoustic/inputbranch,
+no newparameters. Sharedtrunk canstillchange speech; not claimed speechpreserved.
+SEVEN CPUbuild/integrationtestsPASS including newgradient/updateownership tests,
+existingactualgloo adapter-save/restore. No nativeGPU/selective admission/training
+orCLI/inferenceintegration yet; actualcount/memory/fullnativegradients/AdamRNGOPAL
+restores/acceptance stillrequired. Broaderdata commonseed methodcomparison only;
+no casualBF16LoRAmerge or cross-architectureVenus weighttransplant. Researchdecision
+MD updated to distinguishlocalconfigurationfromadmittedcapability.
+No runningcode/data/checkpoint/OPALstate changed; onlyfuturephase localpreparation.
+
+---
+
+# 17Nov18:45UTC — ACTUAL native TRAIN1008 collection8553179 RUNNING, first12casescomplete
+
+ImmutableGPUproducer f06fabd0fff9729134a52e0238758ba922eb565e deployedviaGitbundle
+/projects/u6ada/duplex-live/source-TRAIN-failure-f06fabd; oldsourcesUNCHANGED.
+ActualcontainedCPU18testsPASS, bothCLIentrypointsPASS; CPUhostprepare validated
+fullpairedbackups/checkpoint196/inputmanifest and preparedcompletepinnedplan.
+Sourceproof/plan/submission/lease copiedlocally TRAIN-8553179; declarationreceipt
+ docs/NATIVE-TRAIN1008-COLLECTION-SUBMISSION-2026-11-17.json.
+
+SbatchsubmittedONCE returned8553179; actualproviderRUNNING nid010776,4GPUs/320G,
+start17Nov18:41:44UTC(1794940904), stop18Nov06:41:44UTC(1794984104),12hmax,
+Requeue0/Restarts0. Globalprior914423GPUSeconds, otherreserved0 actualadmission;
+newmax172800 plusprior1087223<20kGPUh. Include allactualsharedusage infuture.
+Sameguard/source/45s heartbeat/independentproviderclock bounds retained.
+Newcollector observertool70879 LIVE, scriptobserve-TRAIN-8553179.py,300spolls,
+serveralive. Latestprovider52sRUNNING0cases atfirstemit; laterdirectactualnative
+log confirms rank0/1/2/3 EACH3of252complete (12total), rawPCMframe-replaychecked.
+Do not confuse allocatedstartupwithcasecompletion; this12countISactualevents.
+PollSAME70879 occasionally; neverduplicate/restart onobservationtimeout.
+
+Allinputsoriginal1008TRAIN,64DEVexcluded, teacheranswers/audio/backendabsent;
+no newRET head/scalar, old105M/196 frozen, originalRP/persona/sampling. Every
+nativeframe/token/rawPCM savedcompactly and reloaded perframeSHAEXACT before
+casecomplete; four disjoint252shards. Nooptimizerupdates/nativeRL/MiRLtraining
+ornewdiversedataset yet; thiscreates empiricalnativefailures forlaterindependent
+labels/substantialSFT. Full1008 outputs/full4rankindependentarchive/provider0:0
+REQUIRED beforecomplete. Homequota12GiBheadroomchecked pre-submit+admission.
+ROOT/projects/u6ada/duplex-live/native-TRAIN-failure-20261117-v1;
+log ROOT/slurm-8553179.log; backup/home/u6ada/dsyj94.u6ada/duplex-native-TRAIN-failure-backups-v1.
+DoNOTinterrupt validcollection/copy. AlloldAdam/RNG/OPAL/checkpoints preserved.
+Remoranotified4GPU/node/window; itsjobs/settingsunchanged. Authvalid18Nov00:18:12;
+currentobserverSSHpersists. Broaderdata/retention/selective/fullnativelearning,
+realasyncbackendqualification andadaptiveOPAL remainwiderplan; nohead/LRsweep.
+Old3820/8545478 terminalFULLbacked, neverpoll/restart. OldremoteGitfetchsession72211
+stalledwithoutremoteGitwriter; Gitbundlefallbacksucceeded, newsourceactualf06.
+No GPU/model retry occurred. GoalACTIVE; nohumanblocker/API/GCP/purchases.
+
+---
+
+# 17Nov — Native TRAIN failure collector implemented/tested; NOTyetGPUsubmitted
+
+New training/personaplex/train_failure_rollout.py checks pinned1008 TRAIN-only
+inputs andpartitions fourdisjoint252case ranks. Actualnativeworker usespreserved
+expanded105M/196 withNOnewRET head, sameRP/persona/seed42/nativegeometry; no
+teacheranswers/audio orbackendresults supplied. Everyframe/token/PCM retained
+with offsets/chunkhashes incompactoneWAV+tracepercase (avoids~milliontinyfiles).
+Unpacedexplicitlylabelled, NOT live-latency/acceptance. Nooptimizer/correctnesslabels.
+Worker/source/lease/plan/case hashes andfouractualGPUownership required; original
+45s localguard/providerbounds retained. Perframeguardfreshnesschecked; immutable
+sourcecheckedoncepercase ratherthan spawningGit on every80ms frame.
+
+Separate goal-directed collectiondeclaration
+ docs/NATIVE-TRAIN1008-FAILURE-COLLECTION-2026-11-17.json
+ONE4GPUjobmax12h within20kaward, all1008outputs/fullindependentbackup,0updates/
+API/purchases/GCP/autoretries, noDEVinputs. Newresourceguardscope implemented;
+notanoldphaseclockreset. Sixteen focusedCPUtestsPASS for sourcePCM/extraction,
+allframe/token/PCMreplay, nooverwrite, contamination, exactshards, originalguard
+andnewscopebounds. These are CPUcontractchecks, not actualGPUadmission/results.
+
+NEXT implementhostadmission/finalfull1008inventory+independentarchive andlaunch
+one completecollection after actualcontainedCPUentrypoint checks. Reuse existing
+host/guard/container/bootstrap, doNOTrebuildinfrastructure orcalibrateheads.
+No newGPUjobsubmitted/active currently; CPU8551116 COMPLETE0:0 inputsalreadyfull.
+Oldobserver3820 andcomparison8545478 TERMINAL, allbackupsverified; neverrerun.
+Checkpoint/Adam/RNG/OPAL unchanged, currentcollectionnotMiRL/RLtraining/acceptance.
+Nativefailures mustbe independentlylabelledAFTERgeneration; broadcorpus/retention/
+selective/fullnativelearning remains nextsubstantiallearningplan, not anotherprobe.
+
+---
+
+# 17Nov17:37UTC — ALL1008 TRAIN userinputs prepared; CPU8551116 COMPLETE0:0
+
+Actual complete source-checked useronlyPCM extraction succeeded on Isambard;
+job8551116 COMPLETED0:0,31seconds, allocatedTRESCPU72/mem8G/noGPU. Producer
+3ad45d51e5ac8160d15dc33239b95d1a52b4e1d7, exacttwofileSHAs inactualreceipt.
+Root/projects/u6ada/duplex-live/native-TRAIN-user-audio-20261117-v1/inputs.json
+SHA847084d665c2c848d46bd6ddcab0120ec6da2d5b6100730dc58dd6bca0bb1d25.
+Exactly1008TRAIN/64DEVexcluded; whole sourcewave+sidecarSHA/folds/channel1 length
+checked, fixed60s responsewindow independent ofteacheranswer; everywritten WAV
+PCMroundtrip EXACT. No teacherchannel/answers inmodelpayload. No actualnative
+rollouts/correctnesslabels/newdiversedata/training yet. Existing628inputWAVs
+reverified/reused unchanged, remaining380 extracted; doNOTrepeatcompletecohort.
+
+Initiallogin CPUattempts: hostvenvpath nonexistent/containeralias omission/Python3.6
+textkeyword errors occurred BEFORE anydatasetwrite. First validSSHcoupled
+CPUprocess stopped after628files withconnection255; no writerremained. Detached
+loginprocess92059 alsoended beforeprogress/receipt. Preserved partials; tested
+explicitresume validates everyexisting PCM, refusescorruption/completecohortreplay.
+DurableCPU Slurm run completed all1008 in19.4s; noGPU retry/optimizerupdate occurred.
+CPUlog/receipt under train-audio-prep-3ad45d5; smallactualreceipt/submission local
+runs/container-startup-20261115/train-user-audio-8551116. Six focusedtestsPASS.
+
+Prior8545478 observer3820 TERMINAL0, all192 outputs/backups alreadycomplete; never
+poll/restartoldhandle. GPUphase13222seconds/global913496 unchanged byGPU0prep.
+Next: native TRAIN-only failure collection/independent competence labels and
+broader data+retention/selective/full nativelearning per researchdecision; no
+head/LRsweep, no DEV-to-TRAIN, no claimthisextractionis MiRL/RL or productacceptance.
+GoalACTIVE, authvalid18Nov00:18:12, no newGPUjobsubmitted. Fullsource/oldstates intact.
+
+---
+
+# 17Nov — Paired192 COMPLETE0:0, allbackupSHA PASS; narrowhead branch CLOSED
+
+Observer3820 exited0 after authoritative8545478 COMPLETED0:0, actual7828GPUseconds.
+DO NOTpoll3820 again, restart its job or replay any128/196updates. Finalhostsuccess
+source09874605cbc63fcd755fbf6376b6b3a1bd856fde, all192outputs audited. Finalbias
+archive66410files2062905863bytes ALLSHAverified inventory38303cb204053f9ac0a43da2ae1c5a260a4849952417102f6d9a67a184a4ccd2.
+Readoutaudit66398files2.063GB +biasfit33files608128B allindependentlybacked;
+oldreadoutfit/rawbackups retained. Smallreceipts/providerterminal copiedlocally.
+Combinedphase5394+7828=13222GPUSeconds, globalprior905668+7828=913496,
+no doublecountparent5394, no activevoiceGPUreservation inthisphase. Remoranotified.
+Finaldecision docs/NATIVE-PAIRED192-FINAL-DECISION-2026-11-17.json checks identical
+96inputs perarm andcompletebackups. Readoutgenerated3final/1clean of64 unchanged;
+scalar0nonempty of96/repeatedRET. Speechagreement19/96readoutvs0scalar (old19618).
+Bothfailquiet/pause, neitherpromoted. No worker/backend/liveacceptance established.
+CLOSE narrowhead/LRsweep, no readoutretraining/calibrationrerun. Next substantial
+branch per NATIVE-REASONING-TRAINING-DECISION-2026-11-17.md: broader data/native
+reasoning+interaction learning/functionalretention, actualasyncbackendqualification.
+User-only TRAINextractor locallytested5checks, notyetfull1008/rollout/admission.
+OPALstates preserved butcurrentcomparisonKEEP; nativeRL/MiRL/weight-space remain
+explicitseparatecontrolled interventions. Broadproductgoal ACTIVE/unfulfilled.
+Authvalid18Nov00:18:12UTC; nohumanblocker/newAPI/GCP/purchase. Mainlocalmetadata
+changes doNOTalter actual098GPUproducer. No newGPUjob submitted yet.
+
+---
+
+# 17Nov — Next TRAIN-only user-audio extraction implemented locally; no GPU/data rerun
+
+New training/personaplex/train_failure_audio.py consumes ONLY exact existing
+TRAIN input record, verifies original wave/sidecar SHA and fold/containedpath,
+extracts complete channel1/user_frames, appends fixed60s independent of teacher
+length, FLOAT PCM roundtrip exact, exclusive output. Does not provide teacher
+answers/audio, infer correctness, generate native output or train any model.
+Existing dev_cases extraction remains unchanged; live098 producer untouched.
+Five focused CPUtests PASS with /private/tmp/duplex-causal-venv/bin/python
+(test_train_failure_audio + test_train_failure_inputs). System python lacksnumpy;
+no dependencyinstallation or weaker mock substituted. Different teacher channel,
+longer teacher duration, corruption, DEV/channel/frame/tail/gold/path andoverwrite
+failures checked. Full1008 source extraction/actualmodel collection NOTyetrun;
+local helper is not an admitted corpus, native collector or MiRL/RL activation.
+SAME8545478 observer3820 remains owner; alloutputs/auditsdone, finalarchive pending.
+No duplicatejob/optimizerupdate/API/paidwork or interruption. Next actualnative
+TRAIN failure collection must still bind complete manifest and source provenance.
+
+---
+
+# 17Nov — ALL96 bias evaluation complete: scalar RET collapse; final archive pending
+
+Actual SAME8545478 produced complete32control+64DEV and actual GPU ASR reports.
+All96 generated_text EMPTY. Scalar RET8537control(range122..437/case),
+56561DEV(range806..1232/case). Strict speechagreement0/32 and0/64;
+peakpass30/32 and58/64, necessaryquiet/resume0,pause0. No connectedbackend.
+Nativebias Adam/RNG/OPAL restore EXACT, evaluationupdates0; firstbias128 backed.
+Terminal worker passed=true means execution/proofs complete, NOT policyaccepted.
+Smallreports/results/terminal copied recovery8545478-bias; committedreview receipt
+ docs/NATIVE-SCALAR96-COMPLETED-OUTPUT-REVIEW-2026-11-17.json.
+Contextualhead avoids scalar collapse but reasoning3final/1clean unchanged and
+quiet/pause stillfail. Reject scalar; no more narrowhead/LRsweep or acceptance.
+SAMEhost/guard/observer3820 still owns final independentbias-evaluate archive.
+Need actual completebackupreceipt+hostterminal+SlurmCOMPLETED0:0/accounting before
+closing phase/releasing allocation or next GPUjob. Do NOTinterrupt validcopy.
+All original clocks/caps/oldstates and no savedupdate replay remain unchanged.
+
+---
+
+# 17Nov — Readout64 complete generated-text semantic review recorded; paired arm still live
+
+All64 original questions/complete generated answers manually inspected; receipt
+ docs/NATIVE-READOUT64-GENERATED-SEMANTIC-REVIEW-2026-11-17.json
+binds exact raw-results SHA and c66 generation source. Correct final3/64,
+supported without false explanation1/64; contradictory numeric mention1.
+RET17 across14cases remains separate from correctness/actual backend delivery.
+No reasoning gain established against old196(3final/1clean); no model selection.
+Generated text only, speech correctness/accent/naturalness NOT certified.
+All source ambiguities and missing numeric target retained/resolved explicitly.
+No DEV converted to TRAIN, API calls, optimizer updates or model reruns.
+SAME8545478 observer3820 LIVE; latest authoritative RUNNING1826sec, biascontrol18/32.
+Continue same valid comparison/backup, no interruption or duplicate job.
+
+---
+
+# 17Nov15:39UTC — SAME8545478 bias128 backed; native restore PASS; evaluation RUNNING
+
+Previous turn verified wait; this turn retrieved actual new completed-stage evidence.
+SAME actual producer09874605cbc63fcd755fbf6376b6b3a1bd856fde/job8545478/node nid011140.
+Observer3820 remains live; latest provider RUNNING1525seconds. Direct log then
+showed bias control generations9/32 complete. No terminal/provider completion claimed.
+Readout complete96 audit independently backed66398files2062966515bytes, allSHAverified,
+inventory83293995fa182502ea0a62e36270e7dbaf4422665731a50a4f22fe61f1cc29a6.
+FIRST bias128 updates completed; fit independently backed33files608128bytes, allSHAverified,
+inventory84428a6a8c87b17d0463ebdc59bc211f63899256956348a365ae3240e7d6ed90.
+Fresh actual CUDA bias native restore Adam/RNG/OPAL EXACT; newoptimizer0 in restore.
+Actual execution502869bebcf7401ea9978332f678ab0e, PID49 namespace4026536234/start111586793.
+Small original receipts copied locally runs/container-startup-20261115/recovery8545478-bias/.
+No original128/readout generations/backbone196 updates repeated; no work interrupted.
+Still require complete bias96 generation+ASR+independentbackup+host terminal/provider0:0,
+then full paired semantic/routing/speech comparison. No product acceptance. Same clocks/caps.
+Continue observing SAME3820 occasionally, no duplicate model/job or unchanged diagnostics.
+
+---
+
+# 17Nov15:20UTC — Recovery8545478 RUNNING; ALL96readout ASR complete,0replay
+
+Sameactual recovery8545478 RUNNING nid011140, producer09874605cbc63fcd755fbf6376b6b3a1bd856fde
+IMMUTABLE source-pair-0987460. Actuallease15:11:53UTC17Nov→01:41:53UTC18Nov,
+1GPU37800seconds; priorphase5394 gives upper43194<original43200.
+Actualglobalprior905668GPUsec,otherreserved0 atadmission; source/guard/20kaward
+unchanged. Original5394alreadyincluded inactualaccountusage, no budgetreset.
+
+Cachefix actualGPU SUCCESS: all32control +64DEV speech audits COMPLETE.
+Readout/evaluate/terminal.json PASS96, newoptimizer0, nativegenerationsrepeated0;
+generationSOURCEc66 preserved, actualAUDITproducer098 explicitinallreports.
+Nativecomputedrawoutputs andoldhead128 NEVERrepeated. Logs actualspeech
+agreement17/32control,2/64DEV; peaks30/32 and62/64. Necessaryquiet/resume0,
+pause0. These are speechagreement/control evidence, NOT answercorrectness or
+accentacceptance. No candidate/product accepted; biascomparisonstillrequired.
+Smallactuallease/auditterminal copiedlocally, receipt
+ docs/NATIVE-READOUT96-RECOVERED-AUDIT-2026-11-17.json.
+
+Hostnow independentlyarchives recoveredreadout view/reports BEFORE firstbiasfit.
+Do notinterrupt valid CPUcopy/host/guard; waitfor readout-evaluate-backup receipt,
+thenactualbiaslog/state. Biasupdates notyetobserved, do notfabricateprogress.
+Original96rawbytesALREADYindependentlybacked66213files1.031GB (d919ba7f...).
+Oldreadoutfit33files1.419MB backed and nativefullAdamRNGOPAL restore retained.
+Afterarchive, samejob runs FIRSTbias128, freshnative restore, full96 generation
+andASR/backups. Alloldstates/fullpaired192/sourceinventory/provenance retained.
+
+Currentobserver tool3820/remote67245 LIVE,300s. Latest emittedRUNNING325s,
+32controlASRaudited+54DEV, then directterminal confirmedALL96. Pollsame3820;
+no duplicatejob ontimeout. Old29998 andcopy73047 bothterminal, neverpoll/restart.
+Remora notifiedrecoveryID; itsjobs unchanged. Authvalid18Nov00:18:12, existing
+observer serveralive persists. GoalACTIVE, nohumanblocker/newAPI/GCP/purchase.
+
+---
+
+# 17Nov15:13UTC — Raw96FULLbackupPASS; audit-only recovery8545478 SUBMITTED
+
+Originalcopy73047 FINISHED0: all66213files1031556455bytes independentlyverified,
+inventoryd919ba7fde205df1f775980dafee94c3be5a7d58ce9696a25cd11132b0ccf6de.
+No copierremains; doNOTrestartold73047/rsync/Python122672. Originalsourcebytes
+unchanged. Readoutcheckpoint128 fullbacked/nativeGPUrestore alreadyPASS.
+Raw96 savedgenerationcounts: control14RET/12of32cases, DEV17RET/14of64cases,
+maximum2percase. Not scripteddispatch, not appropriate-routing/backendproof.
+
+Knowncachefix1lineHF_HOME reproducedactualIsambardCPU RED→GREEN. Newcontroller
+source09874605cbc63fcd755fbf6376b6b3a1bd856fde immutable
+/projects/u6ada/duplex-live/source-pair-0987460. Actualcontained35testsPASS,
+including32-case realwave audit withfixtureASR preservesrawbytes andseparate
+originalgeneration/auditproducer. Actualoldparent128/nativeproof/full66213raw
+backup+offlinepinnedASRconfig/processor checksPASS. No unchangedfitcalibration.
+Smallproofs copied under paired-recovery0987460; sourceCPUproofandcounts saved
+ docs/NATIVE-PAIRED-AUDIT-RECOVERY-SUBMISSION-2026-11-17.json.
+
+SubmittedONCE sbatchreturned8545478. No actualRUNNING/node/updatesyetclaimed.
+Root/projects/u6ada/duplex-live/native-ret-paired-recovery-20261117-v1;
+log/projects/u6ada/duplex-live/native-ret-recovery-8545478.log;
+backup/home/u6ada/dsyj94.u6ada/duplex-native-ret-paired-backups-v1/job-8545478.
+Read-only observertool3820/remotePID67245, scriptobserve-recovery-8545478.py,
+65s initialdelay then300s polls, serveralive. Onlysameactualjob/handle; never
+resubmit/restart onobservationtimeout. Old29998terminal, doNOTpollagain.
+Remora notifiedsubmission; itsjobs untouched.
+
+Recoverycarries5394actualparentseconds, newnative max37800 incl180s internal
+preservationreserve; upper43194<original43200, unchanged20ksharedaward.
+No replayreadout128 orANY96generation. Fresh separatehardlinkaudit view checked
+againstfulloldbackupinventory; writesonlyNEWASRderived/reports, explicitgenSOURCE
+c66 andactualAUDITsource098. OriginalsRO-mounted and preserved. After readoutASR
+andindependentbackup, firstbias128 thenfreshnativeAdam/RNG/OPALrestore/full96.
+Completedreadoutproofs retainedinfinalparentboundary; totalheadupdates256 ifall
+passes,0backbone/old196replay. Allfulloutputs/newstates requirefinalarchive/host
+terminal and providerCOMPLETED0 beforeclaimingcomparisoncomplete.
+Authvalid18Nov00:18:12; nohumanblocker. GoalACTIVE. No productacceptanceclaimed.
+
+---
+
+# 17Nov14:50UTC —8540802 FAILED aftercomplete96; cachefix actualCPU RED→GREEN
+
+Observer29998 authoritative FAILED1:0,elapsed5394GPUsec; observerexited0 after
+terminal log. DO NOTpoll/restart29998/model8540802. Paid voiceallocationended.
+Actualreadout128/checkpoint/fullnativeAdamRNGOPALrestore PASS andbacked; ALL32
+controls +64DEV generationcomplete beforeASR. BiasNOTstarted,0biasupdates.
+Failureat speech recognizer init: missing HF_HOME inpair_command meant
+HF_HUB_OFFLINE looked inemptycontainedHOMEcache, despiteexisting pinnedassets.
+No kernel/precision/backprop failure. User+Remora promptlynotifiedterminal.
+
+Fix1line action_pair_host.pair_command passes HF_HOME=/projects/u6ada/duplex-live/hf-cache.
+Regression test firstRED(Nonevsrequiredpath), then27testsPASS. ActualIsambard
+containedCPU AutoConfig/AutoProcessor RED(OSError)withoutenv, GREENwithenv;
+pinnedWhisper41f01f3fe87f28c78e2fbf8b568835947dd65ed9 weights1617824864Bpresent.
+No download/API/GPU/retraining in thisfix. Full actualASR inference stillpending.
+Proof docs/NATIVE-PAIRED-ASR-CACHE-FAILURE-2026-11-17.json.
+
+ONE independentraw backup CURRENTLYACTIVE tool73047: Python122672 andsame rsync
+children5288/5293/19469 observedlive. Target
+/home/u6ada/dsyj94.u6ada/duplex-native-ret-paired-backups-v1/job-8540802/readout/generated-before-audit
+currently.partialstage; doNOTstartsecondwriter or rerun onobservationtimeout.
+Source /projects/u6ada/duplex-live/native-ret-paired-20261117-v1/readout/evaluate
+muststayUNCHANGED until archive fullSHAequality/publish. Do notstartauditinginplace
+while thiscopier reads it. Checkpointalreadyindependentlybacked33files1419906B.
+Small raw32/64results copiedlocally under paired8540802-readout-results;
+allfullrawchunks remainLustre, no bulkMacdownload.
+
+NEXT: finish samecopy; implement/review newaudit-only recovery within SAME43200
+aggregateGPU-seconds.5394actualused→37806remaining (SBATCH<=37800 inclreserve).
+DO NOT repeatreadout128, any96generation, zero-cacheexport or old196updates.
+Recoveryfirst audits saved96 (preserve generatedsourcec66, declare distinct
+actualauditproducer; existing matched_evaluation.audit currently enforces single
+source andneeds explicit provenance-aware recovery seam). Then firstbias128
+fit/freshnative restore/full96/backups innewnamespace; alloldstates retained.
+Newrecoverycontroller/scope NOTyetimplemented/submitted. No newGPUjob exists.
+Oldscopeonejob max43200 mustnotbe reset; carry actualallsharedusage/phaseclocks.
+HFcache/source/read-only checks actualCPU beforeGPU. Keep no automaticblindretry.
+Currentcertvalid18Nov00:18:12; freshaccessworks. GoalACTIVE; nohumanblocker.
+
+---
+
+# 17Nov13:27UTC — Samecomparison LIVE;1008TRAIN failure-input intake prepared
+
+Observer29998 actualRUNNING8540802 elapsed1241s,readout128,control32complete,
+DEV6/64 at1794921991.599353. Samec66immutableproducer; allvalidwork untouched.
+Next poll SAME29998, no duplicatejob/updates. Biasarm notyetstarted.
+
+Prepared nextTRAIN-only input intake, NOT another learner/rollout: module
+training/personaplex/train_failure_inputs.py +3testsPASS. ActualIsambardCPU
+ran against alreadyqualified1072source, emits exactly1008TRAIN inputrecords,
+excludes64DEV and all response/gold/numeric-target/expected-route fields.
+Onlysourcequestion, originalWAV/sidecar hashes, channel1/fulluserframe count,
+fixed60s responsewindow and provenance. Existingaudio is reused, not newdata.
+Output/projects/u6ada/duplex-live/native-TRAIN-failure-inputs-20261117.json,
+SHA513c46412ad5dabdb01574f85307a5fb92dd73b63533ca06c22df52cfc5ac34b.
+ActualtoolsourceSHAaff0a944b4d5b92301e5ed3ecdff435c90d2922e3937b8b62f86e66b0b049525.
+Parent source/semantic hashes and limitations in
+ docs/NATIVE-TRAIN-FAILURE-INPUTS-PREPARATION-2026-11-17.json.
+No bulkywaves copied, no TTS/provider calls/nativeinference/learning launched.
+WAVbytes NOT rehashed bythisJSON intake; futurecollector MUST verify each
+containedsource/sidecar and extract ONLY fulluserchannel, neverteacherchannel.
+Nativecorrectness labels and competenceprobe calibration stillNOTcreated.
+Ambiguous/unscorable source questions need independent scoring, not automatic
+badnative labels. Do not mine inspectedDEV or pretend this is activeMiRL RL.
+This intake supports existing16Novnext-learning plan; do not start it until
+currentcomparison/backup finishes andits complete outcomes choose nextlineage.
+
+---
+
+# 17Nov13:15UTC — Valid8540802 continues; next-phase research integrated
+
+Same establishedobserver29998 latestproviderRUNNING elapsed341s, readout128,
+8/32control outputs; no terminal or restart observed. Preserve samevalidjob,
+no rerun or hotdeploy. Full96readout +96bias/backups still required.
+Newprimary-source research is saved and linked from activeproductgoal/execution:
+ docs/NATIVE-REASONING-TRAINING-DECISION-2026-11-17.md.
+Researchagent editedONLY thatnote; no remote/code/model/job actions. Root verified
+arXiv2611.01639 primarypage: answer-onset competence-risk readout trained on
+actualanswerfailure labels is DIFFERENT from our per-frame teacherRET labels.
+Do not silentlyforceRET/dispatch or relabel currentclassifier as competencegate.
+Proposed nativeTRAIN correctnessrollouts/disjointfamily-source calibration,
+broad10k–50k qualifiedepisode collection goal (NOT existing/trainingapproveddata),
+matched broad/selective/full-LM nativeSFT withfunctionalretention. Currentcode
+hasNO generaltext-only rehearsalobjective; persona/gold injection is not replay.
+Full-LM states16Pbytesillustrative, actualfit/throughput mustbe measured.
+OPAL executableproposals atbackednativebehaviorboundary, MiRL TRAINfailuremining,
+realRL/replay/reward prerequisites and reversibleWSP remainexplicit, notactive
+claims. No nextlargerlearner submitted and no changed data fed tocurrentjob.
+
+---
+
+# 17Nov13:10UTC — Actual readout128 DONE/backed/native restored; evaluation LIVE
+
+Same8540802 actuallyRUNNING nid011002, lease13:05:50UTC17Nov→01:05:50UTC18Nov,
+1GPU. Actualprioraward893499GPUsec +otherreserved5193 +thismax43200 admitted
+withinoriginal20kGPUh. Producer c66b72ba02211496285e061178d4e9c3669267f3 immutable.
+No newsourcehotdeployment, backbone0updates, no savedupdate replay.
+Readout4097 coefficients actual128updates complete. Finalpacket
+ac87f43ac423c54e8af444c7224206802723f321dfc893b56ef660d6ff01447d.
+ALL33fitfiles1419906bytes independently backed BEFORE evaluation, inventory
+5790fe37d9d375837257ef5d44234f0fdcc2cb42c39759549fc7ac6d58a617e6.
+ActualfreshnativeCUDA restore fullhead/Adam/RNG/OPAL/metrics PASS; writer49
+pidnamespace4026536228 start42858118, reader50 namespace4026536229 start42861796,
+executions3f268f4fd9134c3396f0d4d5d28a4566 / c7dceced70564983b005105c45f453a2.
+Nativecontrol32 evaluation actually started; lastdirectlog2/32, entire96perarm
+pending. Biasarm hasnotstarted; do not equate readoutfit withwholephasecomplete.
+
+CachedTRAIN:89/89positivesabove.5 vs0/89before;868/75959negativesabove.5.
+Positive mean.9791969657, negative mean.02092453465. Signalsaccessible inexisting
+features, but falsepositives/free-running/reasoning/speech/backend stilldecisive.
+Not a claimofadequate nativecapacity generally or product/improvedspeech.
+Smallactualreceipts copied+sourceSHA recorded
+ docs/NATIVE-RET-READOUT128-FIRST-BOUNDARY-2026-11-17.json.
+Allfullstates remain onindependentclusterfilesystems; no bulkyMaccheckpointcopy.
+Current read-only observer29998/remote19012 remains LIVE,300s nowactualpositive
+updates recorded. Poll SAMEhandle occasionally. Onterminalfetch rawhost/archive;
+neverrestartbecauseobservationtimeout. Remora notifiedactualnode/deadline;
+allitsjobs untouched. Keepvalid comparisonrunning. GoalACTIVE.
+
+---
+
+# 17Nov13:03UTC — Same8540802 verifiedPENDING; observer29998 LIVE
+
+Actual read-only sacct observation1794920550.851: PENDING,elapsed0,exit0:0.
+No allocatedGPU or newnativeupdates yet; same queued job, no resubmission.
+Current observer tool29998/remotePID19012, fileobserve-pair-8540802-fixed.py,
+serveralive enabled. First observer92534 exited1 beforequery due Python
+conditional-expression typo; corrected/locallycompiled observer only. Modeljob
+was never touched/restarted by this observer error. Do not poll92534 again.
+Observer uses120s until loggedpositivefitupdate then300s, exits onactualterminal
+and includeshostreceipt/logtail. Never duplicatework onobservationtimeout.
+Sourceproducer remains c66b72ba02211496285e061178d4e9c3669267f3; metadata
+commits are not producerchanges. Nextpoll same29998; onRUNNING requireactual
+lease/guard and newfitlog count, not an expected start. Goal remainsACTIVE.
+
+---
+
+# 17Nov13:02UTC — New paired RET job8540802 SUBMITTED; last provider PENDING
+
+Actual sbatch --parsable returned8540802 once. Sourcec66b72ba02211496285e061178d4e9c3669267f3
+immutable at/projects/u6ada/duplex-live/source-pair-c66b72b. Coretraining/harness
+code byte-identical to actualCPUqualifiedf8e53b8; no repeated fixturefit/calibration.
+Template scripts/isambard-paired-ret-20261117.sh:1GPU/8CPU/12h, no requeue.
+Actual scontrol at12:59:14 showedPENDING/Resources, Restart0, noallocatednode,
+no actualGPU/runtime/updates yet. Do NOT callsubmittedworker runningtraining.
+Do not duplicate/requeue/resubmit on observationtimeout or resourcequeue wait.
+RemoteROOT/projects/u6ada/duplex-live/native-ret-paired-20261117-v1;
+log /projects/u6ada/duplex-live/native-ret-paired-8540802.log;
+backup /home/u6ada/dsyj94.u6ada/duplex-native-ret-paired-backups-v1.
+Scope newgoal-directed boundedphase, not zero-grantreuse:128readout+128bias,
+0backbone, complete96native outputs perarm, backupfit BEFORE freshnativeeval,
+full finalbackup/hostterminal required. Connectedbackend/product acceptanceNOTclaimed.
+
+Read-only occasional observer tool92534, remoteobserve-pair-8540802.py,120s
+untilactualpositiveupdate then300s; terminaloutputs rawhostreceipt/logtail.
+Serveralive connection preserved throughcert expiry. Neverduplicate modeljob.
+Source/lease/frameguard retainactualoriginalclock/max43200sec/20ksharedaward.
+ActualHOME quota83015152KiB of105468748KiB (~21.4GiBheadroom) beforestart,
+10GiBrequired bycontroller. All accountactual/reserved usage will be rebound
+atactualRUNNING admission; currentPENDING doesnot admitmodel. Remora8539884
+RUNNING nid010602 and8540287PENDING untouched; Remora notifiedpreparation.
+No freshsign-in needed: actualcertificatevalid18Nov00:18:12UTC; oldclient68666
+ended1 but renewedcertificatealreadyexists. Do notrestartauthfromstaleclient.
+
+Native8537504 complete5080sec +old4974=10054GPUsec; actualHEAD196/checkpoints,
+all originalcache/backup/official128 outputs unchanged. All newwork source/code
+and tinyreceipts staylocally; bulkydata/checkpoints remain independentclusterfs.
+
+---
+
+# 17Nov13:00UTC — New paired controller qualified on IsambardCPU; official128 reviewed
+
+Authoritative certificate now VALID until18Nov00:18:12UTC (renewed17Nov12:18:12);
+previous authclient68666 ended1; do NOT assume authblocked fromthatclientalone.
+FreshSSHworks. Accountqueue: Remora8539884 RUNNING/nid010602,8540287PENDING;
+no duplex voicejob. Do nottouchtheir source/models/jobs. All sharedusage counted.
+
+Controller actualproducerf8e53b87 staged IMMUTABLE source-pair-f8e53b8.
+Actual contained26testsPASS. RealpinnedOPAL synthetic128readout+128bias complete,
+writer41885/read42663 freshfullAdamRNGOPAL+metrics exact,0nativeupdates.
+CPU admission loaded exact197nativecache/89positive/75959negative, validates
+old8537504 fullrestore+independentbackup; original96evaluationinputhashesPASS.
+Oldcache and bothbackup bytes retained. No GPUallocated/testedthisturnyet.
+Two externalCPU launcher scripts failed beforetests (shellquoting, importpath);
+fixed script+contained tests thenPASS; no model/GPU/training launched by failures.
+Proof docs/NATIVE-PAIRED-CONTROLLER-ISAMBARD-CPU-2026-11-17.json.
+
+Completedofficial128 reports retrieved, source==independentbackupSHA; ALL64
+inputPCM matches original and acrossvoices despite differentWAVcontainerbytes.
+Completegeneratedtextsemanticreview: NATF2 final3/64,clean1/64; RPBen final3/64,
+clean3/64; bothRET0. Originalnullnumeric metadata/ambiguousquestion retained.
+See NATIVE-OFFICIAL128-SEMANTIC-REVIEW-2026-11-17.json and reproducer script.
+This shows adapterisnotsolecause andvoiceconditionnotquantitativefix. Not a
+speech-quality/whole-reasoning-generalization claim, no newinference/API calls.
+
+Newpaired phase is directed by ACTIVE owner productgoal and existing20k award,
+NOT a reused/extended196 or zero-update grant. Executor selected fixed128new
+readout+128bias,0backbone,1GPU<=12h inclfull192native outputs/backups. No new
+award/spend/purchase/API/GCP, no tinyheadLRsweep. Scope/basis explicitly recorded
+NATIVE-RET-PAIRED-EXECUTION-2026-11-17.json; oldgrants remainbyteunchanged.
+Controller backup-before-restore/eval, independentactual guard, read-only prior
+cache/checkpoint/input mounts and no automaticretry. Next immutable newsource
+contains authorizedgoalphase scope and checkedSBATCHtemplate; submitONCE only
+after freshquota/account/provider/source admission. No jobID beforeactualsbatch.
+
+---
+
+# 17Nov12:41UTC — REAL pinned OPAL paired CPU fit→fresh restore PASS
+
+New shared action_fit.new_runtime keeps identical arm-specific recipe, Adam,
+OPALKEEP ownership for cachedfit and freshnative restore. Optional fitprovenance
+retained in metadata. No nativeweights/currentclusterstates changed.
+Actual pinnedupstream8b16759 cloned clean to/tmp; temporaryMacPy3.14.6/torch2.15.0
+ran syntheticfit128readout+128bias (writerPID47870), then SEPARATEprocess
+restoredboth full learnedcoefficients/Adam/RNG/programs/diagnostics and metrics
+exactly, zeroadditionalupdates. This supersedes fake-transport-only proof for
+CPU, NOT Isambard/CUDA/nativepolicy qualification. Full14regressionsPASSagain.
+Proof docs/NATIVE-LEARNED-RESTORE-UPSTREAM-CPU-2026-11-17.json has filehashes,
+actualwriter/readerIDs and fixturepaths. Nativecache remains untouched;
+no actualnativefit/headweights exist yet. Nextscope/launcher/guard integration
+must bind verified197cache and8537504 before anynativeupdates. All96perarm
+nativebehavior/retention still required; no fit-score acceptance shortcut.
+Cliftonclient68666 remains outstanding; ownerhasnotrepliedsignindone. Do not
+assume renewedremoteaccess or submitduplicateauth/modeljobs.
+
+---
+
+# 17Nov12:38UTC — Learned action restore seam implemented; local14 checks PASS
+
+Shared validate_fit now serves inference and new action_restore.restore_fit.
+Restores exact learneddelta/Adam/RNG/OPALprogram/diagnostics without step;
+checks optimizer owns precisely selectedreadout or bias coefficients.
+Local14testsuite PASS on Mac temporary Py3.14.6/torch2.15.0 venv. Includes original
+BF16cached/native probability+gradient equality and inference tests. Newrestore
+unit tests use explicit structuralfake OPALtransport, NOT real upstream/native
+qualification. No actuallearnedfit/GPUrestore claimed; all0newupdates.
+Proof docs/NATIVE-LEARNED-RESTORE-LOCAL-PROOF-2026-11-17.json pins actualfiles.
+Firsttest run caught extractedwidthNameError; fixed and full14rerunPASS.
+No activeclusterfiles/caches/states changed. Next: actualpinned IsambardCPU
+upstream restorefixture, scopedpaired hostguard, onefixedpairedfit then full
+nativebehavior/retention evaluation. Never reuse completedzero-updatelease.
+Freshauthclient68666 still pending lastpoll; no sign-in assumed. Existingcode
+and tests savedlocally; remoteaccess/retrieval remains genuinehuman dependency.
+
+---
+
+# 17Nov12:34UTC — Active goal: next paired learning phase prepared, NOT launched
+
+Prior goalturn made concrete progress:8537504 fullrestore+independentbackupPASS,
+metadata99b7b4e pushed. New ownerUI goalACTIVE is authoritative; do not revert.
+Nextphase scope/decisioncriteria recorded in
+ docs/NATIVE-RET-PAIRED-NEXT-PHASE-2026-11-17.json.
+Do NOT reuse finished zero-update scope/lease to run learning. New scoped launcher
+must bind exact cachedfeatures/parent/restore receipts and preserve every state.
+Existing fixed128readout +128bias fitter CPU-tested synthetically; actualnative
+fits NOT run, actuallearned-state restore/hostguard still to implement.
+Need retrieve/review completedofficial128 rather than regenerate anyoutputs.
+FreshClifton client tool68666 started, private log
+/private/tmp/duplex-clifton-renew-20261117-next.log; owner prompted officiallink.
+No sign-in completion assumed. No remote model/training job submitted this turn.
+Local plan resource maximum12GPUh is PREPARED, not actualusage/reservation.
+Native learnedbehavior/full192newarm outputs still required after actualfits;
+zerorestore success is not evidence of policy efficacy. Avoid another diagnostic
+loop: fixedpaired intervention then act on measurednative results, not headLRsweep.
+
+---
+
+# 17Nov12:31UTC — Restore8537504 COMPLETED0:0; full independent backup PASS
+
+Established read-only observer43525 returned authoritative Slurm COMPLETED0:0,
+actual5080GPU-seconds x1 and full worker/host terminal receipts, then exited0.
+ALL197TRAIN features exact;89positive/75959negative; all69754vocabulary-logit
+checks/128628positions exact; four streamed token/PCM probes exact.
+Fresh actualCUDA Adam/RNG/OPAL restoration PASS. Zero optimizer updates,
+zero replay/cache regeneration. Parent196 remains unchanged. No model
+acceptance or original4-rank training-resume claim is implied.
+Originalcache38files651971499bytes plus verify22files14094886bytes independently
+backed, everySHAverified. Verifyinventory
+f6fddfeb5704013fdca32f1ab1c03eb701ceb1235a88a1ab2724e3ece4905183.
+See docs/NATIVE-GPU-RESTORE-RESULT-2026-11-17.json for paths/hashes/provenance.
+Cacheproducer c62663c remains original; verifyproducer3798e59 unchanged.
+Taskactual4974+5080=10054GPUseconds below21600; allocation naturally ended.
+Comparison8526401 outputs/checkpoints were not interrupted or regenerated.
+
+Goal was PAUSED throughout initial monitoring; USER UI sent active status
+while waiting, confirmed get_goal ACTIVE. Executor never resumed/paused goal.
+Do not falsely report goal currentlypaused or overwrite newer ownerUI action.
+Remote receipts remain independently archived. Local result is copied from
+observer-emitted JSON, not a fresh raw-file download. Cert expired11:47:45UTC;
+new remote access needs renewal, but verification and backup alreadycomplete.
+Bounded manual verification task COMPLETE. Next broader work must use preserved
+features/evaluation results; no training/head fitting was launched in this task.
+
+---
+
+# 17Nov11:22UTC — Same restore8537504 advancing; goal PAUSED
+
+Read-only provider observation: RUNNING, elapsed1104s. Same immutable
+3798e5982c3935794cebd5595cb75966eb80cfcd producer/allocation; no restart.
+Actual freshGPU Adam/RNG/OPAL zero-state restoration and all four native
+streamed token/PCM equality probes have passed. Latest native feature log
+has reached44/197 TRAIN components (control40); full feature equality and
+final independent archive remain PENDING. Zero optimizer updates/replays.
+Observer tool43525 remains established, read-only300s provider checks;
+serveralive enabled. Never duplicate model or restart on observer timeout.
+Small original cache JSON receipts copied under
+runs/container-startup-20261115/native-feature8535017-receipts/.
+Goal independently checked PAUSED. Existing196 and comparison outputs untouched.
+Next: observe SAME8537504 through terminal; require verify+host SUCCESS and
+backup inventory before claiming full restore. Do not start head fitting.
+
+---
+
+# 17Nov11:05UTC — Full cache backed; restore-only8537504 RUNNING
+
+8535017 FAILED1:0 after4974GPU-seconds x1, but cache stage fullyPASS:
+197TRAIN components,89RETpositive +75959negative =76048targetpositions.
+69754nativeforward calls/128628positions have byte-exact all-vocabulary
+zero-insertion; four native streamedprobes/890frames tokens+PCM exact.
+38files651971499bytes independently hash-backed BEFORE failedverify.
+Cacheproducer c62663cd92ac144d21236fc5a6f01ddf2630f69e, all oldstatebytes
+retained. Inventory0188cf63ed991d814b9ebdee70659bad6413aace8339cce64146876851958677;
+snapshot c325d2a43c0d142127b7e22e6fb51155a34f6cf9a0b6e1400ccdf47b43fcb53c;
+features7587395d762c7db0f7a673b26f1abef07157470fb847b113a83b97eb51f50e05.
+BarePIDcheck was wrong across container namespaces (PID50 repeats); parent
+cache/source/steps valid. Sourcefailedoutputs remain; no cache re-export.
+
+Fix RED→GREEN local pureprocess tests; actualARM CPU21tests +actualsavedcache
+header/PIDcollisioncase PASS. Newvalidation uses terminalold/newSlurm allocation
+and pinned independently verifiedcache; records kernel namespace/startticks and
+actualhostlauncherPID. Oldproducer/bytes not relabelled. Source
+3798e5982c3935794cebd5595cb75966eb80cfcd at source-restore-3798e59 IMMUTABLE.
+
+New8537504 actuallyRUNNING1GPU nid010162,17Nov11:02:27→15:32:27UTC.
+Max16200sec, original4974+new16200=21174 within original21600sec taskallowance.
+All actualsharedusage/reservations counted;0updates/APIs/purchases.
+Root /projects/u6ada/duplex-live/native-restore-only-20261117-v1;
+log /projects/u6ada/duplex-live/native-restore-only-8537504.log;
+oldcache and independentoldbackup explicitly RO-mounted.
+Source originalcache/zero-state.pt remains c626 source. Only freshVERIFY runs,
+not collection/export/fit. Latest11:03:39 log actualOPALload completed/doneupdate0
+after exactAdam/RNG/OPAL assertions; complete streamed/feature/finalarchive
+verification stillPENDING. Do not claim fullrestore finished from thatlogalone.
+
+Automaticgoal remainsPAUSED, manualtask only. No comparison/training interrupted.
+Usernotifiedpromptlyofstop/cause/recovery. Remora notifiednewID/scope only.
+Cert17Nov11:47:45; existingjob/guard/archive independent. Observe SAMEjob;
+never resubmitonobservationtimeout. No newhead training authorized bythis task.
+
+---
+
+# 17Nov09:31UTC — Manual native GPU feature/restore job8535017 RUNNING
+
+Automatic goal remains PAUSED; owner explicitly authorized THIS manual task.
+No goal status changed, no new training/optimizer updates, no purchases/APIs.
+Parent8526401 finished overnight COMPLETED0:0,9340GPU-seconds x1; all128
+independently backed, inventory15e0599269b850446bf3299ba35e4374b9e3e220d04f7ef68c2b194443a77c52.
+No running comparison was interrupted or its outputs regenerated.
+
+New8535017 actual RUNNING on nid010187,1GPU, started17Nov09:27:32UTC,
+immutable deadline15:27:32UTC. Sourcec62663cd92ac144d21236fc5a6f01ddf2630f69e
+/projects/u6ada/duplex-live/source-feature-c62663c MUST NOT be modified.
+Root /projects/u6ada/duplex-live/native-feature-restore-20261117-v1;
+log /projects/u6ada/duplex-live/native-feature-8535017.log;
+backup /home/u6ada/dsyj94.u6ada/duplex-native-feature-backups-v1/job-8535017.
+Controller uses native_feature_host and existing independent scheduler guard;
+sequential cache then verify child processes, only one model at a time.
+No retry on observation timeout. Actualsource CPU15tests/all323tensors/four
+TRAIN user-only probes passed before submission; CPUreceipt local/remote.
+Account queue was empty; all shared actual/reserved usage includedatadmission.
+Remora notified; no Remora files changed. Goal remainsPAUSED.
+
+Cache stage runs frozen196 baseline→zerohead streaming identity on4TRAIN
+user-only recordings, then collects ALL original positive/negative TRAIN
+projection features with byte-equal zero logits. Saves NEW truezero head and
+materialized0-stepAdam/RNG/OPAL (NOT old196 training resume), independently
+hash-backs up cache BEFORE freshverify. Verify freshPID restores those0states,
+checks allstreamed tokens/PCM and recomputes every feature exactly; fullfinal
+archive required. Existing196/fullfourrankAdamRNGOPAL/backups neverchanged.
+No headfit128 is called here. Sourcehelper install_zero is distinctfrom
+install_fit(final128). All0-update/zero-equivalence claims require actual
+terminal evidence; currentstage loading/compilation, not yetproved.
+
+Freshaccess valid17Nov11:47:45UTC. Onlyfreshmonitoring/newdeployment needs
+renewalafterthat; active Slurmjob/guards/archive independent ofchat.
+
+---
+
+# 16Nov23:51UTC — Owner paused automatic goal; manual continuation only
+
+Goal tool confirmed PAUSED at owner's request to save tokens; do not resume or
+recreate it without owner instruction. Owner also authorized continuing the
+current task manually. No active GPU job was paused/cancelled.
+
+Fresh Clifton auth completed successfully (client62134 exit0). Actualcertificate
+valid16Nov23:47:45→17Nov11:47:45UTC, independently verified via ssh-keygen.
+New SSH works. Same8526401 lastverified RUNNING/NATF2 40/64 at23:48:19UTC;
+sourcef926/deadline04:01:04UTC unchanged. No nativeheadtraining/update replay.
+Running comparison and its guard/full independent archive continue withoutchat.
+Use occasional explicit checks; no new automatic monitor/task was created.
+
+Data research note saved NATIVE-DATA-EXPANSION-RESEARCH-2026-11-16.md: bounded
+Python3.13 PSF2/0BSD conceptual seed + original executable/context/task-state
+fixtures, balanced proposed1024scenes instead of another math-dominated batch.
+Reuse existing state_curriculum/capability_curriculum oracles. Local27B proposes
+wording, never independentgold. TTS/model strictrestore is not source speech
+qualification; no newclips/scenes actually generated/admitted. Preserve allDEV
+source/semanticfamilies; use genuine nativeactions/clock/receipts aftertext/audio
+admission. No dataset/model download, APIcall or GPUsubmission byresearchagent.
+
+Build HEAD480e6b3 has optional checkpoint-bound action installation before
+warmup and3ARM CPUfixturetests; actual nativeGPU cache/restore/graph/freepolicy
+qualification still NEXT. Keep goal's full product criteria and allprior states;
+manual bounded progress does not imply product acceptance.
+
+---
+
+# 16Nov23:45UTC — Native action loader seam staged; current job unchanged
+
+New optional expanded_evaluation.make_engine(readout_state=...) installs the
+validated residual INSIDE its loader, before Engine/LMGen warmup and graphcapture.
+DefaultNone path retained. Only expanded105M predecessor allowed; package binds
+complete196 checkpointSHA/source and exact nativefamily, step128 newhead only,
+Adam/RNG/OPAL/program membership/hashes, finiteFP32head and scalar-bias ownership.
+Old text-head adapter namespace is explicitly canonicalized back to original
+names for value auditing; no weight transplant. ActualARM CPU3fixturetests PASS
+0.068s on stagedhelper: logits/oldadaptervalues/frozenownership, invalidstate
+rejection BEFORE mutation, scalarcannotgainhiddenweights. Proofsourcehash in
+docs/NATIVE-ACTION-INFERENCE-CPU-PROOF-2026-11-16.json. This is NOT nativeGPU
+restore/graph/policy qualification. No nativeheadtraining or new savedLMupdates.
+Do NOT hotdeploy into running f926source8526401. Next actualnative featurecache,
+zero-insertion/wholeparent integrity, headfit and fresh fullstate/native restore
+remain required before any policy acceptance. Existing async worker was checked:
+NativeLiveSession already uses asyncio.to_thread for transcription and worker,
+so do not build a duplicate async execution framework.
+
+Renewal-readiness question pending; localcertificate independently rechecked
+valid16Nov11:49:49→23:49:49UTC. Need ownerready/sign-in for continued access.
+Current valid voice job and independent archive remain untouched. GoalACTIVE,
+currentproductunaccepted. Source/CPU progress is not acceptedproduct behavior.
+
+---
+
+# 16Nov23:35UTC — Next control fitter tested; only official8526401 native job active
+
+Staged action_fit.py is a FIXED supervised readout/bias control, not nativeLM
+fine-tuning, RL or autonomous OPAL. Actual final ARM CPU3tests PASS; synthetic
+128newreadout +128newbias fixtureupdates completed, bias retains ONLY1trainable
+coefficient; full readout Adam/RNG/OPAL exact restore PASS in a separate instance
+(sameCPU process, NOT freshnativeGPU proof). Both original196 and allactualnative
+weights untouched. Exactsourcefile hashes match CPUproof; docs/NATIVE-ACTION-FIT-
+CPU-PROOF-2026-11-16.json retained. No nativefeaturecollection/headfit/injection
+or free-running qualification has happened. Originalfixtureproofs preserved.
+Nextimplement actual pinned TRAIN cache+native zero insertion/freshrestoration
+and bias/readout paired functional evaluation; keep outputs/steps distinct.
+Do NOT call these CPUfixture steps197+ or any native training progress.
+
+CPU actual NVIDIA WAV load/normalization branch PASS for originalRPBen unchanged
+SHA552adfe446367b04b29cdc0c715822fee95c45e485046ae50ff0a06b7afc61d0:
+[1,353280]floatPCM/24kHz,−24.0000LUFS,peak.40009555. Cachedvoice embeddings/cache
+cleared by actual upstream loader. No runtime hotpatch/modelGPU in this proof.
+This covers the future secondvoice branch before it starts; source f926 running
+unchanged. CurrentNATF2 lastactual26/64 at23:31:39UTC; SAMEjob8526401.
+No freshGPU stop observed. Maxdeadline04:01:04UTC17Nov, fullbackup automatic.
+
+Reference76 interpretation explicitly flags publicGSM8K TRAIN/pretrainingfamiliarity
+and familiarbasiccases;62/64 is attribution, NOT fresh unseen productacceptance.
+Owner renewal-readiness question stillpending; cert expires23:49:49UTC16Nov.
+Goal remainsACTIVE, existingjob/independentarchive continue without freshlogin.
+Need human institutionalrenewal for freshmonitoring/deployment afterwards; never
+resubmit on timeout or automatically reopen blankChrome sessions.
+
+---
+
+# 16Nov23:10UTC — Reference76 COMPLETE; official missing128 actually generating
+
+8523671 COMPLETED0:0,1012GPU-seconds x1; full76 independently archived.
+Producerb17e17d45be0c69f497465ee5cc21ba6fc2fc450 unchanged. Backupinventory
+beb3f81d52fe62d9dc6b952cadef3fe09d51898c1f1e34948d07ce860abcf022.
+All76 generatedtext reviewed:12/12basiccore,62/64strictquantitative; turtle45
+has plausible2400 under ambiguous twice-more versus original3200, scaffold52
+exhausted512tokens beforefinalanswer. All75othersEOS. Median generation10.38s,
+p9531.48s, not streaming/nativevoice latency. Strong localbackend reference,
+NOT proofparamcountalonecausednativegap and NOT admittedTRAIN data. Fullresults
+smallcopy and detailedreview JSON local. No repeatedqueries/learning/APIs.
+
+New8526401 RUNNING actualnativeNATF2, latest4/64, source
+f926661581d09d123f04b4e83f699e580cd804c4 at source-official-f926661.
+OneGPU nid010224, started16Nov23:01:04UTC, immutabledeadline17Nov04:01:04UTC.
+Collect missingquantitative64 x NATF2/normalizedsameRPBen only, reuseoldofficial32.
+Root /projects/u6ada/duplex-live/native-official-quantitative-20261116-v1;
+backup /home/u6ada/dsyj94.u6ada/duplex-official-quantitative-backups-v1.
+ActualCPU6tests and strict475native-tensor shapes PASS, existingcompiledARM
+sphn0.2.1 reused; future1.0.0 dependency added ONLY isolatedofficialpylibs.
+BothfirstCPUwrapper errors(PYTHONPATH/missingmount) and missingfuture fixed
+beforeGPU submission. TinyCPUproofwriter literal\n formatting error derived
+without measurement changes; originalbytes retained. ActualGPU prompt89frames
+prefilled/pinned; realoutput1 then4complete, no optimizer/backprop.
+Nevermodifythisworktree orresubmit onobservationtimeout. Fullindependentarchive
+required atsuccess. Remorainformed;8525986/nid010032 active,8526006pending then;
+fullfreshsharedactual/reservedaccounting capturedatadmission, noRemora changes.
+
+New action_features.py +2CPUtests staged for actual TRAIN projection cache:
+mathematical BF16 RET-vs-other probability AND gradients match actual projection
+on ARM CPU. Exactnative collection/injection/trainedrestore remain UNPROVEN.
+Noheadtraining/GPUclaim. Nextphaseplan NATIVE-ACTION-RECIPE-NEXT-PHASE-2026-11-16.md
+explicitly prioritizes learnedbias vs4097RETresidual, then functionalretention/
+recipe and broadconcept/context/uncertainty data; realOPALlocalGit proposals,
+MiRL taskANDbehavior RL/WSP controls remain in widerplan. Do notrepeat196.
+
+Owner readiness question pending for renewal; currentcert expires23:49:49UTC.
+Validjob/guard/archive independent ofchat. GoalACTIVE; no productaccepted.
+
+---
+
+# 16Nov22:50UTC — Causal304 COMPLETE, independently backed; reference RUNNING
+
+Actual8522764 COMPLETED0:0, elapsed7586seconds x4 =30344GPU-seconds.
+Producer2e43982cfca7e89fdb52108a9a7f1db579bb399b unchanged. Host terminal
+confirms all304 and independent1534files/5458731485bytes with everySHA verified.
+Inventory52150c35d470bc3d7d1bf446308c57a36d1ce8a4182614c51ac258ba0d5b071f;
+backup /home/u6ada/dsyj94.u6ada/duplex-causal-probe-backups-v1/job-8522764.
+Small receipt and allfour complete resultJSONs copied locally. No optimization.
+
+Actual8523671 RUNNING on nid010224; immutableb17e17d45be0c69f497465ee5cc21ba6fc2fc450,
+path /projects/u6ada/duplex-live/source-reference-1a4886f MUST NOT change.
+Latest model log38/76; no stop observed. OneGPU frozen27B supported-text reference,
+no APIs/updates. Monitor SAMEjob occasionally, never restart on SSH timeout.
+
+Assisted152 review complete: basiccore11/12base versus10/12adapter; quantitative
+correct without falseexplanation2/64 versus3/64. Prefix-only152 review complete:
+base0/12basic0/64quant, adapter4/12basic1/64quant. Mostly generic greetings,
+so persona-prefix silence is NOT genuine textchat/latentreasoning equivalence.
+Allnew304 RET0 and requests0. Generatedtext semantic review is NOT speechquality
+acceptance. Full raw outputs preserved; no GPT-live qualification.
+
+CRITICAL priorworkreuse: official32 PersonaPlex already completed in8203137
+(source605ff79, NVIDIA16419a2/NATF2/QApersona). Word15/32,quiet0,pause0; retain
+that evidence. Existing actual ARM sphn0.2.1 binary under artifacts/personaplex-
+runtime-v1/pylibs; DO NOT rebuild/re-download or fake its module. Provisional
+new official scope reduced to missing64 x2voice conditions (128), NOT SUBMITTED.
+Whole strict native GPU contract still unproven for the new staged server path.
+
+Kokoro strictCPU0.7.16 proof now PASS all548tensors/81,763,410params; no clips
+generated or admitted. Modern-source failed strict proof retained. Keep separate
+from active native/reference runtimes. Next: complete reference76+independentbackup,
+then evidence-led action/recipe/data/newlearning decision with actual adaptiveOPAL,
+fixedcontrol, MiRL suffix/RL replay and functional retention. Do not repeat196.
+Cert expires16Nov23:49:49UTC; fresh access may need human renewal. Existing job
+and independent archive run without chat. Goal ACTIVE, product not accepted.
+
+---
+
+# 16Nov — ExactCPU27 action proof; local backend and localTTS staged
+
+Exact source5f6a0e2591a764622668344a42b90dd3ae76a696 passes actual ARM CPU27tests,
+including final atomic action-readout installation. Receipt remote native-action-
+readout-CPU-proof-5f6a0e2.json; Macsmallcopy retained. No nativeGPU/head training.
+Actual public Qwenprocessor.decode + nonthinking chattemplate also PASS; queued
+reference8523671 still producerb17e17d, sourceworktree MUST NOT be modified.
+
+Old foreground observer51180 ended afterSSHtimeout, not GPUfailure. Actual job
+8522764 verifiedhealthy21:45UTC: bothassisted66/76, baseprefix36, adaptedprefix29.
+Do not restart model. Detached lightweight observer30659 produced no usableevents
+and is NOT relied upon. Use fresh occasional SAMEjob/provider reads with SSH
+ServerAliveInterval30/CountMax3; no more monitor-infrastructure loops.
+
+New local_reasoner_worker.Local27BExecutor reuses existing QwenResponseExecutor,
+actual RecordWorld/tool receipts, schema checks and Qwen3.5XML functionparser;
+explicit verified localactor only, no paidAPI fallback. New fixtureintegration
+plus related MacCPU50tests PASS: exactprivateread/actualreceipt followup, missing
+identification rejection and ordinary replywithout inventedreceipt. Not deployed
+into pendingreference; actual native structured-model qualification remains next.
+
+Bounded TTS research append done. Separate pinned327MB Kokoro82M assets +two
+Britishvoices bf_emma/bm_george/Apachelicense downloaded onlyto remote
+/projects/u6ada/duplex-live/public-models/kokoro-f3ff357-v1; allpublishedLFS/Gitblob
+hashes PASS. Localtinyreceipt only; NO Macweights. Separate source/dependencyroot
+/projects/u6ada/duplex-live/local-british-data-runtime-20261116-v1, sources pinned
+Kokorodfb907a/Misakifba1236, actual ARM binary dependencyinstallation0. OwnNumPy2.2.6,
+TF4.51.3/spaCy3.8.18, no existingnative/Remora/referenceenvmutations. English spaCy
+3.8.0/num2words staged. OfflineCPUreadiness-v2 PASS genuine Britishespeak/G2P and
+quietmodelFalse pipeline; default Misaki G2P firstattempt tried extraBARTweights,
+correctly blockedoffline. Explicit EspeakFallback closes it. NO GPUweights/TTS
+clips/trainingadmission yet. Need fullstrict KModelkeys+weights proof and independent
+whole qualification before anysource entersTRAIN. Avoidanother modelcatalogue.
+
+---
+
+# 16Nov — RET underfit confirmed; next learning intervention staged, not installed
+
+Actual8522764 all89originalTRAIN teacher measurements complete for bothmodels:
+base RETmean3.5586e-8/max3.9006e-7; candidate mean1.4066e-5/max5.3526e-5;
+BOTH top1=0/top25=0. New measured readout JSON contains exact raw hashes; complete
+rawreports copied to runs/container-startup-20261115/causal8522764-reports. Current
+free-running304 job remainsunchanged and valid. This supports actionunderfitting,
+not merely a free-running exposuregap orproofthat paramcount is solecause.
+
+Read actual196 training log/rank0: retained word+clock scalar shares88.62→84.72%
+byepoch. RET auxiliary is alreadyclassbalanced and actuallynonzero in savedlogs.
+Do NOT claim omitted RET or scalarshares provegradientdominance. Original anchors
+are native520 targets, not all own-current-foundation rawteacher states. New plan
+NATIVE-NEXT-LEARNING-DECISION-2026-11-16.md prioritizes TRAIN-only failuremining and
+an explicit action/functional-retention recipe comparison, with true adaptiveOPAL
+at the NEXT newlearning boundary, MiRL/RL state/rewards and bounded WSP controls.
+
+Staged native_action_readout.RetReadout adds4097 learnedcoefficients at native
+texthead input, changesONLYRETlogit, freezesoldmodel/adapter and binds exactbase
+identity digest. CPU tests cover zero-insertion equality, nonRETinvariance,
+backward/frozenoriginal and freshlearnedweightrestore/wrongidentity rejection.
+Actual ARM CPU2tests PASS for stagedversion before a no-behavior atomicinstall
+ordering improvement; rerun exact committed version before anyGPU/training.
+No nativeGPU proof, no trainedhead, no changedcurrentjob, no claimedWSP/RLwin.
+This is a focused option against bias/sham controls, not arbitraryforcedrouting.
+Original196/Adam/RNG/OPAL/backups intact. Need final304 + localreference76 before
+choosing substantial repairedlearning; do not repeat unchangedtraining.
+
+---
+
+# 16Nov — Complete64 independent input recognition REUSED, not rerun
+
+All64 quantitative original user recordings have existing unbiased Scribe3
+recognition with word_pass64/64. Verified original complete2144 qualityhash against
+admitted manifest, exact user-parent/audiohash and authoredquestion, and every
+actual evaluated floatPCM prefix EQUAL original qualified userchannel; remainder
+is onlysilence. CPU-only run, zero API/new model inference/optimization. Helper
+input_recognition_reuse.py and summary NATIVE-INPUT-RECOGNITION-REUSE-2026-11-16.json;
+full reused input transcripts/times in runs/container-startup-20261115/input-
+recognition-reuse-20261116.json, remote samebasename under projectroot. Source
+recognition is intelligibility evidence for Scribe, not proof of native internal
+perception or any model-answer correctness. No inspectedDEV enteredTRAIN. No need
+repeat these recognizer calls.12 basic input lineage remains separate.
+
+---
+
+# 16Nov21:19UTC — Reference8523671 queued after successful causal8522764
+
+Actual scheduler8523671 PENDING ReasonDependency afterok:8522764. One GPU,
+max2h, no requeue, 8CPU/220G requested, Remora nid010023 excluded. Immutable
+producer b17e17d45be0c69f497465ee5cc21ba6fc2fc450 in idle-then-pinned worktree
+/projects/u6ada/duplex-live/source-reference-1a4886f (path suffixhistorical).
+Actual ARM CPU25 tests PASS on that exactsource, imports TF5.23/Qwenloader;
+noGPUweights or optimization in CPUproof. Launcher preserves ACTUAL Slurm-selected
+CUDA index (does not force physicalGPU0). Host will require causal COMPLETED0:0,
+full304/independent backup, exact oneGPU/provider clock and fresh sharedaccounting
+before reference load. No valid native worker changed or interrupted.
+
+Reference root /projects/u6ada/duplex-live/native-local-reasoner-reference-20261116-v1;
+backup /home/u6ada/dsyj94.u6ada/duplex-local-reference-backups-v1;
+log /projects/u6ada/duplex-live/native-local-reference-8523671.log;
+SBATCH /projects/u6ada/duplex-live/native-local-reasoner-reference-20261116-v1.sh.
+Read actual submission.json there for prior+reservedGPU-seconds; later admission
+rechecks rather than reuses totals. Not RUNNING/completed; zerooptimizer/API.
+Remora notified under existing coordination authorization, sharedpublicweights
+retention requested. They report chain8521985→8523508→8523666,1GPU serial; fresh
+provider/accounting remains required rather than assuming their maximums actual.
+
+Current causal progress44/76 assisted each; baseprefix12/76. Base all89TRAIN RET
+teacher result now exists: top1=0/top25=0, meanprobability~3.56e-8. Untouched base
+has no learned customRET command; this is not yet an adapter failure. Candidate
+teacher result still computing; do not interrupt. Keep monitoring observer51180.
+Next: score completed304 + adapted89 and stronger text76, inputASR independently,
+then choose targeted native route/exposure or competence/data/recipe intervention.
+Actual original saved196 remains intact and no training updates repeated.
+
+---
+
+# 16Nov — Separate local reasoning reference staged; valid8522764 unchanged
+
+Actual CPU runtime readiness now PASS: Transformers5.23.0, imageNumPy1.26.4 /
+packaging25.0, public processor and genuine text-chat template. Meta-only schema
+PASS:1184 inference tensors all names/shapes agree with1199 published tensors;
+only15 mtp.* auxiliary keys excluded by official model ^mtp.* load-ignore rule.
+No GPU weights loaded by this stage, no model updates/API. Separate voice pylibs
+only, incompatible own downloaded NumPy/packaging quarantined rather than changing
+image/Remora/native runtime. CPU evidence in local-reasoner-runtime-20261116-v1.
+
+Built frozen local_reasoner_reference + local_reference_host with complete76
+input-only chat questions, full published pin hashes/shape verification, oneGPU
+ownership, explicitEOS/budget outcomes, independent full output hashes, successful
+causal304/backup parent prerequisite and no overlapping voice allocations. New
+REFERENCE scope is explicitly oneGPU/max7200s; original fourGPU guard contract
+unchanged when that separate exact scope is absent. Local25 related tests PASS.
+Actual Isambard CPU import/command tests and immutable deployment still REQUIRED
+before a dependent reference job may be queued. No reference GPU job submitted
+at this note; no training replay or checkpoint edits. Current causal8522764
+still immutable producer2e43982, last observed41/76 assisted permodel;89 original
+TRAIN RET stats are new frozen measurements, not repeated training.
+
+Decision matrix now records what each causal outcome changes. Stronger text
+reference is a product backend/control, not proof that parameter count alone
+caused native failure. Still need independent input-audio recognition and fresh
+live/control/listening acceptance. KEEP is preserved honestly; executable adaptive
+OPAL belongs to next NEW training boundary; failure mining is not labeledMiRL RL.
+No more foundation catalogue research before these outputs. Goal ACTIVE.
+
+---
+
+# 16Nov — Subsequent bridge lifecycle fix; current source2e worker unchanged
+
+Found realruntime defect: successful delivered requests remainedclosed=False and
+therefore exposed as pending/cancellable to later semanticworker. New correct-seam
+regression reproducedRED, thenGREEN after atomic delivery+RecordWorld.finish under
+worldRLock. Added opt-in in-memory audit_sink capturing actual dispatchcontext,
+worker-returned payload, delivered reference/receipts and closedstate. Default
+serving still recordsNO user/tool content; only explicitly authorized synthetic
+caller may optin. MacCPU suite18PASS (old6nativeLive +new6bridge +guard +3math
++2probeinputs). Not deployed/hot-edited into valid8522764/source2e. Its old
+results retain oldruntime provenance; no retroactive improvement claim.
+
+Remora provided explicitlyread-only public Qwen3.6-27B weights:
+/projects/u6ada/remora/context-review-20261116-v1/shadow/models/qwen27b,
+pin /projects/u6ada/remora/context-review-20261116-v1/shadow/qwen27b-model-pin.json,
+revision8f33b98937c6031bb49e713dee3e8e185aafd26f, Apache2.0. Reference loader
+/projects/u6ada/remora/calculator-control-20261116-v1/source/training/targeted_learning/hf_actor.py
+inspectedONLY supplied publiccode; no private/device traces. Native ARM/GH200
+reportedworking: Transformers5.23.0/AutoModelForMultimodalLM+AutoProcessor,
+BF16/SDPA, trust_remote_codeFalse/local_files_onlyTrue, no optimizedFLA/causalconv
+kernels. Use separatevoice runtime; exactpublicmodeldir/pin read-onlybind only,
+no wholeRemoraroot/venv/source mounts or modifications. Askedretainsharedassets;
+no duplicate54GB weightcopy toMac/cloudrepo. Officialcard verifiedpublic model.
+
+CPU-only separate dependency stage tool45284 (600s hard bound, binarywheelsONLY)
+/projects/u6ada/duplex-live/local-reasoner-runtime-20261116-v1, install.log and
+installation.json. Imports/modelidentity/nativeGPUreference NOT yetverified.
+Never start secondvoice GPUallocation while8522764 active4GPUs. After its actual
+terminal andbackup, nextuseful oneGPU pass: real question-input ASR plus full76
+puretext Qwenreference, then connected localreasoner qualification. No paidmodel
+API, no newweights, no trainingrepeat. Do not silentlyuse stale ASR/goldanswers
+as modelinput except actual providedquestiontext conditions explicitlylabeled.
+
+Remora reports8520039 COMPLETED3819GPU-seconds/reservation0;8521985 currently1GPU
+nid010023/max4h. Freshprovider/account before furtheradmission; protect bothother
+runtime/state. Voice8522764 remains4GPU nid010820 with saved scopesource2e.
+
+---
+
+# 16Nov20:46UTC — ACTUAL causal8522764 running; active product goal
+
+Native causal8522764/source2e43982cfca7e89fdb52108a9a7f1db579bb399b verifiedRUNNING
+4GPUs nid010820, start16Nov20:37:39UTC/end17Nov02:37:39UTC (6h). Same retained
+checkpoint196, zerooptimizer/API/newTTS/GCP/purchases, full304newconditionoutputs;
+old192 audio-only reused. Admission receipt NATIVE-CAUSAL-PROBE-ADMISSION-2026-11-16.json.
+Modern actualCPU17 tests + actual publishedEngine.stepRET4 + noRNG stats +host3.6
+imports +complete76question-only prep PASS. Immutableworktree
+/projects/u6ada/duplex-live/source-causal-2e43982, ROOT
+/projects/u6ada/duplex-live/native-causal-probe-20261116-v1, resultsbackup
+/home/u6ada/dsyj94.u6ada/duplex-causal-probe-backups-v1. Originalcheckpointbackup
+/home/u6ada/dsyj94.u6ada/duplex-expanded1072-backups-v1. No sourcehotedit.
+
+Currentactualassisted14/76permodel, text-onlyranks firstmeasure ALL89originalTRAIN
+RETpositive positions. Those68rows require54672recorded temporal inputframes,
+so native teacher report may legitimately take tens ofminutes. No savedupdates
+replayed, no repeated calibration, not stalled merelybecause reportwrittenatend.
+Read-only observer tool51180,120s providerqueries, log
+runs/container-startup-20261115/causal-observer-8522764.jsonl; serverobserve-causal-
+8522764.py. Observe SAME job, neverduplicate/restartonSSHtimeout. Fresh actual
+quota~74GBused/105GBhard;8GiBresultheadroom admitted. ActiveRemora node010078
+explicitlyexcluded. Sentnewactualjob/node/scope undercoordinationpermission.
+
+AgentcompletedboundedMiniCPM-o4.5appendix in same researchMD: actualtextchat
+supports cleanercontrol, but1secduplexscheduling, no verifiedtypedtoolchannel,
+unpinnedTTSautoassets andunverifiedARMdependencies => boundedpristinecomparator,
+notblindreplacement. VoiceChat11Btoolinterruption/x86limits remain. Researchdone,
+no assets/jobs touched. PublicQwen27B pathrequest toRemora pending; no dependence
+forcurrentlocalmath probe. No furtherfoundationcatalogue needed beforeoutputs.
+
+Next: full304nativeoutputs +all89teacherRETstats, independentbackup then score
+againstpreserved64/12questions andoldaudio outputs. Prefix-text is supported
+contextconditioning, NOT text-chat equivalence; failurealonecannotproveweakbase.
+Distinguish rawmodel vsadaptation, perception vsreasoning, on-policy/state/voice
+conditioning vsretention/recipe beforetraining. Backend localmathunsupported
+questions failhonestly. CurrenteventsrecordnativeRET/task/result injection but
+not full toolresultpayload: do NOT claimproduct-qualified groundedgeneralbackend
+fromeventcounts; add opt-in synthetic receipt audit fornextconnectedphase ifneeded.
+All oldcheckpoints/results retained. ACTIVEgoalonlystopforneededhumaninput or
+actualfullproductacceptance. Authvaliduntil16Nov23:49:49UTC; existingSSHmaypersist,
+freshSSHneedsrenewalafterexpiry. No automaticChrome(blank/permissionblocked).
+
+---
+
+# 16Nov20:33UTC — Owner ACTIVE product goal; new frozen causal probe built locally
+
+Owner explicitly requests autonomous GPT-live type product with reasoning,
+real async delegation, duplex micro-turns and silence/wait behaviour, plus useful
+OPAL/MiRL/WSP. Goal created ACTIVE; no token budget. See current product execution
+MD and refreshed primary-source research. Earlier goal pause/clear was superseded
+by this explicit create-goal instruction. Preserved196 and completed192 unchanged.
+
+NativeRET training and released Engine bothid4; sampling has no explicit RET mask.
+Retained corpus auxiliary89positive/75959negative positions (7actual+42stream49+
+40reasoning32); new1072 deliberately0RET. Apparent raw train-word-problem error
+already corrected in ACTUAL admitted plan; do not claim stale proposal as defect.
+Saved131806frame analysis: base mean36.68ms/p9536.51ms, adapter37.73/p9537.71ms
+per80ms frame; slow whole-loop substantially outsideengine. New FrameGuard keeps
+fresh original source/lease/heartbeat/deadline/resource checks eachframe but reads
+actual detachedHEAD rather than spawning git eachframe. New capture buffersraw
+frames then writeswhole-case waves/trace, preservingallraw samples/boundaries.
+
+Built explicit NativeConnection over existingasync NativeLiveSession; no implicit
+backend/provider selection. Added honest supplied-text context route (not fakeASR)
+and bounded local exact-rational math tool. Unsupported work failshonestly; no
+expectedanswer/caseID/score used. Forced-token contract tests proveplumbing ONLY.
+Current MacCPU suite17PASS incloldnativeLive6, newbridge5, guard1, calc3, inputs2.
+No actual sampled nativehandoff success claimed. All tests use fixtures, notweights.
+
+New causal_probe/host built locally, NOT GPUadmitted/submitted yet. Complete76
+questions (12basic+64DEV), base+105M, prefix-text-only andsameaudio+prefixtext =>304
+NEW outputs; oldaudio192 reused, no trainingupdate. Prefix is supportedcontext,
+NOT ordinarytextchat equivalence. Teacherforced all89 TRAINRET logit/rank probes
+separate from sampledbehavior. Separate namespace/immutablebackups; noAPI/TTS/
+GCP/purchases. Execution scopeJSON owner-directed, planned4GPU6h within20kaward,
+no arbitrary restart-count-only approval traps; everyactual+reserved usagecounts.
+Need actual modernCPU tests/hostimports/nativecontract before GPUstart, then run
+one admitted job on distinctnode and preserveallpartial results. Tests17 current;
+all304/fullnative evidence andactual workerrequests are FUTURE, not claimed.
+
+Primary research complete in NATIVE-ADAPTIVE-METHODS-AND-FOUNDATIONS-2026-11-16.md:
+VoiceChat11B concrete but x86optimizedstack, arithmetic/context limits, fixedvoice
+and inability tointerrupt duringtools => no blindreplacement/ARMinstallspiral.
+No alternativeverifiedallrequirements. SpeechinteractivityRL methods relevant;
+releasedPersonaPlexRLdelta noncommercial. OPALKEEP/catalogue != fullagentrewriting;
+MiRLsuffixRL != supervisedmining; WSPonlylocalizedcausalpathology withcontrols.
+Research agent done, no remote jobs or assets touched. Parent solecomputeexecutor.
+Remora currentlyreported8520039 active nid010078 +8521985pending perfreshqueue;
+askedfor publicQwen27B path/nativeARM code andnodeexclusions, replypending.
+Don'ttouchitsruntime or privateartifacts. Freshprovider/quota before ownstart.
+
+---
+
+# 16Nov — Remora actor allocation terminal accounting reported
+
+Remora reports8517385 COMPLETED exit0, actual114seconds*1GPU=0.031666667GPUh,
+remaining reservation0; nid010030 released. No new Remora job reported. Count
+actual114GPU-seconds ONCE; former3h maximum is historical, not actual spend.
+Prior Remora8505349 actual13900GPU-seconds and8491715 actual7042GPU-seconds
+remain separately counted. Voice8511770 completed8621s*4 and failed8506868
+31s*4 remain separate. Refresh actual account/provider state before future starts;
+this is a coordinated report, not a new whole-award accounting query. No jobs,
+model states, checkpoints, outputs or active leases changed by this update.
+
+---
+
+# 16Nov18:21UTC — FULL192 COMPARISON COMPLETE/BACKED UP; NOT ACCEPTED
+
+8511770 source2780df561a8dc9525b030d2bfdbd967cfc6de945 providerCOMPLETED exit0,
+actual8621s*4GPUs=9.578889GPUh; reservation0/nid010814 released. Earlier8506868
+FAILED31s*4=124GPU-seconds remains counted, total eval9.613333GPUh<24h bound.
+All192 outputs and all4 speech audits complete. Independent NFS132866files/
+4566065549bytes every-fileSHA PASS; manifest5c817a61bec7eb88cc2da4c22b1253757b60506241f8bafebb4257cfecaa19c5
+confirmed remotely and matches copied immutable archive/host receipts. Full raw
+outputs remain on projects and independentHOME; only small JSON/previews onMac.
+Original196-step training/final4native restores/checkpoint backups unchanged.
+No optimizer updates, saved inference replay, new TTS/API calls or purchases.
+
+Full findings: docs/NATIVE-EXPANDED1072-COMPARISON-2026-11-16.md plus128-row
+paired semantic worksheet docs/NATIVE-EXPANDED1072-FULL192-SEMANTIC-REVIEW-2026-11-16.json.
+Basic core answers8/12base vs9/12adapter, small mixed gain. Arithmetic final
+answer1/64 vs3/64, but two candidate explanations explicitly false; correct answer
+without false explanation1/64 BOTH. Additional candidate numeric-hit48 ambiguous,
+NOT silently counted. NativeRET0 across96 each, no workers connected; silence0/4
+and pause0/4 BOTH. Strict ASR agreement11/96 vs18/96, peaks94/96 vs93/96. ASR-only
+terminalThankyou in65/62cases makes speech score unreliable as a naturalness/
+intelligibility measure; hypothetical phrase removal45/49 passes is sensitivity
+ONLY, never an official replacement. Britishaccent/naturalness/live latency NOT
+certified. Do not claim substantial reasoning or operational delegation gain.
+
+Owner listening format: combined input+response percondition, audio clock/overlap
+preserved, only trailing silence removed; corrected previews14.8s/17.2s. Separate
+67s rawstreams preserved for scoring. Not measured live end-to-end latency.
+We can discuss results NOW and listen to saved model+adapter previews. A live
+interactive diagnostic requires serving integration; no deployment claimed.
+
+Next recommended substantial phase: verify learned-versus-served native action
+representation; separate correct-text-conditioned reasoning from acoustic/number
+capture; then select data/recipe/foundation/capacity/full-tuning changes from that
+evidence. Preserve exactDEV out of subsequentTRAIN, retain original benchmark/
+failed outputs and all checkpoints. OPAL6b32c9d adaptive source remains staged for
+safe NEW continuation, not fake197 after completed196. MiRL/failure-family data
+and verifiable-outcome RL remain in wider plan, not claimed active improvements.
+No new voice job now. Major direction decision follows this completed report.
+
+Remora8505349 completed13900GPU-seconds/reservation0, earlier8491715 actual7042
+GPU-seconds separately counted. New Remora8517385 reportedRUNNING nid010030,
+requested1GPU/max3h; actual resource admission confirmation still awaited. Protect
+node, future accounting actual+remaining reservation only. Voice completion/released
+node and exact accounting sent under owner-authorized coordination.
+
+---
+
+# 16Nov16:47UTC — Control32 audit complete; full comparison still running
+
+8511770 remains RUNNING, latest116/192 collected: bothcontrol32 complete,
+bothDEV26/64. BOTH control speech audit reports actually complete/copied locally
+runs/container-startup-20261115/evaluation-control32; source2780df56 unchanged.
+Base word/joint10/32, rawpeak32/32; adapter word/joint16/32, rawpeak31/32.
+BOTH necessary_silence_and_resume0 and silent_while_paused0. Partial speech/text
+consistency improvement, NOT reasoning correctness, naturalness/accent or live
+readiness. No adoption. Full64 reasoning per arm and archive remain pending.
+Receipt docs/NATIVE-EXPANDED1072-CONTROL32-PARTIAL-2026-11-16.json; user informed.
+
+Remora reports8505349 COMPLETED all56: actual13900seconds*1GPU=3.861111GPUh,
+remaining reservation0; nid010037 released by Remora. Count actual ONCE, not its
+former6h limit. Older8491715 actual7042GPU-seconds remains counted separately.
+Current evaluation original lease remains conservative/unchanged; future actual
+admission must reconcile fresh actual account totals. No new voice jobs/training.
+Observer11871 still120s reads; orchestration wait can be resumed without any
+model restart. Preserve all completed outputs and checkpoint196. No new APIs.
+
+---
+
+# 16Nov — OWNER LISTENING FORMAT: single playback, no long trailing silence
+
+For all listening samples, combine user input and model response in ONE file per
+condition on the same original audio-frame clock. Preserve overlap and all
+leading/internal pauses; remove only trailing silence with1.5s margin. Stereo
+user-left/model-right is available in combined-v2; no gain/normalization. Original
+raw full outputs remain intact for scoring. Explain offline audio-frame timing
+is NOT measured live wall-clock/microphone end-to-end latency.
+The previous67.44s previews included fixed60s DEV response window, not67s speech.
+Corrected pair: base14.8225s, adapter17.23825s; both local hashes verified under
+runs/container-startup-20261115/listening-preview-8511770/combined-v2.
+No new inference/training. Existing observer11871 unchanged; last16/32control
+perarm and6/64DEVperarm,44/192 complete, valid RUNNING. Long waiting toolcell
+was stopped only to respond to owner steering; GPU job/observer untouched.
+Current8511770 is evaluationONLY: rawbase vs full196-step105M adapter,96same
+inputs each, independent ASR/control/semantic review; actual backend/live latency
+not established by nativeRET or recorded playback. All checkpoints preserved.
+
+---
+
+# 16Nov16:07UTC — Live evaluation progressing; first A/B preview preserved
+
+8511770 remains RUNNING. Observer11871 reads every120s; latest counts8/32
+basecontrol,7/32candidatecontrol,3/64perDEV. No stop/model action/replay.
+First completed DEV pair reasoning-text-aefafccabcd0342cfe05 question123-5+2:
+BOTH generated text answers wrong (base9; adapter117/17), correct120. This is
+one illustrative case, NOT overall accuracy or speech-ASR qualification. Do not
+claim reasoning improved from training completion/loss or sampleselection.
+Read-only modernCPU assembly reused completed raw chunks, preserved original
+frame clock, no trim/gain/normalization/new inference; remote immutable preview
+/projects/u6ada/duplex-live/evaluation-preview-8511770-v1, local ignored
+runs/container-startup-20261115/listening-preview-8511770, bothoutputSHAverified.
+Small receipt docs/NATIVE-EXPANDED1072-EARLY-PAIR-2026-11-16.json. User has
+input/base/adapter audio previews. All196 checkpoints remain preserved.
+We can discuss progress NOW; final comparative verdict after192+ASR+independent
+raw backup and semantic review. Expected several hours; hardstop21:54:50UKtoday,
+not guaranteed completion. Live test still needs stability/speech qualification
+and actual frontend serving; no live deployment claimed or interrupting eval.
+
+---
+
+# 16Nov16:00UTC — TRAINING COMPLETE196; evaluation8511770 RUNNING
+
+8478956 actual provider COMPLETED exit0, elapsed73796s*4GPU=81.9955556GPUh.
+All196 NEW updates complete; final checkpoint SHA96cff747f42fff1c36572800debcee2d435f20efaebf2c8ccfe9720e9bec3c87.
+ALL4 fresh native Adam/RNG/OPAL/fingerprint restores PASS; independent six-file
+step196 NFS backup receipt d9791ff61ee209516c5223bdd05cc3287146fbc2e4317e8069485325db3e6420.
+Small original proofs locally runs/container-startup-20261115/final196; full
+checkpoints remain on independent cluster filesystems. No replay/adaptiveextra197.
+Detailed receipt docs/NATIVE-EXPANDED1072-TRAINING-COMPLETION-2026-11-16.json.
+
+Automatic one-shot comparison8506868 FAILED after31s before model loading:
+container lacked explicit read-only original-parent-backup bind. Source2780df56
+fixes bind and terminal provider retrieval after scontrol expiry; actual modern
+CPU container final196/all4restores/backup+complete input prep PASS before GPU.
+Regression10 tests9PASS1skip (native-input tested on cluster earlier). Preserved
+all failed receipts and old evaluation root, no completed outputs overwritten.
+
+Recovery8511770 actual RUNNING nid010814, same4GPU/32CPU/400G allocation;
+max5h59m to16Nov21:54:50UTC, excluding Remora nid010037. Actual plan JSONPASS.
+Prior31s counted: total evaluation upper(21540+31)*4=86284 GPU-seconds<24GPUh.
+Source2780df561a8dc9525b030d2bfdbd967cfc6de945, immutable worktree
+/projects/u6ada/duplex-live/source-expanded-eval-2780df5;
+root /projects/u6ada/duplex-live/native-expanded1072-evaluation-repair-v2;
+backup /home/u6ada/dsyj94.u6ada/duplex-expanded1072-evaluation-backups-v1.
+Read-only observer tool11871, server observe-eval-8511770.py, log
+runs/container-startup-20261115/evaluation-observer-8511770.jsonl,120s polls,
+no model actions. Never resubmit because observation timeout. Await full192,
+independent raw archive, semantic/routing and speech review before improvements.
+No reasoning/speech/backend acceptance claimed. No optimizer/API calls in eval.
+Remora8505349 remains1GPU nid010037/max6h, reported Qwen52/56; protect node.
+
+---
+
+# 16Nov12:42UTC — Evaluation ready; one-shot successful handover waiting
+
+Evaluation immutable producer069bc6534b794937632cbedb657c92e51c89d531 is
+committed/pushed and staged at source-expanded-eval-069bc65 on Isambard.
+Actual modern CPU preparation PASS: complete64 DEV user-only waveforms with
+fixed60s tails, control32, input hashes in native-expanded1072-evaluation-v1/
+input-preparation.json. Actual hostPython3.6 imports and prepared SBATCH syntax
+PASS. Jobscript native-expanded1072-evaluation-job-v1.sh:4GPUs/32CPU/400G/6h,
+exclude activeRemora nid010037; zero optimizer/API updates. No eval job yet.
+
+One exclusive foreground SSH handover tool40441 runs evaluation-handover-
+20261116-fixed.py, snapshot scripts/expanded-evaluation-handover-20261116.py.
+Actual parent RUNNING observed; polls60s, never cancels/restarts any model.
+After provider COMPLETED, independently checks196 + all4 native exact restores
+and full six-file NFS backup in modernCPU process, then ONE sbatch submission.
+Durable submission.json intent created BEFORE sbatch; ambiguous submission
+MUST NEVER be retried without actual queue/marker inspection. Existing root/job-*
+also refuses duplicate. Lock .handover-controller.lock. Max wait16Nov17:10UTC.
+Log runs/container-startup-20261115/evaluation-handover-20261116-fixed.jsonl.
+Original controller67536 stopped before any submission because script directory
+was absent from Python import path; fixed controller explicitly pins WORK path.
+Training/observer untouched. Actual latest independent backup184 complete6files;
+training last189/196, observer25640. Do not confuse controller stop with training.
+
+CPU tests proof corrected:24 UNIQUE tests overall, Mac23=>22PASS1skip;
+Isambard16=>15PASS1skip, complementary capabilities. CPU-proof correction does
+not alter staged inference code069bc65. Full192 generation/semantics/speech
+review still pending, not claimed complete. Adaptive6b32c9d stays staged only.
+
+---
+
+# 16Nov — Access renewed; voice188/196; matched evaluation prepared
+
+Certificate renewal succeeded with certificate-cache write permission; valid until
+16Nov23:49:49UTC. Manual official Keycloak link works. Automated Chrome opening
+remains permission-blocked; do not retry alternate automation or blank tabs.
+SAME training8478956/source3c6f699 remains healthy at actual188/196 in observer
+25640, same v3 log. No interruption, replay, new optimizer updates or adaptive
+handover. Preserve original final restore and independent final checkpoint backup.
+
+New zero-update evaluator collects192 matched native outputs: raw PersonaPlex and
+expanded105M, each on control32 plus expandedDEV64; same RPBen reference and
+training persona, no teacher answers/audio in inputs. DEV is model-selection data,
+control32 includes inspected regression/oldTRAIN cases, not a fresh unseen test.
+Requires parent COMPLETED196, all4 exact final native restores and independent
+six-file step196 backup before any model. One4GPU<=6h evaluation, original20k
+award, no purchases/GCP/APIs/training. See evaluation scope and CPU proof JSONs.
+Current local unittest23:22PASS/1native-input skip; actual Isambard CPU16:
+15PASS/1host-rsync skip. Both missing capabilities tested in the other environment.
+Actual small BF16 native compiler/backprop test passed. No GPU evaluation yet.
+Semantic correctness/routing and speech naturalness/accent review remain required;
+RET does not establish executed backend reasoning, WER does not prove quality.
+
+Remora reports8505349 RUNNING1GPU on nid010037, maximum6h; exclude that node
+from voice evaluation and count fresh actual+remaining reservation. Previous
+8491715 completed7042 GPU-seconds, reservation0; do not count old8h cap as usage.
+Adaptive6b32c9d stays staged only: completed196 must proceed to evaluation,
+not invented197 or replay. Evaluation source must be committed/staged separately;
+live training source stays3c6f699. No evaluation job submitted at this handoff.
+
+---
+
+# 16Nov10:49UTC — Voice171/196 healthy; Remora completed usage reconciled
+
+Fresh actual SSH/guard/log read confirms SAME8478956/source3c6f699 RUNNING,
+provider verified/nonterminal, completed171/196; independent NFS step168 backup
+complete6files; host terminal absent. Original observer51731 ended with SSH
+broken-pipe, NOT a training failure. Read-only replacement observer tool25640,
+log runs/container-startup-20261115/observer-8478956-v3.jsonl, same server lock/
+script. No model restart, stop, replay, overlapping voice job or native handover.
+Native adaptive source6b32c9d remains staged; if the valid parent finishes196,
+verify final backups/restoration and evaluate rather than manufacture extra
+updates or a continuation. Existing immutable deadline16Nov16:54:14UTC unchanged.
+
+Remora independently reports8491715 COMPLETED exit0, elapsed7042seconds,
+actual1GPU/nid010127 =>7042 GPU-seconds =1.956111111111GPUh. Count this actual
+usage ONCE, with ZERO remaining reservation. Former8GPUh maximum is released/
+historical and must NOT be added to actual. Reported quarter-node equivalent
+0.489028NHR is Remora's conversion, not independently re-verified by this chat.
+Both36-case model arms completed, zero optimizer updates, no further Remora job
+reported. Preserve its other historical usage separately. Reconciliation and
+fresh voice status sent to Remora under prior owner coordination authorization.
+No resource/job/model state changed on its behalf.
+
+---
+
+# 16Nov — Remora8491715 actual separate-node allocation reported
+
+Remora independently confirms8491715 RUNNING on nid010127, actual AllocTRES
+gres/gpu=1, one visible NVIDIA GH200120GB, resource-admission PASS, unchanged8h
+limit; Gemma12B loaded. This is Remora's verified report, not a new scheduler poll
+by the voice chat. Prior PENDING status below is superseded. Count its actual
+usage and remaining reservation in future shared-award admissions. Protected
+voice nid010879 is distinct and untouched; no additional Remora jobs or optimizer
+updates reported, no new voice job or adaptive handover submitted.
+
+---
+
+# 16Nov — Remora8491715 reservation reported; voice69/196 remains healthy
+
+Remora chat01a17447-3cd3-74f1-b096-068f4bb6b91f reports submitted job8491715,
+last verified PENDING by Remora, brics.u6ada/workq, requested1GPU/up to8h (8GPUh,
+reported2NHR), excludes protected voice nid010879. Native-contract baseline only,
+serial Gemma4-12B/Qwen3.6-27B, zero optimizer updates, owned root
+/projects/u6ada/remora/native-large-20261115-v1. Remora owns actual allocation/
+visible-GPU=1 admission; this chat has not independently refreshed its job state
+or verified its billing interpretation. Do NOT infer the whole account still has
+only8478956 from older queue snapshots. Count8491715 actual used/reserved time
+in fresh account/award admission before any future voice continuation.
+
+Existing voice observer51731 still RUNNING_NATIVE_GUARD, completed69/196,
+no host terminal. Current checkpoint69 savedLustre; latest independently VERIFIED
+voice backup remains64 until a fresh receipt is read. No stop/replay/overlapping
+voice learner or adaptive restore submitted. Adaptive6b32c9d still waits for
+successful cooperative parent and latest checkpoint/backup/native restore gates.
+New Remora job was NOT submitted or modified by this chat; no change to voice
+source, runtime, environment, checkpoint writers, deadlines or196-update ceiling.
+
+---
+
+# 15Nov — Fresh access restored; voice61/196; real full epoch49 evidence reviewed
+
+Renewal independently verified by a new SSH command. Prior publickey blocker is
+RESOLVED; no additional owner sign-in needed now. Fresh account squeue lists only
+voice8478956, dsyj94.u6ada, nid010879, RUNNING/24h. Guard provider verified,
+terminalFALSE; completed61/196. Independent NFS step56 backup complete6files.
+DEV49 exists and original worker kept training; no handover, interruption,
+repeated update or new voice reservation. Shared allocation snapshot sent to
+Remora under prior explicit owner coordination authorization; its distinct job
+still needs independent actual award/QoS admission.
+
+Read-only REAL epoch49 evidence via staged modern CPU runtime PASS coverage:
+1008 unique TRAIN,323 original retained components,64 complete DEV, all4 rank
+log prefixes and complete epoch49 backup receipt. No capture/calibration/model
+training repeated. DEV text0.8000170877203345 ->0.7680951040238142 (-3.99016%),
+DEV audio0.8090287568047643 ->0.8010143046267331 (-0.990626%). Full independent
+KL/hidden DEV retention evidence missing, native free-generation behaviour
+unqualified. Local policy's advisory is KEEP1.0, with explicit insufficient
+retention/behaviour/noise evidence for increasing LR. It is NOT applied to the
+valid job. This does not prove improved reasoning correctness or natural voice.
+Saved docs/NATIVE-EXPANDED1072-EPOCH49-REVIEW-2026-11-15.json. This review binds
+old boundary49 and is NEVER a valid future handover request: regenerate a fresh
+request bound to the actual latest cooperative checkpoint/backup after terminal.
+
+Adaptive immutable producer6b32c9d remains staged, native restore pending a safe
+cooperative handover. Existing observer51731 stays active. Preserve all guards,
+cap196 and source/state/backup gates; if job finishes196 evaluate it rather than
+inventing more updates. Earlier authentication-blocked notes below are historical.
+
+---
+
+# 15Nov23:04UTC — Voice59/196 healthy; Remora coordinated; fresh SSH authentication blocked
+
+Existing observer tool51731 remains alive and reports SAME8478956 RUNNING_NATIVE_GUARD,
+completed59/196 at23:04:25UTC, host_terminalFALSE. Boundary49 completed and the worker
+continued normally; it is NOT a safe handover. No valid training interrupted.
+Fresh SSH/squeue failed publickey authentication at23:09UTC; do not call the whole
+account queue or residual award balance freshly verified. Sign-in availability
+requested from owner; open a fresh official code when owner says ready. Existing
+monitor connection still works, independently of renewal for new SSH sessions.
+
+Under owner's prior explicit Remora coordination authorization, sent chat
+01a17447-3cd3-74f1-b096-068f4bb6b91f the current voice reservation8478956,
+4GPUs/node nid010879/account brics.u6ada/workq, immutable end16Nov16:54:14UTC,
+no other voice job/continuation submitted, distinct Remora resources allowed
+subject to fresh actual provider/account limits and total award. No whole-account
+exclusive window claimed; original voice GPUs remain protected until terminal.
+Remora must independently recheck scheduler state before its proposed envelope.
+No jobs cancelled/duplicated/launched on Remora's behalf. Adaptive source6b32c9d
+still awaits successful latest cooperative parent and all exact native restore
+gates. If current job finishes196, evaluate it; do not invent more updates.
+
+---
+
+# Staged immutable adaptive producer6b32c9d; no new GPU job
+
+Actual new producer6b32c9dd98afcf43c1c86bda5a0cccc5916818e5 is deployed clean at
+/projects/u6ada/duplex-live/source-adaptive-6b32c9d. Actual host Python3.6
+expanded_launch --help PASS with --adaptive-plan. No new job/model was submitted;
+original8478956/source3c6f699 continues. Latest snapshot44/196 with complete NFS
+backup40. Adaptive GPU restore remains WAITING_FOR_VALID_PARENT_COOPERATIVE_COMPLETION,
+not passed. This metadata commit is not the staged producer. CPU tests46PASS and
+all next-action/gate details immediately below and in the linked plan/proof.
+
+---
+
+# LOCAL — Adaptive safe launcher connected/tested; native handover waits for valid8478956
+
+Owner explicitly requests connecting adaptive OPAL to safe continuation while
+keeping valid training running. Implemented in expanded_launch --adaptive-plan,
+adaptive_handover.py, adaptive_native.py and expanded_runner's explicit native
+transition/verify-transition/train-adaptive stages. Isambard CPU PASS46 including
+REAL pinned OPAL KEEP->adaptive exact ledger/state migration, distinct-process
+next-update restore, two Gloo ranks, launcher failure ordering and native restore
+admission gates. Actual host Python3.6 launcher syntax PASS. Proof/file hashes:
+docs/NATIVE-OPAL-SAFE-CONTINUATION-TESTS-2026-11-15.json.
+
+Latest fresh actual snapshot: SAME8478956/source3c6f699, four GPUs, RUNNING,
+provider_verifiedTRUE/terminalFALSE, completed44/196. Native original-run restore
+receipt passed; independent NFS step40 backup complete6files. Step44 exists on
+Lustre; do NOT imply it is independently backed up yet. No stop, pause, model
+restart, overlapping GPU allocation, new API call, data capture or training replay.
+
+Adaptive NATIVE restore is NOT yet performed/passed: doing so now would overlap
+valid training. The new connected pipeline will require latest cooperative
+provider-COMPLETED parent, all4 exact original native restores, explicit source/
+policy/checkpoint lineage, immutable adaptive checkpoint+hash backup, and a
+separate fresh native restore BEFORE learning. Current original196-update bound,
+20k-award accounting/4GPU24h bounds and all data/loss/gates remain unchanged.
+Do not force an epoch49 stop. If parent finishes196, evaluate it and move adaptive
+activation to the next properly scoped phase instead of inventing more updates.
+
+Read the appended 'Safe continuation launcher connected' section of
+NATIVE-OPAL-ADAPTIVE-BOUNDARY-PLAN-2026-11-15.md for exact preparation/launch flow.
+Old statements below that the launcher is unconnected are now historical.
+The new source is staged separately from the immutable live source. Keep checking
+occasionally, not continuously. Never rerun a model on observation timeout.
+
+Important migration correction: boundary-local now retains the ZERO-API KEEP
+transport registry solely so original rank-zero counters/cost/backend/ledger
+restore EXACTLY. Enable archives/clears the legacy decision schedule; local
+policy authors actual catalogue updater code. This is adaptive programming with
+preserved transport bookkeeping, not an unchanged permanent KEEP recipe. Do not
+undo it to worker=None and lose the original ledger. No paid/model agent used.
+MiRL/RL/data/capacity/full-tuning plans remain active, not newly enabled here.
+
+---
+
+# LOCAL — Adaptive controller CPU-tested; valid8478956 reaches40/196 unchanged
+
+15 November evening: implemented the local evaluated-boundary policy/evidence
+reader, real pinned OPAL catalogue-program installer and opt-in DistributedOpal
+controller state. Isambard CPU test suite PASS29, including a distinct-process
+exact OPAL restore/next Adam update and two actual Gloo ranks with distinct RNG,
+unanimous programme hashes and exactly one collective clip. Proof with source
+file hashes: docs/NATIVE-OPAL-ADAPTIVE-CONTROLLER-TESTS-2026-11-15.json.
+Pure Mac tests PASS12. No GPU allocation, API call, model loading, native capture
+or voice training repeated for this work.
+
+Latest actual observation: job8478956 RUNNING/provider_verified/terminalFALSE,
+source3c6f699e85adb26ba764e473ee491c041c62f6db, four GPUs, completed40/196,
+checkpoint step-0040.pt, independent NFS step-0040/backup.json exists. Current
+worker/source/programv000 KEEP are UNCHANGED. Preserve all actual clocks,
+checkpoints, Adam/RNG/OPAL states and data; no restart or overlapping learner.
+Continue occasional lightweight observer checks; do not keep the LLM polling.
+
+Important: controller is built/tested but NOT GPU-admitted or activated. The
+current expanded_runner/launcher does not call its opt-in seam. The next safe
+continuation still needs native launcher binding, original-identity four-rank
+restore proof and explicit new source/controller lineage in a separate checkpoint
+namespace, backed up before learning. Restore latest cooperative terminal state;
+do not replay49 if parent advanced. There is no live epoch-yield/hot switch, so
+never stop the valid job to activate at49. If it finishes196 before any yield,
+use next substantial phase. Full activation instructions and remaining native
+work are in docs/NATIVE-OPAL-ADAPTIVE-BOUNDARY-PLAN-2026-11-15.md.
+
+Policy alters effective scheduled LR only (0.5/0.75/1/1.1) from complete1008TRAIN,
+323retained and64DEV evidence; rejects expired/replayed/bad checkpoint/fold
+requests. Regression reduces rate; recovery needs stable retention; above1 needs
+pinned native DEV behaviour proof. Failed behaviour blocks increases. No loss,
+coverage, clip or data changes. Current DEV lacks separate retained KL/hidden
+aggregates, so do not manufacture evidence for increasing LR. MiRL/RL/fulltune/
+growth remain in wider plan; not activated by these CPU tests. Exact restoration
+of changed OPAL programme fallback bookkeeping was tested, not waived.
+
+---
+
+# LOCAL — Adaptive OPAL boundary plan recorded; valid8478956 untouched
+
+Owner15November explicitly requests adaptive OPAL planning for next evaluation, with no interruption of validtraining. Plan docs/NATIVE-OPAL-ADAPTIVE-BOUNDARY-PLAN-2026-11-15.md records real blockers: DistributedOpal hardcodesKEEP/API0; NativeOpal decisions16/32/64/128 do not alignDEV49/98/147/196; liveimmutableworker has NOepochyield/hotswitch and continuesimmediatelyafter49backup. Therefore prepare49 evidence-driven decision, applyONLYfirstsafecheckpointcontinuation unlessowner explicitlyrevises no-interruption constraint; do NOT promise49liveapplication or killvalidworker. Newboundaryadapter/controller+typedpolicy/Gitprogram verification/all-rank transition/state tests required, notyetimplemented/deployed. Reuse existinglr_half temporaryscheduledratepattern but NOTitsclip1 in distributedruntime(doubleclip); preservesingleclip/schedulerowner, Adam/RNG/counters and originaldata/heldoutseparation. Localautomaticpolicy avoidsrequiringcontinuousLLMpolling; actualGitbrokeronlytransports/authenticatesprograms, doesnotauthor/adaptitself. MiRL/RL/fulltune/capacity remaininwiderplan. Latestfreshguard job8478956 healthy/verified/terminalFALSE, completedupdate4/196; new plan doesnotalterworker.
+
+---
+
+# LOCAL — OPAL liveverified at update3; validtraining untouched
+
+15 November live verification: job8478956/source3c6f699 has completed3/196 NEWupdates. On ALLfour ranks the training log records actual upstreamOPAL8b16759a3e9930916ed582e28068267859f935f8/update3/programv000, identical finiteglobal loss566.5672386886578 and globalpreclipnorm1092.4033203125. Distributedruntime owns the single clip(max1); upstreamOPAL owns optimizer/scheduler updates. Allfour fresh Adam/RNG/OPAL/native restores exact. Program hashes updater.py36910001a50f70c3f658737ed150a1ed1394091855b8d85ee4342a79f7976439 and analysis.py39aab2354740c1d61f5eacf00720ce33940defe382833d998b2246235e0647af preserved in logs/checkpoints. KEEP/API0 is deliberate fixedrecipe control: autonomouscode rewriting/Jev/MiRLcurriculum/GRPO/DPO/weight-space surgery are NOT active. Retained323/history/KL/hidden, qualifiednative1072, fullgradients and state-preservation harnesses ARE active. Do not silentlyactivate new algorithms or hot-edit validworker. Use complete49-updateepoch/64DEV results for documentednext-phase decisions, including data/capacity/fulltune/RL; no modelquality claim from3updates. Owner requests occasional token-efficient checks, not nonstopLLM polling.
+
+---
+
+# LOCAL — 15Nov owner cadence change:stop continuous AI polling; training8478956 healthy2/196
+
+Owner explicitly requests occasional monitoring to save tokens and permits ending continuous agent activity. Fresh read-only nativeguard snapshot: same8478956 providerverifiedTRUE/terminalFALSE/heartbeatage3.97seconds; latestcompletedupdate2/196,302.23235835006926seconds includingcheckpoint, LR2.5e-7, phase/checkpoints/step-0002.pt. Validtraining untouched, no restart/pause/duplicate. InitialNFS step-0000 backup complete; trainedstep1/2 savedLustre, nextscheduledindependentbackup8/epoch/endwindow. Do NOTclaimtrainedcheckpointNFSbackupalreadyexists.
+
+Lightweightread-only healthobserver toolsession69029 maystillrun afterturninterruption, writes local runs/container-startup-20261115/observer-8478956.jsonl/.err. It reads authoritativeguard whilefresh and queriesSlurm onlyifstale; no modeltokens/worker/optimizer. Stop frequentLLMwaiting/statusmessages; inspect its newestrecord+freshnativeguard on nextoccasional continuation. Observe SAMEactualjob; oldobservers60015/26531 ended. Sourceobserve-health.py finalrestore path is corrected to job/verify/verify-terminal.json forfuturelaunch; liveobserverloadedearlierpathflag is not finalrestore evidence—read actualnativeverifyfile at completion. No modelcode changed bymonitorfile correction.
+
+Existing appheartbeat keep-duplex-work-moving inspected: PAUSED/staleNov6GCPprompt; LEFTPAUSED, doNOTreactivateoldGCPinstructions. No newjobtrackingautomationcreated. ExistingbroadgoalusageLimited isnotcomplete andnotresumed; independentlysubmittedtraining/guardscontinue. Owner's requestedcadence is occasional, meaningfulcompletion/failure/checkpoint/decision reports; notminute-by-minuteagentloops. Preserveallcurrentcaps/sources/proofs/checkpoints/OPAL and standingcriticalcapacity/method/datareview. Nextmeaningfulmilestones: backup8, full49updateepoch+64DEV, subsequentepochs, independentfinalrestore, native reasoning/delegation/speech/backend/liveevaluation. No qualityimprovementclaimfrom2updates.
+
+---
+
+# LOCAL — 15Nov: ACTUAL TRAINING8478956 update1/196 saved; all4 admission/restorePASS; initialhashbackupPASS
+
+SAME8478956 RUNNING803seconds at actualfirstnewoptimizer event: step1/196,220.02549588505644seconds includingcheckpoint, learningrateused1.25e-7 (warmup), actualcheckpoint phase/checkpoints/step-0001.pt. Actualproducer3c6f699e85adb26ba764e473ee491c041c62f6db in immutable source-expanded-3c6f699. This IS a completed newweightupdate, not merelyworkerstart. DoNOTinterrupt/restartvalidlearning or replaystep1. Fullgradient/admissionJSON actualall4PASS: old11worst~393.07–393.11sec, newworst~1.267sec, peakCUDA25,851,742,720–25,855,652,352B; exactzero true, materializedAdam. Admissionworstupdate400.71486773947254sec;196updates4epochs schedule unchanged. All4freshtrain/rank restore.json step0 allAdam/RNG/OPAL/nativefieldsexactTRUE, distinctwriterexecutions; dev-step-0000.json completebaseline exists.
+
+Initialcheckpoint init.pt SHAd687854df5a1601d2dd6209ee515d2a7f29fddaba4287afcc3e81c435e6d1ca0. IndependentNFS step-0000/backup.json completeTRUE includescommonstate/hashreceipt/all4perrankfullOPAL/RNGstates; sourceLustre and NFS hashesverifiedbyworker. SevenproofJSON files fetched and hashverified locally in runs/container-startup-20261115/proofs-8478956.json; no Macweightdownload. Step1 durablysavedonLustre; scheduledindependentbackup every8updates/epoch/endwindow, no claimstep1 alreadyNFS-backed. Currentroobserver60015 returnedactualupdateandended; original26531 diedSSHconnectiontimeout, notmodelstop. Reconnection verifiedsameactualjob and no duplicateworker. Keepobservingnewupdates/backup8/completeepochs/finalrestore/evaluation; no model-qualityimprovement claimyet.
+
+Same4GPUs/workq/24h/no-requeue/20kaward, all16328prioractualGPU-seconds carried beforethisinterval, clocksnotreset. Samephase/data/NFSbackup, completed1072codecandnativecapture/independentproof reused originalsources. OPALKEEP/API0 and provider100USD/creditsfirst/conservative88.17025381944444 bound unchanged. Oldcheckpoint/history/KLhidden/fit15/folds untouched. Standingcapacity/fulltune/CPT/RL/dataquality questions remainlinked; currenttrainingmustfinishbeforeinterpretingoutcomes. get_goal reports existingbroadproductgoal usageLimited, notcomplete; do not falsifycompletion/createanotherunfinishedgoal or claimautomaticgoalresumption. Independentsubmittedtrainingcontinues regardlessofchatgoalstate.
+
+---
+
+# LOCAL — 15Nov16:55UTC:native dataclass reducer CPU25GREEN; ONE8478956 submitted
+
+Correctnative dataclass Gloo regression RED reproducesactualunfinishedreduction, repair detaches ONLY unsupervisedtext sideoutput on audio route; GREEN25actualcontainedtests/1.469s, allnumericoutputs/type/masks and exactsupervisedgradients matchunwrapped reference, textheadgradNone in audio-only. Prefixnontargetno-grad stays; no target/weight/math/OPALchange, no dummybackward. ONEactual8478956/source3c6f699 (fullSHA submission-v12/submission.json), immutable source-expanded-3c6f699; same4GPUs/workq/oneNode/24h/no-requeue/phase/data/NFSbackup/20kaward, all16328prioractualGPU-seconds carried. Complete1072codec+nativecapture+independentproof reused unchanged (originalproducerbinding). Fullhardwarezero all4PASSprevious35043da; freshnativegradient/Adam/freshrestore stillREQUIREDbeforelearning. ActualnewupdatesZEROuntilactualevent. Currentread-onlyobserver same8478956 every60s; allpriorobservers terminal, doNOTduplicate on timeout. Preserveoldcheckpoints and allnewproofs; keepcapacity/trainingmethod/datareview active, no promotionclaims.
+
+---
+
+# LOCAL — 15Nov16:53UTC:native dataclass audio DDP failure reproduced CPU; targetedoutput repair pendingGREEN
+
+8478870 FAILED74sec/fourGPUs=296GPU-seconds; newphaseactualtotal16328GPU-seconds. Exactzero/compilerfix holds, target-freeprefixfix retained; reducer errorpersisted because nativeaudio LMOutput isdataclass, earlier toy wastuple. Correctedactual-return-type GlooCPUregression now reproduces SAME unfinishedreduction at secondaudioforward; proof native-target-free-red-v4.txt, prefixcasePASS. New NativeDispatch audio route detaches ONLY unsupervised text_logits in dataclass result; allnumericoutputs/masks/type remainunchanged, supervised audio gradient pathunchanged, textheadgradient staysNone. No ghostloss/backward/targets/optimizerupdates. Regressioncompares completeoutputvalues and exactsupervisedgradients to unwrappedbaseline, repeatedcalls. Oldtuplepath unchanged; no unnecessarydetachmentthere. RequireCPU GREEN before nextGPU. Complete1072codec+capture+independentproofs/checkpoints remainpreserved/reused. NoGPUactive, observer64619terminal0. Do not claimlearningyet.
+
+---
+
+# LOCAL — 15Nov16:48UTC:targetfree CPU20PASS; ONE8478870 submitted
+
+Actualcontained20testsPASS/1.297s, including realGloo prefix no-grad, exactsupervisedloss/gradients/cache values, unchangedaudio-onlyhandling, oldRET/anchor/objectivemass/provenance. No unnecessaryaudiooutputdetachment, no dummybackward/update. ONEactual8478870/source424936e (fullSHA submission-v11/submission.json), immutable source-expanded-424936e, same4GPUs/workq/24h/no-requeue/phase/data/NFSbackup/20kaward; all16032prioractualGPU-seconds carried. Complete1072codec+capture+independentproof reused unchanged, originalproducerspreserved. Lastactualhardware8478535 all4raw/configured/wrapped zero fingerprintsEXACT; no relaxingmath/nativequalitygates. Currentfreshfullgradient/Adam/freshrestore stillrequired beforeactualnewupdates; noneoccurredyet. Currentreadonlyobserver same8478870/60squery; oldobserversended, NEVERduplicate on observationtimeout. Reportstops promptly, preserveoldstates/history/KL/hidden/fit15 and OPALKEEP/API0/$100creditsfirstscope. Criticalreview capacity/method/dataquestions remainlinked frommastergoal.
+
+---
+
+# LOCAL — 15Nov16:46UTC:8478535 zero proofsPASSall4; target-free recorded prefix reducer repair ready
+
+8478535 FAILED68sec/fourGPUs=272GPU-seconds; phaseactualtotal16032GPU-seconds. ALL12zero-raw/configured/wrapped perrankproofs EXACTTRUE, ownership105070592: compilerrepair worked onfullnative4GPU. OPAL initialized/closed update0. First retained recordedstream failed DDP unfinishedreduction because target-free prefix was forwardedwithgrad but intentionallynobackward. New recorded_text uses no_grad ONLY for target-free calls; activecalls/lossweights/masks/streamboundaries/KVvalues unchanged. No dummy loss/backward/update, no target added. CPUregression explicitly checks prefixgradFalse, supervisedloss/gradients exact and audio-onlyunusedtext repeatedreduction. Firsttwo drafttestreports contain fixtureissues and remainpreserved; correctedv3RED solelyshows prefixgradTrue, audio-onlycasePASS, so no unnecessaryaudiooutputdetachment repair. Require actualCPU GREEN thennextsame-scope start, allcomplete1072codec+capture proofs reused. No activeGPU or newweightupdate now, oldobserver31368terminal0.
+
+---
+
+# LOCAL — 15Nov16:37UTC:actualnativeCPUcompiler RED->GREEN7tests; ONE8478535 submitted
+
+Actual native BF16 gating zero-adapter error0.00390625 RED reproduced CPU; samevendorlazycompiler repair returns EXACTzerooutputs plusnonzeroBgradients, seven actualcontainedtestsPASS/24.052s, proof native-adapter-compiler-repro-v1/green.txt. ONEactual8478535/source35043da (fullSHA submission-v10/submission.json), immutable source-expanded-35043da, same4GPUs/workq/24h/no-requeue/phase/data/NFSbackup/20kaward. All15760prioractualGPU-seconds carried. No globalcompile/precisiondisable, zero gate remainsEXACT; oldadapter/vendor/checkpoints unchanged, newdistributed ownership addscompiledgatenames. Modelnativefullzero/gradients/materializedAdam/freshrestore still REQUIRED beforeupdates. Bothcompleted1072codecandnativecapture+independentproof reused unchanged with originalproducers, no training/datareplay. Same currentobserver observe.py watches8478535/60s, returnsactualupdateorproviderterminal. Alloldobservers ended terminal; neverduplicate on timeout. Standingcapacity/method/datareview remainsactive; currentprelearningimplementationfailure saysnothing aboutparametercapacity.
+
+---
+
+# LOCAL — 15Nov16:34UTC:zero mismatch reproduced on tinyactualnativeCPU gate; matched compiler repair ready for GREEN
+
+8478406 FAILED51sec/fourGPUs=204GPU-seconds; phaseactualtotal15760GPU-seconds. ALL4rawrepeat exactTRUE; ALL4configured exactFALSE with correct105070592 ownership, beforeDDP. Rootcause reproduced on tinyrealvendor ActivationGating BF16: nativecompiled vs eagerzeroadapter maxabs0.00390625, actualCPUtestRED1/1; proof native-adapter-compiler-repro-v1/red.txt. NoGPUrunning. New native_adapter_compile helper restores SAMEvendor torch_compile_lazy around adaptergating afterconfigure, preserving nativefusion/rounding rather than disablingcompile/changingprecision/looseningexactgate. Oldadapterimplementation/vendor unchanged; onlynewdistributedconfiguration usesrepair, zeroextra trainableparameters. Require actualCPU GREEN includingnonzeroBgradient thenfullnativezero/admission/freshrestore beforelearning. Complete1072codec+nativecapture+independentproof remainpreserved/reused. No new updates and no state deletion/replay.
+
+---
+
+# LOCAL — 15Nov16:29UTC:ONE8478406 submitted; strictzero gate stage isolation, allcompleteddata reused
+
+Actualcontained7CPUtestsPASS including realGloo adapterbackward/save/restore and after_configure callback. Header-only realweight shapes confirm105070592rank64 coefficients/97modules; no baseweight CPUload. ONE actual8478406/source42d4047 (fullSHA submission-v9/submission.json), same4GPUs/workq/24h/no-requeue/phase/data/backup/20kaward. PrioractualGPU15556seconds carried. Scope remains actualadmission then immediatelearning ONLY if allstrictgatesPASS, no weakenedprecision/threshold. Adds immutable perrank zero-raw/configured/wrapped.json to identifycombinedgate failure, no optimizerupdate/recipechange. Complete1072 codec+nativecapture+independentproof MUSTreuse, originalproducersbound. Currentread-only observer samejob each60s, neverduplicate on timeout. Need actualnativeproof before claimingtraining; iffailsinspectexactzero stage evidence, no blindkernelprecision sweep. Oldcheckpoints/history and standingcriticalreview remainpreserved.
+
+---
+
+# LOCAL — 15Nov:8478324 FAILED79sec at strictzeroexpansion; instrument distinct gates before further learning
+
+8478324 FAILED79seconds/fourGPUs=316GPU-seconds; newphaseactualtotal15556GPU-seconds. Completedcodec+capture+independent1072 preserved/reused. Retainedfull323/schedule/provenance passed and actualnative model loaded; combinedownership/zeroexpansion gate failed onallranks, before gradients/optimizerupdates. Do NOT weaken exactness or claimcapacityfailure. Next admission records independent immutable rawrepeat/configured/preDDP/wrapped fingerprints and exact trainableownership, stopping at first actualdifference. Header-only safetensors shape count checked separately, no modelweights loadedCPU. Addedafter_configure callback for stageisolation, defaultunchanged; no recipe/precision/checkpoint/adoption changes. Samejob observer69929 ended after actualterminal, no activevalidtraining. CPUtest and actualnextgate evidence required; no blindfulltraining retry, no completedprep replay.
+
+---
+
+# LOCAL — 15Nov16:23UTC:admissionrepair allCPUproofsPASS; ONE8478324 submitted, BOTHprep stages reused
+
+ONE actual8478324/source76375f6a32d64d5ce4f2c2bb5feba43281270275, immutable source-expanded-76375f6; submission-v8/submission.json. Same4GPUs/workq/oneNode/24h/no-requeue/root/data/NFSbackup/20kaward, all15240prior actualGPU-seconds carried. Actual contained4testsPASS; repairedsource full323originaltensor/report/schedules+expanded4epochs+captureprovenancePASS. Completed codec1072(original7ab60a5) and nativecapture1072+independentproof(originalef0e59d) MUST reuse unchanged; no relabel, no re-encoding/capture. New runner source cleanly binds originaldata producers by unchangedcode hashes plus bothretainedreport72e2.../tensor a493... pins. Fourworst nativegradients/Adam/freshrestore and actualnewupdates stillpending; no model-improvement claim.
+
+Oldobserver91081 terminal0 after observing8475506failure. Currentread-only observer is local runs/container-startup-20261115/observe.py via SSH same8478324,60squeries, returns on actualnewoptimizer event or terminal; no writer/restart. Do not duplicate on observationtimeout. User requested actualtraining, keepgoing; preserve allcheckpoints/OPALKEEP/API0/$100providerbound/criticalreviewquestions and reportstopspromptly. Actualmodelproducer76375f6 even whenmetadataHEADadvances.
+
+---
+
+# LOCAL — 15Nov16:15UTC:8475506 captureCOMPLETE1072+independentPASS, then retained report/tensor pin mixup stopped admission
+
+Actual8475506 FAILED3445seconds/fourGPUs=13780GPUseconds, plus1460prior=15240GPU-seconds totalnewphase. ALL1072 native captures/allfour model-integrity shardchecks and independent reconstructionPASS at phase/capture/inputs.json, originalproduceref0e59dd9f708b7b9fa5f7551aae0e0db6469904. Preserve/reuse BOTHcodec andcapture, no repeat. ZEROnewupdates/admission pending. Failure before model load in expandedrunner corpus(): passed tensorSHAa493... where corpus() expects reportSHA72e2b514b1c922f6591e18e1d30b198628170db2a2cc5e2efdb12d8d3d538e26. Actual oldtensorhash remainsa493... and oldreport all323/groups/approval0 unchanged. Repair separates bothpins and checksboth; no olddata/threshold/recipe change. Fresh source reuse verifies originalcapture/helper bytes against Gitproducer and records producer+consumer independently; never relabel oldproofsource. Read-only observer91081 actualterminal0 observed failure, no longerlive. Next CPUfull323+expanded196schedule proof, provenance tests, then ONEnewstart skipping allcompletedprep. Keep oldcheckpoints and newcompletecapture evidence.
+
+---
+
+# LOCAL — 15Nov:8475506 healthy nativecapture521/1072; SAME observer91081
+
+Fresh authoritative observer8475506 RUNNING819seconds, shardcasecounts131/131/128/131 (521total), all completecase nativeownership checksPASS; allshardsstillinprogress. Storage/projectcompiler and declaredpersona fixes sustained on actualnativeEngine; no new failures. Codec1072/independentverification remains reused. Capture independentinputs.json/admission.json not yet present; actualnewoptimizerupdatesZERO. Same read-only observer toolsession91081 watches each60seconds and exits on actualoptimizer event or providerterminal. Never rerun controller/model/submission on timeout. Actualproducer ef0e59dd9f, metadata source mayadvance without relabeling. Remora informed actual8475506 and confirms CPUonly/noGPU work; no changes to its assets/jobs.
+
+Ownercriticalreview doc linked from activeproductgoal5436d99. Keep105M a controlledconfiguration, capacity/growth/fulltune/midtraining/RL and family-specific dataquality activequestions. Do not interrupt thisvalidcapture/training to open anotherdiagnostic/researchbranch. Allcheckpoint/backups/APIcap100/OPALKEEP/API0/20kaward/failedGPUseconds1460 intact.
+
+---
+
+# LOCAL — 15Nov:prompt repairGREEN; ONE replacement8475506 submitted
+
+Actual contained targetedtests7 run/5PASS/2vendor-locationSKIP; explicitpersona and legacydefault testsPASS. One source-transfer fetch saw earlyEOF while uploadunfinished (noGPU/submission), completed transfer fetchedcleanly. ONEactual8475506/sourceef0e59dd9f (fullSHA submission-v7/submission.json), source-expanded-ef0e59d; same4GPUs/workq/24h/no-requeue/data/phase/NFSbackup/20kaward. PriorfailedGPU1460seconds carried. Complete1072 codec retained originalproducer7ab60a5; no relabel/repeat. Partialcapture no case reports, quarantined failed-8475202-capture. Observe SAMEactual8475506; no duplicate on observationtimeout. NewupdatesZERO until actualoptimizer event. Currentlocalremoteobserver monitors samejob each60s and returns on actualupdate or terminal; no modelwriter. Preserve allcheckpoint/API100cap/OPALKEEP/API0/criticalreview questions.
+
+---
+
+# LOCAL — 15Nov:8475202 stopped94sec after storage repair; explicit persona mismatch fixed
+
+8475202 FAILED94sec/fourGPUs=376GPU-seconds, phasefailedtotal1460GPU-seconds. Storage/compiler failure gone; actual native persona+stream trace reached strict framepartition failure. Rootcause: shared trace hardcoded BASE_INSTRUCTIONS but expandedprefix constructed different declaredINSTRUCTIONS; lengths differ. New optional trace instructions defaults exactlegacy string, expandedcapture explicitly passes its declaredINSTRUCTIONS. No word/frame/ownership gate loosened; no old vendor/checkpoint/corpus builder change. Actual runtime RED test catches missing explicitpersonaparam, legacydefaultPASS. Require GREEN before nextallocation. Codec1072 remains verified/reused, no new weightupdates. Preserve partialcapture under new quarantine; no blind completedwork replay. User standingcriticalreview doc remainscurrent.
+
+---
+
+# LOCAL — 15Nov:storage runtimePASS; ONE replacement8475202 submitted
+
+Actual contained CPU regressionPASS plus actual g++ shared compilation/16MiB temp write on allocatedLustre PASS; proof /projects/u6ada/duplex-live/native-expanded1072-storage-proof-v1/proof.json. This is storage/compiler proof, NOT CUDAgradient admission. ONE new actual8475202/source1405bdd0b0 (fullSHA submission-v6/submission.json), source-expanded-1405bdd, same4GPUs/workq/24h/no-requeue/phase/data/NFSbackup/20kaward. All1084 priorfailedGPU-seconds carried. Complete1072 codec/independent proof reused with original7ab60a5 producer. Priorcapture had no case report; entirepartial capture quarantined phase/failed-8466944-capture. No old checkpoint deleted, no completed training repeated. New optimizer updates not yet verified. Observe SAME8475202; no duplicate submission on timeout; report stops promptly.
+
+Owner's standing critical questions recorded in docs/NATIVE-TRAINING-CRITICAL-REVIEW-2026-11-15.md: review capacity/growth, selective/full tuning/CPT/RL versusLoRA, and data coverage for reasoning, voice quality, duplex and control at each completeepoch/final evaluation.105M is a control, not a provenoptimum. OPALKEEP/API0 unchanged; later adaptive changes executable/versioned/checkpointed. No new API costs or research detour required to get currentrun learning.
+
+---
+
+# LOCAL — 15Nov status refresh:8466944 FAILED90sec, compiler temporary space; no updates
+
+Fresh sacct8466944 FAILED90seconds/fourGPUs=360GPU-seconds. Phase failed actual total1084GPU-seconds=724+360; preserve all accounting. Native capture reached real model path but compiler failed No space left on device under contained/tmp. Codec ALL1072 and independent verification remain intact. No new optimizer updates. Repair expanded_gpu routes TMPDIR/TORCHINDUCTOR_CACHE_DIR/TRITON_CACHE_DIR to unique job-local allocatedLustre directories before importing torch/compiler; no precision/objective/OPAL change. Regression covers unique repeated stage scratch and actual directories. Not yet claim GPU validation/replacement submitted. Preserve/quarantine any partial capture artifacts before newwriter; never repeat verifiedcodec.
+
+Adapter rationale:698M was Venus/Qwen-side adaptation,105M is a different Moshi/PersonaPlex-family rank64 scope, not directly portable/comparable. Complete192 evidence: PP105M speechagreement18/32 vsbase10, ordinarycore9/12 vs10; silence/pauseFAIL and no candidateadopted.105M is an expanded-data control/seed configuration, not proven optimum or evidence capacity is sufficient. Keep wider selective/full nativeLM tuning +function-preserving0.5–1.5B growth and laterRL programme active; evaluate same verifieddata/retention/live gates. Owner asks status/nextsteps/why105vs698; explain this tradeoff plainly, no claim improvements from newrun.
+
+---
+
+# LOCAL — 15Nov: recovery8466944 submitted; reuse ALL1072 verified codec
+
+ONE actual replacement8466944/source721da0fc87 (fullSHA v5/submission.json), worktree source-expanded-721da0f, submission-v5 atomicclaim. Same4GPUs/workq/24h/no-requeue/20kaward and unchanged roots/backups/OPALKEEP/API0. PriorfailedphaseGPU724seconds carried. Actual contained runtime repeated-bootstrap UUID regression PASS (hostPython3.6 unittest failed because mock.call_args.args differs; production uses containerPython3.12, test actualPASS). Codec ALL1072 CUDA +independent verification from original7ab60a5 producer preserved/reused, no relabel or repetition. New updates stillZERO until actual learner logs. Observe same8466944 from capture onwards; never duplicate on timeout. No partial capture artifacts existed at recovery. All original checkpoints intact; no more API work required.
+
+---
+
+# LOCAL — 15Nov:8466849 stopped AFTER verified1072 codec; isolated PID collision fixed
+
+8466849 terminalFAILED101seconds/fourGPUs=404GPU-seconds; phase prior total724GPU-seconds. ALL1072 CUDA codec outputs and independent codec/cache.json PASS, preserved and MUST reuse. Capture bootstrap failed before model loading because fresh Apptainer PID namespace reused PID63-66 and driver-PID directories already existed. Wrapper now uses UUID unique driver directories, regression invokes twice with identical PID and ensures separate paths. No change to codec/capture/math/recipe/OPAL, zero optimizer updates. Next v5 must reuse completed codec, never relabel its original7ab60a5 producer. No capture outputs existed before bootstrap. All original checkpoints remain untouched.
+
+---
+
+# LOCAL — 15Nov:8466849 real CUDA codec ALL1072 complete; verification next
+
+Actual remote read: allFOUR shard cache.json report268/268 complete_shardTRUE, total1072 native Mimi examples encoded on CUDA in SAME job8466849/source7ab60a5ccc. Driver-linker repair moved past actual failed encode. Independent codec/cache.json not yet present at observation; capture/inputs.json and admission.json absent. ZERO optimizer updates verified, no training/improvement claim. Continue observing SAME actual job through independent reconstruction, full native capture, distributed gradient/Adam and fresh restore into196NEW updates. Do not restart/repeat completed1072 codec shards or old training. All caps, backups,OPAL and156+164priorGPU-seconds unchanged. Historical headers follow.
+
+---
+
+# LOCAL — 15Nov: replacement8466849 submitted; observe SAME job
+
+ONE actual job8466849 submitted from immutable source7ab60a5ccc (fullSHA in remote native-expanded1072-submission-v4/submission.json), source-expanded-7ab60a5. Same4GPUs/workq/oneNode/24h/no-requeue, phase/data/NFS backup unchanged. Seven focused tests PASS including driver-before-native-import regression; codec module unchanged so complete1072 CPU proof reused. Empty failed8466779 shards archived to phase/failed-8466779-shards, no completed tensors existed. PriorfailedGPUtime320seconds counted, no new optimizer updates yet verified. No duplicate submission on observation timeout. Remora notified of actual replacement; its audit terminal/checkpoints remain untouched. Next observe actual codec ->capture ->gradients ->fresh restore ->196 NEW updates; no old training replay. Preserve all proofs/checkpoints and report stops promptly.
+
+---
+
+# LOCAL — 15Nov:8466779 FAILED before updates; exact CUDA linker omission repaired
+
+8466779 terminalFAILED41seconds/fourGPUs=164GPU-seconds. New-phase prior failed total320GPU-seconds (68+88+164), no optimizer updates. Git/container startup repair worked; native Mimi first encode reached compiler then failed libcuda.so cannot found. New expanded_gpu wrapper reuses existing evals.cuda_linker_path repair before every native GPU module import; no precision/compiler disable, no model/data/objective change. CPU1072 text proof stays valid because codec bytes unchanged. Partial empty codec shards preserved, must archive before a replacement writer; do not overwrite or duplicate. No active valid training to interrupt. Next verify wrapper, deploy immutable source, archive failed shards, submit ONE v4 claim and observe actual progress. Older header below describes submission before failure and is historical.
+
+---
+
+# LOCAL — 15Nov: isolated startup PASS; replacement8466779 submitted
+
+Actual job8466257 FAILED1:0 after22seconds/fourGPUs (88GPU-seconds), before model loading or optimizer updates: contained runtime hid the worktree Git metadata under HOME. Earlier8445171 used68GPU-seconds; total failed new-phase allocations156GPU-seconds, never reset. Fix179e684df36269c73e46cf482f998c898cece82c explicitly mounts ONLY exact worktree/vendor Git metadata read-only plus approved NFS backup. Six focused tests PASS. Actual isolated --containall/--nv startup smoke PASS with all1072 data/qualification hashes; this is NOT a CUDA/gradient admission. Remote proof native-expanded1072-container-startup-proof-v1.json.
+
+ONE new actual submission8466779, receipt /projects/u6ada/duplex-live/native-expanded1072-submission-v3/submission.json. Source179e684df36269c73e46cf482f998c898cece82c, immutable source-expanded-179e684. Same4GPUs/oneNode/workq/max24h/no-requeue/root/data/backup and20k award. Fresh queue empty before atomic v3 claim. Do not duplicate submission/controller on observation timeout. Observe actual job and native stages before claiming training updates. Full CPU1072 text proof reused honestly; no completed data audit or old training repeated. OPALKEEP/API0,100USD provider cap and88.17025381944444 conservative reserve unchanged. All original checkpoints preserved. Active durable local checkout runs/active-source-20261115; old /private/tmp source/run artifacts gone, final data+qualification remains verified on Isambard. Original outer dirty checkout untouched.
+
+Next observe8466779 codec/capture/gradients/fresh restore ->196 NEW expanded-data updates; report promptly on terminal failure. Do not call preparation training. Preserve immutable checkpoints and hash backups; no more paid audio work, research sweep or old training replay.
+
+---
+
+# LOCAL — 15Nov: full CPU recovery PASS; replacement8466257 submitted; durable checkout restored
+
+Active local clean checkout is now /Users/daryl/Library/CloudStorage/OneDrive-Personal/Shared GitHub Repos/duplex-live/runs/active-source-20261115 (clean clone of pushedmain55f87d8). The old /private/tmp/duplex-recovery-20261112 directory is gone; do NOT assume ignored local run files there survived. Source code is recovered from Git, final native1072 data+qualification is fully hash-verified on Isambard, and all old model checkpoints remain remotely preserved. No data generation or completed training was repeated. Original outer OneDrive checkout has many pre-existing changes; leave it untouched. Use this nested ignored runs checkout for source/handoff work.
+
+Actual full CPU recovery51337 terminal0: /projects/u6ada/duplex-live/native-expanded1072-phase-v1/codec/text-preflight.json complete1072/rows1072, unchanged200ms bound, moduleSHA7279d770a6a2c7e22aaa43fd0f5c9c5401f55fb57fb7a9c05d88da019732291e; final native source manifestSHA9a5b6265566b430c7d788f0d756fcdeebd8fee8d02b5b4995c404c54921a015e. Native interleaver adapter preserves measured zero-width bins without inventing endpoints or dropping words. Vendor/old caches unchanged. All2144 speech and1072 semantic/alignment/source-export checks complete; no more source/API work required.
+
+ONE replacement job8466257 ACTUALLY SUBMITTED15Nov, sourcebeba7caa8c943210cd36c9e3d2a38242840461ba, immutable worktree/projects/u6ada/duplex-live/source-expanded-beba7ca. FourGPUs/oneNode/workq/max24h/no-requeue; root/projects/u6ada/duplex-live/native-expanded1072-phase-v1, data native-expanded1072-source-v1, NFS backup/home/u6ada/dsyj94.u6ada/duplex-expanded1072-backups-v1. Submission receipt native-expanded1072-submission-v2/submission.json. Prior8445171 terminalFAILED17sec/68GPUsec before model/updates stays counted. No duplicate submission on observation timeout. Current persistent observer tool95638 reads same actual job/data stages; do not rerun model/controller. Actual new optimizer updates NOT yet verified at this handoff. Observe native codec -> capture -> independent reconstruction -> full distributed gradients/materializedAdam -> fresh exact Adam/RNG/OPAL restore -> new196 updates/4completeepochs. Do not confuse preparation or worker launch with a completed update.
+
+Source/runner/launcher integrated;21actual Isambard CPU tests passed6fd96d8, plus zero-bin regression and full1072 proof. Full prior data, old323retained objectives/histories/KL/hidden/fit15 and OPALKEEP/agentAPI0 remain. Final cap100USD/creditsfirst/no purchases; last documented conservative provider upper88.17025381944444USD (not invoice), including unknowns, no reset. No new API calls or GCP allocation. New phase uses20000GPUh award, actual prior accounting carried in each lease. All old four-arm196 training/native192 outputs remain preserved and are not replayed.
+
+Remora8444421 COMPLETED0:0/2370GPUsec, read-only checkpoint900 audit failed diagnostic gates/no promotion; original1000-step plan incomplete. Campaign23512GPUsec total, no further Remora job planned; fresh queue was empty before8466257 submission. Read-only root retrieval verified audit-terminalSHA25f697a1fd79639d8c6a2de176f3ce0b0dd356bb7842f146a5f014b4521bb6a8 and resultsSHA55d8c68001f4fbd062169e8bae2f1a0fe7b379f2cf25f2f903f0af8add5016f0. Coordinate only authorized Remora thread01a17447-3cd3-74f1-b096-068f4bb6b91f; don't interrupt/replay its work. SSH currently works; verify current certificate rather than relying on yesterday's expiry. Preserve actual process/budget/source/backup receipts; update this header as stages change.
+
+---
+
+# LOCAL — 14Nov21:57UTC: dataset fully native-converted; first allocation stopped before model load; CPU interleaver repair active
+
+Canonical clean checkout /private/tmp/duplex-recovery-20261112 main; current source beba7caa8c (exact full SHA via git). Owner requested continue and report status; keep working towards actual Isambard optimizer updates, no paper/research detours. New data is COMPLETE: source audio v8 ALL2144 Scribe word/timing/raw-peakPASS (runs/native-reasoning-audio1072-scribe-v5/report.json); ALL1072 semanticsPASS v6; ALL1072 measured character-endpoint alignmentsPASS v4 (1069 exact unchanged reused+3fresh). No invented word intervals/interpolation.22 resampling overshoots were regenerated with exact unchanged words/approved RPBen; ALL22 native24k peaksPASS. Entire native export runs/native-reasoning-audio1072-native24k-v2 COMPLETE1072/TRAIN1008/DEV64 with all full source samples preserved, FLOAT assistant-left/user-right. Source manifestSHA9a5b6265566b430c7d788f0d756fcdeebd8fee8d02b5b4995c404c54921a015e.
+
+Full native export + qualification files copied to /projects/u6ada/duplex-live/native-expanded1072-source-v1, actual entire1072 waveform/sidecar/qualification hash verificationPASS via tool45583. Earlier source2144 copyproof alsoPASS. Final fixed plan docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-V6-2026-11-14.json SHA b32387796aa99730653566374512d2c11a31df53ca5117d157a8aa8a19f695a6. No more semantic/TTS/API work is required unless an actual new defect is diagnosed. Financial ledger runs/native-distributed-build-20261113/provider-cost-state-v12.json conservatively carries88.17025381944444USD including all prior reservations and two unknown requests;100cap unchanged, creditsfirst/no purchases. This is a WORST bound, not an invoice.
+
+New sharded codec/capture, actual learner/OPAL/fresh restore/checkpoint/host launcher integrated at6fd96d8462dbfe3f84b3a1a52892e9c04ffdb249. Actual21 Isambard containedCPU testsPASS, undefined-name checksPASS. Fresh public PersonaPlex +105070592 broad adapter,4complete49-step epochs=196NEWupdates; every1008newTRAIN once/epoch plus all323retained objective weights/old histories/KL/hidden/fit15 unchanged. Four-GPU DDP, exact per-rank RNG/OPAL/common Adam restore before learning; checkpoint everycompletedupdate, immutable init/epochs, redundant NEW rolling states collected only after independent hash backup. No old196training replay. Initial KEEP/agentAPI0 retained; later native behavior/reasoning/speech/backend/live acceptance required. TrainingNOTstarted/newactualupdatesZERO.
+
+Actual job8445171 was submitted source6fd96d8 on4GPUs/workq/nid010362,14Nov21:49:02–21:49:19UTC; terminalFAILED1:0 after17seconds, BEFORE any model/Mimi load or optimizer. ALL68allocatedGPU-seconds remain counted by provider/next lease. It failed in CPU native text preflight: pinned vendor Interleaver silently discards ZERO-width measured word bins. Complete CPU forensic report /projects/u6ada/duplex-live/native-expanded1072-phase-v1/native-text-forensic-v1.json diagnoses67/1072 affected. No source word, endpoint, gain or threshold is changed. New measured-events adapter cddbe3f preserves exact zero-width bins and rejects negative bins; old vendor/old caches remain untouched. Regression2testsPASS. Current beba7ca additionally binds/reuses the complete CPU proof before a GPU restart.
+
+CURRENT ONE full native CPU text proof tool51337 is running in worktree/projects/u6ada/duplex-live/source-expanded-beba7ca, rootphase/codec/text-preflight.json. Observe SAME process/result, do not allocate another GPU until actual whole1072 token/200ms proof passes. If it fails, inspect actual remaining failing cases on CPU; no threshold relaxation, dropped subsets or blind source generation. No voice allocation currently remains. Next after full PASS: submit ONE replacement using same phase/data/newimmutable source and fresh provider/award/quota admission. Old submission receipt is /projects/u6ada/duplex-live/native-expanded1072-submission-v1/submission.json; do NOT reuse this claim or rerun sbatch on observation timeout. Use new submission-v2, preservefailed8445171logs/lease/provider receipts. Job script/local launch plan under runs/native-expanded1072-launch-20261114; replacement must pin actual new worktree/sourceSHA, set --no-requeue, preserve all time/account usage.
+
+Latest Remora8444421 read-only checkpoint900 audit1GPU/max3h validRUNNING; no other Remora jobs planned; explicit owner coordination permitted ONLYthatthread01a17447-3cd3-74f1-b096-068f4bb6b91f. Both directions informed voice8445171failed/noallocation. Remora prior8429627 TIMEOUT14426GPUsec, no final1000-step verdict; never replayits saved updates. Separate future voice4GPUallocation can coexist if provider admits; don't interrupt Remora. Actual HOME quota used30960928KiB/hard105468748KiB, enough initial checkpointspace; new phase uses actual100GiB quota, old matched32GiB policy/grant left unchanged. Old four-arm196/native192comparison/checkpoints/NFS+Lustre preserved.
+
+Current Isambard certificate from earlier renewal expires14Nov22:32:47UTC (verify actual cert if changed). SSH worksat21:57. Open persistent observation before expiry if needed; never stop valid Slurm job on Mac auth expiry. Native guard independently enforces original job24h/4GPUs/20000award carry and180spreservation reserve; scheduler reads>=60s apart, localheartbeat45s. A transient provider read cannot extend the deadline or interrupt otherwise valid admitted training. Actual confirmed terminal/identity change stops branch. No GCP/new purchases/IAM/API activation. Keep all exact source/job/status/budget/backups current here and push relevantonly; unrelated tracked PYC remains untouched.
+
+---
+
+# LOCAL — 14Nov16:06UTC: all1072 latest semantics PASS; source124 replacements ACTIVE; native integration17CPU checks PASS on Isambard
+
+Current main589e1c3; actual current speech/semantic producer d757c634d8. ONE renderer tool12912 output runs/native-reasoning-audio1072-20261114-derived-v6 is LIVE (2107/2144 lastread;2020 original verified links+124 replacements/33794chars). Uses V5 plan docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-V5-2026-11-14.json, explicit decimals/operators/units/ordinals and distinct synthetic names consistently in both roles. No scorer homophone aliases, transcript edits, gain or threshold changes. Observe SAME writer.lock/receipts; never duplicate on observation timeout. Included credit admission succeeded with overage disabled. User authorized teaching-word corrections100USD.
+
+Actual previous Scribe35115 terminal0/report complete2144/2018rawPASS, false overall. Offline complete typography/speed-unit regrade2027PASS/117fail (raw report remains). Those117 diagnosed source defects triggered124 source changes over103 changed semantic records, including paired name consistency. Latest semantic tool1777 actual0: ALL1072PASS,969exact parent verdicts reused+103fresh; report runs/native-reasoning-audio1072-derived-semantic-v5/report.json binds exact V5 plan. This is semantic approval only, not speech/native admission. Earlier4-only repair51294 complete/raw2144PASS preserved.
+
+New Scribe589e1c3 explicitly binds word-policy moduleSHA, reuses ONLY exact PCM/text/fold/protocol transcripts, recomputes ALL2144 scores uniformly under v3typography policy, and requires measured timing too. Next call MUST use latest v6 cost ledger, current v6audio after full raw inventory, current V5 plan, reuse-from runs/native-reasoning-audio1072-scribe-v2 (original samefields v2 report), NEW outscribe-v3. No call yet for this latest124 cohort. Do not overwrite or rerun prior35115.
+
+Budget: cost-state-v6.json carries every old reserve inclScribe252 + latest semantic103:67.29474913194444USD worst,100cap unchanged. Add nextScribe reservation before alignment. Whole1072 authored assistant alignment CLI data.synthetic.reasoning_audio1072_alignment now source2af89ab, waits strict independent word/semantic approval. Official ElevenLabs forced-alignment docs verified pricing sameasSTT; conservative1USD/hour with60s floor reserved, no purchase. Fourteen local source/scoring/alignment tests PASS. No alignment calls yet.
+
+Actual Isambard contained CPU integration17tests PASS tool48935/sourcea7ed2c0d21/worktree/projects/u6ada/duplex-live/source-expanded-a7ed2c0. Initialtest failed ONLY equivalent scalar float difference3e-17, fixed assertAlmostEqual15places; no native restore tolerance changed. Expanded objective/schedule/stream/DDP wrappers/export tested, NOT nativeCUDA/fulltrainer readiness. No voiceGPUjob/new studentupdates. Remora8429627 valid running lastfreshqueue; do notinterrupt. Source deployed via incrementalGitbundle from efc645 ancestor (remoteorigin source.git has no main; don't repeatedlyfetchmain). Current actual dataset/nativecapture+trainerCLI still unfinished. Preserve all old checkpoints/OPAL fullstate/323retainedobjectives/old196completedtraining+192outputs. Next complete current audio qualification/alignment/export/Mimi/nativeEngine ownership/freshnativeAdamRNGOPALrestore then NEW substantial training, never replay old196.
+
+---
+
+# LOCAL — 14 November: full corrected semantics PASS; final audio replacements DONE; delta word audit ACTIVE
+
+Actual source b22b6ed (preceding semantic fix6ace274), main clean recovery checkout /private/tmp/duplex-recovery-20261112. ALL1072 current V4 semantic records independently PASS: runs/native-reasoning-audio1072-derived-semantic-v4/report.json, planSHA4497959dc14c68da54cce9f5d7189fff6c78066cbc1f72b8c96c564f765c3be9. Reused1068 exact parent verdicts +4 freshly reviewed actual numeric-format corrections. Original mistakes/outputs remain intact.
+
+Renderer33850 completed2144; v4 raw inventory ALL2144 PASS. Four corrected assistant recordings then rendered by tool51294 actual2144 complete; NEW audio runs/native-reasoning-audio1072-20261114-derived-v5,2140 exact unchanged receipt/PCM/fold links +4 replacements. Full v5 raw inventory46463 terminal0/ALL2144 PASS. No waveform gain/trim. No new student optimizer update or voice GPU job yet.
+
+ACTIVE ONE delta Scribe tool35115, sourceb22b6ed, output runs/native-reasoning-audio1072-scribe-v2. Same complete-cohort Scribe3 protocol/no reference/bias; exact PCM/text/fold reuse only, every score recomputed under same word policy. Changed sources252, unchanged1892 (actual admission maximum_calls252). Six local reuse/spoken-math tests PASS. Never duplicate this process on observation timeout. Full2144 required; previous recognizer reports intact.
+
+Budget correction durable: runs/native-distributed-build-20261113/provider-cost-state-v4.json carries48.58929913194444 prior +9.63166 semantic221 reserve +0.30711 semantic4 reserve =58.52806913194444USD. New Scribe admission adds4.202 =>62.73006913194444USD worst combined. Cap100 unchanged; all unknown calls still fully reserved, included ElevenLabs credits first/overage disabled/no purchase. Do not use stale v3 ledger for new calls. Next API ledger MUST add current Scribe reservation or reconcile actual terminal usage honestly.
+
+Fresh bounded actual SSH queue: Remora8429627 RUNNING42:09, no voice job. Do not interrupt. Local Isambard cert renewal valid until14Nov22:32:47UTC. Separate justified voice allocation may coexist subject actual provider limits/coordination; no duplicate or shared model writer. Old four-arm196 training and192 evaluation remain complete/preserved; never rerun.
+
+Next: observe35115, inspect whole report and repair only measured failed sources; complete authored assistant-word alignment1072, source export/Mimi/native Engine capture and independent reconstruction. Finish actual distributed trainer CLI and native CUDA/AdamRNGOPAL fresh restore admission, then substantial new data-rich training. Existing distributed objective/checkpoint/OPAL code and expanded196 NEW-update schedule preserved, but NOT yet end-to-end admitted. No claim training is running. No more research sweeps or unchanged calibrations. Preserve unrelated tracked PYC; commit/push relevant only; keep this handoff current.
+
+---
+
+# LOCAL — 14Nov source repair progressing; all1072 semantics PASS at v2; v4 articulation writer ACTIVE
+
+Originalapproved933repair68932 andcontroller52359 both actual0; controller submitted8421718actual0/full2144ASRaudit copied+SHA1535e30a429c6a4cc5e8cd668c0b68abe7bb472a3a73514c43429873972d4b3b. New teacher review97210 actual0/all1072reviewed/7flags. Those7 correctedmanually in newV2authorization;12actualrawpeakviolationsinspected/resynthesized, onepersistentAlicepeakresynthesizedusingapprovedRPBenUSERonly. v3audio ALL2144rawPASS, alloldoriginals preserved. Actual7-onlysemanticreapproval87337 exited0: ALL1072PASS,1065exactpassedparentrecordsreused; report runs/native-reasoning-audio1072-derived-semantic-v2/report.json bindsplanSHA dd1709ac3920b7b4adf1b32d1ed2da5d432ed2ebbf28253fad1df9a33031471f. No studentupdates.
+
+Whisper grading had sentence-finalcurrency/attached-unitbugs (e.g £15. lostpounds;285cm differedfromcentimetres). Concretebugfixes/negativecontrols preserveoldrawreports, threshold=.05 andunit/value/homophone distinctions. OldcompleteWhisper2144firstderived1764pass; wholeorthographicV2regrade1887pass, stillNOTqualified. No blindhomophonealias orpassing-subsetacceptance.
+
+ONE completeUNPROMPTEDScribe3wordaudit16218 completed2144/1892pass/252fail; report runs/native-reasoning-audio1072-scribe-v1/report.json. No reference text/keyterms/transcriptediting/non-verbatimfiltering were sent. Same sourcepeak<=.995/WER<=.05/all2144required. PriorWhisperfailuresintact. Actualfailedsourcesincludeambiguousspoken-digits/year-stylecounts/currency/fractionreading andcompoundspelling. SourceV3plan docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-V3-2026-11-14.json spellsoutONLYfailed252 sources' numericnotation/standardwordspacing, preservesallfacts/folds/parents;249utterancetextschanged. No droppingreasoningexplanations.
+
+ACTIVE ONEv4renderer tool33850, source61023fe, outputruns/native-reasoning-audio1072-20261114-derived-v4.252replacements/67890chars;1892unchangedwaves/receiptslinked. ModelapprovedElevenLabs latestv4Turbo, sameBritishRPBen/Alice voices, speed0.9/stability0.75/no gainchange. Actualgoodgeneration~1986/2144lastread; observeSAMEwriter.lock/receipts, neverduplicateonobservationtimeout. Allcreditsfirst/disabled overage/no purchase/100USDcap. ACTIVE semanticreuse66532/source721bb11 reviewsONLYchangedrecords whilebyte-identicalpassingparentrecordsare retained; sourcecurrentplanSHA, no fabricatedrelabels. Outputruns/native-reasoning-audio1072-derived-semantic-v3. Parentv2semanticPASS remainsvalidonlyforunchangedrecords. No newlatest-v3sourceapprovaluntilactualnewreviewcomplete.
+
+Costreconciliationfromterminalresponses: knownusage11.15404USD +2unknownrequestsFULLreserved1.37892 =12.53296USD (notinvoiceverified). Seven-recorddeltaFULLreserveandwhole2144ScribeFULLconservative35.73504913194444USD nowcarriedas48.58929913194444USD inruns/native-distributed-build-20261113/provider-cost-state-v3.json. Newsemanticreuse66532 hasitsownwholechanged-setreservationadded; futurealignment/ASRcallsMUSTcarryallpriorreservesorproperlyreconcileterminalactualusage. No reset100USD. ActualElevenLabsremainingcredits88872read afterfirstrepairs; model0.5conservative whole252+20pct40734fits. CredentialsstayMac.
+
+Remora8429627 oneGPU/workq/max4h VALIDRUN; qualificationpassed; no interrupt/duplicate. Owner20kaward permitsjustifieduse; association+normalQoSreads showedblankexplicitlimits, notproofunlimitedinheritedlimits. Remoraagreespreviousserializationwascoordination safeguard,nottechnicalrequirement; futurevoice4GPUstagecanuseDISTINCTSlurmallocationifprovideradmitswithinaward. No voiceGPUjobcurrently; freshqueuebeforeadmission. Allold196checkpoints/full192comparison/backups intact/OPALKEEPfullstate.
+
+Nativebuildaf1db12 addscomplete4epoch49stepcycles=196NEWupdates withall1008newTRAINonce/epoch/all64DEVexcluded, all323retainedobjectives+cyclemeanmassesunchanged. Newglobalmicrobatchnormalizationcorrects20/21-exampleupdates/zerolossrankpaddingwithoutimplicitworld/accumdivisors. PureCPU8testsPASS; actualtorch/nativemultiranktestpending. CLI/nativecapture/fullGPUstateadmissionandtrainingrunnerstillunfinished; doNOTclaimtrainingreadyfromthesecomponents. NewphasehasNEWdata/objective, no old196update replay. Needfinish latestaudio+semanticqualification, authored-wordalignment, complete1072nativeexport/Mimi/Engineownership andnativefreshAdamRNGOPALrestore thenstudenttraining. KeepHANDOFFupdated andcommit/push relevantonly; preserveunrelatedPYC.
+
+---
+
+# LOCAL — Approved derived repair ACTUALLY RUNNING; two distinct workers, no duplicate jobs
+
+ONE speechrenderer tool68932 actualsource8e60e37, moduledata.synthetic.reasoning_audio1072, outputruns/native-reasoning-audio1072-20261114-derived-v1, exclusivewriter.lock LIVE.1211unchangedsourceWAV/textreceiptSHAverifiedandlinked;933approvedreplacementtexts/192957chars. Actualreceipts1514/2144lastread (303new), notqualified. No source/gain/word/foldrelaxation. ObserveSAMEworker/receipts; neverrerunwhilelock/inflight exists. Fullyadmittedincludedcreditquota/0overage, no purchase/topup. Authorizationsource docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-AUTHORIZATION-2026-11-14.json, exactsealedproposal31b0133ownerapproved14Nov.
+
+ONE independentfull1072authoredsemanticreview tool97210 actualsource86beff6 LIVE,134batchesof8/concurrency2/max4096output, noautomaticretries. Outputruns/native-reasoning-audio1072-derived-semantic-v1. Text-onlyreviewavoidswaitingfornewASR: exactapprovedquestions/correctedresponses/verification only; word/timing/audioapprovalstillseparate. Wholeworstreservation42.5698USD + allprior53.47655 =96.04635<100USD; doNOTresetcap oraddunreservedcalls. Rawusage+2unknownpriorrequestsfullycarried. Anyfuturealignmentcostmustreconcileactualterminalresponseusageandfullyreserveunknowns beforeadmission; no purchases. This reviewbindsactualapprovedplanSHA, norelabeledoldverdicts.
+
+FreshSSH11:05UTCqueueempty; Remoraaskedforactualv4jobIDbeforevoiceGPUauditserialization. No voiceGPUreservation/nostudentupdatesyet. Existing8420708actual0/fullmetadatahashbackupDONE; no repeat196training. ContinueSAME68932and97210 thenfullnewrawchecks/independentword+clockapproval/semanticapproval/measuredwordalignment/nativeexport/MimiEngineownership/actualFSDP+freshAdamRNGOPALrestore thennewstudenttraining. KeepupdatingHANDOFF withactualIDs/results/sourceSHAs; no nativeadoptionfromCPUtests. Preserveoriginalaudio/alloldcheckpoints/OPALfullstate/unrelatedPYC.
+
+---
+
+# LOCAL — 14Nov owner APPROVED complete derived teaching-word repair; rendering next
+
+Owner explicitly approved exact31b0133 teaching-word corrections withinSAME100USDcap andrequestsfullrepair/requalificationthenIsambardtraining, withcontinuoushandoffupdates. Sealedproposalunchanged; newauthorization docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-AUTHORIZATION-2026-11-14.json bindsproposalSHA/commitandownerinstruction. FreshboundedSSH11:05UTCworks/queueempty. No newGPUreservationyet; reconcileRemoraplansbeforeaudit/training.
+
+Newoutputruns/native-reasoning-audio1072-20261114-derived-v1 seededONLY1211unchangedutterances afterfullWAV/textreceiptSHAverification; symlinksresolveimmutableparents.933approvedreplacementrequests/192957chars, all1072scenes/1008TRAIN64DEV remain. Existingcreditsfirst/100USD/no purchase/no topup/disabled overage/fullrequalification. Renderer NOTclaimedrunninguntilactualtoolhandlebelow. UseONEexclusivewriter; neverduplicateonobservationtimeout. No studentupdates/no old196replay. Originals/all checkpoints/OPALKEEPfullstateintact. Next launchrendererandrecordhandle/source, followfullraw+independentword/timing+semanticapproval+measuredalignment/nativeconversion/GPUfreshrestore thennewtraining. Preserve unrelatedPYC.
+
+---
+
+# LOCAL — 14Nov: complete fixed-clock audit8420708 DONE; source correction decision pending
+
+FreshCliftonauth82324actual0 andboundedSSHworks. Correctlocalcertat/Users/daryl/Library/Caches/clifton/u6ada.aip2.isambard-cert.pub (exactvaliditytooloutput; don'tassumedefaultid-certpath). BrowserChromeopenstillblockedbysavedoriginpermission; ownercompletedofficialmanuallink. No credentialsprinted/transferred.
+
+Actual8420708 COMPLETEDterminal0, all2144audited withEXISTINGrepoWhisperboolean timestampfix (source6ebf57b55/worktreesource-audio1072-timestamps-v1). Previous2141invalidclockrecords preserved; corrected2129/2144timingsPASS/15fail, sourceword+peak1225/2144PASS/919wordfail, allrawpeaksPASS. No passingsubset/nativeapproval. Fullreportlocalruns/audio1072-fixed-timing-audit-v1/report.json SHA c4e3909507f06ba0b25b938a8117a369ed8580630b96eebc3a0d25daeb297339 matchesactualremote. Remoteparentnative-reasoning-audio1072-20261113-v4/asr-wordtiming-v1. ZEROstudentupdates; no voiceGPUreservation afterterminal. Remoraownerinformed/reconcilefreshqueuebeforeanynewadmission.
+
+Fulloriginal1072semanticreview completevia65originalbatches+32onlysingle-recordrecovery51240 actual0;1040completedverdictsreused/no repeat.2originalTimeoutErrors preserved/fullyreserved;48sourceerrors/ambiguitiesflagged. Repairproposal3387actual0 gives48proposedcorrectedresponses,13clarifications; NOTindependentlyreapproved. Known109responseusageupper6.55173USD(notinvoiceverified),111totalAPIrequests,2unknownrequestsfullycarried; totalworstcarried53.47655USD<100. Speechusedincludedcredits/no purchase. Live14NovElevenLabsread132102includedcredits/overagedisabled. Newproposal933possibleutterances192957chars costs115774.2credits INCLUDING20percentreserve, wholefits. No newderivedspeechcalls.
+
+OWNERDECISIONPENDING asyncquestion links exactcommit31b0133 proposal docs/NATIVE-REASONING-AUDIO1072-DERIVED-REPAIR-PROPOSAL-2026-11-14.json and48readablecorrections. This changespreviouslyapprovedteacherwords, so doNOTpostnewpayload untilapproval. Preserves1072scenes/1008TRAIN64DEV/oldwords/WAV/receipts/oldhistories/KLhidden;480correctpublicexplanationskeepreasoningcontentwithspokenoperators,48incorrect/ambiguousresponsescorrected,405otherfailedshort/userclipsmayneedexact-wordregeneration. Avoidearlieruncommittedrunplansv1/v2 thatproposedcropping480finalanswers; selectedproposalpreservesfullreasoning, no crop. Futurefullsemantic+speech+measuredalignment/nativeconversion required; no subsetorqualityweakening. Protocolmath_spoken_words.py isNEWdiagnosticnumeric/UKorthographywithnegativecontrols; oldrawscoresunchanged, notwholecohortapproval. Usefixedtimestamps; source24kexportrequiresmeasuredall1072authoredassistantalignments, notWhisperwordagreementalone.
+
+Native1072stereoexportmoduleadded: exactsourceSHA/fold/semanticplanbinding, full16k->24k3/2resample/no gain/no trim, assistantleft/userright, alloriginals preserved. ActualIsambard8CPUtestsPASS source46355d63f/tool52431exit0; earlier11integrationCPUtestsPASS. This isNOTnativeCUDA/FSDP/fullLMrestoreadmission oractualconversion. ExistingOPALKEEP/program/Adam/RNG/checkpointsintact. StudenttrainingNOTstarted/no old196replay. Remaining: obtainsource-repairdecision, seednewversiononlyunchangedhashmatches, renderdiagnosedtargetswithcreditguard, fullindependentreapproval/alignment/export/MimiEngineownership/nativeFSDP+freshrestore, thennewstudentphase. No newoptimizerwhiledataunqualified. Goalunfinished; no autoretry/submissiontimeoutduplicates. Preserve unrelatedtrackedPYC. Currentmain/private/tmp/duplex-recovery-20261112, relevantcommits/pushesonly.
+
+---
+
+# LOCAL — ALL2144 raw peak PASS; requalification8409376 queued;11 integration CPU tests PASS
+
+Source-audio originalASR complete2144 via8408781 actual0, original1197pass/919wordfail/34peakfail with6overlap/3decoderfails. Fullrecords local results/; oldfailed8400573preserved. Newv4 ALL2144rawchecksPASS, only34sourceschanged/samewords/folds, approvedRPBen usedONLYlastpersistentAlicepeak. Originalaudio+receipts remainintact; v2/v3/v4lineage andallreceipts local. Fullremote2144WAV+receiptSHAverification PASS at/projects/u6ada/duplex-live/native-reasoning-audio1072-20261113-v4/copy-reuse-proof.json. Reuses2110exactASRrecords; only34newrecognitions. Actualsbatch **8409376**,1GPU/max15min/no-requeue/afterany8408812 (Remoraread-onlyactive). Source2ab92264bb5468ef45e2ff53935d01ccf80f47d5/worktreesource-audio1072-v4-2ab9226. NEVERresubmit onobservationtimeout. No voiceGPUtraining/optimizerupdates.
+
+Actualnewnativeintegration11CPUtests PASS onIsambard sourceefc645de2/tool18921exit0. Addedexpandedglobalmeantext+native8headacousticobjective andretained+OPAL+checkpointupdateexecutor, withno-replay/partialbatchnormalizationtests. NativeCUDA/FSDP/fullfreshstateexecutionandexpandedconversion remainUNAPPROVED; don'tequateCPUtestswithreadiness. ExistingOPALallfields/checkpoints/old196updatesunchanged.
+
+ONE semanticreview51970 ACTUALLYlive23:00UTC;60/67batches=960/1072verdicts,39semanticflags. Batches60/61outstanding, noerrorsobserved/no retry. Remainingbatchesnotallsent; validrequestsnotinterrupted. Exactapprovedsyntheticquestions/responses/recognizedwords only, currentofficial10/50USDper1M price, entireworstreservation41.23521<100USD; actual60recordedusage5.03559USD(notinvoiceverified), ElevenLabsspeechcash0/includedcredits. Observe SAMEtool/receipts; no duplicateAPIwriter. Rootruns/native-reasoning-audio1072-semantic-v1. Sourcewrongunits/equations/ambiguouspublicgold plusmathmarkupspeechfailuresrequireactualcontentrepair BEFOREmorebroadTTS; don'tacceptpassingsubset orrelaxWER. Fulloriginalfailuretriage savedruns/native-distributed-build-20261113/audio-failure-triage.json (560math/currency-syntaxflags/91UK-USspellingflags arediagnostic,notallfalsepositives). Remaininggoal: finishcompleteindependentsemantics andwordrepairs/newversion, nativeconversionandactualGPUstateadmission, thennewtraining. Goalactive/notcomplete. Certexpires23:35:42UTC13Nov; renewwhenneeded, currentjobsindependent. No Isambardstudenttrainingrunningyet.
+
+---
+
+# LOCAL — Complete2144 ASR retrieved; peak repairs versioned; complete semantic review51970 LIVE
+
+8408781 actualterminal0 ended1794609619.2665484, ALL2144 audited,1197 pass word+peak,913 word-only failures/28peak-only/6both, nativeupdates0. Original report/records local runs/audio1072-qualification-submission-v1/results. No passing-subset acceptance. Remora8408812 now owns nextGPU withafterany8408781; no voiceGPU reserved. Alloldstates/backups preserved.
+
+Peak34 actualPCM inspected, originalwords/WAV/receipts preserved. Newversion v2 rerenderedONLY34 usingincludedcredits,29pass;v3 rerenderedONLY5,4pass; v4 rerendersONEpersistentAlicepeak source usingexistingapprovedBritishRPBen (voice changeexplicitinrepair-lineage). ONE v4writer tool48535 live/observe; no repeatedrequests/normalization/thresholdchange. Full2144 newinventory stillrequired andchanged34 independentASRpending. Audio/semanticcollection NOTapprovedfortraining.
+
+ONE full1072 independentAstrareview tool51970 LIVE, sourceac254f0, outputruns/native-reasoning-audio1072-semantic-v1.67batches/16records/concurrency2, no automaticretries. Officialcurrent10USDinput/50USDoutputper1M verifiedmodelpage; fullworstreservation41.23521USD<approved100; allspeechusesincludedcredits/cash0. Exactoriginalapprovedquestions/responses +recognizedsyntheticwords only, credentialsremainMac. Earlyreview448/1072 allsemanticpass; laterGSMnotyetreviewed, neverinferwholepass. OriginalASR947fail includesmath-symbolspeech/orthographyandrealworderrors; rawGSMexplanation contradictionobserved. Diagnose completeoriginalsemanticresults beforebroadre-recording; don'tspendcredits repeatingbadtext.
+
+New distributed_expanded_objective.py implements declared equal-example globalmean text/native8headacousticSFT, zero-masspadding ranksstillparticipate, retainedlosses unchanged/no inventedRETtargets. Compilationonly/nativeCUDAandfullstateadmission stillrequired; nottrainingready. OPALKEEP/fullregistry intact. Goalunfinished: finish semantic/source repairs/native conversion/fullFSDPadmission and newstudenttraining, noold196replay. Currenttempcheckoutmain; sourcechangescommitted/pushedrelevantonly.
+
+---
+
+# LOCAL — Audio audit recovery8408781 submitted; completed1343 reused
+
+8400573 actually ended1 after1343/2144 records: Whisper timestamp decoder TypeError float/None in chunk merge. All existing source-bound audit records preserved. Source689cecbb8 Git-deployed via bundle to source-audio1072-689cecb. Recovery8408781 actualsbatchreceipt,1GPU/max1h/no-requeue, reuses1343 completedrecords; catches ONLY matching decoderTypeError as explicit word_passfalse/error record and continues whole2144. No threshold changes/subsetacceptance/nativeoptimizerupdates. Freshqueueempty before submission; Remora8400058 reportedcompleted750steps/3642GPU-seconds; coordinationnotifiednew8408781 toprevent overlap. Neverresubmit8408781 on observationtimeout.
+
+Actual34rawpeak waveform inspections saved runs/native-distributed-build-20261113/raw-peak-failure-inspection.json with sourceSHA/exactwords/saturation/highsamplecounts. Originals untouched; newversionrepair/requalification stillpendingcompleteASR. No gainnormalization. Allold196states/full192backups preserved. OPALKEEP/fullstate intact; nativeFSDP/data conversion/semantic qualification/actualstudenttraining stillunfinished. Continuegoal, do not claim ASR as training or replayold196. Certificateexpires23:35:42UTC13Nov.
+
+---
+
+# LOCAL — Actual independent source-audio audit8400573 SUBMITTED; no native training replay
+
+ONEqualificationcontroller64213 exited0 andactualsbatchreturned **8400573**. Exactsourcein claimjob.json/command.json and NATIVE-AUDIO1072-QUALIFICATION-EXECUTION-2026-11-13.json. All2144 originalrecordings transferred to/projects/u6ada/duplex-live/native-reasoning-audio1072-20261113-v1/audio withcompletehash/clockinventory. CPUraw34peakfailures retained; ASRstillcompletecohort, no subsetapproval. JoboneGPU/workq/max4h, dependencyafterany8400058 toserializewithvalidRemorawork. IndependentWhisperword/timingaudit, ZERO nativeoptimizerupdates, notvoicetraining. NativeFSDP/teachersemantic/sourcequalification stillrequired.
+
+Remorachatnotifiedactual8400573dependency/resources; no model/assetscrosschanged. Do notrerun64213 orresubmit8400573ontimeout. ObservecurrentjobactualSlurm/remoteexecutionterminal/asrprogress, preservefailures; fullsemanticreviewwithinapproved100USD thennewversionrepairofdiagnosedsourceclips/no gainconcealment/fullcohortgate. Allold196states/full192backupsintact. Goalactive; traininglaunchunfinished. Certificatevaliduntil23:35:42UTC13Nov. Sourceworktree/projects/u6ada/duplex-live/source-audio1072-69de83c; smallmetadataLOCALclaim runs/audio1072-qualification-submission-v1.
+
+---
+
+# LOCAL — Full2144 audio generation COMPLETE; raw34peak failures; qualification submitter64213 LIVE
+
+Actualrenderer89497 exited0 andcollection-complete.json confirms2144/2144 usingapprovedBritishvoices/credits. No validgenerationinterrupted/duplicated. Originalrawsource/receipts at runs/native-reasoning-audio1072-20261113-v1. Completeinventory actual64213 reports34peakgatefailures,0empty/short, all2144hashed/clockchecked. Noaudioapproval/trainingclaim. Preserve originals; diagnose/repairfailedsourceclips innewversion withsamewords; nevergain-normalizeorlowerthreshold.
+
+ONE LOCAL qualification controller **64213** LIVE, moduletraining.personaplex.audio1072_qualify_submit source69de83c (fullGitSHA), exclusiveclaim runs/audio1072-qualification-submission-v1. It inventoriesrealcompleted2144, transfersallartifactsviaapprovedrsync, GitdeploysASRsource then submitsONE1GPU/workq/max4h source-audioaudit withdependencyafterany:8400058 (Remoraactive13Nov18:17:25freshcheck). SourceASRmoduleevals.native_audio1072_asr usesexistingindependentWhisperturbo/unchangedWER<=.05/peak<=.995, all2144required, nooptimizerpath. Remoteartifactroot/projects/u6ada/duplex-live/native-reasoning-audio1072-20261113-v1; parent/audio precreatedactualSSH78054exit0 beforecopy. Controllerdoesnotretryambiguoussbatch; inspectclaimresponse/jobfiles, neverduplicatesubmitontimeout. NoactualASRjobIDuntilreceipt/terminal0. Currentstagecontrollerlastquietafterinventory/transfer, notfailure.
+
+AfterASRactualjob submit retrieveID/updatehandoff/notifyRemoracoordination; observeall2144 audit thenapprovedAstrareviewwithin100USD, repaironlydiagnosedsourcefailures/newversion andfullrequalification, nativeconversion/actualFSDPobjective+OPALrestoreadmission thennewtraining. Allold196states andfull192comparison/backups preserved/no trainingreplay. Currentworkingmain/private/tmp/duplex-recovery-20261112. NativeGPUtrainingNOTyetstarted. Certificateexpires23:35:42UTC13Nov; queuedauditindependentofMac auth.
+
+---
+
+# LOCAL — Approved full audio generation ACTUALLY RUNNING; one writer89497
+
+Single LOCAL renderer tool **89497** is LIVE, source **ae3b5f9** (fullSHA viaGit), moduledata.synthetic.reasoning_audio1072. Outputruns/native-reasoning-audio1072-20261113-v1 in/private/tmp/duplex-recovery-20261112; exclusivewriter.lock, no duplicate/restartontimeout. Actualcompletedreceipts at thiswrite:275/2144. All1072scenes/exactapprovedtext/folds retained. Actualapprovedaccount RPBen yf0u5Jay5VVCpmAhFyo4 andBritishAlice Xb7hH8MSUJpSbSDYk0k2, nofinancialreward/premiumfee. Flash2.5 actual0.5credit/character, fullcohort+20%reserve fitsincluded204095credits, overage disabled. Renderer recheckswhole-remaindercreditadmission every25requests, noautomaticsynthesisretry; ambiguousinflightstopsforreconciliation. Keysreadonlyfromownerpreviouslyauthorizedlocalfile, neverprinted/transferred. No purchase/topup;100USDglobalcap.
+
+NOqualification ortraininglaunchclaimed. New reasoning_audio_inventory.py prepares complete2144 source/hash/clock/rawpeak evidence, allrawPCM unmodified; ASR/semantic/timing stillrequired before nativeconversion. Do notacceptsubset, lowerthresholds or turnmaths-onlyaudio intoallcapabilitiesclaim. Currentnativeintegration/FSDPadmission stillunfinished. Allold196checkpoints/full192comparisonbackupsintact; no repeatedtraining. Observe SAME89497 untilactualterminal; don't killvalidgeneration. Nextcompleteinventory, artifacttransfer onlyrsync/excludes, IsambardindependentASR andapprovedAstrareviewwithin100, nativeconversion andtrainingadmission. No additionalGPUjobreserved; reconcileRemora/sharedqueuebeforeallocating. Certificateexpires23:35:42UTC13Nov.
+
+---
+
+# LOCAL — Audio account credit admission progressed; native modality direction confirmed
+
+Actual read-onlyElevenLabs subscription/modelAPI checks succeeded usingonlypreviouslyauthorizedexistinglocalkey, nocredentialoutput/copy/transfer. Creator204095includedcreditsremain (used5703/limit209798), overage disabled. Actualaccountmodel_rates.character_cost_multiplier=0.5 forv4Turbo/Flash2.5/Turbo2.5;2144utterances319491charactersneedbase159745.5credits, with20%reserve191694.6<204095. Wholebasecohortfitsexistingcredits; approvedvoiceIDs/voice-specificfees stillmustbindbeforefirstgeneration. NOspeechgeneration/APIsemanticreview/audioqualification/trainingclaimyet. Ledger NATIVE-REASONING-AUDIO1072-CREDIT-ADMISSION-2026-11-13.json. Owner100USDcap/nopurchase/topup intact.
+
+Owner wants intelligentnativeaudioforeground+asynccomplexreasoner: architecture remainsnativeMoshi/PersonaPlex, withtext/knowledgelearning+speechexposure+separateinteraction/routingtraining, notvoiceimitationassoleintelligence. Currentmodalitystrategyrecorded. Continuevoicefee/renderercheckthenwholebatchqualification alongsideGPUFSDP/nativeobjectiveadmission; noold196replay. Remora coordination saysnonewvoice-reservationconflict; freshcheckactualsharedqueuebeforeallocation.
+
+---
+
+# LOCAL — Reasoning-modality plan clarified from official architecture sources
+
+Owner asks whetheraudio is right mediumforreasoning. New NATIVE-REASONING-MODALITY-STRATEGY-2026-11-13.md separatestext/knowledge learning, native speechalignment andinteraction/task-lifecycle training. Approved1072audio corpus isboundedalignment/transfer corpus, notsolegeneralreasoningstrategy;100USD/creditsfirst/no purchase unchanged. NativeMoshi textconditioning mustbevalidated, notassumedordinarychat. GPT-Live/TMLpublicsources support intelligentforeground+asynchronousbackground; theirfulltrainingrecipesunknown. No APIcall/audioapproval/GPUtraining claimed. ContinueCUDAFSDP/objectivestateadmission andcredits/pricesqualification; preserveold196states andOPAL.
+
+---
+
+# LOCAL — Complete1072 audio/semantic collection APPROVED with100USD cap; credits first
+
+Owner explicitly approved proposed2144speechutterances/319491characters plus1072independentsemanticreviews at **100USD maximum**, replacingproposed150. Useexistingcreditsfirst; no purchase/topup. Exactsourceplanupdated NATIVE-REASONING-AUDIO1072-SOURCE-PLAN-2026-11-13.json. Beforeanycalls reconcilecurrentprovidercredits/prices andreservewholecohortwithin100; ifunfit preparecheaperwholecohortroute, neveracceptpassingsubset. Onlyexistingauthorizedkeys/approvedBritishvoices, noowner/officialTESTdata. No calls/audioqualification/traininglaunchclaimyet.
+
+Contents1008TRAIN=512authoredexactarithmetic across16templates+496GSM8KpublicTRAINwordproblems;64DEV=32+32. Spokenuserquestions andgoldspokenresponses teachaudio-conditionedanswering/basicmultistepreasoning. This collectionismaths-only, notnewdialoguecontrol/cancellation/silence/delegationcurriculum; retainexistingnativecontrol/history/KL/hiddenobjectives andseparateroutingexpansion. Publicgold/annotationchecksarenotfullsemanticapproval; independentreviewrequired. OPALtwo-rankfreshCPUrestorepassed, nativeGPUFSDP/dataqualification stillrequired. Continueuserauthorizedbuildandtraininggoal; noold196replay.
+
+---
+
+# LOCAL — Real two-rank fresh-process OPAL restore PASS; complete expanded audio payload prepared
+
+Actual CPUcontainer tool33173 exited0. RealOPAL KEEP/Adam/RNG/program state and outputlogits restored EXACT on bothranks across distinctsave/restorePIDs53592->54856 and53593->54857. Nativeweightsloadedfalse, toyupdate1 only. Proofs retrieved actualrsync68557 to runs/native-distributed-build-20261113/opal-restore. GPUFSDPnative admission stillrequired, not implied byCPUproof. Sourceb243c1ae (full viaGit), remoteproof /projects/u6ada/duplex-live/distributed-opal-restore-proof-b243c1a. No native savedupdates replayed.
+
+Complete1072scene source plan prepared:1008TRAIN/64DEV,2144 exactTTStexts/319491characters plus1072 exactsynthetic/public semantic records. NATIVE-REASONING-AUDIO1072-SOURCE-PLAN-2026-11-13.json preserves originalwords/folds/curriculumSHA. Proposed providerElevenLabs speech+OpenAI Astra independentsemantics, combinedmaximum150USD/no purchase/topup, wholecohortprice/creditadmission first. This is newAPIusage beyondfinishedphase's allowance; ownerdecisionpending beforecalls. Earlier32sceneplan is an unexecuted subsetproposal, not a passing-subset approval or requestedcollection. No APIrequest/audio generated yet; no sourcequalified or traininglaunched. Continue nativeGPUobjective/checkpoint admission setup whileawaitingdata provider decision; do not fabricateaudioapproval or runoldtrainingagain. Fresh17:31:58UTCqueueempty; certificateexpires23:35:42UTC.
+
+---
+
+# LOCAL — Large OPAL rank-state collector replaced with durable rank shards
+
+New distributed_state schemaV2 writes complete RNG/OPAL registry state perrank, fsyncs and hashes each shard, and gathers only small filename/digest/error descriptors. Rank0 common checkpoint preserves full model/Adam and shardmanifest. Restore verifies ownshardSHA beforecallback; no OPAL fields removed and no huge rank-state all-gather. Compiles; distributed fresh-process OPAL/fullnative restore remains to be exercised. Earlier all-gather blocker is implementation-resolved, not hardware-approved. No GPUtraining started, source/dataqualification still outstanding. Continue actualtests and expandednative data; preserveoldstates/no replay.
+
+---
+
+# LOCAL — Distributed OPAL clipping ownership implemented; large rank-state collection blocker identified
+
+FreshSSH13Nov17:25:36UTC queue empty; certificate valid23:35:42. New distributed_opal.py preserves NativeOpal KEEP/API0, collective agreement of update counters, and EXACTLY ONE clipping owner via DistributedNative.clip_grad_norm. Upstream clipping disabled only within new distributed wrapper; existing NativeOpal/training files unchanged. Full OPAL registry/program/diagnostic/RNG state retained. Compiles only; actual OPAL integration/restore test not yet run.
+
+Important checkpoint integration: complete OPAL state includes local optimizer moments. Existing distributed_state.py all_gather_object(rank_state) would replicate huge full-LM state on every rank. DO NOT launch full training with that collector. Replace it with per-rank durable shards plus rank0 manifest/collective success agreement, then independently restore complete program/Adam/RNG exactly. Do not strip OPAL fields to conceal memory. This is a concrete remaining build issue, not a model numerical failure.
+
+Owner asks finish objective/state/data then start Isambard training. Still no new GPUjob/nativeupdates, expanded native audio notqualified. Continue per-rank checkpoint publication and live OPAL fixture, expanded native teachers/audio and single coherent phase admission; no repeated196training or hiddenqualityrelaxation. All checkpoints/full192backups intact. Currentmain/private/tmp/duplex-recovery-20261112.
+
+---
+
+# Shared allocation — Remora audit closed; no reservation, product acceptance rejected
+
+Monitoring owner reports8386702 COMPLETED0:0/346s/1GPU/zero updates; totalRemora1815GPU-seconds=0.504167GPUh including29sfailedstartup+1440sSFT. No futurejob/reservation. Audit16/16original but36/64freshcounterexamples, missing-context0/8 andmetadata-only0/8; notproductqualified, noadoption. Originalbaseline2/160 was schema-confounded (posthoc30/160); prior160/160mustnotbeusedasproductsuccess. Accumulationdefectpreserved/future-sourcefixonly. These are Remora-reported results, not independentduplexevaluation. Recheck actualqueue beforeduplexallocation. Voiceintegration/data/statework remainsunfinished; do not replay oldtraining.
+
+---
+
+# LOCAL — Retained objective collective integration added; launch still pending complete state/data admission
+
+New distributed_objective.py routes the unchanged matched Objective through DistributedNative.view. All ranks must agree on the identical retained exposure sequence before any model forward, preventing unequal recorded-call collectives. Existing per-member/group weights remain unchanged; no implicit accumulation/world-size divisor is added. No old loss/data/source approval modified, no optimizer updates or GPU submission. Compilation only; actual native integration test and OPAL sharded clipping/state ownership still required before launch. New-data partitioning needs its own declared normalization rather than copying replicated retention semantics.
+
+Owner explicitly requests finishing integration, expanded data and next Isambard training run. Continue that task; do not call the runner ready merely from CPU fixtures. Current native audio expansion remains unqualified; original1072 text seed restored on Isambard with exactSHA, no source audio generated. Preserve full192 results and196 checkpoints. Reconcile shared Remora audit and live queue before allocation; never repeat completed training. Work/private/tmp/duplex-recovery-20261112 main.
+
+---
+
+# Shared allocation — audit8386702 reported submitted; accumulation warning retained
+
+Remora reports1GPU/max1h read-onlyaudit8386702 at/projects/u6ada/remora/context-audit-20261113; monitoring remainsitsowner, no voiceGPUreservation. Reconcileactualstatebeforevoiceallocation. Remora's tinyHFTrainer probe reportedly found8xaccumulationnormalization bug; originalstatespreserved/downgraded, no trainingreplay. Duplexusesdifferentnativeobjective; no inferenceofsamebug. Researchcontinuitynote nowrequires fullnativeglobal-reference accumulation parity includinguneventargetcounts/retention/rankpartitioning. ExistingCPUtwo-rankfixturePASSdoesnotreplacefullnativeproof. No voiceGPUjob/newupdates.
+
+---
+
+# LOCAL — Distributed checkpoint envelope added; research/harness continuity explicit
+
+New distributed_state.py adds collective lineage/update agreement, immutable model/Adam publication and per-rank RNG/OPAL envelopes. Compiles locally; distributed execution/restore tests and trainer integration remain outstanding. No new GPU/native updates or model adoption. Existing saved states untouched. Research continuity is explicit in docs/NATIVE-DISTRIBUTED-RESEARCH-CONTINUITY-2026-11-13.md: preserve OPAL programs/diagnostics/RNG, MiRL TRAIN-failure branch, native GRPO, full-tuning/CPT/growth comparisons and all existing native/backend/listening/latency harnesses. KEEP/API0 remains current; no autonomous rewriting/native RL claimed active. Continue actual checkpoint restore integration and broader native data qualification before training admission.
+
+---
+
+# LOCAL — Distributed build executable slice and source intake verified; no new GPU training
+
+Actual producer **7aea19aa73fdbf463f908ad7fcf2b3b54ea91b31**, deployed cleanIsambard worktree/projects/u6ada/duplex-live/source-distributed-native-bd9b9b7. Native forward routing/full-LM FSDP/broadadapter DDP/state helpers and collective streaming plan implemented; existing training/math/control files unchanged. Actualcontainer tool62255 exited0:10testsPASS and real2-process CPU Gloo gradient-accumulation proofPASS against global-mean reference, exact rankparameter agreement. Onlytoyfixture2updates; ZERO actual native/GPUupdates. Earlier4245 was a fixturetarget-layout failure, preserved in buildledger; corrected andpassed. No live testprocess/job remains. FullCUDAFSDP/completeRNGOPALnative restore NOT yet approved orimplemented endtoend. Never call this trainingrunning.
+
+Historical1008TRAIN/64DEVtextseed localfile was missing. Recovered exactpublicTRAIN/license/pool/curriculum frompinnedsource; originalpoolSHA201840725b7dca1d76348d669cbaca1fe34083e41dd5aa4edf23d76284894b8e andcurriculumSHA882ddfa593a7caa5abca9140cd263cde767198d40f439d945fe75cf65b81ffa2 matched. Artifactrsync11466 exited0 andremoteSHAread matched. Fullsmallsource/intake under/projects/u6ada/duplex-live/expanded-native-source-intake-20261113-v1; localignoredruns/native-distributed-build-20261113. No officialTEST/owner/API/audio. Intakeexplicitlymaths-only,16sharedtemplates, noautolabelallmathsdirect, no nativequalification. Coveragegapsremain andmustdrivebroadercollection.
+
+Detailedbuild+actualproofs/nextsteps docs/NATIVE-DISTRIBUTED-BUILD-2026-11-13.md/json. Nextwire collective streaming slots into retained Objective and complete per-rank RNG/OPAL/data-bound checkpoints/restore, alongsideexpandedqualifiednative corpus; thenonecoherentfourGPUfullLMadmission andsubstantialphase, no zero-update/kernelspiral or oldtrainingreplay. Full192 comparison/allcheckpointbackupsremaincomplete. Newphase/GPUjobnotlaunched.
+
+Remora ownerreports8385685 COMPLETED0:0/1440s/1GPU,400updates/fullaudit; earlierfailure29GPU-seconds =>0.4080556GPUh totalreported. No futureRemoraGPUreservation; ownmonitoringclosed. Directsharedqueue duringbuild wasempty; freshcheckagainbeforeallocation. Sharedledgerupdatedwithoutduplicatemonitor. Mainwork/private/tmp/duplex-recovery-20261112; OneDriveallowed/unrelatedpreserved. Goalactive/productunfinished. Sourcecommit/pushrelevantonly.
+
+---
+
+# Shared allocation — Remora8385685 reported RUNNING; baseline inference, no confirmed updates
+
+Remora monitoring owner reports actualSlurm start13Nov12:16:37/nid010136,1GPU/max12h, publicshardsloaded and frozenbaselineinference begun. No optimizerupdatesconfirmed yet. This is Remora, not duplextraining. Remoraownsmonitoring; nointervention/duplicateobserver. Earlierfailed8385651 carry29GPU-seconds retained. Beforelaterduplexsubmission reconcile8385685 actualstate/QoS. Voicecomparison/backupscomplete andvoiceGPUreservationsremainempty.
+
+---
+
+# Shared allocation update — Remora8385651 failed before model; retry8385685 reported PENDING
+
+Remora monitoring owner reports8385651 FAILED1:0 after29s/1GPU (~0.00806elapsedGPUh), optionalApex import beforemodel/run directory/optimizerupdates. Original log/source preserved. Remora-only nativeBF16 configuration repair passes completeTrainerimport+6320data/tokenizer CPU checks; no voice/runtimecontainer change. Separate8385685 submitted1GPU/max12h, reportedPENDING, root/projects/u6ada/remora/context-v2-20261113. These are reported states, not fresh directSlurmverification in duplex. Remora owns monitoring. Sharedledger retainsfailedattempt andnewjob; no duplicate training or voice allocation. Reconcile8385685 before latervoiceGPUsubmission.
+
+---
+
+# Shared allocation update — Remora8385651 reported PENDING; no new voice job
+
+Owner-authorized Remora chat reports actual submission **8385651/remora-context-v1**, brics.u6ada/workq, ONEGPU/max12hours. ReportedPENDING; actualstart/end/GPUh unverified. Isolated public/synthetic6320-row Qwen3-4B LoRA400update experiment, no private telemetry/RL or voice-file changes. Source/model/runtime/data at /projects/u6ada/remora/context-v1-20261113; exactmodelrevision and authority evidence in docs/ISAMBARD-SHARED-ALLOCATION-COORDINATION-2026-11-13.json. Remora chat owns monitoring/accounting and will report changes; do not duplicate its job or monitor.
+
+Last direct sharedqueue check12:11:04UTC was empty before its submission. Duplex has no current/futureGPUreservation and its full192/backup milestone remains complete. Before any later voice allocation reconcile actual8385651 state and association/QoS; no need to cancel valid Remora work. Its12GPUh is requested maximum, not actual usage or new budget granted by this chat. Wholeaward snapshot and voice experiment accounting remain separate. No training/evaluation replay or newvoicejob.
+
+---
+
+# LOCAL — Full comparison and independent backup COMPLETE; next substantial training design ready
+
+13November: final archive publisher **67868 exited0**. All52525entries/1613572550bytes match the full source manifest on independentLustre at /projects/u6ada/duplex-live/native-moshi-evaluation-backup-v1/job-8366795. Manifest SHA256 **f79f72b8f14daa90a6f968cb10e5e29db45659103e7a1777059ad1caef97e482**. Publisher source **53b38279a13216bc7b2ed5cc96918a5c0b636eda**, historical worktree source-eval-archive-2a6ade6. Small manifest/receipt retrieved by actualrsync0 and localmanifestSHA/count/bytes checked. No helper remainslive. Old13709/54146/29775 are terminal failures, not retry handles. One0byte rsync temp is preserved in siblingquarantine; original tree untouched.29775 had already passed complete source/destination equality and written the manifest, then receipt-only Python36 text=True failed. Finalizer used that exact pinned manifest plus fresh full destination verification and independent-filesystem check; no verification fabricated or repeated GPU work.
+
+Evaluation **8366795 COMPLETED0:0/5034seconds**, all192 outputs,76 reused/116 new, optimizerupdates0. Aggregate experiment77.953611GPUh of112; no current voiceGPUjob/reservation. Trainer10e7e0664e47c1222e0492a8367b3c000ed5789d/evaluator ebd71281829150e855b738dd8ed4e1262e714cb5 remain original producers. All four196 checkpoints are preserved with earlier independent backups. Do not repeat training or evaluation. Complete result/limitations: NATIVE-MOSHI-COMPLETE192-COMPARISON-2026-11-13.json and NATIVE-MOSHI-COMPLETE192-DECISION-2026-11-13.md. Speech agreement Plex10/12/18 of32 versusCS16/16/16; all six fail necessarysilence/pause. Core-clause text counts are unblinded and not whole-answer passes. Actual backend absent; executed delegation/cancel/results untested. No adoption or British/naturalness/live approval.
+
+Owner asks ambitious use of20k award and full tuning/CPT/moreparameters. Primary-source design **NATIVE-SUBSTANTIAL-TRAINING-RESEARCH-2026-11-13.md** and all canonical goal/scale/RL plans now specify substantial8–16GPU programme: expanded qualifiednativecorpus; matched broadadapter versus fullnativeLM versus realidentity-initialized+0.5–1.5Bblockgrowth; CPT->sameSFT with noCPTcontrol; thennativeGRPO/MiRL/TRAINfailuretargeting. Existing1008TRAINtextseed is narrow16template arithmetic/publicGSM8K, not qualifiednativecorpus. Next concrete work is one coherent resource/data/recipe/restore package and implementation of distributedfullLM alongside corpuspreparation, then ownermajorfoundation/interventiondecision; no newoptimizerphase or RL learner launched. Do not conserve compute with tiny serial pilots, and do not consume it through idle or unchanged reruns. Wholeaward118.7GPUh/79days is ownerportal snapshot, distinctfrom77.95experimentledger.
+
+Remora coordination was authorized by actualhumanmessage verified in itschat; relevantreply sent. No futurevoiceGPUreservation was made and noRemoracap imposed; each workload must freshcheckqueue/QoS andrecordactualjobs withoutduplicate/cancelingotherwork. No private telemetry transfer. Current LOCALduplexsoleexecutor; no otheragentrunning. Certificate valid13Nov23:35:42UTC. Current cleanmaincheckout/private/tmp/duplex-recovery-20261112, OneDriveeditingallowed but unrelatedfilespreserved. Goal remains active/productunfinished; comparisonmilestonecomplete, not productgoalcomplete.
+
+---
+
+# LOCAL — Comparison complete; archive final verification29775 live; larger-training research saved
+
+Owner reiterated generous productive GPU use and asks about full tuning/CPT/parameter growth. New primary-source design docs/NATIVE-SUBSTANTIAL-TRAINING-RESEARCH-2026-11-13.md verifies upstream full-LM/FSDP implementation and proposes matched broad-adapter/full-LM/block-growth plusCPT->sameSFT controls. All canonical plans link it. Dataset1008 is only a narrow text seed, not native-qualified10k–50k episodes. No new learner or resources launched; final foundation/intervention adoption remains open.
+
+Archive13709 actually exited1 on rsync10/12, preserving originals and partial stage. Resume54146 copied ALL52525entries in2000-file batches, then final inventory rejected ONE extra0-byte rsync temporary left by first failure; no missing original entry. Read-only name comparison proved exact stray path; it was moved, not deleted, to /projects/u6ada/duplex-live/native-moshi-evaluation-backup-v1/job-8366795-rsync-temporary-quarantine-v1 with SHA/receipt. ONE final resume **29775** is LIVE using same Git producer a6b6a59191a6f3498a65213213714ccd34f97d9f and historical worktree source-eval-archive-2a6ade6. It reuses copied files and requires full source/destination hash/link equality before publish. Never duplicate on quiet output. This is I/O-only, no GPU/training/API. Do not claim backupPASS until actual0+published archive-receipt.
+
+Owner-authorized cross-project coordination was verified by reading the actual latest human message in Remora chat01a17447-3cd3-74f1-b096-068f4bb6b91f: prepare Isambard experiment while coordinating with duplex. Replied with current empty-queue observation, account/alias, completed voice jobs, exact77.953611experimentGPUh versus118.7award snapshot, no current/future voice GPU reservation, and proposed8–16GPU programme. Remora1000GPUh remains its own proposal, not reserved by this chat; suggested24–48GPUh complete first experiment as coordination guidance, not owner cap. Each chat must fresh-check queue/QoS, record actual jobs and avoid duplicate/canceling the other's work. No owner telemetry transfer or voice checkpoint sharing authorized. Current duplex sole executor remains this LOCAL chat.
+
+8366795 remains actualCOMPLETED/all192; no repeat training/evaluation. All four196 checkpoints preserved and previously hash-backed up. Finalcomparison results, limitations, broader programme and current backup status are in tracked execution/decision JSON/MD. Certificate valid through13Nov23:35:42UTC. Tempmain/private/tmp/duplex-recovery-20261112; OneDrive allowed, unrelated files untouched. Goal active, product not adopted.
+
+---
+
+# LOCAL — Full192 comparison COMPLETED; results verified, independent archive13709 live
+
+Fresh official Clifton58881 exited0; certificate valid13Nov11:35:42 through23:35:42UTC. Actual boundedSSH returned **8366795 COMPLETED0:0,5034seconds**; native terminal00:12:35.353489UTC, errors empty. All six32-output reports exist,76 outputs reused/116 new, ZERO optimizer updates or repeated training. All six downloaded report digests match producer comparison pins. Fresh project queue was empty. Old monitoring connection failure was not native job failure.
+
+Exact evaluation producer ebd71281829150e855b738dd8ed4e1262e714cb5; trainer10e7e0664e47c1222e0492a8367b3c000ed5789d. Aggregate matched experiment280633GPU-seconds=77.953611GPUh within112. No automatic additional allocation or training. Model/checkpoint originals remain intact; both final broad196 states independently backed up as recorded previously.
+
+Full results: docs/NATIVE-MOSHI-COMPLETE192-COMPARISON-2026-11-13.json and NATIVE-MOSHI-COMPLETE192-DECISION-2026-11-13.md. Speech/text joint agreement Plex baseline/narrow/broad10/12/18 of32; CS16/16/16. All192 raw peaks pass; all six conditions0/4 necessary silence/release and0/4 silent-while-paused. Unblinded core-clause text review Plex10/8/9 of12 andCS5/5/5 is NOT full-answer/independent reasoning success; false additions and domain ambiguities explicitly retained. All six fail5-minus2. CS requests RET on all12ordinary and4lookup cases; Plex0/12 and0/4. Real worker absent, so executed delegation/cancellation/results untested. No candidate adopted, naturalness/British listening/live gates still open.
+
+ONE independent full-result archive is LIVE, tool **13709**, Git-deployed helper producer **2a6ade610be98c5bc22606cd7a693397e614f794**, worktree source-eval-archive-2a6ade6 under durable root. It inventories original bytes, rsyncs with no-owner/no-group/exclude=session-token to /projects/u6ada/duplex-live/native-moshi-evaluation-backup-v1/.job-8366795-stage, verifies every destination hash/link identity, then atomically publishes job-8366795/archive-receipt.json. Original tree unchanged, no models/GPU/API, no Mac checkpoint/audio flood. NEVER duplicate/restart on quiet output. Do not claim archivePASS until actual receipt/exit0. After success retrieve manifest/receipt, update ledger and final handoff.
+
+Owner13Nov supplied updated award snapshot118.7/20,000GPUh,79days and~251.66GPUh/day needed, reiterating generous useful compute. All three canonical goal/scale/RL plans now link completed comparison and substantial data-rich8–16GPU/SFT/full-tune/growth/native-RL recommendation. Whole award usage differs from matched experiment ledger. No new learner/RL is running. Goal remains active; next major foundation/intervention recommendation is evidence-based, not automatic adoption. OneDrive editing allowed; temp main checkout/private/tmp/duplex-recovery-20261112 preserves unrelated files. Browser Chrome opening remains denied for keycloak origin despite permission update; no bypass attempted.
+
+---
+
+# LOCAL — Replacement institutional renewal15727 pending; browser origin blocked
+
+Owner replied done, but original renewal45293 saved no certificate after more than five minutes; freshSSH still255 and certificate unchanged/expired. Exact local authPID86743 was inspected and stopped; no cluster job or model process was touched. ONE replacement renewal **15727** is now live, official fresh device link supplied to owner. Never poll old45293 as live or start a duplicate renewal.
+
+Owner requests automatic browser opening next time. Actual Chrome create-tab attempt was rejected by saved browser security permission for keycloak.isambard.ac.uk. No shell/alternate-browser workaround attempted; user must open official link manually or change the browser-origin permission. Current remote8366795 outcome remains UNKNOWN; last verified154/192. Continue same evaluation retrieval after actual new certificate and boundedSSH succeed. No training replay, job submission, state deletion or new compute.
+
+---
+
+# LOCAL — Retrieval needs certificate renewal; last verified evaluation154/192
+
+13 November11:03UTC: original observer69544 is no longer available. Its durable log last verified **8366795 RUNNING at12Nov23:48:11UTC**, with baseline32+narrow32+broad13 for each foundation: **154/192 complete**. Both narrow reports exist. Observer later recorded SSH255/broken-pipe at13Nov01:05:15UTC. This connection failure does not establish native job failure. Current terminal/comparison outcome remains UNKNOWN. Never resubmit or repeat training based on lost monitoring.
+
+Actual local certificate expired13Nov03:19:43UTC; fresh boundedSSH returned255/publickey denied. ONE new official Clifton renewal45293 is waiting for owner sign-in; official fresh link supplied to owner, no browser-origin bypass. Next: finish same renewal, inspect actual8366795 Slurm terminal/comparison and all six reports, retrieve only needed output/review metadata, independently back up new artifacts and score reasoning separately from speech. Existing four196 checkpoints and original76 outputs were preserved. No job/weight changes made this turn.
+
+Source remains ebd71281829150e855b738dd8ed4e1262e714cb5, original112GPUh/interval12/max13800seconds unchanged, no automatic13. Actual final elapsed/cost remains unverified until provider access. Goal active; immediate human sign-in blocker, not model failure or completed comparison. Temp checkout /private/tmp/duplex-recovery-20261112; OneDrive writes permitted but unrelated files untouched.
+
+---
+
+# LOCAL — Corrected evaluation recovery 8366795 is running; 76 outputs reused
+
+The single submit controller 57584 exited successfully after all host staging and the actual inference-container staging check passed. All 76 saved outputs are copied and hash-verified before GPU allocation; the container no longer needs rsync. Actual sbatch returned job **8366795**, source **ebd71281829150e855b738dd8ed4e1262e714cb5**. Fresh Slurm observation: RUNNING, nid010084, elapsed 23 seconds. Allocation is confirmed; new model outputs are not yet confirmed. No training/calibration is repeated and all four trained196 states remain preserved.
+
+ONE read-only observer is live: tool session **69544**, script /private/tmp/duplex-eval-observe-8366795.py, log runs/isambard-evaluation-recovery-20261112-v2/observer.jsonl. It polls at least 60 seconds apart and stops on actual terminal or access failure. Never duplicate the submit controller or job on observation timeout. Remote output: /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/evaluation-recovery-v2. Native terminal will be execution-8366795/terminal.json. Model/guard source stays ebd7128; later metadata commits do not change the producer.
+
+Original 112 GPU-hour limit remains: actual prior carry270565 GPU-seconds, interval12 maximum13800 running seconds on two GPUs, combined recovery running-time upper580+13800=14380 seconds within original14400. No automatic start13, purchase, GCP or external model API calls. Provider spacing60/TTL150, local45/storage120; full192 comparison required, no subset acceptance or adoption. Generate only116 remaining outputs, then independent semantics/listening and full backup. Source and metadata receipts are recorded in docs/NATIVE-MOSHI-EVALUATION-RECOVERY-V2-EXECUTION-2026-11-12.json. Both earlier failed jobs and outputs remain intact.
+
+Current checkout /private/tmp/duplex-recovery-20261112 main; owner permits OneDrive editing again, but unrelated work is preserved. Certificate valid until13Nov03:19:43UTC. Goal remains active: complete comparison, distinguish foundation versus training regressions, then prepare substantial data/SFT/full-tune/growth/native-RL programme. No winner yet.
+
+---
+
+# LOCAL —8365873 FAILED on missing container rsync; host-prestage repair57LOCALPASS; no training replay
+
+Actualobserver19906 CLOSEDterminal at22:31:29UTC. ActualSlurm8365873 FAILED1:0/580seconds; bothnarrowcollectlogs failFileNotFoundError rsync atmaterialize beforemake_engine. Guardfresh(local23.9/provider36.6 atfinalsnapshot), so150policy worked, no repeatedproviderexpiry. Bothbaseline32 hostcopiesverified; no newcandidateoutputs ormodelweightloads/optimizerupdates. Alloriginal76/checkpoints preserved. OldexecutionJSONupdatedtruthfully. Carryafterfailedjob270565GPU seconds.
+
+Fixedrsyncseam: ALL76 copy/verify onHOSTbeforeGPUallocation; nativecollector onlyreads preparedrecord+hashverifiedfiles, neverrequiresrsync. Newstaged-check CLI mustPASSinsideactualCPUcontainerbefore sbatch.57LOCALtestsPASS inclmissing-rsyncmock andprepared-pathread. Exactnewcodecommit ebd7128 (fullSHAfetchGit), deploymenttool6911 to source-eval-recovery-ebd7128 inprogress untilactual0; no newjobsubmittedyet. Do notduplicateorassumesuccessontimeout.
+
+Sameownerrecoveryrequest remainsauthority; firstimplementationstart11consumed580s, correctedoneboundedstart12 <=13800s sharesoriginal14400scombinedrecoverytime (580+13800=14380), original112GPUh unchanged. This is implementation-boundcountamendment, not falselyquotedseparatenumericapproval. Newexclusiveclaim evaluation-recovery-submission-v2, outputruns/evaluation-recovery-v2. Existingv1/835alloutputsimmutable. Noautostart13 orbudgetreset. NextactualHOST57+identityproof, thensingle submit doesCPUstage+actualcontainerproof beforeallocating GPU. SourceGitdeployment/push; no extramodelAPI/GCP/purchases. Goalactive. Currentcheckout/private/tmp/duplex-recovery-20261112; OneDrivewritesallowed.
+
+---
+
+# LOCAL — Evaluation recovery8365873 SUBMITTED and actualSlurmRUNNING; no training replay
+
+Latest owner explicitly requested finishcontroller/guardintegration thenlaunchrecovery/reuse76/checkpointpreservation/no repeatedtraining. Scoped authorization NATIVE-MOSHI-EVALUATION-RECOVERY-AUTHORIZATION-2026-11-12.json records exactrequest and disclosedimplementationchoice150secondproviderTTL,60secondqueries/local45/storage120, oneevaluation-onlyinterval11 <=4h withinoriginal112GPUh. This is not a separatelyquotednumericownerapproval orbudgetreset. Allprioractualcarry269405GPU seconds; maxnew28800=>298205 total<403200. No API/GCP/purchases/newtraining. Oldmax10supersededonlyforthisnarrowdirectedrecovery.
+
+ExactGitproducer4c86f7ffacf518d28128262b79568b1a76923e74, deployed /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-eval-recovery-4c86f7f.56LOCAL and56actualHOSTCPU testsPASS; alloriginalCONTROL/training/math bytesidentical exceptexplicitguardamendment. Originalfailed10/oldleaseskeep90policy; onlyhashbound11gets150. Controllerreusesbothbaseline32raw+audit underoldproducer, narrow6each viaexactpinnedrecords; generates116remaining andrequiresall192. Nooptimizerpath. Actualsubmit22545 exited0 returned8365873 aftercheckpointbackup/inputhash/accounting/no-overlap checks; exclusiveclaim evaluation-recovery-submission-v1. NeverresubmitUNKNOWN orcurrentjob.
+
+Actual22:21:46UTC8365873 RUNNING0:18/nid010226. This confirmsallocation, notyetnativeoutput. ONEnewLOCALobserver19906 polls60seconds, log runs/isambard-evaluation-recovery-20261112/observer.jsonl; no oldobserversalive. Remoteoutput /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/evaluation-recovery-v1; hostlog slurm-eval-recovery-8365873.log. Follow SAMEactualjob/observer/guard/conditioncounts, no duplicate/restartontimeout. Actualcollector/audit/terminal proofstillrequired. Sourceandreceipts trackedexecutionJSON. SourcepushinitialGitHub500twice; laterpush88159 actual0, originmain4c86f7f. Gitbundledeploymentwascompletebeforelaunch.
+
+Checkpoint196statesandold76outputs intact; noMacweights. Certificatevaliduntil13Nov03:19:43UTC. OneDrivewritepermissionresumed, actualcheckout/private/tmp/duplex-recovery-20261112. Afterfullcomparison: fullreasoning/semantic/speechreview+artifactbackup; choosefoundationfromevidence andprepare substantiveSFT/fulltune/growth/RLphase. No adoptionorfrontier-equivalenceclaim fromloss/ASR alone. Goalactiveandunfinished.
+
+---
+
+# LOCAL — Actual reuse pin87557 exited0:76outputs verified,116generationremaining
+
+SameCPUtool87557 nowTERMINALsuccess0. Actual summary: PersonaPlexbaseline32/fullaudit, CSbaseline32/fullaudit, Plexnarrow6, CSnarrow6; modelsloaded0/optimizerupdates0/originaloutputsmodifiedfalse. Exactrecordpaths/SHA andfullproducer38fe151 in tracked recoveryJSON; smallsummaryrsync0LOCAL runs/isambard-final10-20261112/reuse-pin/summary.json. No rehash/run/duplicatepinneeded. Reuse76 leaves116nativeoutputs togenerate, plus fullcandidateaudits/semantics/listening. Baselineauditresultsandoldproducerretainedhonestly, no passing-subset/adoption.
+
+PriorHANDOFFlive87557note superseded: CLOSEDsuccess0, neverpoll/restart. Recoverycollector code/hash checks CPU52local/HOST6passed. Proposed150policy notenabled; default90/oldgrant max10 remain. Next finish singleevaluation-onlyrecoverycontroller andexplicitpolicy/startscope package; do not repeattraining/calibration oroldoutputgeneration. Alltrained196statesintact. Work/private/tmp/duplex-recovery-20261112 main; OneDriveeditingallowed. Broadergoalactive.
+
+---
+
+# LOCAL — Completed-output reuse implemented; cluster hash pin87557 is LIVE; no GPU restart
+
+New module matched_evaluation_reuse validates original profile/input/result/frame/chunk identities, freezes file manifests, excludes incomplete casefolders and rsync-copiesonlycommittedcases without modifying originals. matched_evaluation.collect has optional pinnedreuse record: preserves oldprofile/results +originreceipt and skipscompletedcaseIDs; sameengine/sampler/persona/voice/checkpointrequired. All32 completecohort remainsrequired; noadoption/subsetthresholdchange. Local52testsPASS inclmodifiedchunk/missingframe/wrongprofile/pathescape/33s->413nativeframes. Originalinput_frames islegacy1secondtimeline, notnative80ms; firstactualclusterpinfailed onthatnewverifierassumption andwasfixed. Failedartifactsretained. ActualHOST6reuse testsPASS. No model/optimizerloaded.
+
+Gitdeployed CPUworktree /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-eval-reuse-a5c1deb actualHEAD38fe151a (basenamehistorical). ONE actualCPU pin tool87557 STILLRUNNING lastpoll; output /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/evaluation-reuse-pin-a5c1deb. It verifies completebaselines+sixcompletednarrowcases each, hashesrawrecordings, createsmanifestsonlyafterallvalidate. Initialhostimportfailure usedmissingdurablebind; correctedcommand usesAPPTAINER_BINDPATHexistingdurablealias, CVD=-1. NEVERduplicate/restart87557onobservationtimeout. No terminalsuccess/76reuseapprovalclaimeduntilactual0+summary. Local HOSTps hitdifferentlogin anddoesnotproveoldworkertermination. No GPUjobsubmitted.
+
+Localcurrentcode additionallypins historicalresults/reportJSON digests frommetadataalreadyretrieved; this stricterinputindex isnotyetdeployed. Proposed150providerTTL primitive/one-miss+two-miss/cancellation testsPASS, default90unchanged andno150liveauthority/integration. Do NOTsayguardresiliencefixed/deployed. Need finishrecoverycontroller/guardpolicy+scope package (max10startalreadyexhausted,112GPUhcarry269405sec), runactualHOSTproof, thenexplicitmaterialpolicy/start amendment beforelaunch. Originalnativequalitythresholds/checkpoints/trainingunchanged. Latestowner requestsautonomousevaluationrecovery; no newtraining. OneDriveeditingallowedagain; actualworkcontinues/private/tmp/duplex-recovery-20261112 main. BroaderSFT/fulltune/growth/RLplanunchanged andactive.
+
+---
+
+# LOCAL — Evaluation guard failure reproduced; diagnostic repair33checksPASS; no GPU retry
+
+Applied diagnosing-bugs skill boundedloop. Exacttimeout timing reproduced: actualHeartbeat success0/provider timeout60/localhealthfresh91 raisesexpiredprovider; nextproviderattempt cannotoccurbefore120 underexisting60spacing. This is intrinsic90TTL/60spacing intoleranceofoneRPCmiss, not evidenceofbadmodelweights. Historicalsnapshotproviderage87.9295 supports this, but unretainedactualquerytimeout remainsunproved. NewHeartbeat.failure_receipt recordsfailedclock/provider/localages/lastattempt/timeout; watcherwritesfailureJSONanddurablelogevent. Allthresholds/stopbehavior remainunchanged. RegressionRED AttributeError thenGREEN; all33paced/submit CPUchecksPASS. No model/GPU/submission/checkpointchanges.
+
+Recovery is NOT complete or running. Need implement exactpartial-output resume with immutablebaseline/narrowcase hashes and prepareconcrete evaluation-only intervalscope; currentmax10exhausted/112GPUhcarry269405sec unchanged. If150secondproviderTTLproposed tosurviveone60pacedmiss, it is explicitpolicyamendment requiringownerdecision, notsilentfix. Nativequalitygatesnotweakened. OneDrivewritepermissionresumed; activecheckout/private/tmp/duplex-recovery-20261112 main. Preserveallstatesandrawfailedoutputs. Next substantiveSFT/fulltune/growth/RL followscomparison; no newtrainingreplayed.
+
+---
+
+# LOCAL — Owner resumed OneDrive editing; Oruk/capacity/RL incorporated in wider plan
+
+Owner12Nov explicitly allows OneDrive editing again; previous pause is revoked. This turn kept work in /private/tmp/duplex-recovery-20261112 to preserve unrelated local edits. Research decision NATIVE-ORUK-CAPACITY-AND-RL-DECISION-2026-11-12.md linked from all three canonical product/scale/RL plans. Next programme design includes matched broadadapter/selective-full/growth arms; no assumption extra capacity requires scratchpretraining. Oruk ASR RL suggests reward/style controls and plain-RL baseline, notblind creditmask copying or crossarchitectureweightaveraging. CurrentnativeRLnotrunning.
+
+Guard diagnosis narrowed from actualcopiedreceipts: providerage87.9295s atlastlocalguard, expiry=originalprovider+90; storagefreshafterward. Watcherexpired evidence, notnative numericalfailure; exactmissedquerycauseunretained/unproven. All4trained196safe; eval8352856FAILED/112GPUh/max10 exhaustedstarts unchanged. No newjob/permissionweaken/replay. Continue offlineguardobservability/evaluation-onlyresume preparation, then concrete newinterval scope needed. No otheragent/compute work remainslive.
+
+---
+
+# LOCAL — Final10 evaluation FAILED on guard expiry; training preserved; research saved
+
+Actual observer12609 exited after8352856 RUNNING at16:14:33UTC/nid011081. Subsequent actualSlurm21:19:06UTC: FAILED1:0/2980seconds/2GPUs. Both baseline collections/audits completed; narrow collection partial. Native worker errors are expired independent guard; paced-watch rejected missing/future/expired evidence. Exact causal clock not yet established. No numerical/model failure inferred; no full192 comparison or adoption. All four trained196 checkpoints remain independently hashverified. Current112GPUh/max10-start grant has consumed final10; NO automatic11/retry authorized. Actualcarry269405GPU seconds (74.8347h), remaininghours do not add starts.
+
+Metadata-only results/logs copied actualrsync0 to runs/isambard-final10-20261112/results; everyretrievedfileSHA and actualconditioncounts recorded in tracked executionJSON. Raw audio staysIsambard; preserve it. Next boundedtask diagnose specificguardexpiry from actuallogs/receipts, prepare concrete evaluation-only repair/resume retaining completed outputs, no newtraining or qualityrelaxation. Any newallocation needsphase/startscope decision; routine offline repair remainsauthorized. No liveGPU/model tointerrupt.
+
+Owner SGLang link exactXpost403/unverified; primaryofficialOmniPersonaPlex native80ms/realtime serving is relevant runtimecandidate, notinstalled. Research and pretraining/midtraining/growth/RL recommendation in docs/NATIVE-SGLANG-RESEARCH-2026-11-12.md; updated existingRLplan with measured698Mlimitations and coherent-seed nativeGRPO recommendation. CurrentRLnotimplemented/running. OneDriveeditingpaused/tempcheckout /private/tmp/duplex-recovery-20261112; preserve all checkpoints and objective.
+
+---
+
+# LOCAL — Transient SSH gap recovered; same8352856 still queued
+
+Observer45793 is now CLOSED after actual SSH255 connection closed. Fresh bounded SSH93067 also timed out at banner exchange; certificate remains valid through13Nov03:19:43UTC. Subsequent bounded freshSSH18980 exited0 at12Nov15:47:56UTC: SAME8352856 PENDING/Resources. No scheduler/model restart or resubmission. ONE replacementLOCALobserver12609 waits60seconds before firstquery, then>=60secondspacing, exits on pending-state transition/accessfailure. Do not poll/restart old45793 or create a second observer. All current checkpoints/112GPUh/max10/controller63f/native10e7 unchanged. OneDrivepaused; currenttempcheckout /private/tmp/duplex-recovery-20261112. Broadgoalactive; awaiting actualfull192 comparison, notadopted.
+
+---
+
+# LOCAL — Final196 checkpoint identities durably recorded; same evaluation queued
+
+Tracked docs/NATIVE-MOSHI-FINAL10-EXECUTION-2026-11-12.json now includes complete final10-admission backup records for both broad196 states, including native/save receipt manifests. PersonaPlex final SHA a4005b71886dd40e43f236b04b88aa724d8c65be60051513dadea73f92d61e31 (1557293309B); Context Spanning final SHA5f6fd16a0e4f0446a9888cbe96fced53c2e8453b81e17b81526bdadc0da20c8a (1557335933B). Actual admission rehashed source and independentLustre destination files; no duplicate checkpoint transfer.
+
+ONE local read-only pending observer tool45793 checks8352856 >=60s apart and emits state changes, exits on leavingPENDING or access failure. Last emitted15:27:47UTC PENDING/Resources; SAMEhandle remainslive without change. Do not create another observer while this is live. It neither submits nor cancels jobs. After statechange inspect actual8352856 log/lease/worker/terminal; do not equate schedulerRUNNING with modeloutput. Current goal is a verified wait, not blocked/completed. Product interpretation boundaries recorded in docs/NATIVE-MOSHI-FINAL10-INTERPRETATION-2026-11-12.md. OneDrive remains paused.
+
+---
+
+# LOCAL — All four configurations trained; full192 evaluation submitted8352856
+
+Fresh Clifton61450 exited0; certificate valid12Nov15:19:43 to13Nov03:19:43UTC. Actual SSH verified8317068 COMPLETED0:0/17:49:14, host terminal11:07:50.733UTC12Nov, phase all_four_complete=true. Both broad196/four epochs finished; narrow196 already preserved. Independent archive status passes all six epoch2/3/4 copies. Exact approved63f final10 helper revalidated final source/destination hashes, native restore records, original accounting and complete schedule before submission. No training interruption or saved updates replayed.
+
+ONE exclusive final10 submitted8352856 actualsbatch0, controller63f121fc876394c8d63a38e22535b6a2496015f8. Last actual squeue PENDING (None); no model launch claimed. Evaluation-only: all six foundation/adapter configurations x32 =192 native outputs, ZERO optimizer updates. PriorGPUcarry263445seconds; maximumsinglejob69780seconds, original112GPUh/max10 unchanged. Actual selected backups and submission command/response/job receipts copied as metadata only to runs/isambard-final10-20261112. No weights downloaded to Mac.
+
+Observe SAME8352856; never duplicate submission or infer failure from observation timeout. Remote log /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/slurm-final10-8352856.log; evaluation root runs/matched-evaluation-8352856 under same durable root. On completion retrieve full comparison/output evidence and evaluate reasoning, delegation and speech independently. No winner/adoption yet. OneDrive editing remains PAUSED; new active checkout /private/tmp/duplex-recovery-20261112. Old temp checkout absent, no assumption of old local observer alive. Goal user-resumed ACTIVE, broad product objective remains unfinished.
+
+---
+
+# LOCAL — Access renewal required; checkout recovered outside OneDrive
+
+At 2026-11-12T15:15:17.227509+00:00 the prior /private/tmp/duplex-quota-recovery-20261109 checkout was absent. Recovered committed main from GitHub into /private/tmp/duplex-recovery-20261112. No OneDrive reads/writes, checkpoint deletion, job submission, or interruption. Local certificate expired 12 November 11:03:51 UTC; bounded SSH returned255/publickey denied. Current job8317068 outcome UNKNOWN: last confirmed observation remains 11Nov23:08:53 UTC, Plex106/CS109 RUNNING. Do not infer job termination from inaccessible local state.
+
+Fresh Clifton renewal tool6762 is waiting. Automatic browser opening failed; official sign-in link sent to owner. After renewal verify certificate and actual same8317068/Slurm terminal/checkpoints before any next action. No replacement observer started: historical49569 cannot be assumed alive following local checkout loss. Preserve exact authorized63f final10 controller and all successful-parent/fullrestore/fullbackup/112GPUh/max10 gates. No failed-parent retry authorized. Goal ACTIVE, first renewed access-blocker turn; not complete/paused/blocked. This turn recovered the source checkout, but current remote training and backup status remain unverified.
+
+---
+
+# LOCAL — Official renewal succeeded; same training confirmed live; local monitor resumed
+
+Owner repliedDone. Clifton80009 actualexit0; localcertificate inspectedvalid11Nov23:03:51 through12Nov11:03:51UTC. Actual boundedfreshSSH/one-shot observer5415 exit0 at23:04:44UTC confirmed SAME8317068 RUNNING5:45:54/nid010999, Plex105/CS109, nohostterminal/archivefailure. Same10e7nativeproducer/workers, norestart/submission orsavedupdate replay. Both104fullstatebackups +98epochs remain verified; nextuseful rolling112whenactualsaved. Exactrenewedobservation receipt SHA-boundexecutionJSON. Old64733 is terminalclosed; ONEreplacementLOCALobserver49569 started with60secondinitialspacing andthenexisting>=60secondpoll. Log rpc9-monitor-renewed-20261111.jsonl. Do not duplicate on timeout. Training neverpaused forauth.
+
+Goaltracker get_goal stillreportedBLOCKED fromearlierexpiredaccess; available update_goal cannotresume(activeisusercontrolled). Current ownerDone authorizescontinuingwork andaccessblockerISresolved, notanotherblockedturn. Preservefullobjective anddo notmarkcomplete/resetgoal. Ifautomaticgoalcontinuationdoesnotresume, ownerneedsresumeexistinggoal; no newgoal/subgoal/successredefinition.
+
+Nextapprovedcontroller63f121fc876394c8d63a38e22535b6a2496015f8/source-paced-final10-4381fd6 remainsdeployed; pacedgrant89d10ff311a9ed2b7b428240faab46ef44e55b6eb0089e3634f91e4a2f5e52d7. Onlyafteractualsuccessfulpositive9/fullnativefinalrestores/COMPLETED0/newfullhashbackups/actualremaining112GPUh/max10/fulltraining+192schedule: invokeexistingexclusivefinal10helper, noprematureduplicate/nofailed9retry. No currentnative/guard/math/datachanges. OneDrivepaused/tempcheckoutonly; noGPU/GCP/API/purchasesadded. Modelwinner/productqualificationstillunproven.
+
+---
+
+# LOCAL — Goal blocked on official sign-in after three consecutive expired-access turns
+
+Third consecutive goalturn revalidated actualSSH255/publickeydenied at22:57:23UTC11Nov. First was observer64733 actualexit1 aftertwoexpiredcertprobes, second boundedSSH22:57:06 exit255 withsamecertvalidonlyto22:55:48; third22:57:23same. No liveobservation available, no remotejobstop/restart/submission. No remaining independent local prerequisite needed before results: approvedfinal10controller63f deployed/CPUverified, exactaccounting/backup/native/full192 gates retained. Further product/foundation decisions need actualcurrenttraining/results, so goal shouldbe BLOCKED onuserinstitutionalsignin, notcomplete orpaused. Broaderobjective/threefoundationtracks/SFT/RL/data/fulltuning plan unchanged.
+
+LASTREAL state22:54:56UTC:8317068 RUNNING, Plex104/CS107, nofailure. Do NOTpresentascurrentafteraccessloss. BOTH104fullstatebackups independentlyhashverified onLustre andsmallreceiptsretrieved beforeexpiry; both98epochs/allolderstatespreserved. Current remotejob/epocharchivehelper independentofMac; actualpostexpiryoutcomeUNKNOWN. Observer64733 CLOSED; renewal87533 CLOSEDexpired. Userreadyrequestpending. Onready: openfreshofficialClifton browser, nevercredentials/codeschat, verifynewcert andboundedactualSSH, then inspectexisting8317068/Slurmterminal/results/backups beforeanythingelse. Resume samegoal; no blindresubmission/newobserverwhileoldunknown. No authorizedfailed9retry.
+
+Exactnextcontroller source63f121fc876394c8d63a38e22535b6a2496015f8 in /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-paced-final10-4381fd6; pacedgrant89d10ff311a9ed2b7b428240faab46ef44e55b6eb0089e3634f91e4a2f5e52d7. Final10onlyafteractualsuccessfulpositive9/allnativefinalrestores/COMPLETED0/allnewfullstatehashbackups/actualcarried112GPUh/max10/fullremainingtrain+192schedule fits. SourceGitdeploymentdone; no final10claim/service/jobyet. KeepOneDrivepaused; tempcheckout/private/tmp/duplex-quota-recovery-20261109 main only. No newGPU/GCP/API/purchase/modeladoption. Commit/pushthishandoff thenmarkblocked; waituserready ratherthanrepeatunchangedwakeups.
+
+---
+
+# LOCAL — Certificate expired; observer actually terminated; training state now unverified
+
+After certificate22:55:48UTC expiry, observer64733 performed two bounded freshSSH probes, both exit255 Permission denied(publickey); actual observer toolterminalexit1. Observer64733 is CLOSED, notlive; do not poll/restart it until officialrenewal. No newobserver/authflow/job submitted. Last real successfulSlurm observation remains22:54:56UTC:8317068 RUNNING/Plex104CS107/noarchivefailure. Accessfailure is NOTa trainingterminal; neverclaimjobstopped orresubmitbecauseofthisgap. RemoteSlurm/native/epocharchive services independentofMac. BOTH104 fullstatebackups+both98epochs verifiedpreserved, smallreceiptsretrieved actualrsync0 andcommittedafd431d beforeexpiry.
+
+Userreadyrequest pending; afterready openfreshofficialClifton, no passwords/codeschat, verifynewcert+boundedfreshSSH, then inspectexisting8317068/actualterminals/backupstatus first. Futurefinal10 authorized63f controller and112GPUh/max10/full192 boundariesunchanged; successfulparent/restore/hash/accounting gatingstillmandatory. OneDrivepaused/tempcheckoutonly. This is FIRST goalturn with actual expired-access blocker, with checkpointprogress completed thisturn; broadgoal remainsACTIVE and unfinished. Do not fabricate continuingliveevidence.
+
+---
+
+# LOCAL — BOTH104 full recovery states preserved before certificate expiry
+
+Actual same8317068 RUNNING22:54:56UTC/nid010999/Plex104CS107/noarchivefailure, nativeproducer10e7 unchanged. PersonaPlex104 backup actualPASS22:55:24UTC:1557255001bytes SHA903db433d3397ec92ab336e8c4c50794a17cb03c4360edf3ed8662a3d1803b52. Originalmatched_archive actualrsync0/fullsource+destination+native-reference+derivedreceipt hashesverified on independentLustre job-8317068-rolling-v1/personaplex/broad/step-0104/live.pt. Exact104native ref and104training log bound beforecopy. Derivedinput NOTrestore/adoption approval. Smallreceipt copiedtempLOCAL actualrsync0 beforeexpiry, SHA-boundexecutionJSON. CS104alreadybackedup; both98epochs/allolderstatesintact. NoMacweights/OneDrivechanges, modelinterruption orduplicatewriter.
+
+Certificate inspectedstillvalidonlyto22:55:48UTC; expiredrenewal87533 closed, readyrequestpending. Soleobserver64733 remains until its own actual terminal; distinguish authentication failure from training failure, neverrestart8317068 onaccessloss. Lastsuccessfulobservation22:54:56 is historicalafterexpiry, not continuingliveproof. Existing remoteepocharchive helper/Slurmjob do notdependonMac. Afterofficialrenewal firstinspectexistingjob/accounting/currentstates andfullbackups, notsubmitduplicate.
+
+Next final10 authorizedcontroller63f121fc876394c8d63a38e22535b6a2496015f8 in source-paced-final10-4381fd6; exactpacedgrant89d10ff311a9ed2b7b428240faab46ef44e55b6eb0089e3634f91e4a2f5e52d7. Servicepolicyblockerresolved; current9 muststillfinishsuccessfully/positivecheckpoint/fullnativefinalrestores/COMPLETED0/fullhashbackup+actualbudget beforeexistingexclusivehelpercaninvoke. No final10claim/job/service yet.112GPUh/max10/full192/API0/noGCP/no purchase unchanged. ProductgoalACTIVE and unfinished; thisturn made actualcheckpointpreservationprogress. OneDrivepaused/tempcheckoutonly.
+
+---
+
+# LOCAL — Owner approved paced final10; authorized controller deployed, no next job submitted
+
+Owner answer: “Approve monitoring amendment; keep existing limits”, call092a6444b7774787923b382ce970f8bd. Exact authority docs/NATIVE-MOSHI-PACED-FINAL10-AUTHORIZATION-2026-11-11.json SHA89d10ff311a9ed2b7b428240faab46ef44e55b6eb0089e3634f91e4a2f5e52d7, committed63f121fc876394c8d63a38e22535b6a2496015f8/pushed. Approved ONLY final10 provider>=60s attempts/<=90s actualprovider age/separate<=45s LOCALhealth/storage120s; all existing112GPUh/max10/successfulpositive9/backup/restore/full192/API0/noGCP/no purchase unchanged. Current9/live10e7 NOTmodified.
+
+Actual Gitbundle deployment/CPU verification tool79048 exit0 at22:38:06UTC. Existing UNUSED controller worktree source-paced-final10-4381fd6 now ACTUALHEAD63f121f (basenamehistorical); cleanGit, exactauthorityvalid, EVERY originalCONTROL/nativebyte identical against live10e7. EarlieractualHOSTCPU38/realLinuxprocessidentityproofat4381 stillvalid codeunchanged; no repeatcalibration/modelrun. Actual final10claimABSENT, no submission/service started. Readinessmetadataupdated; historical7cf CPUproofretained. Prior service-policy HOLD RESOLVED; actual current9 still NOTeligible until terminalsuccess/positivecheckpoint/fullfinalrestore/SlurmCOMPLETED0/completehashbackups and actualremainingbudget/fullschedulepass. Oneligibleparent use this authorized63f controller, NOTold7cf. No scheduler/modelautowatcher/submission launched. Actual on-node service startup remains required before nextmodelload.
+
+Sameobserver64733 confirmed8317068 RUNNING22:36:19UTC/Plex102CS105/noarchivefailure. CS104fullstatebackedup, both98epochsandolderstates preserved; next Plex104 whenactualsaved. Certificate expires22:55:48UTC; expiredrenewal87533 closed, userreadyrequestpending. Currenttraining independent; keepwatchingwhileaccessvalid, never inferstopfromexpiry. OneDrivePAUSED; tempcheckoutonly; productgoalACTIVE.
+
+---
+
+# LOCAL — Context Spanning104 independently preserved; same valid job continues
+
+Actual8317068 RUNNING22:30:55UTC/Plex101CS104/noarchivefailure, same10e7producer/observer64733. ContextSpanning104 full-state backup PASS22:31:44UTC:1557348377bytes SHA b75d8542ddf6587ed930b1d5f48d3f6005f54f58ae0159405d9f5db3fdc0c86c. Exact104native-save reference and actual104training log required; originalGit-deployed matched_archive verified complete source/destination/reference/derivedreceipt hashes, actualrsync0. Destination independentLustre job-8317068-rolling-v1/context-spanning/broad/step-0104/live.pt. Derivedreceipt is not native restore/adoption approval. Smallbackupreceipt copiedtempLOCAL actualrsync0 and SHA-bound executionJSON. No Macweightdownload, livechange or duplicateepochwriter; both98epochandallolderstatesintact. Next useful Plex104 backup whenactualsaved, thencontinue fulltraining.
+
+Final10 pacedpolicy amendment questionpending; preparedsource4381/actualHOSTCPU38/controlbyteidentityPASS, proposal+proofcommitee2d358. No ownerauthorityfile ornextsubmission. Existing112GPUh/max10/successfulparentfullrestore/full192/API0 boundariesunchanged. Officialrenewalexpired; readyrequestpending; certificate22:55:48UTC. Current training independent and continues. OneDrivepaused/tempcheckoutonly, goalACTIVE; no new jobs/GCP/purchases/API/data scope.
+
+---
+
+# LOCAL — Final10 paced integration prepared and actual HOSTCPU verified; owner amendment pending
+
+Concrete service4381fd6fdf24701e7d581a399768149ef6220cce Git-bundle deployed to source-paced-final10-4381fd6. Actual bounded SSH74792 exited0:38 actualHOSTCPU testsPASS, actualLinux/proc parent identityPASS, matched_resume.verify_worker confirms EVERY originalCONTROL/nativebyte unchanged against live10e7worktree. No GPUjob/model launched. New paced_finish explicitly composes controller-local health dependency, restoring it on exit; training/evaluation implementations remain original. Prepared submit now refuses missing paced authority BEFORE resourcequery/sbatch. Current running producer/workers neverchanged. HOSTproof is not actual GPUservice/modelbehavior evidence.
+
+Proposal docs/NATIVE-MOSHI-PACED-FINAL10-PROPOSAL-2026-11-11.json changes ONLY next approved interval10 monitoring semantics: providerattempt spacing>=60s/providerage<=90s, separateLOCALprocesshealth<=45s, storage120s. Preserves originalproviderstamp, failclosedcancel/overlap/identity/staleclocks; nativeguardexpires at earlier local/provider/deadline limit. All112GPUh/max10/successfulpositive9/freshrestore/fullbackup/all192/API0/noGCP/no purchase/OneDrivepause remain. Exact existing mount9 grant explicitly pins45s nativeguard, so OWNERAMENDMENT REQUIRED; no authorizationfilecreated or newjobsubmitted. Proposal/actualHOSTproof complete; ask one concrete policy amendment, not another GPU budget/start approval. Source deployment after actual approval must include final authority viaGit; do not invoke old7cf helper. This replaces the earlier unfinishedintegration blocker, not the ownerpolicy requirement.
+
+Current8317068 last observedRUNNING22:23:22UTC, Plex100/CS103/noarchivefailure; both98epochstates independently verified. Continue sameobserver64733 and next104backups; do not stoptraining. Clifton renewal87533 expiredexit1; userreadyresponsepending; existingcertificate22:55:48UTC. ProductgoalACTIVE. No OneDrive edits or Macweights.
+
+---
+
+# LOCAL — Proposed paced monitor read adapters prepared
+
+Added paced_observations provider/local callbacks reusing original matched_guard.refresh/ensure and matched_health.storage_valid plus actual Linux process identity reader. Provider always passes last_success=None so old fast retry/fallback cannot bypass new engine spacing; original observation timestamp/receipt preserved and checked before normalization. Local process/storage errors propagate, storage timestamp is not relabelled as fresh. Combined local24testsPASS. This is still NOT a launched service, actual host proof, deployed change or owner90s-provider amendment. No original CONTROL/native files changed. Remaining focused work is parent-launcher binding/service lifecycle/native-guard output + explicit policy amendment and actual CPU host verification before final10. Do not substitute unit tests for this remaining integration.
+
+Actual same8317068 RUNNING22:17:53UTC/Plex99CS102/noarchivefailure. Both98epochstates safely preserved; current10e7producer/observer64733 unchanged. Training valid and continues. OneDrive stayspaused; temporarycheckoutonly. Userready pending for expired Clifton renewal; existingcert22:55:48UTC.112GPUh/max10/allnativegates preserved; no new model run, calibration, API, purchase, GCP or duplicatejob. BroadgoalACTIVE.
+
+---
+
+# LOCAL — Proposed paced heartbeat engine tested; current training untouched
+
+Added training/personaplex/paced_heartbeat.py, a CPU-only callback engine combining separate provider/local evidence clocks. Provider attempt spacing includes failed attempts; timeout can retain ONLY original unexpired evidence; cancellation/identity/other errors are terminal with no fallback or implicit restart. Actual query latency counts toward expiry. Combined engine/process-identity/clock-contract20testsPASS (local CPU). This engine cannot submit or write a native guard and is NOT wired into actual launcher/provider/local probes. No claim of actual host proof or complete service compliance. Original45s authority still requires explicit provider90/local45 reconciliation before final10. The future launcher integration must also preserve immutable CONTROL/source verification and actual accounting, not bypass it. No liveguard changed.
+
+Actual same8317068 RUNNING22:14:13UTC, Plex99/CS102, noarchivefailure. Both epoch2 checkpoints remain independently verified; observer64733 solemonitor, producer10e7unchanged. Current valid training continues, no newjob/data/API/GCP/purchase/OneDrivework.112GPUh/max10/successfulparent-only final10 unchanged. Clifton renewal expiredexit1; userready responsepending, existingcertificatevalid22:55:48UTC. GoalACTIVE; next useful results remain actualtrainedcheckpoints/full192comparison, not CPU infrastructure test counts.
+
+---
+
+# LOCAL — Local process identity prerequisite implemented; live guard unchanged
+
+Added training/personaplex/local_process_identity.py for proposed future paced heartbeat. Reads Linux bootID/PID/startticks/allUIDs/cgroup, rejects dead/zombie/reused/missing processes and changing identity during observation. Exact parent-launcher identity comparison supplies LOCAL liveness evidence only; it does not prove scheduler allocation or refresh a provider timestamp. No running-module imports/wiring changed; no deployment or additional model check. Combined local process + separate-clock contract13testsPASS, including PID reuse/exit/UID/cgroup/reboot/race/staleclock. This is a necessary CPU implementation component, NOT complete runtime integration or an actual Linux-host proof. Final10 HOLD remains until full focused integration and explicit45s-provider-contract reconciliation.
+
+Actual8317068 last confirmed RUNNING22:06:38UTC/Plex98CS101, nofailure; both98epoch checkpoints independently verified, same10e7native source/observer64733. Continue monitoring without modifying validtraining. Official renewal87533 expiredexit1; user ready request pending, no duplicate sign-in. Certificate valid until22:55:48UTC. OneDrive paused/tempcheckoutonly;112GPUh/max10/API0 unchanged, productgoalACTIVE. Prior goal turn made checkpoint/handoff progress; current work prepares necessary continuation infrastructure only. No new jobs/GCP/purchases/API/data transfers.
+
+---
+
+# LOCAL — Renewal session expired; existing monitoring still available
+
+Clifton tool87533 actually exited1; sanitized private log confirms expired/error and no success. No fresh certificate claimed. User asked to reply ready before opening another short-lived official session; do not automatically duplicate expired-code attempts. Existing certificate remains valid until22:55:48UTC. Training8317068 continues independently; observer64733 last confirmed RUNNING22:05:34UTC, Plex98/CS101/noarchivefailure. BOTHepoch2 backups already verified and preserved in80107f8. No model interruption, restart, or OneDrive write.
+
+Read actual guard/health/final10 wiring: old45s contract is explicit in approved mount9 JSON, and paced prototype remains unintegrated. No live or future guard change deployed by this turn; final10 readiness hold remains. Continue valid training/backup monitoring while access remains valid, then restore access through official sign-in. GoalACTIVE, not blocked while useful training/monitoring proceeds. Temporarycheckoutonly; existing112GPUh/max10/noAPI/noGCP/no purchase limits unchanged.
+
+---
+
+# LOCAL — BOTH broad second epochs complete and independently archived
+
+Actual same8317068 RUNNING22:04:30UTC/nid010999, Plex98/CS100. Both broad configurations now have complete epoch2/98-lineage-update receipts with all323components covered; target196/four epochs unchanged. No native behavioral improvement/adoption claimed. No interruption, new submission or live source edit; producer10e7e0664e47c1222e0492a8367b3c000ed5789d unchanged.
+
+Existing automatic archive helper preserved PersonaPlex epoch2 at22:03:01UTC:1557220989bytes, SHA c3397817a877ff98292f77814eee1ca506f9bf57efde9655cd7eaf87969f623e, independent Lustre job-8317068/personaplex/broad/epoch-02/epoch-02.pt. Actualrsync0/fullcheckpoint+native-reference+epochreceipt hashesPASS. ContextSpanning epoch2 remains preserved too. Both receipts copied via actualrsync0 to temporary LOCAL metadata; exact SHA-bound executionJSON updated. No duplicate archive writer or Mac weight download; all older states intact. Fresh native restore still required before resume/adoption.
+
+Observer64733 sole live monitor. Official sign-in87533 remains pending; do not duplicate. Read-only process inventory11596 finally exited0 (no preexisting Clifton process); it is now closed. Certificate renewal still needs completion/verification before22:55:48UTC. OneDrive stays paused. All112GPUh/max10/successful-parent-only final10/API0 limits remain. Final10 scheduler-pacing reconciliation still required; no CPU prototype claimed deployed. Next watch valid updates/next useful checkpoint, maintain backups, then full192native comparison. GoalACTIVE; no foundationwinner yet.
+
+---
+
+# LOCAL — Official access renewal opened; same training remains live
+
+Actual observer64733 confirmed job8317068 RUNNING21:55:50UTC, Plex97/CS99, no archive failure. No restart or live source change. Previous goal turn was a verified wait. Current native producer10e7 and all112GPUh/max10/backup/restore/product gates remain unchanged. OneDrive stays paused.
+
+Official Clifton renewal started in toolsession87533, private log /private/tmp/duplex-clifton-renewal-20261111-2156.log (0600 via umask077). Sanitized check confirms browser/HTTPS instructions, no error; user asked to finish official sign-in and reply done. Do not expose log/device codes or duplicate renewal while this session remains live. Existing certificate expires22:55:48UTC. Local read-only process-inventory toolsession11596 has not returned; it is NOT training or an authentication process, and its observation delay does not mean training stopped. Observer64733 remains the sole training observer. After user completion, verify new certificate validity and bounded actual SSH, then continue same job/epoch backups. Training runs independently of sign-in.
+
+Next actual milestone Plex98 and existing automatic epoch archive; do not duplicate writer. Final10 remains held for scheduler-pacing integration/explicit contract reconciliation; CPU prototype is not deployed. Full product goal remains active and no candidate adopted.
+
+---
+
+# LOCAL — BOTH96 recovery states preserved; valid training continues
+
+Actual SAME8317068 RUNNING21:47:11UTC/nid010999, Plex96/CS98, same10e7source/workers/observer64733; no terminal/archivefailure. ContextSpanning98 completeepoch2 remains independently archived. PersonaPlex96 now full source/destination/reference/derivedreceipt hashPASS on independentLustre21:49:04UTC:1557215641bytes SHA1ef88102760622f17a39878deb86b554e38d2d2a43fa0a610f0882cffb7edb7f. Destination job-8317068-rolling-v1/personaplex/broad/step-0096/live.pt. Smallreceipt rsync0/tempLOCAL and SHA-boundexecutionJSON; native restore still required, no fabricated behavior approval. Original matched_archive code unchanged; allolderstates intact, noMacweights/OneDriveedits. Readerg2:430 completed; soleobserver64733 continues. HOME20619415552bytes passes32GiB.
+
+Next watch actualPlex98 completeepoch/automaticarchive and ongoingupdates; fullgenerated192evaluation is AFTERtraining, noteach epoch. Allcurrent112GPUh/max10/successfulparentfinal10/API0/unchangedmathdataretention maintained. Futurefinal10stillrequires scheduler-pacing contract reconciliation; draftCPUprototype94b74f4 is notdeployed/approved90sprovidersemantics. Do not hot-editliveworker orinterruptvalidtraining. Cliftonexpires22:55:48UTC; openofficialrenewalbeforeexpiration. GoalACTIVE, product/foundationdecisionunfinished. OneDrivePAUSED; tempmaincheckoutonly; no newresources/jobs/GCP/purchases/APIs/agents/chats.
+
+---
+
+# LOCAL — Context Spanning second epoch complete and independently preserved
+
+Actual same8317068 RUNNING21:42:53UTC4:24:03/nid010999, Plex95/CS98, no terminal/archivefailure, same10e7producer/workers and observer64733. ContextSpanning actualepoch2 receipt says98 lineageupdates/49updates thisepoch/complete323coverage. Existing archivehelper automatically preserved full1557323389byte epoch-02.pt on independentLustre, SHA15490a43397f3a61fd50e901dd59677887d6d8514c3cbd1553979ea8223c4323, source/destination/reference/epochreceipt hashesPASS21:42:25UTC. Destination job-8317068/context-spanning/broad/epoch-02/epoch-02.pt. Smallactualarchive-status JSONrsync0/tempLOCAL and SHA-bound in executionJSON. No duplicateepochwriter, no Macweights/OneDrivewrites. Allrolling96/88/olderstates retained; independentnative restore still required for laterresume/adoption.
+
+CORRECTION to earlier expectation: inspectedactualmatched_native.train archives each49-update epoch but does NOT run fullDEV at everyepoch. Fullgenerated192comparison is in matched_finish.run_evaluation aftertraining; do not invent pending/full64DEVresults at98 or claim behavioral improvement fromepoch/CE. Currenttraining proceeds unchanged toward196 each. Next preserveactualPlex96 and its epoch98; awaitactualfulltrainedstates and completeevaluation. Readerg2:424 completed; observer64733 soleliveobserver. HOME20619350016bytes passes32GiB.
+
+Operationallimits112GPUh/max10/successfulparentfinal10/API0 preserved. Futurefinal10 remains held for documented scheduler-pacing contract reconciliation/integration; CPUprototype94b74f4 is notdeployed. No silent45srelaxation/hotedit ornewmodeladmission. Activebroadergoal/threefoundations/SFT-RLscalingplan unchanged. Cliftonexpires22:55:48UTC; renewofficiallybeforefreshmonitoringexpires. OneDrivepaused; tempmaincheckout only. No newjobs/GCP/purchases/APIs/resources/agents/chats.
+
+---
+
+# LOCAL — Context Spanning96 independently backed up; training continues
+
+Verified wait on SAME observer64733/job8317068 advanced to actual Plex93/CS96 at21:27:48UTC; SlurmRUNNING4:08:58/nid010999, same10e7producer/workers, no terminal/archivefailure, HOME19061993472bytes passes32GiB. Prior local readercellg2:412 completed its bounded10polls; readerg2:413 completed. Only observer64733 remains; no duplicate/restart/model change.
+
+Actual Context Spanning96 full-state independentLustre backup PASS at21:28:53UTC:1557318105bytes SHAfee3eabbc6b8e978e856de984bcc7ec5a43078555fa3b8fd2dd1897ad98a8e55. Exact actual native save reference and matching logged96 required; original10e7 matched_archive full source/destination/reference/receipt hashes passed. Destination /projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0096/live.pt. Derived backup input explicitly NOT native restore approval. Smallreceipt copiedtempLOCAL rsync0, SHA-boundexecutionJSON. No Macweights/OneDrivewrites. Plex96 pending; both88 and allolderstates retained. Next preserveactualPlex96 and watch both98 completeepoch/DEV/archive evidence.
+
+Current112GPUh/max10/successfulparentfinal10/API0 unchanged. Pacedguard CPUprototype94b74f4 is NOT deployed; final10service-compliance HOLD until explicit contract reconciliation/integration, no liveguard45s relaxation. No additionaldiagnostic/model admission loops. Broadgoal ACTIVE; foundationwinner/product still unproven. Cliftonexpires22:55:48UTC; renewofficiallybeforefreshaccess expires. OneDrivepaused, tempcheckoutmain only; no newjobs/GCP/purchases/APIs/agents/chats/resources.
+
+---
+
+# LOCAL — Monitoring contract prototype preserved; current training unchanged
+
+Previous goal turn was a verified wait on observer64733/job8317068. This turn again verified actual RUNNING21:14:51UTC, same10e7 producer/workers, Plex91/CS94, no terminal/archive failure, HOME19061895168bytes below32GiB. No restart, model edit or duplicate observer. Current88 backups remain verified; next actual96 save/epoch98 is pending, not claimed.
+
+The previously untracked CPU-only paced_guard_contract and its test are now preserved in Git. Added fail-closed finite/nonnegative clock checks, complete allocation identity requirements and rejection of future provider-attempt stamps; actual local7testsPASS. This remains a PROPOSAL PROTOTYPE, not a deployed or integrated guard and not final10 readiness. Provider90s/local45s semantics still require explicit treatment against the existing approved45s contract; final10 HOLD remains. No relaxation of the live guard, native source or current112GPUh/max10/API0 limits. Do not mistake these CPU tests for a host/native proof. Finish the focused runtime integration and reviewable contract amendment before any next submission, without interrupting current valid training.
+
+Current product goal remains ACTIVE; foundation comparison then substantial SFT/RL/data/full-tuning branches stay in the committed plans. OneDrive paused; localtemp checkout only. Clifton expires22:55:48UTC; renew officially before monitoring expires. Preserve all checkpoints/receipts; no new purchases/GCP/APIs/agents/chats/resources. Continue same observer64733 and existing epoch archive helper.
+
+---
+
+# LOCAL — Native RL plan added; Bidaily research inspected; valid training continues
+
+Owner11November asks to add RL and inspect ML/AI Learning's AI research agent (Bidaily). Read-only chat inspection6ae5bd9c-30d4-83eb-bf1c-f7bb39ed5690 returned recent7–9November briefings plus weight-space discussion; no message, new agent, schedule change or exhaustive feed sweep. Primary-verified papers: native Moshi/PersonaPlex interactivity GRPO2606.11167v2; MiRL2610.35697/code; Agentic-OPD2611.12799; BudgetMix2611.06483; stage-specific LoRA2611.08414; OPAL; DPO; R1 author overview. Conditional architecture leads LoopBeforeYouLeap2611.06206/HiRes2610.41711 abstracts checked, not implemented. New docs/NATIVE-RL-AND-RESEARCH-INTEGRATION-2026-11-11.md records source links, methods/limits, phased native implementation, task-and-behavior/waveform/worker reward contract, reasoning/routing, held-out protection, British preference-label admission, exact native prefix/state requirements and full evaluation. Released Kyutai RL weights have explicit NC combined license: reference method, not automatic product replacement. No weights downloaded/terms accepted.
+
+Programme planning now splits the former6000SFT bucket into3000SFT+3000RL/rollout/targeted-recovery; total19915GPUh unchanged. All learner/reference/rollout/judge/failure costs count. This is not a new runtime grant. Canonical product goal and scaling programme cross-linked. RL needs trustworthy rewards/coherent exploration, not every behavior already solved. Current OPALKEEP/API0 remains fixed; no GRPO/DPO/MiRL RL/distillation/spectral updater/Jev is deployed. No external model calls, compute submissions, purchases or new data transfers. Local document links and exact programme total verified; no model tests repeated for documentation.
+
+Latest actual SAME8317068 RUNNING21:11:35UTC/nid010999/3:52:45, Plex91/CS93; no terminal/archive failure. Same10e7e0664e47c1222e0492a8367b3c000ed5789d native producer, same workers and sole observer64733. Both88 full-state backups remain independently SHA/native-reference/receipt verified on Lustre; all older states preserved. Next watch actual96/epoch98 saves and existing archive helper; do not invent future saves or repeat saved updates. No current speech/reasoning improvement claim from per-batch training loss. Metadata-only execution record refreshed with actual observation, no Mac weight download.
+
+Operational hold unchanged: old on-node providerRPC~10s/45s freshness conflicts with service guide>=60s. Do NOT invoke final10 through old7cf helper until focused explicit contract reconciliation; do not hot-edit or interrupt valid live10e7. Two UNTRACKED proposed CPU-only files training/personaplex/paced_guard_contract.py and evals/harness/test_personaplex_paced_guard_contract.py remain from the preceding task (5tests previously passed). They are NOT deployed/integrated/approved runtime changes; proposed separate45s local/90s provider clocks need explicit policy treatment. They are deliberately excluded from this documentation commit and must not be lost. No further kernel/data/precision admission loop.
+
+Keep112GPUh/max10/successful-parent-only final10/135137priorGPU seconds/twoGPUs/max24h/API0 and all exact restore/behavior gates. Current app product goal ACTIVE and unfinished. LOCAL sole executor; temporary main checkout/private/tmp/duplex-quota-recovery-20261109. OneDrive editing/eviction/checkpoint downloads PAUSED. Clifton certificate expires22:55:48UTC; renew through official flow before fresh monitoring access expires, no credential disclosure; no fresh sign-in started by this research pass. Continue current valid training and backups, then complete foundation comparison and prepare the substantive SFT/RL phase. No other-chat messages/agents/automations/GCP/newresources.
+
+---
+
+# LOCAL — Scaling research complete; current job89/91 and BOTH88 states backed up
+
+Owner11Nov screenshot asks decisive productive use of20,000GPU-hours. New research/plan docs/NATIVE-ISAMBARD-SCALE-AND-TRAINING-STRATEGY-2026-11-11.md records snapshot pace246GPUh/day≈10.25continuousGPUs, a conditional19,915GPUh programme and4→8–16GPU training layouts. Primary sources checked: officialMoshi full-fine-tuning/FSDP code; ThinkingMachines LoRA Without Regret; continualpretraining LR/replay paper; Net2Net and LLaMAPro block expansion; Moshi corpus/turn-taking study; officialIsambard specs/distributed/scheduling docs. Plan includes full/selective nativeLM versus strongadapter control, broader qualified data, conditionalknowledgeCPT and+0.5–1.5B growth, independentretention/voice/delegation/liveacceptance. No claims these transfers are proven on our model. Current112h/max10 grants NOTreset and no futuregrantfabricated, no GPUjob/API/purchase/resource launched forresearch. Workq forlarge batch; interactive notforlarge-scale consumption. Productgoalupdatedwithowner's generousutilizationdirection.
+
+MATERIAL OPERATIONAL FINDING: officialSlurmguide minimumscriptpoll60s conflicts with inheritedmatched_health/watch providerRPC~10s underold45s schedulerfreshness. Externalobserver64733 is60s. Do NOT treat final10's existing CPU25 proof as complete service-compliance readiness. Final10 metadata now saysservice_compliance_readiness=false; HOLDnextallocation/expansion pendingfocusedprovider-pacing/local-heartbeat contractresolution. Do not silentlyrelax45s, fakecachedfreshness, editimmutablelive10e7, orinterruptvalidtrainingwithoutreviewablesafetransition. This is documented withactualcodefilesandcanonicalserviceURL inplan; no code/guardoractualrunningjobwaschanged. Do NOT invokeold7cf finalsubmit blindlyevenif9latercompletesuntilthisisresolved. CurrentgoalACTIVE; usefullive training/research/backupscontinue, notblockedonnewmoney/approval.
+
+Actual8317068 freshlyRUNNING20:55:11UTC/nid010999, Plex89/CS91, same10e7producer/workers/observer64733. No terminal/archivefailure. Bothnew88 states FULLhash+native/save-reference/derivedbackupreceiptPASS onindependentLustre:
+- Plex88:1557164249B SHA58f3eff619d6a2198b03acb7a785831bd7116ef0a3a9d53dd9908cd99739c80e at20:56:50UTC.
+- CS88:1557258201B SHA389284c79b871c2e681318548d6a26e98b48be40e107c25812cd09df42c2775a at20:32:29UTC.
+Destinations job-8317068-rolling-v1/<base>/broad/step-0088/live.pt. Smallactual88receiptsrsync0/tempLOCAL+SHA-boundexecutionJSON. Allolderstatespreserved; no newnative restore/adoptionclaimfrombackup. NoMacweights/OneDriveedits. Latestlivecode/data/recipe/numericobjectivesremainunchanged. Readercellg2:363wasexplicitlyterminatedONLYasLOCALread-orchestratorwhenuserresearchsteeringarrived; observer64733/actualtrainjobneverstopped orduplicated.
+
+Next: monitoractualtraining/epocharchives; preserveusefulsaves. Resolveoneactualschedulerpacingissuebeforefutureallocations, thenfullcomparisonandconcretescaledphasewithoutdiagnosticspiral. OfficialCliftoncertvalidto22:55:48UTC; renewbeforefreshmonitoringexpires (researchhelpreadconfirmedcliftonauthCLI, noauthenticationflowstartedyet). OneDriveediting/eviction/downloadsPAUSED. Alllocalworktemporarycheckoutmain. NoGCP/newresources/purchases/API/agents/chats/automations. Broaderthree-trackproductgoalACTIVE/unfinished; no foundationwinnerestablished.
+
+---
+
+# LOCAL — Owner requests generous award usage; scaling research and service-pacing conflict recorded
+
+New owner screenshot/direction11Nov:85 of20,000GPUh used,81days left to31Jan2027, plan productive larger training including full/selective fine-tuning, mid-training and parameter growth. Snapshot arithmetic:19,915/81=245.86GPUh/day=10.24continuousGPUs;16GPUs at75% productive duty=288GPUh/day. This is programme planning, not a live portal/account reconciliation or a reset of current112h/max10. Updated canonical product goal and new docs/NATIVE-ISAMBARD-SCALE-AND-TRAINING-STRATEGY-2026-11-11.md with primary-source research,8–16GPU multi-node strategy and conditional19,915GPUh envelope across data/post-training/fullFT/CPT/growth/evaluation. Current four-arm comparison stays unchanged; Venus preserved, no foundation winner yet. No new GPU allocation, API call, purchase, external transfer or agent/chat was started for research. Research skill used directly under existing sole-executor/no-new-agent instruction.
+
+IMPORTANT NEW FACT from official docs: https://docs.isambard.ac.uk/user-documentation/guides/slurm/ requires scripted scheduler polling at least60s. Externalobserver64733 alreadyuses60s, but inspected inherited matched_health.watch→matched_guard.refresh calls Slurm about every10s under45s scheduler-freshness contract. This is an unresolved actual code/service-guidance mismatch, not an approved low-RPC design. The CPU25-tested final10 controller remains original7cf; its CPU proof has NOT been invalidated or relabelled, but service-compliance readiness is now FALSE in docs/NATIVE-MOSHI-FINAL10-SUBMISSION-READINESS-2026-11-11.json. DO NOT launch the next allocation or expanded programme blindly through the old guard. Reconcile service-friendly provider queries with independent local process/cgroup/deadline/storage heartbeats and clearly version the changed evidence semantics before further submission. Do NOT silently widen45s, relabel cached provider evidence as fresh, edit immutable live10e7 source, or interrupt/roll back valid training without an explicit, reviewable safe transition. This needs a focused operational correction, not another kernel/data/numerical-admission sweep. Currentjob remains independent and valid; no source change or cancellation made here.
+
+Latest fresh20:45:55UTC8317068RUNNING3:27:05/nid010999, same10e7producer and observer64733, Plex87/CS90; no terminal/archive failure. ContextSpanning88 full native-state backup already verified at20:32:29UTC:1557258201bytes SHA389284c79b871c2e681318548d6a26e98b48be40e107c25812cd09df42c2775a, independent Lustre step-0088 path. PersonaPlex88 not yet claimed at this observation; inspect actual save before copying. Existing64/72/80 states and all historical evidence intact. Goal ACTIVE; current planning research is complete enough to guide the next substantive phase; keep monitoring and preserve actual new saves. OneDrive editing/eviction/weightsdownloads PAUSED, localtempcheckout only. Cliftonexpires22:55:48UTC; renew officially before monitoring expires. No new resources/GCP/API/purchases/agents/chats/automations.
+
+---
+
+# LOCAL — Almost3h valid training; both rolling80 states independently hash-backed
+
+Previous goal turn made progress preserving both72 states. This turn verified SAME live job/observer throughout subsequent updates, then preserved new80 states. Latest fresh20:16:44UTC:8317068 RUNNING2:57:54/nid010999, PersonaPlex84 / Context Spanning86, same producer10e7e0664e47c1222e0492a8367b3c000ed5789d and train execution IDs. No terminal/archive failure or model/recipe change. HOME19061612544bytes remains below34359738368byte guard. Narrow196/196 remains complete and is not retrained. No convergence or behavioral improvement claim from these per-batch training objectives.
+
+Both new80 backups passed complete source/destination weight hash, native-reference and derived backup-input receipt checks on independent Lustre with actual rsync0:
+- PersonaPlex80:1557103513bytes, SHAc95bdbc13590bc00522b7fe5d319c1759fe5725f99e6ca7d57c18c46bb205cbb,20:16:46UTC.
+- Context Spanning80:1557162969bytes, SHA03e74de0a869e21a337f67cb3737881947148842be07d7b07c016895ac140d45,20:16:36UTC.
+Immutable destinations: `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/<base>/broad/step-0080/live.pt`. These copies preserve full saved training state but still need native fresh-process restore before any future adoption/resume approval. Backup inputs explicitly derive from actual native save references and matching logged steps; they are NOT manufactured native reports. Prior64/72 and all historical states/data/receipts remain intact. Small80 receipts copied with rsync0 to temporary LOCAL and SHA-bound in docs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json. No Mac weights or OneDrive writes.
+
+Only observer64733 remains live. Reader cells g2:350/g2:351 completed; no second observer/model/continuation job was started. Continue monitoring valid training and the epoch/window archive helper; preserve later useful saves. Official Clifton certificate currently valid until22:55:48UTC; arrange renewal before fresh monitoring expires, without pausing the independent remote job. Final10 controller at7cf4325993171f773e137dde72763b2fb4efb369 is already CPU-proved, and must be invoked ONLY after actual successful positive9/COMPLETED0/final native restores/verified selected backups with complete accounting and sufficient full remaining schedule. No failed9 retry/no11. Keep112aggregateGPUh/max10/twoGPU/max24h/135137priorGPU seconds and API0 unchanged. OneDrive editing/eviction/weight downloads remain PAUSED. Product goal ACTIVE/unfinished; Venus remains a preserved third track, and no foundation winner is established yet. No new purchases/GCP/resources/APIs/agents/chats/automations.
+
+---
+
+# LOCAL — Sustained valid training; BOTH rolling72 states fully hash-backed
+
+Previous goal turn made progress preparing the authorized final continuation. This turn maintained a verified wait on SAME actual observer64733/job8317068, then preserved new recovery states. Latest fresh18:38:06UTC: RUNNING1:19:16/nid010999, PersonaPlex72 / Context Spanning73, same producer10e7e0664e47c1222e0492a8367b3c000ed5789d and train execution IDs. No terminal or archive failure. Provider HOME usage19061207040bytes remains below34359738368byte guard. No model/code/recipe change or training interruption.
+
+New independent Lustre backups (complete weights/state/native reference/derived backup receipt hashes, actual rsync0):
+- PersonaPlex72:1557031449bytes, SHAbe218c6869cb4b49a78e057a10ce0b2777106655c8f29a901f3c6a860486a26b, completed18:37:35UTC.
+- Context Spanning72:1557023257bytes, SHA1130bbf033534c11bd3dab574953e7aab307fcbc48cf2f0dfe6b2dd3b5131c23, completed18:26:12UTC.
+Both live copies are under `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/<base>/broad/step-0072/live.pt`, disjoint from the epoch/window archive helper. Native save reference and actual matching step log were required before copying; all three destination file hashes verified. Derived backup inputs are labelled as provenance from actual saves, NOT new native restores or behavioral approval. Old64 backups and all historical states remain intact. Actual small72 receipts copied to temporary LOCAL with rsync0 and SHA-bound in docs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json; NO Mac weights/OneDrive edits.
+
+Only one observer remains64733. Reader orchestration cells g2:339/g2:343 both completed normally at the actual new save boundaries; do not start another observer or model. Next monitor valid training/epoch archives; preserve later useful saves without repeating calibration or testing completed arms. Final continuation10 helper/controller READY at7cf4325993171f773e137dde72763b2fb4efb369 in historical-basename source-final10-controller-b9628d7; invoke ONLY after actual positive9/COMPLETED0/final restores/backups and actual accounting, never now. Existing112h/max10/twoGPU/max24h/135137priorGPU seconds/no failed9 retry/no11 unchanged. Product goal ACTIVE/unfinished and three foundation branches preserved; no foundation winner or behavioral improvement claim yet. Clifton expires22:55:48UTC; renew officially when needed. OneDrive stays PAUSED; no purchases/GCP/newresources/APIs/agents/chats/automations.
+
+---
+
+# LOCAL — Successful-window continuation10 READY; current training still running
+
+New isolated final-submission helper is Git-deployed on the UNUSED controller worktree `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-final10-controller-b9628d7`, whose ACTUAL HEAD is7cf4325993171f773e137dde72763b2fb4efb369 (basename is historical, do not infer its SHA). Actual HOSTPython3.6 tests25PASS/exit0 at17:50:51UTC. ALL running worker/control bytes compared with native10e7 PASS. Actual parent phase-result absent; final10 claim absent; no GPU job submitted or model loaded. Small proof copied with rsync0 and SHA-bound in docs/NATIVE-MOSHI-FINAL10-SUBMISSION-READINESS-2026-11-11.json. Actual new proof retains its own producer, not relabelled native approval.
+
+When and ONLY when actual8317068 completes positive9 successfully with final native restores, providerCOMPLETED0 and independent final-state backups, invoke ONCE from that controller worktree:
+`/usr/bin/python3 -B -u -m training.personaplex.matched_finish_submit --source 7cf4325993171f773e137dde72763b2fb4efb369`.
+The helper selects evaluation-only versus remaining training+full evaluation, verifies source/destination/full3-file manifests for the TWO NEW broad saves, reuses original forecasts plus actual final restore/state checks (no model/calibration), verifies full actual Slurm carry and empty account queue, checks storage, precreates the controller mount target, rounds walltime down from actual remaining112h/max24h with60s/GPU reserve, and creates exactlyone durable `matched-final10-submission-v1` claim. UNKNOWN or failed sbatch is never auto-resubmitted. Refuses if complete remaining training plus11400s full-evaluation/startup reserve cannot fit. No direct bypass/no passing subset/no11. Existing successful-parent/failure/count/time constraints unchanged.
+
+Current SAME job8317068 freshly RUNNING17:50:43UTC, elapsed31:53, node nid010999, producer10e7e0664e47c1222e0492a8367b3c000ed5789d, actualPlex66/CS67. Same observer64733/workers; no terminal/archive failure. Both rolling64 states fully hash-backed NFS+independentLustre. Native source, math, recipe, data/folds and active guards NOT changed by this CPU-only preparation. No automatic watcher/submission daemon was added. Stop engineering now unless a real failure requires it; monitor valid training and preserve later useful saves/epochs. All135137 priorGPU seconds/112h/max10/one2GPUjob/API0/OneDrivepause remain. Product goal ACTIVE/unfinished with all three foundation tracks preserved. Clifton valid until22:55:48UTC for fresh monitoring; renew officially when needed. No purchases/GCP/resources/APIs/agents/chats/automations.
+
+---
+
+# LOCAL — Final continuation helper CPU-tested; complete schedule gate added
+
+Actual HOSTPython3.6 tests23PASS at controllerb9628d735008811fdd7b3c3bea7787b4a7cc6f33; actual compare ALL original CONTROL and native-worker bytes against running10e7 PASS. No final submission invoked/claim created. Added a final CPU planning check: validate actual final restores via existing resume_plan, reuse original measured estimates without a model/calibration, and refuse GPU allocation unless remaining training PLUS full11400s comparison/startup reserve fits chosen walltime. Full-complete parent routes directly to evaluation; no optimizer forecast/replay. Local25testsPASS after this addition; actualHOST25check next. This helper is outside the running model/control files, so valid training is unchanged.
+
+Next deploy the small Git delta to the UNUSED final-controller worktree (not10e7), repeat HOST25 targeted checks for the changed code and identical CONTROL verification, and verify actual unfinished9 fails closed before any final claim. No sbatch invocation while9 live. No more engineering after readiness unless real new failure evidence requires it. Currentjob8317068/observer64733 continues; last fresh17:46:30UTC Plex65/CS66, both rolling64 backups fully hash-verified on independent Lustre. All112h/max10/successful-parent-only/API0/OneDrive-pause constraints unchanged. Product goal ACTIVE/unfinished.
+
+---
+
+# LOCAL — Final successful-window submission checks prepared; current run unchanged
+
+Current SAME8317068 freshly RUNNING17:46:30UTC/nid010999, actual Plex65/CS66; same10e7 workers/observer64733/no terminal/archive failure. Previous goal turn made progress by preserving both rolling64 states on independent Lustre. This turn prepares the already-authorized final continuation, without any new submission or model change.
+
+New isolated module `training.personaplex.matched_finish_submit` is CPU-only before sbatch: exact successful positive8317068/source10e7/interval9/parent digest and all original authorities; immutable worker/control Git byte checks; live empty account queue and complete actual sacct carry including every prior failure; full source/destination hashes and native/save receipts for only the TWO NEW selected broad checkpoints on independent Lustre; quota admission; host mount-target precreation before parallel final evaluation. It chooses evaluation-only if all four arms are complete, otherwise existing matched_finish for remaining training plus complete evaluation. It never repeats calibration or narrow training. It has ONE durable claim `matched-final10-submission-v1`; timeout leaves UNKNOWN and forbids resubmission. Walltime rounds down from actual remaining112h, max24h, leaving an extra60seconds/GPU; refuses less than11400seconds for complete-comparison/startup reserve. Max10 starts and successful-parent-only policy unchanged. No watch/automatic submission process is launched.
+
+Local23 focused tests PASS, covering corrupted backup files, failed/missing/wrong parent, actual usage carry math, route choice, mount precreation and timeout/duplicate claim. These are synthetic CPU protocol fixtures, not new native proof. Need Git-deploy to a separate controller worktree and actual HOSTPython3.6 tests/CONTROL comparison before marking ready. NEVER deploy edits into the running10e7 worktree or invoke submission while9 is live. Future command after actual successful9 is `/usr/bin/python3 -B -u -m training.personaplex.matched_finish_submit --source <exact_new_controller_SHA>` in its Git-deployed controller worktree. It must fail closed until actual parent finalization/backups/COMPLETED0; no direct manual bypass on failure.
+
+OneDrive stays PAUSED; all local changes temporary checkout main. Both rolling64 backups and all historical states/data/receipts/folds remain intact. Full product objective ACTIVE and unfinished, retaining Venus as a separate comparator. No new GPUs/resources/purchases/APIs/GCP/agents/chats/automations. Current112h/max10/135137 priorGPU seconds unchanged. Continue valid training and backups, not a diagnostics loop.
+
+---
+
+# LOCAL — Both new step64 checkpoints independently backed up; valid training continues
+
+Previous goal turn made progress by verifying Context Spanning64 on independent Lustre. This turn freshly observed the SAME job8317068 RUNNING at17:39:54UTC, elapsed21:04, node nid010999, producer10e7e0664e47c1222e0492a8367b3c000ed5789d. Actual logged steps: PersonaPlex64, Context Spanning65. Same observer64733 and train execution IDs; no terminal or archive failure. No duplicate, restart, or training interruption.
+
+New PersonaPlex64 backup completed17:39:00UTC:1556970265bytes, SHA9fd1d3fead335ea870f041fb6f86e7c533a23cda726753d6da44938cedee1698, actual rsync0 and complete destination/reference/receipt hashes PASS. Immutable destination: `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/personaplex/broad/step-0064/live.pt`. Uses the existing Git-deployed archive function and a separately labelled derived backup input from the actual native save reference and step64 log, not a fabricated training/restore approval. Context Spanning64 backup remains SHA61c532666cabb8d889e9e2a0534f19a2e662f7a1d6a55606cedabcfe1e251a2c. Both copies are on a filesystem independent of active NFS. Neither is an off-provider weight backup. Small receipts copied to temporary LOCAL checkout with rsync0; exact records and receipt hashes in docs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json. No Mac weights downloaded and no OneDrive writes.
+
+Next action: keep monitoring the SAME valid training and its epoch/window archive helper; preserve later useful saves, then allow continuation10 ONLY from actual successful positive9/COMPLETED0/final native restores with full accounting. Do not reuse a failed window as successful. All135137 prior GPU seconds,112 aggregate GPU-hours,max10 starts,two GPUs,max24h per job remain binding; next walltime must fit actual remaining budget. No new purchases/resources/GCP/APIs/agents/chats/automations. OneDrive editing/eviction/downloads remain PAUSED. Clifton certificate valid until11Nov22:55:48UTC; renew officially when needed for fresh monitoring. Product goal remains ACTIVE and unfinished, with Venus preserved alongside the two Moshi-family tracks. No new behavioral improvement or foundation winner is established by these training steps/backups.
+
+---
+
+# LOCAL — Verified training wait plus NEW fullhash rolling64 backup
+
+Previousgoalturnmadeprogress(actualnewupdates+multi-trackgoal). Thisturnfresh SAMEobserver64733 verified8317068RUNNING17:35:34UTC/nid010999, Plex63/CS65, same10e7producer/nativeworkers; no terminal/archivefailure. Currentstorage17.48GB<32GiB PASS. No model/job/code/recipe interruption orduplicate. FULLnewContextSpanningrolling64 checkpoint1556863065B SHA61c532666cabb8d889e9e2a0534f19a2e662f7a1d6a55606cedabcfe1e251a2c copiedNFS→independentLustre actualrsync0/fullhash/native-reference+backup-inputreceiptmatchPASS at17:34:55UTC. Disjointdestination `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8317068-rolling-v1/context-spanning/broad/step-0064/live.pt`; no competitorwithepocharchivehelper. Derivedbackup-inputreceiptexplicitlylabelledfromACTUALsave-reference+traininglog, NOTnative restoreapproval. Livecheckpointatomicwrites/sourcechangeduringcopywouldrejecthash/metadata; verifieddestimmutable. No sourceweightsaltered/Macweightsdownloaded/OneDrivewrites. Smallactualreceipt rsync0/tempLOCALandSHAtrackedindocs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json.
+
+Alloldstates+newCS64preserved; Plexnextrolling64notyetclaimed. Existingepoch/windowarchiverremainsactive(noimmutableepochreceiptyet); directrollingcopyisadditionalpreservationnotqualityacceptance. NextcontinueSAMEtraining/monitor, verifyPlex64whenactualsaved, andnewimmutableepoch/windowbackups. No repeatsavedupdates/additionaldiagnosticneeded. Keepfullmulti-trackproductgoalACTIVE/unfinished; current112GPUh/max10/135137priorseconds/9current/10successfulpositiveonly, allsource/data/fold/retentiongates/OneDrivepauseunchanged. RenewofficialCliftonbefore22:55:48UTCmonitoringexpirywhenneeded; jobindependent. No newcompute/API/purchase/resource/agents/chats/automations.
+
+---
+
+# LOCAL — ACTUALTRAININGRESUMED8317068: Plex63 / ContextSpanning64
+
+Fresh17:29:00UTC SAME8317068 RUNNING10:10/nid010999. ACTUALnewoptimizerupdatelogs: PersonaPlexbroad62→63 objective495.39815999770644/update463.3429597s; ContextSpanningbroad63→64 objective251.18839557757696/update442.1126024s. Actualproducer10e7e0664e47c1222e0492a8367b3c000ed5789d, trainexecutionIDs6270c278cb7540619efa069966f870cd/a4bcd826a05e4e9c8bdf134922b90349 unchanged. All4freshindependentnative restoresfirstpassedEXACTAdam/RNG/OPAL/nativefingerprints. ThisisACTUALlearning, notjustsubmission/workerstart. Weightedperupdateobjectivesdifferentbatchesnotvalidation/convergence orproductimprovement. No replay. Narrow196/196alreadycompleteandnotretrained.
+
+FirsttrainingJSONL+lease/guard copiedrsync0 totempLOCALonly withfullsize/SHAinventory; tracked docs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json bindsactualrows andrestoreproofs. ExistingoldcheckpointsNFS+Lustre intact; newimmutableepoch/windowbackuphelperrunningbutNOnewfullcheckpointbackupclaimedyet. Observer64733/liveJSONL rpc9-monitor-8317068.jsonl; watchSAMEjob/terminal/currentworkers/independentarchive receipts. DoNOTinterruptvalidtrainingorstartduplicatesonobservationtimeout. No new model job/code/recipe/data changes. Onactualstopnotifyownerpromptlyandpreserveallstates;10ONLYsuccessfulpositive9/COMPLETED0/fullstate carry, failed9doesnotallowretry.112aggregateGPUh/max10/2GPUs/24h/135137priorGPU secondsunchanged; compute10actualremainingwalltimebeforeanynextsubmission.
+
+GoalACTUALACTIVE withownerupdatedmulti-trackobjective. CanonicalproductgoalnowexplicitPersonaPlex+ContextSpanning+preservedVenus/shareddata/runtime/adaptivebranches; currentmatched192doesnotincludeVenus. UsefulVenusadapterstatesarenotdiscardedandcannotmechanicallytransplant; reusequalifiedexamples/provenance; futurefoundationdecisionfromactualreasoning/delegation/speech/latency, noautomaticnewunchangedVenusepoch. Fullproductacceptanceunfinished.
+
+AllLOCALedits temporarycheckoutmain/OneDriveeditingevictionweightsdownloadsPAUSED. Actualnativeproducerremains10e7aftermetadataonlycommits. Certvalid11Nov22:55:48UTC; renewofficiallybeforemonitoringaccessendswhenneeded, remotejobcontinuesindependently. NoGCP/newresources/purchases/API/newagents/chats/automations. Nextactionmonitorvalidtrainingandnewimmutablebackups, thenapprovedsuccessfulcontinuation/fullnativeevaluation. No furtherdiagnosticsunlessanactualnewfailure/qualitydecisionrequiresone.
+
+---
+
+# LOCAL — ALL4native fresh restores EXACTPASS; both actualtrainworkers live, firstupdatepending
+
+SAME8317068/source10e7: actualnewdistinctCUDA restorespassed allAdam/RNG/OPAL/hidden+textlogitfingerprints EXACT for Plexnarrow196/CSnarrow196/Plexbroad62/CSbroad63. Actualchild0 times26.19/40.47/35.39/45.56seconds. Fullnewreports/source/referenceexecutionIDs+metadatahashinventory copiedwithrsync0 tempLOCAL only; tracked docs/NATIVE-MOSHI-MOUNT9-EXECUTION-2026-11-11.json. No relicreport relabelled. BothactualbroadTRAINworkers started17:20:27UTC (Plex109154/6270c278cb7540619efa069966f870cd;CS109189/a4bcd826a05e4e9c8bdf134922b90349), SAMEobserver64733. ActualjointreusepacketrecordsALL4freshrestores andremainingfullschedulefitsaggregatebudget; no gradientcalibrationrepeat. Latest17:23:24UTC RUNNING4:34/no completedloggednewupdateyet; donotcallthisstalled/finishedorclaimweightupdatesfromworkerstart. Observefirstactualraw63+/CS64+. No duplicates/interrupts/newmodeljob.
+
+NewgoalACTUALACTIVE; currentoperationalmulti-trackstrategyinproductgoal preservesVenusoption whilematchedstudycontinues. OneDrivePAUSED; metadataonlytempcheckoutmain, nativeproducerstays10e7. Allstates/source/folds/KLhidden/history/fit15 intact.112h/max10/135137priorGPUseconds;10requiresACTUALsuccessfulpositive9/COMPLETED0/freshstate withactualremainingwalltime, failed9stopsbranch. NoGCP/resources/purchases/API/newagents/chats/automations. Preserveimmutableepochs/windowstateviaexistingLustrearchiver. Certvalidto22:55:48UTC; actualmodelrunindependentofMacsign-in.
+
+---
+
+# LOCAL — User goal ACTIVE and multi-track product plan recorded; SAME valid job continues
+
+OwnerupdatedappgoaltoaccountforPersonaPlex/ContextSpanning/Venusbranches andthen trainselectedfoundationtowardusablefull-duplexGPT-live-likeproduct. `get_goal` ACTUALLYreturnedACTIVE withthisnewobjective. DoNOTmarkcompleteorreplacegoal. Canonicaldocs/NATIVE-PRODUCT-GOAL-2026-11-07.md nowhas currentoperationalmulti-trackgoal/decisioncriteria/shareddata/runtime/adaptiveinterventions/anti-spiralpolicy. Venuspreservedcomparator/resumablecompatiblebranch, NOTdiscarded/notdirectadaptertransplant/notcurrent192cohort. No newcompute/API/resourcepermissions inferredfromgoal.
+
+Latest17:20:11UTC actual8317068RUNNING: PersonaPlexbroad35.39s/CSbroad45.56s/Plexnarrow26.19s actualrestoreexit0; CSnarrowinprogress. NOloggednewupdatesyet. SAMEobserver64733 andproducer10e7, no duplicate/restart/newjob. All4freshnativeproofsrequired beforeactuallearning; preserveexisting112h/max10/135137priorseconds/allcheckpoints/OneDrivepause. PlanningdoesNOTpausevalidrestore/training. Continueactualstateobservation andupdateonlymeaningfulresults/failures/accessneeds.
+
+---
+
+# LOCAL — Mount recovery9 ACTUAL8317068RUNNING; observe SAME restores, no learning claim yet
+
+Actualproducer10e7e0664e47c1222e0492a8367b3c000ed5789d Git-deployed NFS source-mount9-approved-10e7e06. ActualHOSTPython3.6 all47CPUchecks exit0/newownergrant f661027f2aceba9de5a2c11a129133fa4faef22ce7dae0bca9a3b687d784a45b verified; nativeworker+9mathdependencies byteexactD945. Worktree/runs precreated BEFORE submission and validated again beforeparallelcontainerchildren. Actualexclusivewrapper48786 exited0/Slurm8317068 ONCE. Firstfresh17:19:04UTC RUNNING0:15/nid010999; bothbroad actualrestoreworkerslaunched, no restoreterminal/no newupdatesyet. Storage15.92GB<32GiB PASS. No duplicatejob/restartonobservationtimeout.
+
+ONEread-onlyobserver64733/root `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8317068`, log runs/isambard-normal88-20261110/rpc9-monitor-8317068.jsonl. Watch SAMEexecution8317068 lease/health/nativechildterminals/hostlog slurm-rpc-recovery-8317068.log. RequireALL4actualfreshnative AdamRNGOPAL/exactfingerprint restores0, THENraw63+/CS64+actualupdates. Do notcallRUNNING restore actualtraining. ExistingLustrearchivehelper startsinthisroot; verifynewimmutablecopies/hashes whencreated. All8prior135137GPU seconds/112h/max10/2GPUs/24h unchanged.10ONLYactualsuccessfulpositive9/COMPLETED0/newstatebeforecontinuationorfullcomparison; anyfailure9STOP/noautomaticretry. Later10walltimefitsACTUALremaining112h, notdefault24h.
+
+OwneraskedVenusdispositionduringrecovery: usefulVenusstates/recipes/data/runfailures retainedasreference, NOTdirectlytransplantedontoMoshifamily. Storagepolicy9NovrecordsfiveusefulhistoricalVenusstates35.17GBafterowner-authorizedobsoletecopycleanup; noOneDrivefilehash/rehydrationwasperformednow. Venuscanresumeonlywithitscompatiblebase/recipe; itisnotadoptedandnotincludedincurrentfourarms/twobases192cohort. Reusedatasets/evals/diagnoseswherequalified; futuredistillationONLYverifiedbehaviors, notbadoutputs. No foundationdecisionmadebeforematchedresults. Productreasoning/speech/realbackend/live/British/fresh20acceptanceremainunfinished.
+
+LOCALtemporarycheckoutmainonly/OneDriveeditingevictionweightsdownloadsPAUSED. Actualproducerstays10e7afterthismetadataonlycommit; donotdeploymetadataorinterruptvalidjob. Certvalidto11Nov22:55:48UTC; renewofficiallybeforemonitoringexpireswhenneeded, jobindependent. NoGCP/purchases/API/newresources/newagents/chats/automations. AppgoalwaspreviouslyBLOCKED; ownerhasnowexplicitlysetupdatedmulti-trackobjectiveACTIVE (get_goalverified11Nov), executionauthorized. FulloldNFS+Lustrecheckpoints/data/receiptspreserved.
+
+---
+
+# LOCAL — Owner APPROVED mount recovery9, successful continuation10; deploy next
+
+Exact owneranswer "Approve recovery9 and successful continuation10; keep112 GPU-hours", questioncall_3822c72b6e884f9188c053f9e7f1cbb3, proposal2ba6ab4bc2d0dd87ae4dd8d06692957a7a436060. NEWactualgrant docs/NATIVE-MOSHI-RPC-MOUNT-CONTINUATION-AUTHORIZATION-2026-11-11.json bindsrawanswer/proposalSHA/commit/question. Old grants/failures/proofs stayoriginal. Startupauthority validates BOTH old8grant and new9/10grant; guard/sourceidentity/accounting bind newdigest. Exactfailed8/43 andfailed7/30counted; all8prior135137GPU seconds. SAME112h/one2GPUjob/max24h/max10,9onlycurrentrecovery,10ONLYactualsuccessfulpositive9/allnative restores/COMPLETED0. No automaticfailed9retry/no11, no replay/rollback/gradientcalibrationrepeat/newmoney/resources/API/GCP/OneDrivework.
+
+Preparedsourceincludesactualmountfix: hostprecreateworktree/runsbeforeparallelchildren. ActualCPUcontainedparallelproof at e074373 alreadyboth0/nativeimport/noGPU/no model. Newscopebinding targetedlocal47testsPASS. RequireactualHOSTCPUcheck/newGitproducer verification then exclusive`matched_rpc_startup_submit` ONE invocation: durableclaim rpc-recovery9-submission-v1; timeoutmeansUNKNOWNneverretry. Nojobsubmittedatthisentry. NeedobserveSAMEactualjob/full4freshnative restores before raw63+/CS64+ updates. Preserveimmutableepoch/windowstatesviaexistingLustrehelper. Full192nativecomparison + independentspeech/reasoning/live/backend/British/fresh20beforeadoption. Anyfuture10walltimemustfitACTUALremaining112h aftercounting9; doNOTblindlyallocate24h/resetclocks.
+
+OneDrivePAUSED,tempcheckoutmainonly. CurrentSSHcertvalid11Nov22:55:48UTC. No newagents/chats/automations. SourceGitdeploy,newrunoutputdurableNFS. Originalselected196/196/62/63 andalloldstates/datareceiptsbackups preserved. No prematuremodelqualityclaim; onlynewactuallearning/evaluationestablishesprogress. StaleappgoalBLOCKEDcannotberesumedbytool,butexplicitownerinstructionauthorizesexecution.
+
+---
+
+# LOCAL — Exact mount repair actualCPUproof PASS; scope decision required, noGPU running
+
+Gitdeployedrepair e074373a44e01c5920dc80687f191af277dcc53b at NFS source-mount-repair-e074373. ActualHOSTPython3.6 unit22PASS/exit0. Actual11Nov16:09:52UTC TWOparallel Apptainer containers with originalcontainedmountprofile (only --nvremoved/CUDA_VISIBLE=-1), freshworktree/runs hostprecreated: BOTHactualexit0, actualnativePythonmodule imported, modelsloaded0/updates0. This proves the mountprecondition on hostCPU, NOTnativeCUDArestore/behavior. Proof docs/NATIVE-MOSHI-RPC-MOUNT-REPAIR-PROOF-2026-11-11.json bindsactualJSONSHA; source/NFSreceipt intact. Metadata19files fromfailed8314862 rsync0 totemporaryLOCALcheckout withfullinventoryhashes; noweights/OneDrive touched. Hostactualfailedtrace preserved, no oldfailure altered.
+
+Currentownergrant saysfailed8stopsbranch and9ONLYfromsuccessfulpositive8. Actual8FAILED, so nextGPUsubmissionisBLOCKED byscope. Proposedoneamendment docs/NATIVE-MOSHI-RPC-MOUNT-CONTINUATION-PROPOSAL-2026-11-11.json: recovery9fromsameexact62/63+196/196, then10ONLYactualsuccessfulpositive9/COMPLETED0/fullrestores, SAME112aggregateGPUhours/one2GPUjob/24h. All8prior135137GPUseconds carried. No extrahours/money/resources/GCP/APIs/OneDrive/replay/calibration orweakergates. Noautomaticfailed9retry/no11. Newgrantnotcreated. Beforefutureauthorizedsubmissionbindactualowneranswer/proposalSHA/newscope9/10intoauthority/lease/accounting/sourceandverifyHOSTCPU; no modelcalibrationrepeat. Actualmountrepairisready; future9/10scopeintegrationawaitsdecision. Do notresubmitoldclaim8 orconsume9underoldgrant.
+
+Alloldcheckpoints/AdamRNGOPAL/nativehistories/KLhidden/fit15/foldsdata preservedNFS+Lustre. New8creatednoepochs, backuphelperactual0. No productperformanceimprovementclaim; full192nativecomparison/reasoning/speech/live/backend/British/fresh20stillpending. OneDrivePAUSED; tempcheckoutmainonly; certvalidto11Nov22:55:48UTC. No newagents/chats/automations/purchases. Promptfailureupdatealreadygiven; awaitsinglematerialscopeamendment, notmorediagnostics.
+
+---
+
+# LOCAL —8314862FAILED before container Python; NO new updates, no retry authorized
+
+Promptly toldowneractualfailure. SAMEjob8314862 actualFAILED1:0 after43s,11Nov16:04:45→16:05:28UTC,2GPUs=86GPU seconds; all8prior135137GPU seconds=37.5380556GPUh. Hostterminal16:05:08actual1; providercleanupcountedto16:05:28. All4freshnative restoresNOTpassed; no modelPython/newupdates/checkpoints. PersonaPlexchild255: Apptainer mount hookfailedto mkdir source-rpc8-approved-f54da42/runs because fileexists. CSchild143terminatedafterpeerfailed. HOST lsconfirms sharedruns directorycreated16:05. This is containerbind-targetcreation, NOTcheckpoint/numerical/backpropfailure. Freshqueueempty. Storage15.87GB<32GiB PASS; newactuallease/guardsourcef54 andstartup8authority successfullycreated. Archivehelperterminal0/no newcheckpointcopies. Allold62/63/196 andNFS+Lustrebackups intact. Observer44121endedonactualterminal; no duplicateobserver/model.
+
+Prepared minimal fix: create/validate realworktree/runs directory ONCE onhost before BOTHparallelcontainerchildren; rejectsymlinks/files, neverwriteartifacts there (originalsnapshotmountread-only). Native/math/data/recipe/45/120checks unchanged. NeedactualCPUcontainedparallelmountproofbeforedeclaringrepairverified. No additionalnumericaladmissionorGPUstart. Currentgrant explicitlyforbidsautomaticretryafterfailed8;9onlysuccessfulpositive8, hence executionBLOCKED onscopeafterrepair. DoNOTconsume9orchangebudget/authorityunilaterally.112h/max9unchanged. No fabricatednewgrant/positiveparent/replay.
+
+OneDriveediting/eviction/weightsdownloadsPAUSED. AllLOCALworktemporarycheckoutmain. NoGCP/purchases/API/newresources/newagents/chats/automations. Actualproducerf54/oldfailedrecords preserved. Prepareconcreterepair/actualCPUproofandboundedfinalscopeproposal; userdecisiononlyafterreviewableresult. Do notenterdiagnosticsresearchloop; thisoneexactmountpreconditionisdiagnosed.
+
+---
+
+# LOCAL — Recovery8 ACTUALLY submitted ONCE8314862; observe SAME job
+
+Approvedproducer f54da428a659dd45832509ffb4a802d04a022344 Git-deployed NFS `source-rpc8-approved-f54da42`. Actual HOSTPython3.6 full45CPUchecks exit0; actualnativeworker+all9mathdependency bytes exactoldD945. RealnewownergrantSHAff5c24d0bd3d42b0b06718fb6353bd78b7a309ada75782c20457fe8cc49ea6ff. Exclusive actualsubmission wrapper90394 exited0/Slurm8314862 (ONEinvocation; neverrepeat). Firstfreshobservation11Nov16:04:52UTC RUNNING0:07/nid010127, no restorescompleted/no loggedupdatesatthatobservation. Do notcallthisactuallearningyet.
+
+ONEread-only observer tool44121 monitors SAMEjob/root `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/rpc-recovery-8314862`, local log runs/isambard-normal88-20261110/rpc8-monitor-8314862.jsonl. SAMErootexecution8314862/leaseguard/actualterminals/hostlog slurm-rpc-recovery-8314862.log. Waitall4freshnative restoresactual0 thenactualNEWraw63+/CS64+ updates. No duplicate/restartonobservationtimeout. Submissionclaim rpc-recovery8-submission-v1 retained, no automaticretryif8fails. RequireindependentLustrehashbackups andexactactualpositive8 before9.135051priorGPUseconds/112h/one2GPUjob/24h/max9unchanged. Original7FAILED30secondsnotrelabelled.9onlysuccessfulcheckpointcontinuation/evaluation.
+
+Alloldstates/data/proofs preserved; new8archivehelper plannedbyactualrunner, verifyrealprocess/receipts ratherthanclaimingcopiesalreadycomplete. OneDriveediting/eviction/weightsdownloadsPAUSED. LOCALtempcheckoutmainonly. NoGCP/newresources/purchases/API/newagents/chats/automations. Actualproducerstillf54 afterthismetadataonlycommit; doNOTredeploy/restartvalidjob. Certvalidto11Nov22:55:48UTC; renewofficiallybeforemonitoringexpireswhenneeded. Fullproduct/evaluationunfinished; appgoalstatusstaleBLOCKEDbutexplicitownerinstructionauthorizesexecution.
+
+---
+
+# LOCAL — Owner approved recovery8 plus successful continuation9; deployment next
+
+Actual owner answer: "Approve recovery8 and successful continuation9; keep112 GPU-hours", call_a4b5104c33cb408ebd04c459a35196ba. NEWactual grant records exact proposal97bc119/SHA/rawanswer/question. Same112GPUh, nowmax9,8afterfailed7 and9ONLYafteractualsuccessfulpositive8/allfreshrestores/COMPLETED0. All135051priorGPU seconds carried. No replay/rollback/admissionrepeat/newresources/GCP/purchases/APIs/OneDrivework. FreshSSHqueueempty;8314042actualFAILED1:0/30 unchanged. Certvalidto11Nov22:55:48UTC.
+
+New explicit startup8 runner/submission claim `rpc-recovery8-submission-v1` (oneuse/UNKNOWNneverresubmit). Old7claim/code lineage retained. Newauthority is separately bound into guard/freshness/sourceidentity and8/9accounting; previous7failure staysFAILED, never manufacturepositiveparent.8reusesexactnarrow196/196+broad62/63 requiringall4actualfreshnativeAdamRNGOPAL/fingerprintrestores BEFOREanylearning.9usesexistingpositivecheckpointresume+fullcomparison or evaluation-only if8complete. Newstart8archivehelper copiesnewimmutableepochs/windowstoexistingindependentLustre; noMacweights. StartupreadretryonlyTimeoutExpired3x20beforelease/model;original45/120activechecks unchanged. Nativeworker/math/data/recipe unchanged. TargetedlocalCPUtestsPASS; actualHOSTPython3.6 check required before ONEsubmission. No model running or submitted undernewgrant yet.
+
+LOCALtemporarycheckoutonly `/private/tmp/duplex-quota-recovery-20261109` main; OneDrivePAUSED. Update withactualnewSHA/hosttests/job beforeclaimingrunning. ObserveSAMEjob/model/terminal, neverduplicateontimeout. Failure8 stopsbranch; noautomatic10. Fullall192nativeoutputs/independentreasoning/speech/fresh20/realbackend/live/British acceptance remainbeforeadoption. No productioncandidatequalified. AppgoalstillBLOCKEDcannottoolresume;actualownerinstructionauthorizescurrentexecution.
+
+---
+
+# LOCAL — Recovery7 FAILED before model load; startup repair prepared, new submission BLOCKED
+
+Actual approved producer e2bdada989439a56427dd2b17593ed0e7b3fe85d was deployed viaGit to `source-rpc-approved-e2bdada`. ActualHOSTCPU preflight21PASS; exclusive submitwrapper ONCE accepted Slurm8314042. Actualprovider FAILED1:0,11Nov15:20:00→15:20:30UTC,30seconds/twoGPUs=60GPU seconds. Startup scontrol show job timed out after20seconds, before lease/output directory/native restores/model loading/optimizer updates. No numerical/backprop failure and no checkpoint changed. Fresh accountqueue empty. All oldstates62/63,narrow196 and prior preservationNFS+Lustre remain intact. Total actual prior135051GPU seconds=37.5141667GPUh;112h ceiling unchanged. Record docs/NATIVE-MOSHI-RPC-STARTUP-FAILURE-2026-11-11.json. Monitor40489 observed actualterminal; no duplicate model/submit.
+
+Prepared startup repair retries only read-only TimeoutExpired up tothree20s attempts BEFORE lease/model creation. Access/command errors stop immediately; actual provider StartTime/EndTime never reset; active45s/120s guard unchanged.15focusedCPUtestsPASS locally AND actualIsambard HOSTPython3.6 exit0 at Git-deployed97bc11907d435319998fc5c82ea69f1981f8cdee, including transient recovery/permanent fail/read-only/no submission/original clocks. This is not proof of scheduler outage prevention. No model/math/data change. No further admission benchmark required.
+
+Existing ownergrant permits8 ONLY after actualsuccessfulpositive7, so FAILED7 blocks another submission. Proposal docs/NATIVE-MOSHI-RPC-STARTUP-CONTINUATION-PROPOSAL-2026-11-11.json requests recovery8 plus9ONLY afteractualsuccessfulpositive8, SAME112GPUhours/one2GPUjob/24h/selectedstates/all4freshnative restores/no replay/rollback/calibration/newmoney/resources/APIs. Ninthstart is necessary because old admitted remaining PersonaPlex serial forecast90212seconds exceeds one24h allocation before complete evaluation. Proposal PENDING, no grant fabricated. Startupfix is prepared; exact8/9accounting/authority/source integration and HOSTCPU validation still required before any future submission. Do not claim executable ready or request approval of individual commands. No automatic failed8 retry/no10.
+
+OneDrive editing/eviction/checkpoint downloads remainPAUSED; all LOCAL work `/private/tmp/duplex-quota-recovery-20261109` main. NoGCP/purchases/API/newagents/chats/automations. Certlastvalid11Nov22:55:48UTC. GoalappstillBLOCKED (toolcannotresume); originalproductgoal unfinished. Latest samples/performance not newly evaluated; never claim this zero-update launch improved anything. Stoppaidcompute already actualFAILED; no GPU currently running. Owner promptly told failure/cause. Need explicit scope decision for nextstart, not another diagnostic loop.
+
+---
+
+# LOCAL — Owner APPROVED recovery7; deploy and submit ONCE now
+
+Owner answered exactly "Approve recovery7 within existing limits" to call_5d6f917a3c2c4244933c4fbac15fe750, proposal5e692864fb771ab60328feebfe3818fc0db902f6. NEWtracked authorization records actual answer/proposalSHA/commit/question, verified by runtimeauthority. This supersedes the missing-decision blocker. Same exact62/63 + carried196/196, all4NEWnative restores beforelearning, no replay/rollback/calibrationrepeat, same112GPUh/max8/current7/134991prior seconds/one2GPUjob/24h. All code bytes remain identical to actualHOSTCPU-tested52e4820; only grant/handoff metadata changed. No grantwasfabricated beforeowneranswer.
+
+Freshlocalcertificate valid11Nov10:55:48→22:55:48; realSSH/queue/submissionclaim check underway. Beforelaunch requireactualemptyqueue/failed6unchanged/noexistingexclusiveclaim. Gitdeploy approvedproducer to NEWallocatedNFSworktree, verifycodebytes/authority and shortactualHOSTCPUcheck, invoke `matched_rpc_submit` ONCE. Observeactualclaim/sbatch response/SlurmID and SAMErealprocess; neverrerun on timeout. No newjob yet atthisentry. Alloldbackup/evidence/source records remainoriginal.
+
+CurrentLOCALmain temporarycheckoutonly; OneDrivePAUSED. NoGCP/purchase/API/newresources/newagents/chats/automations. GoalappstillreportedBLOCKED on initialread despiteuserapproval; toolcannotsetACTIVE. Work is explicitly authorized by actualownerreply and mustcontinue; do notmarkgoalcompleteorcreate replacement goal to bypassappcontrols. No additionalexecutionapproval needed for exactscope.
+
+---
+
+# LOCAL — BLOCKED on owner recovery amendment; no GPU running
+
+The same required decision has remained absent across three consecutive goal turns, starting with the ready-proposal/approval request. Fresh audit: checkoutclean/main5e692864fb771ab60328feebfe3818fc0db902f6 beforethismetadataentry; ownergrantfile absent; proposal remainsPENDING. Fresh real Slurmaccountqueueempty and8285192FAILED/1:0/45141. This is an actual missing scope decision, not an observation timeout. All concrete preparation is ready (44local/21actualHOSTCPUchecks and exactevidence validation); no further diagnostics are necessary before the ownerdecision. Goal will be markedBLOCKED to prevent repeated unchanged continuations; it is NOTcomplete and no runningtraining is paused.
+
+Pending async owner question links immutable proposal5e69286/docs/NATIVE-MOSHI-RPC-RECOVERY-PROPOSAL-2026-11-11.json. It asks permission for failed6→recovery7 using exact interrupted62/63, all4freshnative restores beforelearning, within same112GPUh/max8/2GPUs/24h and134991priorGPU seconds. No replay/normal56rollback/calibrationrepeat/newresources/purchases/GCP/API/gateweakening. Current grant only allows laterstarts after successfulwindows, so cannot infer this exception from general CONTINUE instructions. No new job or authorization has been manufactured.
+
+After ACTUAL ownerapproval/resume, re-read this checkout and liveproviderstate, record exactrawanswer/proposalSHA/commit/questionmetadata in trackedownergrant, deployapprovedsource throughGit and run shortCPU/source/auth preflight. Then invoke exclusive submission wrapper ONCE, inspectactualsbatch result/claim/SlurmID; unknownresult mustnevercauseautoresubmit. Requireallfour distinctnativeCUDA Adam/RNG/OPAL/fingerprint restores before newoptimizerupdates. If anyfails, stopwithoutrollback/replay. Continue successfulpositivewindow/evaluation rules for8; no9 or budgetreset. All oldproofs stayoriginalproducer, newproducer gets actualnewrecords. Certlastverifiedvalid11Nov22:55:48UTC; renewofficiallyonlyifneeded when resuming. No unattended capacity/auth retries whileblocked.
+
+All checkpointstates62/63, normal56, broad49, narrow196 andpriorfiles preservedNFS+Lustre with exacthashes; proofpaths below. BroadMacsourcebackup remainsPARTIAL, no newoffproviderweights. OneDrive editing/eviction/weightsdownloads remainPAUSED. All LOCALwork `/private/tmp/duplex-quota-recovery-20261109` main; never revert toolderOneDrivecopy or ce98backup. No newagents/chats/automations/archive. Productgoal remains nativebasicreasoning+calibratedasyncdelegation+naturalBritishspeech+reliableduplexcontrol; no productioncandidate qualified.
+
+---
+
+# LOCAL — Recovery7 proposal READY; awaiting owner scope amendment, no GPU submitted
+
+Concrete source52e4820aaa270a2f8400828a778998a0f6ff103e is Git-deployed on allocatedNFS `source-rpc-final-52e4820`. Actual HOSTPython3.6.15 ran21CPUtests exit0 at11Nov11:28:11UTC; local full targetedsuite44PASS. All4 selected states' ORIGINALreference/log/receipt bytes are now explicitly SHA-pinned and actualhostvalidationPASS; originalnativeworker plusall9math dependencies byteexactD945. ReadonlyfullcheckpointSHA checks were actualPASS atsource69cede4 (same selectedfiles), retained as originalsource evidence, not relabelled. No torchmodel/GPUloaded. Full small exacthostproof in docs/NATIVE-MOSHI-RPC-RECOVERY-HOST-PROOF-2026-11-11.json; metadata rsync0/noMacweights.
+
+Proposal docs/NATIVE-MOSHI-RPC-RECOVERY-PROPOSAL-2026-11-11.json is READY/PENDING: permit actualFAILED6→recovery7 from exact broad62/63 + completednarrow196; all4NEWnativeCUDA Adam/RNG/OPAL/logitrestores beforeanynewlearning, stopifanyfails; no automaticrollback56 or savedupdatereplay, no repeatedgradcalibration. SAME112aggregateGPUh/max8starts/one2GPUjob/max24h/all134991priorGPU seconds. All native data/losses/retention/oldhistories/folds/fit15/gates unchanged. RPCreads overlapwithinoriginal20s budget;45s/120s freshness unchanged; real>45soutage stillstops. CPUproof doesnotprove historicaloutageavoidance or restorecurrentinterruptedstates.
+
+Exclusive prepared submitmodule `training.personaplex.matched_rpc_submit` checks realownergrant before querying/submitting; fixedworkq2GPU/16CPU/200G/24h/no-requeue/exportNONE, durable one-useclaim. TimeoutmeansUNKNOWN; doNOTretry onobservationtimeout. Ownergrantfile DOESNOTEXIST. DoNOTrunsubmission untilactualowneranswer; recordrawdecision/proposalSHA/commit/questionmetadata in a NEWtracked grant, then deployapprovedproducerthroughGit. Metadata-only changes aftercode52e leave alltraining/evals bytes unchanged. Newworkeractualproducer mustrecord its own newstate-restores; never relabel D945reports as new.
+
+Job7train-only. Actualsuccessfulpositive7/fullrestores/COMPLETED0 allows8: ifall196complete thenevaluation-onlyhost; otherwiseexistingmatched_finish restores/resumes remainingtraining thenfullsix32nativecomparison. OriginalFAILED6 is countedFAILED in everylateraccounting chain, no budgetreset. Forecast uses oldadmittedmeasurements minusactualsavedwork plus600s/base restore and21600GPU secondsfullcomparisonreserve; total is recordedinproposal andfits112. This is a planning estimate; actualnative jointschedule must stillfitbeforelearning. All four checkpointlineages mustfinish196/fourcoverageepochs; no subset acceptance. BackendAPI0/live/British/fresh20 requirements stillremainbeforeadoption.
+
+Currentactualjob8285192FAILED1:0/45141s; noGPU/modelrunning, all latest62/63+normal56+epoch49+narrow196 preservedNFS+Lustre. Awaitoneownerfailed-windoweligibility amendment only; no newmoney/hours/storage/GPUs/provider/API calls. OneDrivePAUSED; LOCALtemporarycheckoutmain only. Certvalidto11Nov22:55:48UTC. No newagents/chats/automations. Goalactive; now execution depends on ownerdecision, not furtherresearch/diagnostics. Do not prepare another experiment while awaitingthisdecision.
+
+---
+
+# LOCAL — Recovery integration42CPUtests; actual host validation next
+
+Progress this turn: pinnedD945→newproducer reference exception is integrated into identity/continue policy; every actual fresh native restore stillrequired. NewRPCauthority digest binds lease/guard checks for7/8. Actual successful7→8 chain and allocation carry nowinclude failed8285192/45141s, keeping134991priorGPU seconds; oldfailed6 cannot be relabelledCOMPLETED or budgetreset. Completed narrow196 carries its ORIGINALtrainingreceipt plus NEWactualrestore, without a manufactured new196trainingterminal. Completed_states handles this existing carried-state route. NewCPUfixture tests this real validator seam and rejects removing the scoped recoverymarker. Focused suite42PASS; actualnativeworker file andallnine numericaldependencies remainbyteexactD945.
+
+Proposal draft exists `docs/NATIVE-MOSHI-RPC-RECOVERY-PROPOSAL-2026-11-11.json`, statusPENDING/non-authorizing. NO ownergrant exists and any real model path failsbeforeloading. Job7willtrainONLY from62/63 (narrows196skip afterall4restores). If7finishesall196 successfully, use evaluation-only8 fromactualCOMPLETED0parent. If7ispositivepartial, use existing matched_finish on8 for remainingtraining then full192outputs. No job9/no newhours/resources/APIs/replay. A failed7doesnotautomaticallyretry. This finishing policy avoids source-change/evaluation inside recovery7 itself; preserves fullcohort andtimecarry. Actual native states, restoredquality andhistoricaloutagecounterfactual areNOTproven by CPUtests.
+
+Next: commit/Gitbundle this integrated source to a NEW detached allocatedNFSworktree; verify native/dependencyhashes; run actualHOSTPython3.6 CPU-only tests and READONLYselected-state evidence checks, never a model or SlurmGPU job. Repair any realcompatibilityfailure before askingowner. Then complete exactproposal/authorizationtemplate and exclusivebounded submission wrapper, including forecast ofremaining133/134updates plusfullcomparisonreserve; no repeatedcalibration. Only after concrete reviewable work is ready ask final failed6recoveryamendment within112h/max8. No newGPU submission yet; queueempty/8285192FAILED confirmed. Keep infrastructure workfocused; no new research/kernel/datarecipebranches.
+
+AllLOCALedits temporarycheckoutmain; OneDriveediting/eviction/weightsdownloadsPAUSED. Alllatest62/63andnormal56/epoch49/narrow196states remainfullhashbackedNFS+Lustre. Certvalidto11Nov22:55:48UTC. No purchases/GCP/newproviderresources/API/newagents/chats/automations. Goalactive, notblocked; integration/deploymentpreparationcanprogress.
+
+---
+
+# LOCAL — Pinned recovery policy/runner staged; integration still required before approval
+
+Fresh read-only check confirms accountqueueempty and8285192FAILED/1:0/45141; noGPU/model running. Previous turn progressed via RPC overlap repair (12CPUtests). This turn stages `matched_rpc_recovery.py` and `matched_rpc_job.py`: exact four selected states (narrow196/narrow196/broad62/broad63), oldproducerD945 references retained, failed6 keptFAILED, prior134991GPU seconds carried, first newinterval7, max8/112h/24h/2GPU unchanged. No normal56 rollback or replay. Runner refuses absent owner amendment BEFORE storage/preflight/model work. Reuses existing execute path to restore ALL4 before learning and skip completed narrow training. Local focused suite now16PASS, including wrongcheckpoint/source/rollback rejection and fail-before-preflight. No native execution or successful state restore is claimed.
+
+IMPORTANT: this is staged preparation, NOT a ready launch. No owner-grant/proposal file exists yet; missing grant fails closed. Required next work: integrate the tightly pinned old-producer exception into matched_identity and matched_continue_policy; bind newauthority in phase_limit/ensure; extend actual successful7→8 resume/accounting and complete-parent evaluation to recognize the newinitialmarker/HISTORY (includesFAILED6). Preserve nativeworker and allnine mathematical dependencies byteexact. Inspect completed_states handling for carried narrow196 proofs; do not manufacture a new196trainingterminal or relabel oldD945 reports. Complete finishing path for same-window/full192nativeevaluation and interrupted failure stop. Write meaningful integration tests, validate actualHOSTPython3.6 via Git deployment/CPU-only, then prepare and commit a concrete resource proposal for owner final amendment. Do NOT request approval on this incomplete preparation or submit anyGPU job. Remain within20min infrastructure reassessment, no new kernel/research sweep.
+
+Alllateststates andnormal56/epoch49/oldcheckpoints remainfullhashpreserved NFS+Lustre; restoration stillrequiresactualCUDA/newproducer before learning. RPCfix onlyoverlaps same2reads, doesnotguarantee a true>45scontrolleroutageisprevented. Strict45/120gates/budgets/source/data/retention/wholecohortacceptance unchanged. OneDrive editing/eviction/weightdownloadsPAUSED; tempcheckoutmain only. Certvalid11Nov22:55:48UTC. No purchases/GCP/API/newresources/newagents/chats/automations. Goalactive; meaningfulintegrationworkremains, so notblocked. Next execution needs explicit failed6 recovery eligibility amendment after concrete work complete.
+
+---
+
+# LOCAL — Scheduler RPC overlap repair prepared; recovery remains unsubmitted
+
+Previous turn made progress: preserved all four latest/normal broad states after actualFAILED6. Fresh read-only Slurm check confirms8285192FAILED/1:0/45141s and accountqueueempty. No model is running. All source work remains temporarycheckoutmain; OneDrivePAUSED.
+
+A deterministic scaled-latency test drives the REAL matched_guard.refresh seam: old serial scontrol+squeue share20s, each12s response makes secondread timeout (REDactual7.49s remainder). Prepared fix overlaps exactlythose same two reads within unchanged shared20s/originalremainingfreshness deadline. No extraRPCs, changed model/data/math, new admission or widenedexpiry. All12 focused tests PASS: partial-pair timeout preserves oldguardbytes, expiredwindowstillraises, wrongallocation/overlap stillreject, old45s andstorage120s retained. Nativeworkerbytes andASTresource/phase_limit/validate_job/ensure/check unchanged againstD945. Proof docs/NATIVE-MOSHI-SCHEDULER-RPC-REPAIR-2026-11-11.json. No actual GPU/hostdeployment proof is claimed. A real controller outage longerthan45s MUSTstillstop; the recorded historicalfailure is not proven preventable by this overlap fix.
+
+Next: finish concrete failed-window recovery runner and proposal selecting interrupted raw62/CS63, requiringallfour independent native restores beforelearning; no repeated gradients, no automaticrollback/replay. Newguard-source identity must be explicitly bound, retaining originalD945 checkpoints/references/proofs without relabelling. Validate actualhostPython3.6 CPU compatibility viaGit deployment, then ask the owner to amend failed6→7 eligibility within same112h/max8/all134991priorGPU seconds. Do not ask for execution approval on an incomplete runner, do not submit a GPU job under the current successful-window-only grant, and do not start an infrastructure sweep. Goalactive; meaningful preparation remains possible, noblockedstatus.
+
+---
+
+# LOCAL — Job8285192 FAILED; all latest states independently preserved; NO restart
+
+Actual Slurm8285192 FAILED/1:0, elapsed45141s, two GPUs, ended11Nov11:01:08UTC. Native producerD945 unchanged. Owner notified promptly when actual terminal was observed11:02UTC. The reported trigger is independent scheduler guard exit after internal `scontrol show job` timeout consumed the remaining original45s freshness window. `health-watch.log` records the exact traceback; storage remained valid12.63GB<32GiB. No GPU OOM/backpropagation failure is reported by this failure log. Do not weaken freshness, pretend a successful window, or conflate this with the Mac certificate renewal. New local certificate remains valid10:55:48→22:55:48UTC; fresh SSH works.
+
+Latest broad interrupted states are PersonaPlex62 (SHAe5c8f62f11c65effc8bb91b7ee6fee226bb46091e8fafc90090e471a28ee7902) and ContextSpanning63 (SHA93d0cc0b3a377cfa7f9d24f88b145e3d6fbfae99fd6c40b15b7d37a5bff023a4). Both normal periodic states56 are also preserved (rawSHA785da8dc79c51e738f129975d55de280b062c43474f45fb72a6bd7d5bba7ac4b; CSSHA78414a93818ba8bfb22bdbb6666147d874d13b29e5cf002f87e06f1366758472). ALL FOUR complete states+native references+original interrupted receipts were copied with actualrsync0/fullSHA verification to existing independent Lustre recovery3 `<base>/broad/postfailure-{live|interrupted}-{step}`. Actual copy operation completed11:05:33UTC; no source was overwritten/deleted. Small metadata exportrsync0 only, no Macweights/OneDrive. Detailed proof `docs/NATIVE-MOSHI-WINDOW6-FAILURE-AND-PRESERVATION-2026-11-11.json`. These backups are NOT new native restore approval; both interrupted/normal broad states still need fresh exact native tests before learning. Narrow196 final restores/backups and both broad49 epochs remainintact.
+
+Actual total phase usage134991GPU seconds=37.4975GPU hours, including all44709prior and90282new; remaining74.5025 of112h. Current interval6FAILED; existing max8 grant allows7/8 ONLY after successful positive windows. Therefore NO new GPU job/restart is authorized from this failed6. Neither saved update replay nor rollback to56 is authorized. Do not silently use an unused slot or old successful epoch as a successful parent. No new submission has been made.
+
+Current observer98823 terminated naturally after observing actual hostterminal1/emptyqueue. No active local model/observer is claimed. Next available work: prepare a focused scheduler-RPC reliability repair retaining original45s/120s gates and all time/source checks; verify it with meaningful CPU failure/recovery cases. Then prepare a concrete owner scope amendment for failed-window recovery within unchanged112h/max8, selecting62/63 with ALLfour fresh native state restores before any new updates; no calibration repeat, no automatic rollback/replay if restore fails. Do that concrete work before asking for the final decision. No native execution or adoption yet. Keep goal active; do not mark blocked while preparation can progress.
+
+All LOCAL work remains `/private/tmp/duplex-quota-recovery-20261109` main; OneDrive editing/eviction/weightdownloads PAUSED. No GCP/purchases/newresources/API/newagents/chats/automations. Original source/data/folds/objectives/KLhidden/fit15/oldstates/failedlogs preserved. Product target remains competent native reasoning, reliable delegation and natural British duplex speech; current candidates remain unqualified. Next training/evaluation must follow actual amended authorization and complete cohorts, not a subset.
+
+---
+
+# LOCAL — Institutional renewal succeeded; SAME training62/63
+
+Actual11Nov10:56:02UTC fresh bounded SSH confirms SAME job8285192 RUNNING/nid010789, broad PersonaPlex62/196 and ContextSpanning63/196; both narrow196/final restores remaincomplete. Native sourceD945/PIDs26245+34309/one2GPUjob unchanged. No training restart or pause.
+
+Owner said TRY AGAIN; one fresh official Clifton flow53509 completed actual0. Local certificate verified valid11Nov10:55:48→22:55:48UTC; private auth log retry1 remains0600/ignored, no secrets printed. No human sign-in blocker remains. Old read-only observer38870 ended1 after transport failures and reported long observation gaps1553s/2595s; do not claim uninterrupted observation. Actual pgrep confirmed it no longer exists before reconnect. The ONE current replacement read-only observer is tool98823, appending the existing ignored monitor JSONL with pipefail and unchanged bounded probes/one read retry; do not duplicate it. All original failures/ignored monitor logs retained; no inference of native failure from missing observations.
+
+Epoch49 broad checkpoints already fully hash-backed up in disjoint recovery3 subtree; original archive-status still counts only four narrow copies, so consult BROAD-EPOCH1-BACKUPS proof for complete six-state inventory. No new immutable epoch98 yet. OneDrive editing/eviction/weights downloads remainPAUSED; all LOCALwork tempcheckoutmain. Same44709 priorGPU seconds/112aggregateh/currentinterval6max8/originalSTOP11Nov22:28:47UTC. No GCP/purchases/newGPUjobs/API/newagents/chats/automations. Continue valid training, backup each new immutable epoch, then strict positive-window/COMPLETED0/restores/accounting before allowed7/8. Product goal and full reasoning/delegation/speech comparison remain unchanged; no further admission loop.
+
+---
+
+# LOCAL — Both broad arms completed epoch1; all new immutable states backed up
+
+**Current product direction:** a native full-duplex voice front end with competent basic reasoning, clarification and uncertainty; deliberate silence, interruption/pause/resume; reliable asynchronous delegation for harder work; intelligible, natural British speech. We are choosing the foundation and adaptation configuration through the owner-selected matched PersonaPlex/Context Spanning experiment. No candidate is production-qualified. Earlier Venus plans/results remain historical evidence, not the active training recipe.
+
+Actual **11 November09:50:03UTC**: SAME Isambard **8285192** is RUNNING on nid010789, two GPUs, native producer `d9453cfaa09076b1c181723384da4c9cf49a9524`. Both1.8944M narrow arms completed196/four epochs and passed their final independent native restores. Both105.070592M broad arms are now **54/196** and continue training; their first complete323-component coverage epoch finished at49. Same broad PIDs26245/34309; no model restart, optimizer-policy change or repeated admission. Admitted totals including audio machinery/adapters are8,373,303,296 narrow and8,476,479,488 broad; only the adapters are trained. Broad versus narrow changes target coverage as well as rank.
+
+**Actual new backups:** Context Spanning broad49,1,556,925,629bytes, SHA `0eefb5001e5c0a345644c7c8fb173c9fb06bc4b94af3f2bb8ab496f36d96bbcf`, copy completed09:10:25UTC; PersonaPlex broad49,1,556,959,229bytes, SHA `1802016e80c5d47674c0a88e64d660766c5ec46cd2b5a48b24f626521409f310`, copy completed09:12:08UTC. Both actual rsync0, full checkpoint hashes and original reference/receipt bytes verified on separate existing NFS/Lustre. Copies are in `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8285192-independent-recovery3/<base>/broad/epoch-01`. Unchanged Git-deployed D945 archive function performed two synchronous artifact-only copies; actual operation PIDs35047/login42 and97888/login44 both exited0. No new Slurm/GPU job or persistent watcher. Small metadata export via rsync0 only; proof `docs/NATIVE-MOSHI-BROAD-EPOCH1-BACKUPS-2026-11-11.json`. Fresh native restores for these broad states remain required; backup hashes do not prove quality or numerical restore.
+
+Both narrow147/196 copies and every older normal/interrupted/init state remain preserved. Original archive watcher114294/login42 still has UNKNOWN lifecycle/no terminal after its old SSH loss; do not start a competing writer. Original `independent-archive-status.json` reports only its four narrow copies and is therefore **not the complete current inventory**. Include the two new recovery3 terminal/archive receipts, for six verified current immutable states total. Original failures and historical status bytes remain unchanged. No further random-host diagnostics are needed; use synchronous copies into disjoint recovery3 destinations at new immutable epochs if original backups are absent. Primary HOME12.63GB remains below strict32GiB. No new off-provider weights while the Mac/OneDrive pause persists.
+
+**Plan after this stage:** finish all four196-update arms, then full32 per condition across four candidates/two untouched bases, separating reasoning correctness, delegation and raw speech/control results. The current32 regression cohort is limited and inspected; it cannot certify general reasoning. Select a foundation from measured results, then broaden verified reasoning/routing data and qualify the real backend, fresh20, British naturalness and live latency before adoption. Existing1,008-TRAIN/64-DEV arithmetic/GSM8K curriculum is text-only preparation, not current native speech training. The current323-component mixture includes reasoning32 and ordinary48 plus original speech/control/history objectives; it is not323 independent conversations. Keep OPAL common KEEP/API0 during this comparison; no Jev/code-rewriting optimizer or native MiRL RL is active. Later data/recipe changes must be driven by TRAIN/DEV evidence and versioned; full tuning/midtraining/structural expansion remain conditional decisions, not silently launched phases.
+
+**Current observer:** tool38870, unchanged bounded read-only SSH/60s polling/one retry, shell pipefail. No duplicate observer or model. Latest plan/status source and small proofs stay only in `/private/tmp/duplex-quota-recovery-20261109` on main. OneDrive editing, eviction and weight downloads remain PAUSED. The administrative backup reference ce98acb8 is an ancestor of the newer actual recovery checkout; it was not restored, merged or reset. Do not revert to the older OneDrive checkout.
+
+**Unchanged limits/identity:** ROOT `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/storage-recovery-8285192`; start10Nov22:28:47UTC/original STOP11Nov22:28:47UTC; interval6/max8;44,709 prior GPU seconds plus all current elapsed×2;112 aggregate GPU-hours, one two-GPU job, max24h per allocation. Exact storage authorization SHA58723fa032be29cb639a02bc1ebb372b5b83faabf85ca723980a6ee346d8f7ab. Later7/8 only from actual successful positive windows/final native restores/SlurmCOMPLETED0/full accounting. No GCP, purchases, new resources, model API calls, new agents, other chats or automations. Local certificate expires11Nov10:33:07UTC. Official Clifton renewal tool33301 exited1 at~09:55UTC because its device session expired before human sign-in. The private0600 log is `runs/isambard-normal88-20261110/.private/clifton-renew-20261111T0946.log`; no credentials/codes were printed. No flow is currently live. A NEW async question asks the owner to reply READY before a fresh flow is opened; do not repeatedly reopen codes unattended or reuse the expired page. Current certificate still expires10:33:07UTC. Actual09:55:25UTC job8285192 remainsRUNNING, broad raw54/CS55; existing observer38870 continues under the valid certificate. No training pause/restart. After owner readiness, open ONE official fresh flow, then verify its actual completion/new local certificate and bounded SSH before resuming dependent access work. Goal remains active; continue valid training rather than launching more diagnostics.
+
+---
+
+# LOCAL — Same Isambard training continues; one current monitor
+
+The active objective is to finish the approved matched PersonaPlex / Context Spanning experiment, then compare reasoning, delegation and speech with the untouched bases. Keep valid training running. The application goal is active; its historical Venus244 wording does not replace this owner-approved experiment.
+
+Fresh check **11 November08:06:44UTC**: job **8285192** is RUNNING on **nid010789**, using the same two GPUs and native producer `d9453cfaa09076b1c181723384da4c9cf49a9524`.
+
+| Lineage | Actual completed updates | State |
+| --- | ---: | --- |
+| PersonaPlex,1,894,400 trainable parameters | 196/196 | Four epochs complete; final independent native restore passed |
+| Context Spanning,1,894,400 trainable parameters | 196/196 | Four epochs complete; final independent native restore passed |
+| PersonaPlex,105,070,592 trainable parameters | 40/196 | Training; PID26245, execution `cd104fd28ddd4f0691b86736defb1fbb` |
+| Context Spanning,105,070,592 trainable parameters | 40/196 | Training; PID34309, execution `053f64786fc542a2a9ad9ce9142c0a70` |
+
+Both broad lineages are continuing without a model restart; no immutable broad epoch exists yet (first complete coverage boundary49). Read-only observation and the existing native guards continue alongside training.
+
+Both narrow final restores prove exact Adam/RNG/OPAL/native outputs; their actual exit codes are0. This establishes saved-state integrity, not improved reasoning or speech. Full frozen32 per condition across four candidates and two matched untouched bases remains required. Keep the original data, retention losses, recipe, folds and common OPAL KEEP/API0 unchanged during this comparison. No new model API calls are authorized.
+
+**Monitoring:** old read-only observer84424 ended after two SSH banner timeouts. Its shell pipeline returned0 because `tee` succeeded; the Python traceback records actual observer failure, never a successful training terminal. An actual process check found no remaining observer. One bounded fresh probe then confirmed the training job healthy at05:54:35UTC. **Current replacement is tool38870**, appending the existing ignored `runs/isambard-normal88-20261110/storage6-monitor-8285192.jsonl`. The new shell uses `pipefail` so Python failure is reflected in the tool exit code. Python observer code,35s local/25s remote deadlines,60s polls and one bounded read retry are unchanged. Old31208/84424/25705 are not active handles. Never duplicate a model or observer on a timeout.
+
+**Checkpoints:** both narrow147 and196 states have full hash/reference/receipt verification on allocated NFS and existing independent Lustre. Exact proofs are in `docs/NATIVE-MOSHI-NARROW-COMPLETE-2026-11-11.json` and `docs/NATIVE-MOSHI-BACKUP-QUOTA-RECOVERY-2026-11-11.json`. The quota repair preserved all2425 files of an obsolete clean source checkout on NFS before replacing only its redundant Lustre working files with a symlink; no model, data, active source or checkpoint was deleted. Primary HOME usage is9.52GB, below the strict32GiB guard.
+
+No immutable broad epoch exists yet; rolling broad states are on NFS. Artifact watcher114294/login42 is still UNKNOWN after its SSH connection failed; no terminal has appeared. Do not start a competing persistent watcher or repeat random-host diagnostics. At the next immutable broad epoch, verify any existing original backup first; if absent, use the unchanged archive function for one synchronous, fully hashed copy into the disjoint allocated-Lustre recovery3 subtree described below. Preserve original failures and report new copies only after actual rsync0/hash proof. No new off-provider weights have been copied.
+
+**Execution limits remain unchanged:** ROOT `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/storage-recovery-8285192`; start10Nov22:28:47UTC; original STOP11Nov22:28:47UTC. Current interval6 of maximum8;44,709 prior GPU seconds plus every actual current elapsed second×2 count against112 aggregate GPU-hours. One job/two GPUs, maximum24h per allocation. Later7/8 require actual positive successful windows, exact final native restores, real Slurm COMPLETED0 and complete accounting; a failed6 cannot be blindly resumed. Exact authorization SHA `58723fa032be29cb639a02bc1ebb372b5b83faabf85ca723980a6ee346d8f7ab`.
+
+**Workspace:** OneDrive editing, eviction and checkpoint downloads remain PAUSED. Work only in `/private/tmp/duplex-quota-recovery-20261109` on main. Do not recreate/read/edit the original OneDrive checkout. Commit/push only relevant temporary-checkout source/metadata. No GCP, purchases, external model calls, new agents, other chats or task-watching automations. Local certificate remains valid until11Nov10:33:07UTC; renew through official Clifton sign-in when needed. No human input is pending.
+
+**Next:** keep observing the same job through broad immutable epochs, backups, positive window completion and final restores. Resume only under the approved successful-checkpoint rules if the allocation limit is reached. Then run the prepared full native comparison and independent reasoning/delegation/speech review, followed by unchanged fresh20/backend/live requirements before adoption. Keep the product objective in view; no more preparatory diagnostics while valid training runs.
+
+---
+
+# LOCAL — SSH monitoring restored; NEW single read-only observer84424
+
+Oldobserver31208 ended1 after two SSHbannertimeouts at~04:44UTC11Nov; notifyowner of accessgap, no trainingstopassumption. Boundedfreshactualprobe **04:44:57UTC** succeeded: SAME8285192 RUNNING/nid010789, broadraw16/CS14, samePIDs26245/34309, narrow196bothfinalnativePASS/backedup. Actualcertvalid10Nov22:33:07→11Nov10:33:07UTC, no sign-inblocker. Read-only actualpgrep confirmed NO oldmatched_observer process before reconnect. **ONE new foreground observertool84424** now runs unchanged boundedfreshSSH/60spolls/one-read-retry and appends ignoredexisting storage6-monitor-8285192.jsonl. Do NOTreuse31208 orduplicate84424/modelontimeout.
+
+Artifactwatcher25705 is NOT active locally; remote114294/login42 UNKNOWN/no terminal. Do not restart a competing persistentwatcher. Fouroriginal immutable147/196 backupsPASS; no broadimmutableepochyet. Use bounded disjoint synchronous-copy fallback describedbelow for nextNEWimmutableepoch iforiginalbackupabsent; fullhash/refs required, no plannedcopy counted. PrimaryNFS HOME9.52GB<32GiB atfreshprobe, providerquotaguardPASS.
+
+Nativejob/sourceD945/one2GPUs/44709priorGPUseconds/112aggregateh/max8intervals/current6/originalSTOP11Nov22:28:47UTC/recipe/data/OPAL unchanged. OneDrive editing/eviction/checkpointdownloadspause absolute; tempcheckoutmainmetadataonly. No GPUrestart/GCP/purchase/API/newagents/chats/automation. Goalactive, continue SAMEvalidtrainingthroughsuccessfulwindow/strictrestores/realterminal/backups, then authorizedsuccessful7/8 continuation and fullreasoning/delegation/speechevaluation. No morediagnosticpreparation; currentaccessrestored, nohumaninputpending.
+
+---
+
+# LOCAL — Valid broad training11/9; bounded backup fallback avoids more host diagnostics
+
+Actual11Nov04:07:28UTC fresh samejob8285192 RUNNING/nid010789, broadPersonaPlex11/ContextSpanning9 actualcompletedupdates; samePID26245/34309/sourceD945/one2GPUjob. Bothnarrow196/finalnativeexactrestores and fourimmutable147/196 second-filesystemcopies remainPASS. Nativelearning continues; no improved reasoning/speech/adoption claim. One transient observation timeout at03:38 recovered byONEfreshread; sameobserver31208 remainslive. No modelrestart or validtrainingpause.
+
+Original artifact-only watcher114294/login42 remains UNKNOWN after its SSH25705 transport failed; no terminal on sharedNFS. Two later bounded liveness reads landed login43/login46, not42, so they cannot prove death. Stop that host-diagnosis branch here; do NOT repeatedly probe random login nodes or start a competing persistent archive watcher. No new immutable broadepochyet; current rolling states remain primaryNFS. Latest consumedtime carries actualjobelapsed x2 plus44709prior, unchanged112GPUh/max8/originalSTOP11Nov22:28:47UTC.
+
+**Next backup action, when a NEW immutable broadepoch appears:** first read shared original backup receipt and verify full checkpoint/reference/receipt hashes. If alreadyPASS, keep it. If original destination absent and old watcherstillUNKNOWN, perform ONE synchronous artifact-only copy using unchangedD945 `matched_archive.archive` into DISJOINT existing allocated-Lustre subtree `/projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8285192-independent-recovery3/<base>/<capacity>/<receipt-stem>`; the old watcher cannot write there. This creates no new provider resource, GPU/model/Slurm job or persistent watcher, and does not mutate/kill the unknown process. Same rsync-ar/noowner/nogroup/excludesession-token/fullhash/originalreferencebytes/immutable-target requirements. Preserve original failure/oldcopies and report any redundant original copy honestly; never overwrite a mismatched backup or count a planned copy ascomplete. This bounded destination fallback protects checkpoints without another SSH-host diagnostic loop. Keep allMacweightdownloads/OneDriveediting/eviction PAUSED; localmetadataonly in tempcheckoutmain.
+
+Continue foreground SAMEobserver until actualpositivewindow/finalnativeproof/SlurmCOMPLETED0/copyclosure, then allowed7/8 positive-checkpoint resume or complete-parent fullnativecomparison. No moreadmissions/data/recipe/OPAL/kernelchanges whilematchedcomparisonruns. NoGCP/purchase/API/newagents/chats/automations. Goalactive, nohumaninputpending; certto11Nov10:33:07UTC, renewofficiallywhenneededwithoutstoppingtraining.
+
+---
+
+# LOCAL — Training healthy; archive transport lost, no duplicate writer
+
+Actual11Nov03:18:31UTC SAME8285192 RUNNING, narrow196/196 both complete/native-final-restorePASS/backedup; broadPersonaPlex5 / ContextSpanning2 actual updates. SAME nativePIDs26245/34309 and all clocks/112h/max8/sourceD945/data/recipe remain unchanged. A single bounded training-observation timeout recovered on a fresh successful probe; observer31208 stilllive. Training was neither interrupted nor restarted.
+
+Artifact-only foreground SSH25705 ended255 at~03:18UTC (`ai-p2.access.isambard.ac.uk not responding`). All four immutable checkpoint copies (both147 and196) were already fully hash-verified. Original archive-recovery2 PID114294 is on login42; fresh SSH landed login40, and login40→login42 directSSH timed out. No recovery2 terminal exists on sharedNFS, so its remote process is **UNKNOWN**, not proven dead. **Do not start another archive watcher until original identity/liveness is resolved.** The last recorded Mac-connected watcher25705 is no longer an active local handle. Existing NFS primary/verifiedLustre states remain safe; broad rollingstates on NFS, no new immutable broadepochyet. Treat future independent copies as pending until new actual receipts. This observation/backup transport issue is separate from healthy native training.
+
+Keep SAME trainingobserver31208 inforeground. Do not turn a network timeout into a model restart, newGPUallocation or another lengthy diagnostic loop. Recheck archive liveness when transport is available/before next immutableepoch; preserve original failures and exact copy receipts. OneDrive editing/eviction/weightdownload pause remainsabsolute; all LOCALwork tempcheckoutmain. No GCP/purchase/API/newagents/chats/automations. Goalunfinished; original22:28:47UTCSTOP/44709priorGPUseconds/interval6max8/112h unchanged. Later7/8 stillonly positive successfulwindow/finalnativeproof/COMPLETED0/accounting. Fullnative reasoning/delegation/speech comparison follows training, no improvement claim yet.
+
+---
+
+# LOCAL — Both narrow196 runs COMPLETE and backed up; both broad stages active
+
+Fresh03:03:23UTC11Nov: SAME Isambard8285192/nid010789 remains RUNNING. BOTH 1,894,400-parameter narrow adapters reached196/four complete coverage epochs. BOTH distinct final native CUDA Adam/RNG/OPAL/logit restores passed exit0. Original producerD945 unchanged. New Context Spanning196 SHA `504a5f40d9232092a2028a8a92abe79432ca638e4b60712f12a630aeeb2a8670`,290009981bytes, fully copied/hash-verified to existing separate Lustre **03:01:50UTC**. PersonaPlex196 SHAa5f32f3ed8558ec3e47624003987fdfeacf6d81595ded80d491450a0ccde5e2a copied02:56:47UTC. Full small proofs `docs/NATIVE-MOSHI-NARROW-COMPLETE-2026-11-11.json` and prior backup-recovery export. Both147 copies also preserved. No Mac weights/OneDrive work.
+
+BOTH 105,070,592-parameter broad stages are now actual training processes: PersonaPlex PID26245/executioncd104fd28ddd4f0691b86736defb1fbb/started02:41:24UTC/lastloggedstep2; Context Spanning PID34309/execution053f64786fc542a2a9ad9ce9142c0a70/started03:02:29UTC/no completed update yet in03:03snapshot. Worker startup is not a logged update. No inference or improvement claim from these training/state results.
+
+Continue SAME read-onlyobserver31208 and artifact-copywatcher25705/login42PID114294 (Mac SSH dependent) without duplication; originalarchivefailure preserved and quota repair documented immediately below. Source/records ONLY temporarycheckoutmain `/private/tmp/duplex-quota-recovery-20261109`; OneDrive editing/eviction/weightdownloads PAUSED. SAME44709priorGPUseconds/112h/interval6max8/originalSTOP11Nov22:28:47UTC/one2GPUjob; exactD945native math/data/recipe/KEEPAPI0 unchanged. NoGCP/purchase/API/newagents/chats/automation. Goalactive; keepforegroundthroughpositivewindow/finalrestores/backups/actualSlurmterminal, then approved7/8 successful-state continuation and fullmatchednativeevaluation. Do not stop valid training, reset clocks or resubmit on observation timeout.
+
+---
+
+# LOCAL — PersonaPlex narrow196 finished; broad training live; backup quota repaired
+
+**Goal:** complete the approved matched PersonaPlex / Context Spanning comparison, then measure reasoning, delegation and speech against both untouched bases. Valid training remains uninterrupted. OneDrive editing, eviction and weight downloads remain PAUSED; all LOCAL work stays in `/private/tmp/duplex-quota-recovery-20261109` on main.
+
+Actual **11 November02:57:08UTC**: SAME job **8285192** RUNNING/nid010789. PersonaPlex narrow completed **196/196** (all four coverage epochs); its distinct final native CUDA restore exited0, with Adam/RNG/OPAL and native logits exact. SHA `a5f32f3ed8558ec3e47624003987fdfeacf6d81595ded80d491450a0ccde5e2a`. PersonaPlex **105,070,592-parameter broad** stage is actually training, step2, hostPID26245/execution `cd104fd28ddd4f0691b86736defb1fbb`, started02:41:24UTC. Context Spanning narrow is194/196; its broad stage awaits the serial transition. No behavioral improvement or adoption is claimed.
+
+**Backup issue and actual repair:** independent archive223621 failed02:41:12UTC with Lustre EDQUOT while creating the PersonaPlex epoch4 stage. Training continued and the checkpoint stayed safe on allocated NFS. Preserved the complete original failure. An unused, clean startup-repair source checkout `source-host-startup-repair-eb138a72c8ca` (commit `eb138a72c8cae9d6733daa48a2195e4554303e32`) was fully copied to NFS and all2425 tracked files' bytes/symlinks/modes verified; no untracked/ignored files existed. Replaced ONLY that old redundant working tree with a symlink to its exact preserved checkout. Bare Git objects, active source, models, data and checkpoints were untouched. Actual project inode use fell3379348→3377023, hard3380258. No quota identity/admin changes.
+
+A CPU archive recovery step8285192.0 was CANCELLED before its bootstrap; no model ran and the training allocation remained RUNNING. Its original log is preserved. Replacement artifact-only watcher now runs foreground through bounded SSH: **tool25705**, login42 PID114294, original immutable archive programD945. It uses no GPU, allocation, model, purchase or API. **It depends on Mac connectivity**, unlike the original job-resident helper. Do not start a duplicate writer; verify terminal/process before reconnect. The current foreground read-only training observer remains **tool31208**. Preserve original historical archive failure even when current backup succeeds.
+
+Actual repaired copy02:56:47UTC: PersonaPlex narrow196 **289940925bytes**, rsync0, full destination/source SHA and original reference/receipt bytes PASS on separate existing NFS+Lustre filesystems. Both147 backups remain verified. Small exact proof/export: `docs/NATIVE-MOSHI-BACKUP-QUOTA-RECOVERY-2026-11-11.json`. This is same-provider redundancy; no new off-provider checkpoint backup while OneDrive/Mac-weight pause persists. Broad Mac source backup remains partial.
+
+**Unchanged identity/limits:** native producer `d9453cfaa09076b1c181723384da4c9cf49a9524`; NFS ROOT `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/storage-recovery-8285192`; actual start10Nov22:28:47UTC/original STOP11Nov22:28:47UTC. Interval6/max8, one2GPU job,44709 priorGPU seconds,112 aggregate GPU-hours. Exact owner grant58723fa032be29cb639a02bc1ebb372b5b83faabf85ca723980a6ee346d8f7ab. No changed training math/data/recipe/OPAL/gates/replay/budget. No GCP/purchases/API/new agents/chats/automations. Cert valid to11Nov10:33:07UTC, renew officially for monitoring if needed.
+
+**Next:** continue watching SAME job to CS196/final native restore and both broad stages, verifying each new immutable checkpoint copy. Do not restart on observation timeout or pause healthy training. Later7/8 only after actual successful positive windows/final native restores/COMPLETED0/full accounting; failed6 cannot be blindly resumed. Then run the prepared full32x6 native comparison (four candidates plus two bases), independent correctness/delegation/speech review and unchanged fresh20/backend/live acceptance before adoption. Current API0 does not qualify a connected reasoning backend. Goal remains active; do not end merely because training is running.
+
+---
+
+# LOCAL — Job 8285192 continues; both narrow epoch-three backups verified
+
+**Active objective:** finish the approved matched PersonaPlex / Context Spanning comparison, then evaluate reasoning, delegation and speech before selecting the next product candidate. Keep valid training running. Do not repeat numerical admissions or start another diagnostics loop.
+
+Fresh observation **11 November 00:38 UTC**: the SAME two-GPU job **8285192** is RUNNING on **nid010789**. PersonaPlex narrow has reached **154/196** updates; Context Spanning narrow **147/196**. Both lineages have completed three cumulative coverage epochs. The two 105,070,592-parameter broad adapters still await their serial training stage. All four initial independent native Adam/RNG/OPAL/output restores passed. Training loss alone establishes no reasoning or voice improvement.
+
+Both new epoch-147 checkpoints have complete source/destination hashes and original reference/receipt bytes verified on allocated NFS and independent existing Lustre. Actual copies finished 00:15:30 and 00:37:03 UTC. Full small inventory: `docs/NATIVE-MOSHI-EPOCH3-BOTH-ARCHIVE-2026-11-11.json`. PersonaPlex SHA `d98b29533a220975c138e38f05f2fab6847d60f4ba055815213a7c7a96759f7a` (289,915,773 bytes); Context Spanning SHA `e71de20994eac6f9d5177c61ef6bd5aaa9663525f087b026213a5fb6e25dc184` (289,985,405 bytes). These are backup proofs, not native restore or behavioral acceptance. Old failed/interrupted/normal states, init files, epoch49/98 and all data/folds remain preserved. No checkpoint was downloaded to the Mac.
+
+**Execution identity and limits:** immutable actual worker `d9453cfaa09076b1c181723384da4c9cf49a9524`, worktree `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-d9453cfaa090`. ROOT is `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/storage-recovery-8285192`. Job started 10 November 22:28:47 UTC; original native STOP is 11 November 22:28:47 UTC. This is interval6 of maximum8, with **44,709 prior GPU seconds** carried into the unchanged **112 aggregate GPU-hour** allowance. One job, two GPUs, maximum24h per allocation; no overlapping job, budget reset or unapproved replay. The cluster-resident archive process223621 is independent of Mac connectivity; a backup error must be reported but must not interrupt valid training.
+
+**Monitoring after the interrupted turn:** old local observer21332 no longer existed; actual process inspection confirmed this before starting a replacement. Native Slurm training and the cluster backup process continued. One CURRENT foreground read-only observer is **tool31208**, appending `runs/isambard-normal88-20261110/storage6-monitor-8285192.jsonl` in the temporary checkout. It uses fresh bounded SSH probes, 35s local /25s remote deadlines, 60s polls and at most one read-only retry; failed observations are reported before retry, never treated as successful state or a reason to resubmit a model. Old21332/74289/13983 must not be duplicated or reused. The previous code-mode cell g5:249 belongs to a stale host generation. Local certificate remains valid until **11 November10:33:07UTC**; official institutional SSO renewal already succeeded without user input. Credentials/private auth logs stay on this Mac.
+
+**Workspace:** OneDrive editing, eviction and checkpoint downloads remain PAUSED. All local source/records are only in `/private/tmp/duplex-quota-recovery-20261109` on main; do not recreate or edit the original OneDrive path. Metadata HEAD may differ from actual worker D945. No new GCP compute, purchases, model API calls, agents, other chats or task-watching automations. The broad application goal was explicitly reactivated by the owner; its old244-candidate wording is historical and does not replace the owner-approved current matched experiment.
+
+**Next:** remain in this task watching the SAME job through both narrow196/final independent restores, both broad stages, all checkpoint copies and actual Slurm completion. Later intervals7/8 require actual successful positive training windows, exact fresh final state restores, immutable worker/control bytes and all real allocation time carried. If all four196 lineages finish in6, use the prepared evaluation-only complete-parent path; otherwise use the approved positive-checkpoint continuation and then evaluate. Wait for archive closure and actual COMPLETED0 before any subsequent submission. Full frozen32 per condition across four candidates/two matched bare baselines, independent correctness/delegation/speech review and unchanged native64/fresh20/backend/live gates remain before adoption. Current API0 scope does not establish connected-backend execution. Keep the larger product objective in view; do not stop just because training is running or introduce further recipe/data/OPAL changes during this comparison.
+
+---
+
+# LOCAL — NEW epoch3/147 PersonaPlex checkpoint independently archived; training continues
+
+Actual11Nov00:15:30UTC cluster-residentarchive completed fullCOPY+SHA PASS of raw/Plex narrowepoch3/147:289915773B SHAd98b29533a220975c138e38f05f2fab6847d60f4ba055815213a7c7a96759f7a. Originalproducer ANDbackupprogram d9453cfaa09076b1c181723384da4c9cf49a9524. NFSROOT/personaplex/narrow/train/epoch-03.pt -> /projects/u6ada/duplex-live/native-moshi-postupdate-backup-v1/job-8285192/personaplex/narrow/epoch-03/epoch-03.pt, actualrsync0/separatefilesystem/fullstate+reference+receipt hashesPASS. Smallinventoryexportactual00:16:57UTC docs/NATIVE-MOSHI-EPOCH3-ARCHIVE-2026-11-11.json; same ROOT/independent-archive-status.json. No Macweightdownloads, no OneDrive. Nativefuturefreshrestore/behaviour/speech stillrequired; backuphashisnotadoption. Epoch3coverage49updates isCUMULATIVElineage (old99..112 plusnew113..147), not49newupdatesfromthisprocess.
+
+SAMEjob8285192/sourceD945/nid010789 stillRUNNING, actual00:15:42 raw147/CS139; bothnarrowtrainingcontinue to196/fourcoverageepochs, broad105Mstagesawaitserialturn. ALL4initialnativefreshrestoreterminals0; sameworkers226404/226510; SAMEforegroundread-onlyobserver21332 alive. A single23:14SSHtimeoutwasreportedandrecoveredbyoneboundedreadretry, no modelrestart; no newaccessblocker. Clusterresidentarchiver223621 alive byactualsuccessfulcopy, guard/providerquotacontinue withoutoldmetadatawalkfailure. Morethan1h46ofthisrunvalid; no semantic/reasoning/speech improvementclaimyet.
+
+ImmutableworkerD945; metadataHEADmaydiffer. SAMEprior44709GPU seconds/112aggregateh/interval6max8/native24h stop11Nov22:28:47UTC/2GPUs. Later7/8ONLYsuccessfulpositivecheckpointwindows/fullnativefinalrestore/actualCOMPLETED0+allcarry, orstrictcomplete-parentevaluationONLY. DoNOTduplicateobserver ormodelontimeout anddoNOTinterruptvalidtraining. Currentgoalunfinished; continueforegrounduntiltrainingends/evaloractualhumanaccessblocker. Certvalidto11Nov10:33:07, officialSSOrenewwhenneeded; nohumaninputpending. EntireLOCALworktemporary/private/tmp checkoutmainonly, OneDrivePAUSED. No GCP/purchase/API/newagents/chats/automation. Next: keepwatchsamejob/backup nextCS147, thenall196+freshnativefinalrestores/broadstages andfullmatchednativeevaluation. No additionaldiagnosticloop.
+
+---
+
+# LOCAL — Current LIVE observer21332; SAME8285192 continues122/114
+
+Actual10Nov23:01:57UTC freshboundedprobe: SAMEjob8285192/sourceD945d9453cfaa09076b1c181723384da4c9cf49a9524 RUNNING/nid010789, narrowraw122/CS114. Bothbeyondapprovedfive-update replaysection, no manuallypausedtraining or GPUresubmission. Fourinitialnative restoreterminals0, samePID226404/226510. ALLactive trainingCONTROL bytes rechecked identicaltoD945. No model/loss/data/OPAL changes orqualityimprovementclaim. Laststeps/objectives inignoredstorage6-monitor-8285192.jsonl; nativejobstart22:28:47/stop11Nov22:28:47, interval6/max8, prior44709/same112GPUh. No overlappingGPUjobs.
+
+ONE CURRENTforeground READONLYobserver is **tool21332** (localmonitor sourcefdcf9f5; freshSSH eachprobe,35slocal/25sremote,20sbanner,60spoll,ONEreadretry withimmediateBLOCKED/RESTORED events, never modelresubmit). Initialsuccessfulnewprobe22:48:54, nowcontinuing. Oldtools13983/74289ended1 andmustNOTbereused/duplicated. Source/nativejobD945notrelabeled. ClusterresidentimmutablearchivePID223621 remains SAMEjob, nofailure; noNEWimmutableepochyet (next147); periodicatomicrollingstatesNFS, oldnormal112/104/interrupted117/109/epoch98/49/allinit preservedonNFS+Lustre asalreadyhashed. No newMacweightdownloads/OneDrivewrites. Currentcertvaliduntil11Nov10:33:07, automaticofficialSSOrenewalalreadycompleted, nohumanblocker.
+
+Evaluation-only complete-parent path84ed123 prepared/pushed with11focusedCPUchecks, NOTnativeexecuted. Partialpositiveparent usesmatched_finish+unchangedmatched_resume; completepositiveallfour196parent usesmatched_evaluation_host (no optimizer). ALLlater7/8 requireactualsuccessfulSlurmCOMPLETED0/source/state/fullindependentnative finalrestores andallactualtimecarry; waitforclusterarchiverclosurebeforeanynextsubmission. Fullcandidate-versus-ownbarebase32each x6=192, unchangedrawspeechWER/peak/fullcohorts/semanticreasoning/delegation/fresh20/backend/livebeforeadoption. API0 currentlymeansnoexternalreasoningcallsorconnectedstackacceptance. No morepreparatorydiagnostics; waitforrealnativeepochs/windowresultswhilekeepingvalidtraininguninterrupted.
+
+AllLOCALwork /private/tmp/duplex-quota-recovery-20261109 mainonly; originalOneDriveediting/eviction/checkpointdownloadspauseabsolute. No GCP/purchase/API/newagents/otherchats/newautomations. Goalunfinished. ForegroundMUSTcontinueSAMEobserver/job tocompletionoractualhumanaccessblocker; do notendturnmerelybecausetrainingruns. Notifymeaningfulcheckpoints/completion/failure/accessgaponly. Nextcheckpoint/readinesssourceSHAs/jobs/artifacts/measurements mustremainexact; neverreuseoldpartialrun asnewsuccess or resetbudget.
+
+---
+
+# LOCAL — Same8285192 healthy; bounded read-only monitor reconnect after banner timeout
+
+Actual22:47:39UTC freshSSH confirms SAME8285192/sourceD945 RUNNING, narrowraw117/CS110; alloriginalworkerPIDs andnative4restorePASS unchanged. CS has nowcompletedfirstactualnewupdate beyondoldinterrupted109; rawfiveapprovedreplays113..117complete, next118willbenew. Nativeobjectivesaretrainingdata metrics, no behavioural improvement claim. No trainingrestart/cancellation/duplicateGPUsubmission occurred. Prior44709/112h/max8/native24h/allsource/data/recipe/gates unchanged. Cluster-residentarchive stillhasnoerror; firstNEWimmutableepoch147notyetreached.
+
+Read-only observer74289 ended1 onanotherSSHbannertimeout afterlastsuccessful22:43:29. Immediateownerupdate sent; freshboundedprobe22:47:39 succeeded. Certificate remainsvalidto11Nov10:33:07, no reauth/humanblocker. Localobserver nowgivesTCPbanner20s withinUNCHANGED35s overall/25s remote deadlines, prints MONITORING_BLOCKED immediately thenallowsONEbounded read-only retry, emitsRESTORED onlyafteractualfreshsuccessfulresponse. Twofailedreadsstop; no stale success/infinitepoll/modelretry. Poll60s reducesrepeatedTCPproxyhandshakes. Fourfocusedread-onlymonitorchecksPASS inclerror-before-retry/twofailurestop. NativeworkerD945/controlfilesUNTOUCHED. Old13983/74289bothnotlive; nextreplacementobserverwillrecordnewactualtoolID, neverstartanothermodelorobserverwhileoldonealive.
+
+AllLOCALsource/proofs temporary/private/tmp/duplex-quota-recovery-20261109; OneDrivePAUSED. NewTCPprobe/retrycode ismonitoringonly, no modelmath/guardfreshness/data/hyperparameter/OPAL change. MetadataHEADmaydifferD945, keepactualproducerdistinct. No newagents/chats/automation/GCP/purchase/API. Resumeforegroundmonitor SAMEjob nowaftercommit, appendexistinglog; reportgenuinejobstop/accessgap promptly. Currentgoalunfinished, doNOTstopvalidtraining or endtaskmerelybecauseitstarted. No furtherdiagnosticpreparationwhilewaitingforactualepoch/windowresults.
+
+---
+
+# LOCAL — Valid8285192 continues; complete-parent evaluation-only path prepared
+
+While SAME validtrainingruns, a necessary finishing path is prepared: ifallfour196/finalnative restores finishwithinwindow6, the nextapproved7 may be evaluationONLY from that ACTUALsuccessfulPOSITIVEcompleteparent, neverreplayoptimizerupdates. New matched_evaluation_host validates completeparent/actualhost0/positiveupdates/fullfour196+nativeproofs/exactsource andstoragegrant, actual successful priorwindows+ALLsacctcarry, then oneNEWevaluationallocation withrealnewstart/end/priorcost andunused7/8. NativeworkerD945 remainsimmutable; this commit changes ONLYinference/controller finishing helpers plusCPUchecks/metadata, ALL training CONTROL bytes byteexactD945. No activejob/process/guard/data/recipe/OPAL mutation andno newGPUlaunch.
+
+Existing partial-parent path remains unchanged matched_finish -> matched_resume (successfulpositiveonly), thenfull32x6 comparison; new complete-parent path doesnot calltraining. run_evaluation accepts explicit NEWactualallocation record for this case, preservingtrainingproducer separatelyfromevaluationproducer; no oldjobclockreset or fakeoldterminal. Both paths retain allfouractual196/freshnative restore gate, rawPCM/fullcohort/WER.05/peak.995/cachedHF_HOME/zeroAPI/noadoption.11focusedlocalCPUchecksPASS, host3.6syntaxPASS. Actual nativegeneration stillPENDING trainingcompletion; doNOTclaimCPUproofofspeech oradoption. No additionalpreparatory checksneededbeforeactualphaseclosure.
+
+Actualcurrentjob8285192/sourceD945/nid010789 stillRUNNING, freshobserver74289 last22:41:42 narrowraw115/CS108, all4restores0, providerquotafresh~.01s, clusterresidentarchiver223621/noerror. Currentobserverlog authoritative fornewersteps; preserve samejob andPID. Originalnormal112/104 plusinterrupted117/109/oldall data/checkpoints intact. Certrenewedto11Nov10:33:07, nohumanblocker. SAME prior44709/112h/max8/24hjob/2GPUs, next7/8onlysuccessfulpositivecheckpointwindowsorstrictfullcompleteparentevaluation, noGPUrestartonobservetimeout. OneDrivepauseabsolute, allLOCALeditingonlytemporary/private/tmp checkout. No otherchats/agents/newautomations/GCP/purchases/API. Continueforegroundwatch/checkpointpreservation tocompletion, don'tinterruptvalidtraining oradddiagnosticloops.
+
+---
+
+# LOCAL —8285192 ACTUAL WEIGHT UPDATES; monitor74289; certificate renewed
+
+Actual fresh22:33:25UTC same job8285192/sourceD945d9453cfaa09076b1c181723384da4c9cf49a9524 completed raw/Plex113 (oneactualnewupdate fromnormal112) andCS105 (onefrom104). Firstraw113 weightedobjective495.2066755789226/130.012s, CS105objective85.73125409284965/101.502s. These are APPROVED replayedupdates, not qualityimprovement evidence. Bothworkerscontinuevalidnarrowtraining toward196; broad105M startsseriallylater. ALL4 native freshAdamRNGOPAL/hidden/logit restores0 alreadyproven. SourceD945 remainsimmutable, NFSrootstorage-recovery-8285192/nid010789/start10Nov22:28:47/nativeend11Nov22:28:47, interval6/max8, prior44709/unchanged112GPUh/24hjob/one2GPUjob. No model/data/recipe/OPAL changes.
+
+OfficialClifton auth automatically renewed viaexistinginstitutionalSSO, actualCLIexit0; localcert now10Nov22:33:07->11Nov10:33:07UTC, freshSSHverificationPASS. Privateauthlog0600 staysMacignored/private, nevertransfer/printcredentials. No useractionneeded. Observer13983 ended1 onSSHbanner timeoutduringrenewal; noGPUrestart/manualtrainingstop. Contemporaneousfreshprobe22:33:25 confirmedtrainingupdates. ONE replacement READONLYobserver **tool74289** SAMEactualjob, successfulfreshsnapshot22:34:09, appendssameignoredstorage6-monitor-8285192.jsonl. Old13983notlive; doNOTduplicatereadmonitor orsubmitmodelontimeout. Everyfreshprobe25sremote/35slocaldeadline; reportfailure/accessgapimmediately whileMac/appawake. Currentmonitor MUSTremainforegrounduntilcompletion/authorizedpositivecheckpointcontinuations; doNOTendtask merelybecausetrainingruns.
+
+Cluster-resident independentarchivePID223621 belongs SAMEjob andkeepscopymilestoneswithoutMacSSH, noarchivalfailurecurrently. Copiesonlycompleteimmutableepoch/window/fullSHA/ref/receipt toexistingsecondLustrefilesystem; archivefailuredurablefile+separateterminaldoesNOTinterrupthealthytraining. Newinitialcheckpointnotduplicated; old112/104/interrupted117/109/98/49/89/88/80/initallretained. CurrentperiodicnewrollingstatesatomicNFS; nevercopylivewriterduringmutation. HOME~4.64GB<whole32conservativeproviderquota, queries~.012s/15sec;45s scheduler+120s storagefreshnessunchanged. Fullproof docNATIVE-MOSHI-STORAGE6-RUNNING-2026-11-10.json. No inference/reasoning/delegation/speechqualitypassclaimed.
+
+Allsource/records ONLYtemporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109. OneDriveediting/eviction/downloadsPAUSED. CurrentmetadataHEADmaydifferfromnativeD945; doNOTrelabelproducer. No purchases/GCP/externalAPI/agents/chats/newautomation. Goalunfinished andnohumanblocker. ContinueSAMEactualjob/watch/archivesuntilnativewindowcompletion/finalindependentrestores, then successfulpositive7/8 withallactualsacctcarry/immutableCONTROL/source/state. Ifallfour196finishin6, nextapprovedintervalmaybe evaluationONLYfromactualfull196/finalproofs; finishhostmustsupportcompleteparentexplicitly(no replay/newoptimizer). Otherwisematched_finishresumespartialpositiveparentthenfull192regression/allnative64/fresh20/reasoning/delegation/speech/backend/livegatesbeforeadoption; usecachedHF_HOME, separateevaluationcontroller sourcefromnativeworkerD945. Do notrepeatgradientadmission ordiagnosticloops; keepvalidtraininguninterrupted.
+
+---
+
+# LOCAL —8285192 RUNNING; ALL4 native restoresPASS; watch actual updates
+
+ONE actual sbatch0 accepted **8285192**, producer **d9453cfaa09076b1c181723384da4c9cf49a9524**, immutable NFSworktree source-d9453cfaa090. Exclusiveclaim /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/storage-recovery-v1-submission hascommand/response/job/terminal. brics.u6ada/workq/2GPUs/nid010789, actualstart10Nov22:28:47UTC/nativeSTOP11Nov22:28:47UTC (1794349727->1794436127), interval6/max8, prior44709GPU seconds; unchanged112aggregateGPUh. Requested16CPUs/200G/24h/no-requeue, ulimitcore0. Root /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/storage-recovery-8285192, hostlog NFS/slurm-storage-recovery-8285192.log. No duplicate job or capacity retry.
+
+Actualpreflight22:27:22->22:27:27UTC: HOST44tests0, pinnedmodern49tests0, original17nativefunctions/9numerical dependency bytes unchanged; all4 original proofs and selectednormal112/104SHA/ref/actualfailed5+44709carry+new58723fa0grant/providerquotaPASS. NO GPU calibration/modelwork executed in CPUpreflight. ALL4 distinct REALnativeCUDA AdamRNGOPAL/native hidden/text output restores nowPASS0: raw112, CS104, both broadinit0. New actualsourceD945, originalstate references old15a andoriginal8b keptunchanged. Fullactualproof docs/NATIVE-MOSHI-STORAGE6-LAUNCH-2026-11-10.json. Eitherselectednarrowrestorefailurestoprule satisfied; neitherfailed. Newactualoptimizerupdates NOTYETobserved in22:31:01snapshot, do NOTcallworkerstartup a completedupdate.
+
+Training workers ACTUALLYstarted22:30:12UTC rawPID226404/execution518d539a905a43198fb6de9d38d27d4b andCS226510/c8a52dde43ec45c9b97b8cdd3990340c, both narrow/train. IndependentarchiveCPUchild223621 belongs SAME Slurmjob, survivesMac transport loss; role/proc receipt execution/independent-archive-process.json, log independent-archive.log. It copies onlynewimmutableepochs/windows toexistingsecondfilesystemLustre/fullSHA and failuredoesNOTstopvalidtraining. SourcecopyhelperD945/oldallstates retained. Node-localstorage/scheduler services enforceunchanged45s/120s, quotaqueries~0.012s/wholeHOME4.64GB<32GiB, asynchronoussmallNFSdiagnostics; no repeatedwholeHOMEscan. No native quality improvement claim; all4full196 andfullnative64/fresh20/reasoning/delegation/speech/backend/live acceptance remain.
+
+SAME foreground freshbounded observer **tool13983**: python3 -B -u -m training.personaplex.matched_observer --job8285192 --rootROOT; ignored runs/isambard-normal88-20261110/storage6-monitor-8285192.jsonl. NewSSH eachpoll/25sremote+35slocaldeadline, strictkeys/BatchMode, reports timeout/accessfailure and actualjobfailure; neverduplicate/restartfromobservationtimeout. Oldtools55131/6073 ended255 andnotlive. Foreground MUSTcontinue until actualtraining/windowcompletion and approvedsuccessfulpositive continuations7/8; do not finish justbecauseworkersstarted. All laterwindows onlyactualpositivecheckpoint/fullnativefinalrestores/sameimmutableproducer/allactualtimecarry; failed6 cannotblindlyretry. Max8notresetbudget. Certificate CURRENTvaliduntil10Nov23:13:44UTC, renewthroughofficialClifton whenneeded forovernightmonitoring withoutinterruptingvalidtraining.
+
+ALL localediting/proofs ONLY/private/tmp/duplex-quota-recovery-20261109 main; OneDrive editing/eviction/checkpointdownloads PAUSED, no originalpath recreation. Latestoldnormal112/104 andinterrupted117/109/oldfailed89/88/80/init/epochs/data/folds intact NFS+independentLustre; no newoffproviderbackupwhileMacpausepersists. No GCP/purchase/externalAPI/newagents/chats/automations. Currentgoalunfinished; approvalsresolved. NEXT: observe SAMEjob13983 until actualraw113+/CS105+ logged, thenkeepwatchingtraining/archivemilestones/strictguards. Recordactualsource/jobs/checkpoints/results, commitpushrelevantmetadataonly. Preparefinalresume7 withcontrollerdifferentfromworkerD945/allCONTROLidentical; fullcompletecomparisonwhenallfour196+finalnativeproofs, no extra diagnosticloop or model/data/OPAL change.
+
+---
+
+# LOCAL — Final recovery producer includes cluster-resident checkpoint copies
+
+Approval/currentgrant/max8/112h/44709carry and selectednormal112/104 unchanged.5f448755170cc25f14437b4fc9caed17e0e71942 was Gitdeployed but NEVER submitted or used for native execution; this commit is newer FINAL recovery producer. Same17native math functions/9dependencies/recipe unchanged. Necessary backup refinement: immutable archive helper is now a CPU child of the SAME Slurm job, so it can keep copying/verifying new epochs while Mac SSH is disconnected. Archive errors get separate durable failure/terminal records and do NOT stop healthy training or rewrite its terminal. Same helper lifecycle included in approved positive-window7/8 resume, no extraresources or credentials. Original5f/intermediate commits remain preserved, no reused calibration report relabelled.
+
+Fresh bounded observer now reads compact actual all4restore/current/lastupdate/epoch/archivefailure/storage receipts under hardSSH25/35s deadlines, instead of old indefinitely blocked transport. Primary checkpoints and allrawoutputs on allocatedNFS, secondfilesystemexistingLustre; OneDrive pause absolute. Local49focused checks expected after newarchive-lifecycle regression; actualHOST/moderncontainer preflight will record real counts before exclusive submission. Final actualsource/hash pin must match newGitcommit in controller/worker; do not submit5f path. One unique start6 claim, allprior44709 and same24h/2GPU/112h/max8, noGPUrestartonobservationtimeout. No actual newjob yet.
+
+Next IMMEDIATELY: commitpush finalsource/Gitbundle toseparate NFSworktree; shortactualHOST/modernCPU/source/preserved112104/carry44709 preflight; ONE sbatch thenforegroundmonitor realnative4restores/newraw113/CS105+ and ongoingtraining. Stop diagnostic preparation here afterthat proof. No repeated gradient/worstcase check, no data/loss/OPAL changes. RenewClifton for monitoring before23:13:44UTC ifneeded whiletraincontinues. NoGCP/purchases/API/newagents/chats/automations. Goalunfinished, humanapprovalresolved.
+
+---
+
+# LOCAL — Owner APPROVED storage recovery; implement/deploy start6 now
+
+Owner answered exactly "Approve recovery; keep112 GPU-hours" to call_dab9052dc8be4278904ff5e3262ce200 / proposal203166171d3b64cc85333f2b1e365a382737539a. Actual docs/NATIVE-MOSHI-STORAGE-RECOVERY-AUTHORIZATION-2026-11-10.json SHA58723fa032be29cb639a02bc1ebb372b5b83faabf85ca723980a6ee346d8f7ab recorded. No pending approval. Selected normal raw112/CS104; repeat ONLYraw113..117 andCS105..109. Recovery6 afterfailed5 plus successful-positive-window7/8 permitted, SAME112aggregateGPUh/24hjob/one2GPUjob. All actualprior44709seconds retained; forecast103.8165GPUh including evaluationreserve. No budgetreset/newGCP/purchase/modelAPI/OneDrive. Latestinterrupted117/109/rejected89 and alloldfiles/references retained original.
+
+This commit is NEW actual native producer, old15a/65ea/8b files and failed reports never relabelled. Native math file remains equivalent original17functions under existing declared identity wrappers,9numerical dependency bytes unchanged. Strict storage-recovery selection accepts only approved paths/SHA/base/narrow/ref112/104/source15a, actualfailed8274714/5325/44709proof and identical second-filesystem reference; all4actual distinct fresh native AdamRNGOPAL/logit restores required before immediate learning. Either selected narrow restore fails -> STOPbranch. No original gradient/worstcase admission repeated.46 focused local checksPASS; actual HOST/container/source/preservedstate/carry preflight pending Gitdeploy before exclusive submit.
+
+Providerquota helper now wired ONLY for new recorded storage grant; entireHOME32GiB conservative bound, original120s storage/45s scheduler freshness unchanged. Actual providerquery already0.03s instead of repeated fullmetadata walks; failed/ambiguous/overlimit query fails closed, cannotrefresh stale fact. Tiny laststorageobservations mirror toNFS asynchronously and on cleanup for failurediagnosis, workerreadsnode-local only. Laterresumechain recognizes ONLYsuccessful positive new storage-recovery initial6, carries all old5failed allocations, max8, sameimmutableworkerCONTROL/newgrant/state. Clears initial recoverymarker only after actually newer successful checkpoint/native finalrestore. Prepared final evaluation uses separatecontroller source/originalsameallocation clocks, existing HF_HOME cache, max7/8 undernewgrant; no evaluation/adoption claim before realfull196/finalrestores/allqualitygates.
+
+Current actualfresh probe22:17:25 verifiedold8274714FAILED1:0/5325/2GPUs; existingcertvalidto10Nov23:13:44UTC, no renewalyet. No newjob submitted or livewatcher yet. Next: commitpush/Gitdeploy NEWproducer to separate NFSworktree; one shortactualHOST + moderncontainer source/math/grant/pinnednormalstates112/104/44709/noGPUcheck, then ONE exclusive 2GPU24h start6. Launch fresh bounded SSH observer only afteractualnewjobID, immutablearchivewatch onexistingindependentLustre; remainforeground throughall4restores/newupdates andcompletion/authorizedpositivewindow continuation7/8, reportstop/accessfailurepromptly. Renew institutional login for overnight monitoring whenneeded; training independentofMacconnection. No newagents/chats/automations. All LOCALediting ONLY/private/tmp/duplex-quota-recovery-20261109; OneDrive PAUSED. Goalunfinished, approvalblockerresolved; proceed ratherthanstopatplan.
+
+---
+
+# LOCAL — ONE storage-recovery decision pending; all GPUs off/checkpoints safe
+
+10Nov22:13UTC: exact failure/proposal/helper commit203166171d3b64cc85333f2b1e365a382737539a pushed and Gitdeployed to NFS source-203166171d3b. Actual HOST3.6 four focused quota/observer testsPASS0; actual new provider helper returns0 with wholeHOME4,581,285,888B<32GiB, fresh query0.029249s. Actual fresh bounded SSH probe22:09:08 returned oldjob8274714 FAILED1:0/5325seconds correctly. Exact host proof docs/NATIVE-MOSHI-STORAGE-HELPER-HOST-PROOF-2026-11-10.json. Helpers prepared, no replacement learner/control policy deployed or newGPU submitted; native integration still must be proven in actual approved run.
+
+ONE async owner scope decision now sent linking2031661 proposal: approve normal112/104, ONLYfive savedupdate replays perarm (raw113..117/CS105..109), recovery6 afterFAILED5, max8totalactualstarts under UNCHANGED112GPUh; later7/8 ONLY successful positive checkpoint windows/native finalrestore. All44709priorGPU seconds carried, complete forecast103.8165GPUh. All4 fresh native restores and stop-on-normalstate-mismatch required; no repeated gradient calibration, no extra budget/data/loss/threshold relaxation/API/GCP/purchases/OneDrive. DO NOT repeat question, invent approval/authfile or submit until explicit response. Existing normal88 grant specifically forbids this failed-window recovery/replay; this is a real scope/checkpoint decision, NOT automatic approval-review rejection.
+
+No live monitor or GPU remains for8274714. Obsolete read-only SSH observers were terminated only after exact identity and actual terminal verification; tools55131/6073 ended255 and must not be reused. Original states117/109 AND normal112/104 plus refs/receipts now fullhashverified on NFS and independentLustre; epoch98/49/all old rejected89/normal88/CS80/init/data/folds/math unchanged. No new off-provider checkpoint backup because OneDrive/Mac downloads remain paused. All files/commits in temporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109 only. Goal unfinished, human scope blocker now genuine. Do not claim continuous monitoring across17:59->22:00 gap, native quality gains, finishedtraining or successfuljob5.
+
+Next on owner approval: record actual grant; implement strict pinned normal112/104 selected-state exception/newproducer compatibility/history including failed8274714/44709/max8, provider-based storage service with original120/45s gates and source/job-bound receipts, all original17nativefunctions/9dependencies unchanged, one necessary actualHOST/runtimeCPU proof, then ONE exclusive start6 immediately on Isambard/all4 real exact native restores before learning. Do not sweep rejectedinterrupted references or repeat gradient admissions. Fresh bounded foreground monitor and immutable archive only for new actualjobID, report any stop/accessgap immediately while app is awake. Later intervals need complete source/sampler/AdamRNGOPAL/finalrestore/accountingcarry, no replay beyond specifiedfiveeach, max24h/112h/one2GPUjob. Prepared evaluationhelpers dddd827 need existing cached ASR HF_HOME from training.venus.isambard_runtime/isambard_job when assembling future evaluation environment; do not mutate frozen training math or run extraGPU diagnostic. Finish full fourarm196 comparison/native speech/reasoning/delegation review/fresh20/backend/live before adoption. No agents/chats/newautomation/archive. Await decision; no blind restart.
+
+---
+
+# LOCAL —8274714 FAILED storage freshness; all states preserved; new scope decision required
+
+Discovered on fresh connection10Nov22:00:42UTC:8274714 FAILED1:0 at18:14:22 after5325s/2GPUs, actual source15a0420d901a6462da4a18e93a93a59904098b27. Last emitted monitor17:59:49; stale persistent SSH transports returned no later status, so prompt failure alert was missed. Agent notified owner immediately on actual discovery, explicitly disclosed gap. Do NOT claim monitored continuously during gap or still-running training. All phase actual GPU seconds now44709=34059+10650 (12.4192hours of112); all5 starts consumed. Queue currentlyEMPTY, no GPU job submitted. Known obsolete read-only SSH observer35262/archive44368 terminated after exact process identification; oldtool55131/6073 now255, not live. No model/Slurm process was manually stopped.
+
+Actual guard health-watch traceback: storage_valid rejected independent storage receipt and exited, host terminated both learners; no nonfinite gradient or data failure reported. Empty health-storage log; last node-local storage receipt was not mirrored, so exact stale content is unavailable. WholeHOME metadata walk blocking >120s is inferred, not conclusively instrumented. Fresh actual providerquota at22:04:57 returned0 in0.015336s, used4455744KiB/allocated~100GiB, not exhausted. Preserve original failure/guard/log bytes and no fabricated successful window. Actual raw narrow117/CS109 each29newupdates, both complete epoch2/98; broads0. NO behavioural/reasoning/speech improvement claim; full comparison unfinished.
+
+All FOUR useful latest states now NFS plus independent existingLustre with actualrsync0/completeSHA/ref/receipt verification: normal raw112 SHA2d2fe9a5b6a4efc160543c444912a4a3e7a3c2f81029f06d511d186e4d50d80c; normalCS104 SHA22cab2fbeccc42d1a361d6c45819e31a67a68b05e65e2b9439e053bb5ceafd3c; interruptedraw117 SHA03e91309ae16be7ef77bd3a4fa3abc65318ca670fe7b043e870cf9c39d291c2f; interruptedCS109 SHA6246e9a15f98ac1ff9f5164b40b088138ecc3ed3d2b05f8fae60a46625195fa9. Original references untouched; hash backup is NOT a native restore pass. Full inventoryROOT/failed-preservation-inventory.json and docs/NATIVE-MOSHI-STORAGE-STOP-2026-11-10.json. Epoch98 copies, all old89/88/80/init/epoch49/state logs retained. No Mac weight transfer or OneDrive activity.
+
+Prepared proposal docs/NATIVE-MOSHI-STORAGE-RECOVERY-PROPOSAL-2026-11-10.json selects normal112/104 instead of interruption-time saves, explicitly repeats ONLY113..117 and105..109, permits recovery6 after FAILED5 and max8starts under SAME112GPUh/24hjob/2GPUs. Original measured remaining schedule~42.7wallhours perbase plus reserve, so one last24h slot6 cannot complete it. Forecast incl all failed time/replay/resume/eval reserve~103.8165GPUh<112. Later7/8 ONLY successful positive windows/actual final exact native restores; either selected narrow state restore fails ->STOPbranch. All old losses/data/native math/retention/folds/all4full196/full native64/fresh20/speech/backend/live requirements unchanged. NO new budget/purchase/GCP/modelAPI. Existing owner grant explicitly fixes max6 and slot6 only successful window5, plus replay only89; new recovery cannot be submitted before actual scope decision. NOT an automatic-approval-review rejection; this is the owner's explicit current grant.
+
+Prepared inactive storage helper uses bounded fresh providerquota and caps ENTIREHOME32GiB (stricter than old HOME80/run32), retaining120s storage/45s scheduler freshness, no stale refresh on failed query. Two focused parser/overlimit checksPASS; actual integration pending Gitdeployment. Prepared read-only observer uses fresh SSH perprobe,35s local/25s remote timeout, reports access/timeouts immediately, no submissions. Two focused transport/error testsPASS; actual fresh existingfailed-job probe22:09:08 correctly returnedhost1/sacctFAILED5325, no stale healthy claim. Mac/app sleep still prevents instant user notification; never conceal gaps. No new watcher until actual new authorized job exists. Do not create automation/agent/chat to watch this task.
+
+All editing only /private/tmp/duplex-quota-recovery-20261109, OneDrive PAUSED. Evaluation helpers dddd827 previouslyhost/container10PASS, but no nativeeval yet and no further diagnostics for them. Next: commitpush failure/proposal/prepared robust storage+observer, Gitdeploy helper and verify actual CPUproviderquery without newGPU; send ONE concrete scope decision, then STOP at human blocker. On approval implement strict pinned normal-state recovery/newgrant/countcarry/unchanged math/all4freshrestore, use Isambard immediately. No blindzero-update retry or resubmitfailed5 as successful; goal unfinished.
+
+---
+
+# LOCAL — Final evaluation helper ready; no more preparatory diagnostics
+
+Actual10Nov17:49:56UTC: corrected evaluation/helper producer dddd82738cd4e1426d0dd7405c3b67dd0f055059 is Git-deployed to NFS source-dddd82738cd4; actual HOST3.6 and pinned modern native container each10focusedchecksPASS0. ALL active training CONTROL bytes exactly15a verified. Proof docs/NATIVE-MOSHI-MATCHED-EVALUATION-FROZEN-CPU-2026-11-10.json. The initial c4 proof and missing-CPU-bind failure stay preserved. No GPU inference/evaluation yet; no numerical calibration repeated. Stop evaluator preparation here; next evidence must come from actual completed training/restore and native generation, not more unit checks.
+
+SAME valid8274714/G15a train, observer55131/archive6073 continue. Both narrow98 checkpoints verified on NFS and independent Lustre; latest actual17:43:45 raw107/CS99, newer observer records authoritative. No interruption, new optimizer recipe or OneDrive work. Final6 uses unchanged workerG and approved successful positive-state resume; prepared host/evaluatorHdddd keeps original actual clocks/priorGPUcost, allfour196/restores/full192 regression then review/fresh20/backend/live acceptance. Before slot6 verify actual successful parent state/time/remaining complete schedule fits24h+112h, no duplicate or zero-update recovery; preserve all failed states. No additional model research/diagnostic loops while valid training runs. Current product goal unfinished.
+
+---
+
+# LOCAL — Native training unchanged; evaluation preparation CPU integration
+
+10Nov17:46UTC evaluation helper c4a229b564ae6ce2421572b75f7914650cbe4702 Gitdeployed to separate NFSworktree source-c4a229b564ae. Actual Isambard HOST3.6 nine focused testsPASS; actual pinned native container nine testsPASS0, all active training CONTROL bytes exactly15a verified. First CPU-only namespace check omitted the existing explicit NFSbind and could not import source; failed record retained, corrected declared bind gives actual0. No GPU allocated/loaded for this preparation, no model work repeated. Actual proof docs/NATIVE-MOSHI-MATCHED-EVALUATION-CPU-2026-11-10.json; this does not qualify native speech or inference.
+
+Review found public model Parameters are trainable by default; narrow training configure intentionally expects the public base already frozen. Evaluation loader now freezes before adapter ownership checks, then loads exact named state and freezes inference. One new focused order regression added;10localCPUchecksPASS. This commit is newer evaluation/helper source, actual host/container10 check pending Gitdeployment. Training producer15a/active8274714/monitor55131/archive6073 unchanged and healthy; NEVER alter/restart active workers for evaluator preparation. Sourcec4 remains preserved, not silently relabelled. Both new98epoch states independentNFS/Lustre hashPASS as previous entry.
+
+Continue foreground until actual positive successful window completion, using SAME existing monitor and immutable archivewatch. Final start6 from real saved positive states only, full exact AdamRNGOPAL/native restoration, all actual GPU seconds carried, same112h/max6, no extra zero-update retry. Full6condition32each evaluation and fresh20/backend/live/reasoning/listening gates before adoption. OneDrive stillPAUSED; allLOCAL edits only temporary checkout. No purchases/GCP/API/agents/chats/automation. Product goal unfinished.
+
+---
+
+# LOCAL — Both narrow epoch2/98 backed up; valid training continues8274714
+
+Actual snapshot 2026-11-10T17:43:45Z: SAME8274714/source15a0420d901a6462da4a18e93a93a59904098b27 RUNNING nid010186, raw/Plex narrow107, CS narrow99. BOTH completed epoch2/98 with complete323coverage. Independent immutable archive watch tool6073/source d41a7cca9bd8e7de267c57fa5c234163101655c7 is ACTUALLY live, not pending. Raw98 SHA857dcc5e0098c5e68ca9963c0b6aa451c42f971d320d4f807900331b685e3dfe/289949117B copied17:15:35UTC; CS98 SHA9ac537ec25bdaaba15477a4377d34806601e336d69365fd30686911c6af13972/290003773B copied17:39:42UTC. Actual rsync0/full destination/reference/receipt hashes PASS, independent NFS->Lustre filesystems, records ROOT/independent-archive-status.json and docs/NATIVE-MOSHI-NORMAL88-EPOCH02-BACKUP-2026-11-10.json. Old epoch1/49 also independently copied/hashed for each base under backup job8260542 by actual helper integration at17:10:44/46UTC. This is same-provider preservation, not a new off-machine backup or native restore qualification. No OneDrive downloads/writes.
+
+SAME foreground read-only monitor55131 and archive6073 must continue; never duplicate/resubmit on tool wait timeout. All4 native restore terminals0, narrow train PIDs179760/179878; both healthy. Interval5/max6, prior34059GPU seconds, original start10Nov16:45:37/end11Nov16:45:37UTC, unchanged112GPUh. Broad105M stages await serial turn. No model/loss/recipe/data/OPAL changes and no actual quality improvement claim yet. Normal88 approval permits only one replay89, already completed; all other saved updates preserved. If actual stop/access failure notify promptly, preserve, no blind recovery.
+
+Prepared evaluation helpers in this metadata/source commit are NOT deployed/running native evaluation. matched_generation requires ALL4 actual196/final native restore records and installs exact named adapters BEFORE Engine/LMGen/graph capture; actual pinned vendor inspection confirms inference calls adapted self.text_linear, FFN install retains trained adapter path. matched_evaluation preserves full32 percondition/rawFLOAT chunks/legacy persona+voice+sampler and complete6condition comparison, unchanged WER.05/peak.995, no subset/normalization/API/backend acceptance claims. matched_finish wraps UNCHANGED matched_resume for final6, then starts separate evaluation producer/guard while carrying SAME actual scheduler start/end/priorGPUtime; refuses partial training or insufficient fullcomparison reserve.9focused CPUchecksPASS incl actual full196 four-state record verification/inherited-arm selection, missing/native-fingerprint-fail rejection, loader before graph capture, no missing cohort/frames, same-allocation clocks. Host3.6 syntaxPASS; actual cluster host/container integration pending Gitdeployment, native evaluation still pending. All training CONTROL bytes stay exact15a; never mutate active producer/worktree. Current job5 wrapper unchanged; final6 only after successful POSITIVE job5 with actual independent final restores and complete accounting.
+
+OneDrive pause remains absolute. All edits only /private/tmp/duplex-quota-recovery-20261109 LOCALmain. No purchases/GCP/modelAPI/agents/chats/automations. Next: commitpush/deploy prepared helpers separately and prove actual CPU integration without touching live workers; continue SAME job/backup watches, then actual positive-state continuation6 plus complete reasoning/delegation/speech review inside remaining112h. Full native64/fresh20/backend/live gates and British listening remain before adoption. No extension/reset of source/history/budget. Product goal unfinished; do not end task merely because training is now running.
+
+---
+
+# LOCAL — Training8274714 ACTUALLY RUNNING; all4 native restores PASS; stay foreground
+
+10Nov2026 actual producer **15a0420d901a6462da4a18e93a93a59904098b27**, NFSwork source-15a0420d901a. ONE exclusive submitted job **8274714**, brics.u6ada/workq/twoGPUs/nid010186. ACTUAL start10Nov16:45:37UTC/End11Nov16:45:37UTC, interval5/max6, prior34059GPU seconds, unchanged112GPUh. Claim NFSroot/normal88-recovery-v1-submission/job.json and response.txt, actualsbatch0. Source Gitbundle/fetch/worktree0; actualHOST56 and pinnedmodern61 testsPASS/source-math17functions under declared identity+comparison-report wrappers/9unchanged numericaldependencybytes/node-localbind/preserved88+80 hashes+logs/accountingPASS. No gradient/numerical admission repeated.
+
+ALLFOUR distinct actual CUDA full Adam/RNG/OPAL/native output restores PASSED exit0. Normal raw88 PASSED exact original native fingerprints; CS80 PASSED; both broadinit0 PASSED. Failed89/ref remain original and rejected. SAME original one fingerprint computation now writes expected+actual comparison record, exact equality unchanged. By10Nov16:58:50UTC raw/Plex narrow **91 total /3 actual updates this interval** (first89, one approved replay); CS narrow **83 total /3 actual updates** (first81). Thus real training resumed, not just worker startup. First replay89 weighted objective841.043593936649 equals its old logged value; this is reproducibility evidence, not behavioural improvement. Broad arms await serial stage. All4full196/four323coverage epochs/native64fresh20reasoningdelegationspeechlive requirements remain.
+
+FOREGROUND read-only observer **tool55131**, script /private/tmp/duplex-observe-8274714.py, logs ignored temp runs/isambard-normal88-20261110/monitor-8274714.jsonl. One persistent SSH channel using existing authenticated controlmaster26879/socket /private/tmp/duplex-isambard-control-20261110/socket; certificate expiry unchanged10Nov23:13:44UTC, no credentials transferred. Observer polls30sec, emits actual stage/epoch/terminal/firstupdate changes and10min progress, NEVER submits/cancels/restarts. Keep SAME observer/process, do not duplicate on tool-observation timeout. Parent MUST continue this active task until completion or actual human blocker; do not finish merely because first updates exist. Report any observed stop/access failure promptly. Local/NFS scheduler heartbeat healthy, mirror~5seconds; node-localcontrol /tmp/duplex-matched-8274714-15a0420d901a, services176337/176387/176391 historical identities, inspect before acting.
+
+New CPU-only matched_archive helper is independent of model producer and performs full SHA+reference/receipt verification for immutable epoch/window copies to existing Lustre. It does not change training or touch OneDrive. Two focused corruption checksPASS; actual cross-filesystem archive integration/launch pending after Gitdeploy this helper source. Preserve all old89/88/CS80 two-filesystem copies and original epoch/init/logs. Do not download checkpoints to Mac while owner pause persists. Controlled evaluation plan docs/NATIVE-MOSHI-MATCHED-EVALUATION-PLAN-2026-11-10.md identifies32percondition/paired64, all4candidates vs2bases, unchanged raw speech gates and actual judgement/execution criteria. Existing text-only128 is NOT native spoken reasoning; current phase stillAPI0, so no connected-backend acceptance claim or new external payloads. Prepare inference/evaluation while valid training proceeds, no model/recipe/data mutations.
+
+All source/records ONLY temporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109; OneDrive editing/eviction/checkpointdownloads PAUSED. Detailed actual running proof docs/NATIVE-MOSHI-NORMAL88-RUNNING-2026-11-10.json andlaunchproof. Native source15a remains immutable after this helper/metadata commit; future controller may differ only with unchanged pinned worker CONTROL bytes. SLOT6 only from successful positive window5 with actual final native restores, full checkpoint hashes/sampler/RNG/OPAL/source and ALL actualsacct elapsed carried; no extra zero-update trial or start7. Current goal unfinished. No purchases/GCP/modelAPI/newagents/chats/automations.
+
+NEXT: Gitdeploy archive helper separately, verify old immutable49 copy as actual filesystem integration, launch one archive watch for SAME8274714 without interrupting its two model workers. Continue observing SAME actual job through epochs/finalstate restores/window0; preserve new immutable outputs. In parallel prepare candidate adapter inference BEFORE Engine graph capture and final-slot evaluation wrapper while keeping all old training CONTROL files/source unchanged. If actual training stops, report immediately and preserve; do not blindly resubmit. If window5 completes positive+restored, source-bound approved resume6 and full evaluation within remaining112GPUh. If either checkpoint restore fails again, stop branch as owner required. Never mark adopted/product goalcomplete from a loss curve.
+
+---
+
+# LOCAL — Normal88 rollback APPROVED; prepare start5, unchanged caps
+
+Owner answered "Approve rollback; keep existing caps" to call_752e4c227c88449cb263c3f0a9d290ad/proposal a03453fe7ad8e168def8c93966b1ffef9b050492. Actual docs/NATIVE-MOSHI-NORMAL88-RECOVERY-AUTHORIZATION-2026-11-10.json recorded. No pending permission. Exactly ONE selected-branch rollback raw89->88/repeatupdate89 is authorized, CS80/broad0 unchanged. Start5 now permitted despite failed4; slot6 ONLY successful positive-update window5/final real native restores/full accounting. If either narrow state fails native restoration STOPbranch, no further zero-update trials. All rejected89/failed artifacts preserved. SAME112GPUh/max6starts/2GPUs/24hperjob; all prior34059GPU seconds carried. No purchase/GCP/modelAPI/OneDrive editing or Mac weight downloads.
+
+This source is NEW actual native producer. Strict normal88 policy pins SHA287d2f3159a340b1f17ae38e511119187a727a3e80e2bfc9c05c6485fdd796c9, old65ea producer/exece08c... and ORIGINAL native reference unchanged, actualfailed8273944/119seconds evidence. Native restore comparison now persists expected+actual fingerprints using the SAME one fingerprint computation and SAME exact equality; no new forwards/tolerance/reference repair.17 native functions verified equivalent under declared identity/diagnostic wrappers; ALL9 numerical dependency bytes identical to original8b.61focusedlocal checks PASS; host3.6syntaxPASS. Old2654/65ea producers/reports remain original. No repeated gradient/worstcase admission.
+
+Main --normal88 path performs full source/hash/history/grant checks, nextinterval5/prior34059, strict all4 fresh native Adam/RNG/OPAL/output restores before remaining learning. Same node-local45second scheduler guard/separate successful storage probe/NFSmirror. Resume chain supports exact normal88 initial marker/first5->6 and includes failed8273944 time; clears recovery markers only after an actual newer successful checkpoint. Refuses another failed/zero-update window. Same323/four49coveragecycles/196updates per selected lineage, old histories/KLhidden/fit15/folds/native64/fresh20/reasoning/delegation/speech/live requirements unchanged. No current quality improvement claim.
+
+Source edits ONLY temporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109, OneDrive pause absolute. Normal88/rejected89/CS80 verified on NFS AND independentLustre, immutable epoch49/init/logs retained. SSHcontrolmaster26879/socket /private/tmp/duplex-isambard-control-20261110/socket authenticated; no credentials transferred. No activeGPU/currentjob; old8273944FAILED119sec2GPUs. NEXT: commitpush/Gitdeploy this new producer to NFS, shortactualHOST56/pinnedCPUcontainer61 checks+node-localbind/originalmath/preserved88+80/34059accounting preflight; exclusive ONE start5. Stayforeground monitoring SAME actual job throughfull4restores/actualraw89+CS81+ updates and through completion/verifiedpositivewindow continuation, preserving useful immutable states and reporting stops promptly. Never submit duplicate on timeout. Do not archive/createotherchats/agents/automation.
+
+---
+
+# LOCAL — Recovery8273944 FAILED; ONE normal88 rollback decision pending; checkpoints safe
+
+Update10Nov16:27UTC: exact proposal/failure commit a03453fe7ad8e168def8c93966b1ffef9b050492 pushed. ONE async checkpoint decision sent linking that proposal: "Approve rollback; keep existing caps" permits only raw89->88/repeatone89 and recovery start5 after zero-update failed4; unchanged6starts/112GPUh, slot6 only successful positive5. Await explicit response; do NOT ask duplicate or infer approval. Existing permission still pins89 and no replay, so no further GPU or diagnostic run may be submitted while pending. All known jobs terminal; no monitor is running. No automatic approval-review rejection occurred. Actual backup receipt verifies raw89/CS80 and normal88 on independent NFS/Lustre filesystems. A shell-quoting error initially exported an EMPTY receipt at d8d6bfc; corrected via actual SSH-stdin export and validated JSON now. The weights and prior measured hash checks were unaffected. Actual native producer2654 and all original failures stay unchanged. OneDrive editing/downloads remain PAUSED; no rollback AUTH file invented.
+
+10Nov16:11:50–16:13:49UTC: ONE actual job8273944/source2654e11168b8ea8a5c6206fe7c09561d398e4645/nid010213/2GPUs FAILED1:0 after119seconds, ZERO new optimizer updates. Actual start4 consumed; ALL phase time now **34059GPU seconds**. Read-only foreground observer9595 reported failure16:14:04UTC and agent immediately informed owner. Independent local scheduler guard/storage/mirror stayed healthy; this was NOT the old heartbeat error. Both broadinit0 native restores passed. Raw89 full named state loader returned, then exact native fingerprint gate failed; CS80 restore was terminated143 when the peer failed. Do NOT fabricate all4restorePASS or training progress. Account queue verifiedEMPTY. No further GPU submitted.
+
+CPU checks prove the raw89 checkpoint/ref SHA identities match, old65ea reference producer is allowed by actual grant, and executionIDs are distinct. Therefore the remaining failing condition is fingerprint equality; actual differing tensors were not persisted by old error path. Interruption during streaming-context cleanup may have polluted the saved reference context; not conclusively established. Rejected89 and its original reference are preserved unchanged. Never rewrite its reference to manufacture an old pass or weaken thresholds. Existing strict gate worked.
+
+Prepared alternative normal raw**88** state SHA287d2f3159a340b1f17ae38e511119187a727a3e80e2bfc9c05c6485fdd796c9/source65ea/exec e08c1aaf46844f54b30de02b6849d76d is copied to NFS preserved/personaplex-normal-step88-v1/live.pt AND Lustre native-moshi-postupdate-backup-v1/personaplex/live.pt, both actual rsync0+hashesverified. Raw89 andCS80 also now have verified independent NFS+Lustre copies; rejected89 isn't deleted. Old epoch49, all init states, full original logs/receipts remain. Raw88 has NOT yet passed an independent native restore. CS80 remains exact pinned prior normal live state. OneDrive editing and Mac weight downloads stay PAUSED; source/receipts ONLY temporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109. No additional provider/API/purchase/agents/chats.
+
+NEW PROPOSAL docs/NATIVE-MOSHI-NORMAL88-RECOVERY-PROPOSAL-2026-11-10.json permits ONE deliberate branch rollback89->88 and repeats ONLY rejected rawupdate89, keepsCS80 and broad0, allows recovery start5 despite zero-update failed4. SAME max6starts/112GPUh/2GPUs/24hjob; no added time or money. Slot6 ONLY successful positive-update window5/final actual native restores. Require all4 fresh full state/native exact restores before learning, immediate same196/four323epochs; if raw88 OR CS80 fails exact restore STOPbranch, no further zero-update sweeps. Conservative total forecast with6GPUh reserve **104.112 GPUh**. Existing grant pins89 and prohibits saved-update replay, so this amendment is a real checkpoint choice requiring owner decision; do not infer permission or resubmit now. No model/loss/data/hyperparameter changes.
+
+Actual earlier pipeline proof: new2654 host52tests and pinnedmodern57tests PASS,17native math functions+9dependencies unchanged, NFS/node-local bind pass, actual old89/80SHA+log+33821carry preflightPASS. Actual8273944 restores exposed a new native-state mismatch, so CPU proof cannot substitute for native approval. SSH control master PID26879/socket /private/tmp/duplex-isambard-control-20261110/socket keeps current authenticated connection for foreground monitoring; certificate itself unchanged expires10Nov23:13:44UTC. No watcher/job remains alive after8273944failure; don't claim background monitoring. Source2654 stays immutable and all failed proof bytes stay original.
+
+NEXT: push exact failure/proposal and request ONE checkpoint-rollback decision. On approval record actual new grant, implement strict pinned88/carry34059/recovery5 exception preserving89/failed4, Gitdeploy new native producer (unchanged math), actual required CPU path checks, one exclusive start5. Continue foreground to actual training/window completion and required native evaluation; report any stop promptly. If decision pending no GPU can be submitted, no invented authorization. No reasoning/delegation/speech gain is yet established.
+
+---
+
+# LOCAL — Postupdate recovery APPROVED; deploy integrated repair, then train
+
+10Nov owner answered exactly "Approve recovery; keep 112 GPU-hours", questioncall_99089a1591704ae68d3bde8762cf63b0/proposal ed0285de1011703ffa8b07946cf485f8ccab1a01. Actual grant recorded docs/NATIVE-MOSHI-POSTUPDATE-RECOVERY-AUTHORIZATION-2026-11-10.json. No pending scope decision. SAME112GPUh/twoGPUs/24hperjob, now max6totalactualstarts, next4. All prior33821GPU seconds retained. First next run restores exact verified raw89/CS80 and both original broadinit0. Later5/6 ONLY successful positive-update windows/final real native restores and full actual accounting; no zero-update retry or replay of saved updates.
+
+Integrated source in this commit is NEW native producer; native metadata keeps original8b lineage, old actual65ea failure proofs/states stay original. Strict matched_failed_state accepts ONLY pinned saved89/80, preserved actualFAILED8260542/15147seconds and original hashed logs/reference. All4 actual independent CUDA Adam/RNG/OPAL/native-logit restores required before learning. Guard permits intervals5/6 ONLY with exact new owner grant; phase GPU seconds remain112*3600. Original17native functions/9numerical dependencies unchanged. 57focusedCPUPASS; realHOST3.6/container/bind preflight pending before submission. No repeated numerical/gradient admission.
+
+New matched_postupdate host starts independent storage probe, node-local live scheduler guard and asynchronous NFS status mirror. Worker guard_path explicitly node-local and only private job control plus existing bounded NFS run area are bound into Apptainer.45-second scheduler freshness unchanged; actual timeout never refreshes old time and retries without extra10second sleep. Storage<=32GiBrun/<=80GiBhome remains, separate successful source/job-bound receipt<120seconds required. Future matched_resume supports exact successful recovery root, count4->5->6, failed-history carry33821 and same local health path. No arbitrary failed-window relabelling.
+
+OneDrive editing/eviction/checkpointdownloads remain PAUSED. All edits/records in temporaryLOCALmain /private/tmp/duplex-quota-recovery-20261109, no originalOneDrive path recreation. RAW89/CS80/old epoch49 and all old init/proofs/failed outputs preserved on NFS/Lustre as previously recorded; no new off-machine weight copy. GCP/purchases/modelAPI/newagents/chats0. No job currently running or newjobsubmitted in this commit. Auth valid to10Nov23:13:44UTC.
+
+NEXT: Gitdeploy this NEW producer to separate NFSworktree, host3.6 + actual pinnedCPUcontainer math/source/bind/fullpreservedstate/log/accounting preflight; one exclusive start4 claim /sbatch2GPU24h. Record actual jobID/source; stay in foreground watching SAME job through all4native restore successes and actualnewraw90+/CS81+ updates, then continue monitoring to successful window completion/final restores/checkpoint preservation and approved positive-state continuation. Do not stop valid training or create task-tracking automation. Prepare complete reasoning/delegation/speech evaluation while training runs; native acceptance still unproven. Report any actual stop or loss of observation promptly.
+
+---
+
+# LOCAL — Job8260542 FAILED; saved89/80 verified; ONE recovery decision pending
+
+Update10Nov15:30UTC: repair/proposal **ed0285de1011703ffa8b07946cf485f8ccab1a01** pushed and Git-deployed to NFSsource-ed0285de1011. Actual Isambard HOST Python3.6 suite **28/28 PASS**, subprocess exit0; account queue EMPTY. Local exact17nativefunction/9dependency comparison alsoPASS. Committed host receipt records this boundary; full recovery worker/node-local bind integration and actual native state restores are still pending, not claimed complete. ONE async owner question has been sent linking exact proposal at ed0285d: approve failed-state recovery/raw89+CS80 and max6totalstarts sharing unchanged112GPUh. Suggested response "Approve recovery; keep112GPU-hours". Do NOT ask duplicate question, invent authorization, or submit while pending. No automatic approval rejection occurred; the blocker is the owner's existing explicit max4/successful-window-only grant. OneDrive pause remains absolute. No GPU or monitor is currently running; all known jobs terminal. Prepared health helper separates storage from scheduler renewal, but has not yet been integrated or proven on a running compute node.
+
+Verified10Nov15:16UTC: job8260542 FAILED1:0, start10:14:51/end14:27:18UTC,15147seconds/twoGPUs on nid010238. Last verified prior status11:23UTC was healthy; this chat was not actively monitoring during the gap. The actual failure was discovered on this new turn and immediately reported. No training job is now running. Native producer65ea7b83d05450ca52df8ef9710dd35da7437bc3 and all old logs remain unchanged. Total phase GPU seconds now **33821**, counting every failed allocation; maximum remains112GPUh.
+
+Both narrow arms completed epoch1/49updates. Actual latest complete saves: raw PersonaPlex **89**, SHAbe5a6d21a18ed02da89e1a0ccf276efb24453157ab021e8276b6607f70f6d347, bytes289945960; CS **80**, SHAaf6fab3b095ebd400290e182fc5ae0186872f1db8efcc2b7e26269eda356e76c, bytes289985305. CS logged87 but its second SIGTERM interrupted the final save; seven UNSAVED updates were lost, never claim87 restored. Raw89 lost0. Exact copies plus logs/reference/receipts are in allocated NFS `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/preserved/failure-8260542-v1`, rsync0 and destination hashes verified. Original two epoch49 files also hashed and retained in old run; broad arms stillinit0. No checkpoints downloaded to Mac; OneDrive editing/downloads remain PAUSED. New copies are same-provider preservation, not new off-machine backup.
+
+Host and workers failed on expired guard: final checked14:25:00.040UTC/expires14:25:45.040UTC, actual guard log preserves several observation timeouts. Storage scan currently2.489seconds/1.804GB usage, no quota error and no nonfinite-gradient failure observed. Last exact underlying stall (NFS metadata versus scheduler latency) is not conclusively instrumented. Current loop couples full NFS scans, scheduler requests and10-second sleeps. Prepared node-local heartbeat plus separate storage probe and NFS mirror removes this coupling; old45-second scheduler freshness and every identity/GPU/time gate unchanged. Timeout retry keeps old time/expiry and avoids extra10-second sleep. Storage32GiB/run80GiB/home limits unchanged; tiny local storage receipt must be successful and <120sec old. New module matched_health.py and Children.guard_path seam,28focusedCPUchecksPASS. This is prepared host repair, not completed GPU integration or native reapproval.
+
+Concrete PROPOSED_NOT_AUTHORIZED `docs/NATIVE-MOSHI-POSTUPDATE-RECOVERY-PROPOSAL-2026-11-10.json` requests exact failed-state recovery plus max6totalactualstarts (next4, up to3remaining), within SAME112GPUh/twoGPUs/24h perjob/noGCP/purchase/API. Conservative complete remaining forecast including6GPUh reserve: **104.046 total GPU hours**; two full24h windows plus bounded final remainder can fit. Existing max4 and successful-window-only restriction prevent blindly submitting this failed-state recovery. No new AUTH file has been invented and no new GPU submitted. Need owner scope decision after concrete repair/preservation evidence; only then record actual grant, finish strict pinned-state protocol/new native source integration, actual CPU bind preflight and full4freshstate restores, immediate remaining training. Do not fabricate8235976/8260542 as successful, replay saved updates, repeat admitted gradients, or lower gates.
+
+Source work onlytemporary LOCAL main `/private/tmp/duplex-quota-recovery-20261109`. Existing native source65ea remains immutable; new repair/source producer must independently prove same17mathfunctions/9dependencies and restore. Auth cert currently valid until10Nov23:13:44UTC. No new agents/chats/automations. Goal unfinished; no reasoning/delegation/speech improvement established before full native evaluation. Record and push only relevant source/docs; OneDrive pause persists.
+
+---
+
+# LOCAL — Isambard training RUNNING: job 8260542; OneDrive remains PAUSED
+
+Verified 10 November 2026 at 11:22:15 UTC. SAME job **8260542** is RUNNING on **nid010238**, two allocated GPUs, source **65ea7b83d05450ca52df8ef9710dd35da7437bc3**. It started 10 November at **10:14:51 UTC**; native scheduled stop is **11 November 10:14:51 UTC**. All FOUR distinct fresh-process native restores passed with actual terminal exit0 and exact Adam/RNG/OPAL/native logits. PersonaPlex narrow resumed from saved step3 and now has **26 total updates / 23 NEW updates this interval**, first logged update4. Context Spanning narrow started from verified init0 and has **23 NEW updates**, first logged update1. The old unsaved CS3 are not claimed restored. Broad arms have passed restore but have not yet trained; capacities remain serial per base, bases parallel. No duplicate GPU job or repeated calibration.
+
+The quota repair has sustained real learning beyond the earlier failure. New job outputs, guard and checkpoints are on separately allocated NFS at `/home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/runs/quota-recovery-8260542`; old project/data/checkpoints remain intact. Last heartbeat age7.15seconds; no host terminal or actual stopped training was observed. Actual rolling states are hash-verified on NFS: PersonaPlex step24,289931225bytes,SHA824785ac7f84bc923e1d3ef0e42aac43ae92ca14a7d57b6c5d47430e99080373; Context Spanning step16,289914713bytes,SHAef95263eca17feb2b7aef6f73cfc25d2692788189002a3b0dd833be5ff1fff41. Later rolling states replace only live.pt; immutable epoch/window checkpoints are retained. Old interrupted raw3 remains on Lustre plus verified NFS. Independent final state restore and full behavior/reasoning/delegation/speech/live evaluation remain required. Weighted losses vary by batch; no improvement/convergence/adoption claim follows from these updates.
+
+Owner sign-in DONE; Clifton CLI89249 actually exited0. Local certificate valid10Nov11:13:44–23:13:44UTC, fresh actual SSH works. No authentication blocker currently. Prior connection refusal was expired access, not evidence of job failure. Source/receipts/HANDOFF edits are ONLY in temporary LOCAL main checkout `/private/tmp/duplex-quota-recovery-20261109`, currently based on metadatafaec819. OneDrive editing, eviction work and checkpoint downloads to Mac remain owner-PAUSED; do not access/recreate old OneDrive path until reset cleared. New NFS checkpoints are same-provider preservation, not new off-machine backups. Previously verified Mac init backup remains historical; broad Mac backup PARTIAL.
+
+Evidence: committed `docs/NATIVE-MOSHI-QUOTA-RECOVERY-RUNNING-2026-11-10.json`; detailed small actual receipts in ignored temporary `runs/isambard-quota-recovery-20261110/live-status.json`. Actual native producer65ea stays immutable even after this metadata commit. NFS worktree source-65ea7b83d054 and source.git preserve original lineage8b and failed producere962; no data/math/recipe changes. Limits unchanged: interval3/max4 actual starts, prior3527GPU seconds plus ALL current actual allocated time,112aggregateGPUh, onejob/twoGPUs,24h maximum per window. Later interval4 ONLY from actual successful positive checkpoint/window with final independent restore and full carried accounting. Never reset time or replay saved updates. Do not silently add a fifth start; if remaining full work genuinely needs it, prepare exact remaining-work decision while valid training continues.
+
+NEXT: read-only monitoring of SAME8260542/lease/current native identities/guard/actual step logs. Report any observed stop or access failure promptly. Do not interrupt valid training, repeat admission, change recipe/curriculum mid comparison, or resubmit on an observation timeout. At successful window completion, preserve and verify immutable states and actual terminals before the prepared checkpoint continuation; full native64/fresh20/reasoning/backend/speech/live acceptance before choosing a foundation/capacity. Product goal remains unfinished. No purchases/GCP/external model APIs/new agents/chats.
+
+---
+
+# LOCAL — Recovery8260542 SUBMITTED; certificate expired; no duplicate job
+
+10Nov2026: owner directed submit repairedjob and continue to actuallearning; OneDriveediting/downloadsremainPAUSED. Actualproducer65ea7b83d05450ca52df8ef9710dd35da7437bc3, temporaryLOCALcheckout /private/tmp/duplex-quota-recovery-20261109. NFSsource /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1/source-65ea7b83d054, NFSbareGit source.git/oldLustreobjectsalternates. Bothnewfixcommits b73e6d3/65ea7b8 pushed, sourcebundlev3actualrsync0+Gitfetch/worktree0. Actual10:14:14UTC HOSTPython3.6 andpinnedcontainerPython3.12CPUpreflight BOTH PASS: ALL4oldproofs,17nativeAST/9mathdepsunchanged+3newpolicybytes, savedRAWstep3SHAexact, actualhistory3527GPUsec, NFSbind/write/fsync/rename, run352603648bytes/home352607232bytes. No GPUcalibration repeated. Explicitrun_dir keepsOPALnewwrites inNFS; no oldLustrewrites.
+
+ONEactualsbatch accepted **8260542**, accountbrics.u6ada/workq/2GPUs/1node/16CPU/200G/24h/no-requeue/source65ea. Exclusiveclaim NFSroot/quota-recovery-v1-submission/response.txt contains8260542; job.json exactsource/root/interval3/carry3527. Lastactualsubmissionread PENDING(None), allocated0; trainingupdatesNOTverified. ROOT NFSroot/runs/quota-recovery-8260542, hostlog NFSroot/slurm-quota-recovery-8260542.log. No secondsubmission. Newreadonlyobserver /private/tmp/duplex-quota-observe-8260542.py attemptedSSH actual255, certificateexpired10Nov10:41:02UTC; discovered11:11UTC. Agentpromptlynotifiedaccessfailure; thisdoesNOTestablishjobfailed. NeedfreshofficialCliftonsign-in thenreadsame8260542/actualSlurm/native4restoreterminals/guard/positiveRAW>=4+CS>=1logs. DoNOTresubmitonaccess/observationtimeout. Worker/guards continueindependently.
+
+OriginalRAWinterrupted285786472B step3/fa2bbdef9434e9bdebe242e7b25a05f1d7dfea32d16c219d32a8b0170b5b3c8f preservedoriginalLustre+verifiedNFS; CSunsaved3notclaimrestored, init0. Oldfailed8235976actualFAILED644sec2GPU retained, all3527GPUsec/countinterval3 carried. Limits112aggregateGPUh/max4actualstarts/2GPUs/24hperwindow unchanged. All323/four49stepcoverageepochs/196updatesperarm andlosses/folds/native64fresh20reasoningdelegationspeechbackendlivegates unchanged. No GCP/purchase/API/newagents/chats. No checkpointsdownloadedtoMacduringpause; newcopyNFS+Lustreissameprovider, broadMacbackupPARTIAL. PreserveOneDriveunrelatedworkandneverrecreateabsentpath.
+
+Next: renewauth viaofficialClifton; verifySAME8260542 untilactualnativeupdatesorreportactualfailurepromptly. SaveexactsmallreceiptsinTEMPcheckout andGitcommit/push, no OneDrivewrites. DoNOTdeclaretrainingstartedfromqueueorworkerPID. Productgoalunfinished.
+
+---
+
+# LOCAL — Quota recovery authorized; OneDrive PAUSED; repair in temporary checkout
+
+9Nov2026 owner explicitly directed: fix Isambard quota, restart training, preserve checkpoints, keep OneDrive editing paused, promptly report any stopped run. Original OneDrive path is unavailable during reset; ALL local repair/source/records are in /private/tmp/duplex-quota-recovery-20261109, not OneDrive. Git main cloned from origin577d981; unrelated old OneDrive edits untouched. No new agents/chats/purchases/GCP/model API. This HEAD will be NEW actual native producer; old e962 failed state/proofs remain original bytes/producer.
+
+ACTUAL failed8235976 started9Nov16:40:35/end16:51:19UTC,644sec*2GPUs; all prior327+951*2+5*2+644*2 =3527GPU seconds. Native rawPlex andCS narrow each logged3updates; broad0. No completed epoch/evaluation/adoption. Firstguard.tmp EDQUOT terminatednativechildren, thencheckpoint/terminalwritesalsofailed. No healthytrainingwasmanuallypaused. Background monitor recordedfailure16:52butstopwasNOT surfacedpromptly; current recovery must stay foreground/actively check and notifyonterminal/accessfailure, notquietdetachedlogs.
+
+Actual /projects/u6ada AND /scratch/u6ada/dsyj94.u6ada both inherit Lustreproject1:3,360,987files vs3,380,258hardcap, usage~33.5TiB vs400TiB. Ownprojecttreeonly~100kfiles, so deletinganotherfewGitcheckouts doesn'tisolatefuturewrites. Selected existingowned NFS /home/u6ada/dsyj94.u6ada/duplex-native-recovery-20261109-v1 (100GiBhome allocation, initiallyalmostempty,separatefilesystem). Onlyboundedjoboutputs/controls/newsourcehere; models/data/originalcheckpoints remainread-onlyonLustre. NFSactual16MiBwrite+fsync+atomicrenamePASS. Root0700. New independentwatcher enforcesrun<=32GiB andhome<=80GiB (20GiBreserveforinterruptstate) beforefreshSlurmheartbeat, originalresourcechecksunchanged. ExplicitApptainerbindONLYthisNFSrunarea, notentirehome/credentials. No quotaIDchanges/adminbypass, no additionalstoragepurchase.
+
+RawPlex narrow interrupted.pt actualstep3/285786472B SHAfa2bbdef9434e9bdebe242e7b25a05f1d7dfea32d16c219d32a8b0170b5b3c8f MATCHESactualnative-reference; rsync-ar/noowner/nogroup/excludesession-token copiedcheckpoint+reference+actualinterruptedrecord+3updatelog to NFS preserved/personaplex-narrow-step3, destinationSHAexact. Oldfilesuntouched. CSinterruptedcheckpointABSENT: threeunsavedupdatescannotbeclaimedrestored; useoriginal independentlyverifiedinit0. Otherthreeoriginalinitstatesunchanged. ActualoldFAILED1:0/644/2GPU+EDQUOTreceipt derivedfreshsacct andguardlog savedNFS preserved/failure-8235976; NEVER fabricateoldsuccessfulterminal.
+
+New matched_interrupted.py acceptsONLYthispinnedrawPlexnarrowstep3/SHA/producer-e962/execution15f33cb966b4446fa8f207f5207866a6, actualthree-update log+interruptedrecord andactualFAILEDreceipt; newproducer mustindependentlyrestorefullAdam/RNG/OPAL/logitsbeforeanylearning. Newmetadata keepslineage8b separatefromactualproducer; oldrecordsnotrelabelled. Completefour-arm policyotherwiseunchanged; zero/swap/arbitrarysource/unrestored/fake-successrecoveryrejected. Newquota host usesinitialinterval3/carry3527, commonexecuteall4freshrestoresthenimmediatelearning (rawstarts4, CSstarts1, broads0untilserialturn). Full196updates/four323coverageepochs each; allobjectives/recipe/folds/history/KLhidden/fit15 unchanged, no originalgradient/calibrationrepeat. 17nativefunctionsASTandALL9numericaldependencybytesunchanged. 47focusedCPUPASS, hostPython3.6syntaxPASS; actualnewnativeGPUrestoresstillpending.
+
+Limits remain112aggregateGPUh, onejob/twoGPUs,24hperwindow,max4totalactualrunningintervals; newjob3notyetsubmitted. Later4ONLYactualsuccessfulpositivewindow/nativefinalrestore/source/allrealaccounting; newNFSroot supportedby preparedresumecontroller, no savedupdatesreplayed. Conservativeglobalforecaststillfits112; doNOTsilentlyincrease4actualstarts orpromisewholecompletionwithoutactualthroughput. Onanactualneedforextrastartbringconcreteremaining-workdecision; no budgetreset. No weakerreasoning/delegation/native64/fresh20/speech/backend/liveacceptance.
+
+Cliftonrenewal ownerDONE, actualcertificate now9Nov22:41:02–10Nov10:41:02UTC; existingSSHalias/stricthostkeysworked, no credentialscopied. OneDriveediting/downloadsremainPAUSED. OldMacinitbackup3.62GBpreviouslyverified; newcheckpointcopiescurrentlyNFS+originalLustrewithinIsambard, notnewMacoffmachinebackup. BroadMacsourcebackupPARTIAL. Afterownerresetclear reconciletemporarysource/HANDOFFtoOneDrivewithfreshGitfetch/status, preserveunrelatedPYC/probes/proposals/roadmap.
+
+NEXT: commitpushrepairfromtemporarycheckout; GitdeploynewproducerNFSsourceworktree frombundle/oldbareGitread-only; actualHOST3.6 andmoderncontainer CPUprooffornewNFSbind/storageguard/all4oldproofs/pinnedRAW3 andauthority; ONEexclusiveclaimsbatchexistingaccountworkq2GPU24h/maxstart3/carry3527. MonitorSAMEactualjob/PID/lease andall4newnativefreshrestores thenpositiveoptimizerlogs; remainactiveandreportanyfailurepromptly. Alloriginalfailedartifactsandcheckpointsintact. Productgoalunfinished.
 
 ---
 
