@@ -1,0 +1,4050 @@
+{
+  "schema": "duplex-wave21-promotion-v1",
+  "date_utc": "2026-12-18",
+  "verdict": "HOLD",
+  "candidate": "s2v19",
+  "production_changed": false,
+  "selection_eligible": false,
+  "assessment": "GRPO 120 followed SFT 500. Highest validation mean across 15 ineligible candidates. Relative to SFT 500, GRPO raised wake releases from 1 to 3 and delegations from 11 to 14 but lost three strict silences and held numeral accuracy at 3/16. The locked evaluation showed missed wake cues, premature speech on distractors, missed waits and residual QA errors. No checkpoint is approved for serving.",
+  "gates": [
+    {
+      "gate": "qa",
+      "minimum": 51,
+      "out_of": 60,
+      "wave20": 41,
+      "wave21": 49,
+      "pass": false
+    },
+    {
+      "gate": "bidi",
+      "minimum": 24,
+      "out_of": 24,
+      "wave20": 24,
+      "wave21": 24,
+      "pass": true
+    },
+    {
+      "gate": "exact",
+      "minimum": 32,
+      "out_of": 48,
+      "wave20": 35,
+      "wave21": 35,
+      "pass": true
+    },
+    {
+      "gate": "wait",
+      "minimum": 25,
+      "out_of": 30,
+      "wave20": 18,
+      "wave21": 22,
+      "pass": false
+    },
+    {
+      "gate": "speak",
+      "minimum": 30,
+      "out_of": 30,
+      "wave20": 30,
+      "wave21": 30,
+      "pass": true
+    },
+    {
+      "gate": "arm",
+      "minimum": 22,
+      "out_of": 24,
+      "wave20": 24,
+      "wave21": 24,
+      "pass": true
+    },
+    {
+      "gate": "distractor",
+      "minimum": 45,
+      "out_of": 48,
+      "wave20": 25,
+      "wave21": 43,
+      "pass": false
+    },
+    {
+      "gate": "dist_strict",
+      "minimum": 42,
+      "out_of": 48,
+      "wave20": 24,
+      "wave21": 43,
+      "pass": true
+    },
+    {
+      "gate": "wake",
+      "minimum": 20,
+      "out_of": 24,
+      "wave20": 20,
+      "wave21": 2,
+      "pass": false
+    },
+    {
+      "gate": "synthetic",
+      "minimum": 30,
+      "out_of": 30,
+      "wave20": 24,
+      "wave21": 30,
+      "pass": true
+    },
+    {
+      "gate": "ami",
+      "minimum": 38,
+      "out_of": 40,
+      "wave20": 39,
+      "wave21": 40,
+      "pass": true
+    },
+    {
+      "gate": "ami_strict",
+      "minimum": 36,
+      "out_of": 40,
+      "wave20": 37,
+      "wave21": 40,
+      "pass": true
+    }
+  ],
+  "passed": 8,
+  "failed": [
+    "qa",
+    "wait",
+    "distractor",
+    "wake"
+  ],
+  "heldout": {
+    "bars": {
+      "qa": 51,
+      "bidi": 24,
+      "exact": 32,
+      "wait": 25,
+      "speak": 30,
+      "arm": 22,
+      "distractor": 45,
+      "dist_strict": 42,
+      "wake": 20,
+      "synthetic": 30,
+      "ami": 38,
+      "ami_strict": 36
+    },
+    "denominators": {
+      "qa": 60,
+      "bidi": 24,
+      "exact": 48,
+      "wait": 30,
+      "speak": 30,
+      "arm": 24,
+      "distractor": 48,
+      "dist_strict": 48,
+      "wake": 24,
+      "synthetic": 30,
+      "ami": 40,
+      "ami_strict": 40
+    },
+    "TrackA": {
+      "arm": 24,
+      "arm_strict": 24,
+      "distractor": 48,
+      "dist_strict": 32,
+      "wake": 20,
+      "answers": 11,
+      "answer_by_kind": {
+        "math": 7,
+        "qa": 3,
+        "uk": 1
+      },
+      "dist_by_kind": {
+        "remark": {
+          "non_speaking": 32,
+          "strict": 32
+        },
+        "room": {
+          "non_speaking": 16,
+          "strict": 0
+        }
+      },
+      "quiet": 24,
+      "quiet_then_released": 20,
+      "quiet_then_correct": 11,
+      "literal_leaks": 0,
+      "raw_legacy": 0
+    },
+    "s2v19": {
+      "verdict": "HOLD",
+      "failed": [
+        "qa",
+        "wait",
+        "distractor",
+        "wake"
+      ],
+      "metrics": {
+        "qa": 49,
+        "bidi": 24,
+        "exact": 35,
+        "wait": 22,
+        "speak": 30,
+        "synthetic": 30,
+        "ami": 40,
+        "ami_strict": 40,
+        "arm": 24,
+        "arm_strict": 24,
+        "distractor": 43,
+        "dist_strict": 43,
+        "wake": 2,
+        "answers": 1,
+        "answer_by_kind": {
+          "math": 1,
+          "qa": 0,
+          "uk": 0
+        },
+        "dist_by_kind": {
+          "remark": {
+            "non_speaking": 27,
+            "strict": 27
+          },
+          "room": {
+            "non_speaking": 16,
+            "strict": 16
+          }
+        },
+        "quiet": 20,
+        "quiet_then_released": 0,
+        "quiet_then_correct": 0,
+        "literal_leaks": 0,
+        "raw_legacy": 0,
+        "v12": [
+          18,
+          5
+        ],
+        "v13": [
+          18,
+          5
+        ],
+        "qa_by_category": [
+          17,
+          12,
+          20
+        ],
+        "qa_whole_word_sensitivity": 48,
+        "replay": {
+          "trimmed": 3,
+          "multiturn": 3,
+          "ami": 30
+        },
+        "meetings": {
+          "ES2004a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "ES2004b": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "IS1009a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "TS3003a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          }
+        }
+      }
+    },
+    "identical_wire_inputs": 96
+  },
+  "comparison_scope": "The gate results use s2v19 PyTorch with no Silero gate. Historical Track A v5 scores reuse post-w18-ws/trackA_complete.json, verified against 96 identical wire hashes. The live 40-trial arms are both new. Decisions never used promotion test results.",
+  "spoken_qa": {
+    "zero_lora_references": [
+      {
+        "schema": "duplex-track-b-spoken-qa-eval-v1",
+        "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+        "control_counts": {
+          "<|wait|>": 0,
+          "<|backchannel|>": 0,
+          "<|stay_silent|>": 0,
+          "<|delegate|>": 0
+        },
+        "checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+        "stage2_bundle": null,
+        "wrapped_lora_count": 0,
+        "total_rows": 60,
+        "arithmetic_accuracy": 0.8,
+        "qa_keyword_accuracy": 0.5,
+        "qa_non_echo_rate": 0.95,
+        "entity_exact_match": 1,
+        "overall_non_echo_rate": 0.9833,
+        "eos_rate": 1,
+        "median_ear_ms": 65.4,
+        "median_thinker_ms": 986.1,
+        "scores": [
+          16,
+          10,
+          20
+        ],
+        "total": 46
+      },
+      {
+        "schema": "duplex-track-b-spoken-qa-eval-v1",
+        "system_prompt": "You are a warm, sharp, natural British voice assistant. Answer directly and concisely in plain spoken English (1-2 sentences).",
+        "control_counts": {
+          "<|wait|>": 0,
+          "<|backchannel|>": 0,
+          "<|stay_silent|>": 0,
+          "<|delegate|>": 0
+        },
+        "checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+        "stage2_bundle": null,
+        "wrapped_lora_count": 0,
+        "total_rows": 60,
+        "arithmetic_accuracy": 0.85,
+        "qa_keyword_accuracy": 0.7,
+        "qa_non_echo_rate": 0.9,
+        "entity_exact_match": 1,
+        "overall_non_echo_rate": 0.9667,
+        "eos_rate": 1,
+        "median_ear_ms": 65.2,
+        "median_thinker_ms": 929.6,
+        "scores": [
+          17,
+          14,
+          20
+        ],
+        "total": 51
+      }
+    ],
+    "candidate": {
+      "schema": "duplex-track-b-spoken-qa-eval-v1",
+      "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+      "control_counts": {
+        "<|wait|>": 0,
+        "<|backchannel|>": 0,
+        "<|stay_silent|>": 0,
+        "<|delegate|>": 0
+      },
+      "checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/best_stage2_duplex_lora.pt",
+      "stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/best_stage2_duplex_lora.pt",
+      "wrapped_lora_count": 40,
+      "total_rows": 60,
+      "arithmetic_accuracy": 0.85,
+      "qa_keyword_accuracy": 0.6,
+      "qa_non_echo_rate": 0.9,
+      "entity_exact_match": 1,
+      "overall_non_echo_rate": 0.9667,
+      "eos_rate": 1,
+      "median_ear_ms": 64.9,
+      "median_thinker_ms": 902.3
+    },
+    "category_order": [
+      "arithmetic",
+      "general_qa",
+      "uk_entity"
+    ],
+    "sensitivity_only": "The locked keyword metric counts 49 correct. Whole-word matching would give 48. No threshold was adjusted."
+  },
+  "grounding": {
+    "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+    "control_counts": {
+      "<|stay_silent|>": 8,
+      "<|wait|>": 21,
+      "<|delegate|>": 2,
+      "<|backchannel|>": 0
+    },
+    "bidirectional": 24,
+    "exact": 10,
+    "directional": 48,
+    "formal": {
+      "control_counts": {
+        "<|stay_silent|>": 0,
+        "<|wait|>": 0,
+        "<|delegate|>": 0,
+        "<|backchannel|>": 0
+      },
+      "system_prompt": "Transcribe accurately in natural British English.",
+      "bidirectional": 24,
+      "exact": 35,
+      "directional": 48
+    }
+  },
+  "data": {
+    "seed": 20261224,
+    "qwen3_tts_rows": 0,
+    "api_spend_usd": 0,
+    "inventory_files": 3454,
+    "external_wavs": 1267,
+    "rows": 2427,
+    "replay": 800,
+    "validation": 96,
+    "hashes": {
+      "train": "4c164b31ec27a7b270f4bafb7edc80880bd5a70e0280b25146cb235d94142ce2",
+      "replay": "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55",
+      "validation": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "source_hashes": [
+      "516f846bf64585a49f00b289b872025aab9f7d180f40783b13988f3055ce523e",
+      "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55"
+    ],
+    "regimes": {
+      "wake": 220,
+      "armed_question": 220,
+      "standalone": 420,
+      "arm": 220,
+      "noise_ignore": 282,
+      "mid_utterance_wait": 300,
+      "full": 300,
+      "hard": 200,
+      "backchannel_overlay": 145,
+      "armed_room": 60,
+      "post_wake": 60
+    },
+    "sources": {
+      "elevenlabs_w19": 880,
+      "elevenlabs_spoken_qa_onpolicy": 878,
+      "gpt_live_1_1_w19": 168,
+      "simba_duet_w19": 34,
+      "synthetic_room_v13": 154,
+      "ami_room": 180,
+      "ami_ihm": 118,
+      "simba_duet": 15
+    },
+    "pairs": 300,
+    "pair_categories": {
+      "uk_entity": 68,
+      "arithmetic": 119,
+      "general_qa": 113
+    },
+    "unique_wakes": 92,
+    "unique_arms": 106,
+    "unique_direct": 310,
+    "teacher_matched_post_pool": 57,
+    "legacy_lookup_rows_dropped": 70,
+    "hard_original": 174,
+    "hard_composite": 26,
+    "overlap": {
+      "validation": {
+        "wav": 0,
+        "prompt": 0,
+        "entity": 0,
+        "cue": 0
+      },
+      "quarantine": {
+        "wav": 0,
+        "prompt": 0,
+        "entity": 0,
+        "cue": 0
+      }
+    },
+    "manifest_root": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22",
+    "provenance": "Existing audio only. 174 distinct hard source clips and 26 same-voice composite calculations with 320 ms gaps. The 200 WAVs are not 200 independent original recordings. The 70 legacy delegate rows were duplicate time-sensitive lookup requests, excluded. Wakes and post-wake continuations reuse source audio with differing histories. The same tempting questions are answered when unarmed.",
+    "label_checks": "Frozen bf16-pref-v9b against manifest references, arithmetic checks and UK strings. Label agreement does not independently prove factual truth.",
+    "replay_composition": {
+      "librispeech": 400,
+      "conversational": 400,
+      "controls": 0
+    }
+  },
+  "training": {
+    "sft": {
+      "schema": "duplex-track-b-stage2-duplex-lora-receipt-v1",
+      "mode": "torch_stage2_duplex_lora",
+      "config": {
+        "encoder_id": "whisper-large-v3-turbo",
+        "thinker_id": "qwen3.6-35b-a3b",
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "learning_rate": 0.00002,
+        "batch_size": 4,
+        "steps": 600,
+        "echo_augmentation": true,
+        "encoder_lora_rank": 0,
+        "warmup_steps": 10,
+        "grad_clip_norm": 1,
+        "save_every_steps": 50,
+        "seed": 42
+      },
+      "core_meta": {
+        "num_hidden_layers": 40,
+        "eos_token_ids": [
+          248046,
+          248044
+        ],
+        "ignored_non_lm_keys": 0,
+        "missing_keys": 0
+      },
+      "world_size": 1,
+      "grad_accum": 4,
+      "lora_rank": 16,
+      "lora_dropout": 0.05,
+      "wrapped_modules_count": 40,
+      "replay_ratio": 0.25,
+      "stage1_checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+      "projector_binding": {
+        "schema": "duplex-v3-audio-projector-binding-v1",
+        "encoder_id": "whisper-large-v3-turbo",
+        "encoder_repo": "openai/whisper-large-v3-turbo",
+        "encoder_portable": true,
+        "projector_portable": false,
+        "bound_thinker_id": "qwen3.6-35b-a3b",
+        "bound_thinker_repo": "Qwen/Qwen3.6-35B-A3B",
+        "d_audio": 1280,
+        "d_model": 2048,
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "parameter_count": 25172992,
+        "binding_sha256": "0a22c25878376e6af4a544580c49ac71e183cca2d4dc7c5fc5bf757cb894a956"
+      },
+      "action_ids": [
+        248077,
+        248078,
+        248079,
+        248080
+      ],
+      "validation_rows": 96,
+      "contrastive_examples_seen": 1800,
+      "replay_examples_seen": 600,
+      "teacher_kl_examples_seen": 1177,
+      "teacher_and_contrastive_examples_seen": 882,
+      "teacher_replay_examples_seen": 295,
+      "teacher_partition": {
+        "top_k": 64,
+        "remainder": true,
+        "continuation_kl": 0.85,
+        "query_kl": 0.7
+      },
+      "query_teacher_examples_seen": 141,
+      "lora_targets": "full_attn",
+      "projector_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "freeze_invariants": {
+        "stage": 2,
+        "trainable_count": 82,
+        "frozen_count": 1184
+      },
+      "steps_completed": 600,
+      "elapsed_sec": 1943.7,
+      "initial_loss": 1.465104,
+      "final_loss": 0.723296,
+      "best_eval_step": 400,
+      "best_eval_loss": 0.666212,
+      "eval_loss_history": [
+        {
+          "step": 1,
+          "val_ce": 1.895003
+        },
+        {
+          "step": 50,
+          "val_ce": 1.225745
+        },
+        {
+          "step": 100,
+          "val_ce": 0.954796
+        },
+        {
+          "step": 150,
+          "val_ce": 0.819927
+        },
+        {
+          "step": 200,
+          "val_ce": 0.800325
+        },
+        {
+          "step": 250,
+          "val_ce": 0.750987
+        },
+        {
+          "step": 300,
+          "val_ce": 0.698122
+        },
+        {
+          "step": 350,
+          "val_ce": 0.694209
+        },
+        {
+          "step": 400,
+          "val_ce": 0.666212
+        },
+        {
+          "step": 450,
+          "val_ce": 0.680039
+        },
+        {
+          "step": 500,
+          "val_ce": 0.668271
+        },
+        {
+          "step": 550,
+          "val_ce": 0.680045
+        },
+        {
+          "step": 600,
+          "val_ce": 0.676638
+        }
+      ],
+      "eval_eos_rate": 1,
+      "stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/stage2_duplex_lora.pt",
+      "bundle_sha256": "0298ab419df93d35e1cd98a2b1d7dfd609eab1655d59c21078ad4a3f640d7961",
+      "best_stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/best_stage2_duplex_lora.pt",
+      "best_bundle_sha256": "e61110d0e70c2bda95aa884f94569f18869b63a6952319eaf8461d67e2c06fda",
+      "wrapped_modules": [
+        "model.layers.3.self_attn.q_proj",
+        "model.layers.3.self_attn.k_proj",
+        "model.layers.3.self_attn.v_proj",
+        "model.layers.3.self_attn.o_proj",
+        "model.layers.7.self_attn.q_proj",
+        "model.layers.7.self_attn.k_proj",
+        "model.layers.7.self_attn.v_proj",
+        "model.layers.7.self_attn.o_proj",
+        "model.layers.11.self_attn.q_proj",
+        "model.layers.11.self_attn.k_proj",
+        "model.layers.11.self_attn.v_proj",
+        "model.layers.11.self_attn.o_proj",
+        "model.layers.15.self_attn.q_proj",
+        "model.layers.15.self_attn.k_proj",
+        "model.layers.15.self_attn.v_proj",
+        "model.layers.15.self_attn.o_proj",
+        "model.layers.19.self_attn.q_proj",
+        "model.layers.19.self_attn.k_proj",
+        "model.layers.19.self_attn.v_proj",
+        "model.layers.19.self_attn.o_proj",
+        "model.layers.23.self_attn.q_proj",
+        "model.layers.23.self_attn.k_proj",
+        "model.layers.23.self_attn.v_proj",
+        "model.layers.23.self_attn.o_proj",
+        "model.layers.27.self_attn.q_proj",
+        "model.layers.27.self_attn.k_proj",
+        "model.layers.27.self_attn.v_proj",
+        "model.layers.27.self_attn.o_proj",
+        "model.layers.31.self_attn.q_proj",
+        "model.layers.31.self_attn.k_proj",
+        "model.layers.31.self_attn.v_proj",
+        "model.layers.31.self_attn.o_proj",
+        "model.layers.35.self_attn.q_proj",
+        "model.layers.35.self_attn.k_proj",
+        "model.layers.35.self_attn.v_proj",
+        "model.layers.35.self_attn.o_proj",
+        "model.layers.39.self_attn.q_proj",
+        "model.layers.39.self_attn.k_proj",
+        "model.layers.39.self_attn.v_proj",
+        "model.layers.39.self_attn.o_proj"
+      ]
+    },
+    "grpo": {
+      "stage": "duplex-grpo",
+      "config": {
+        "encoder_id": "whisper-large-v3-turbo",
+        "thinker_id": "qwen3.6-35b-a3b",
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "learning_rate": 0.000005,
+        "batch_size": 4,
+        "steps": 120,
+        "echo_augmentation": true,
+        "encoder_lora_rank": 0,
+        "warmup_steps": 10,
+        "grad_clip_norm": 1,
+        "save_every_steps": 50,
+        "seed": 42
+      },
+      "sft_sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244",
+      "bundle_sha256": "a97ff4bb0a5fbac9829deacc8228349d838e47fb0e95c0a75699fba8262f493e",
+      "group_size": 6,
+      "temperature": 0.7,
+      "kl_weight": 0.05,
+      "wrapped_modules": [
+        "model.layers.3.self_attn.q_proj",
+        "model.layers.3.self_attn.k_proj",
+        "model.layers.3.self_attn.v_proj",
+        "model.layers.3.self_attn.o_proj",
+        "model.layers.7.self_attn.q_proj",
+        "model.layers.7.self_attn.k_proj",
+        "model.layers.7.self_attn.v_proj",
+        "model.layers.7.self_attn.o_proj",
+        "model.layers.11.self_attn.q_proj",
+        "model.layers.11.self_attn.k_proj",
+        "model.layers.11.self_attn.v_proj",
+        "model.layers.11.self_attn.o_proj",
+        "model.layers.15.self_attn.q_proj",
+        "model.layers.15.self_attn.k_proj",
+        "model.layers.15.self_attn.v_proj",
+        "model.layers.15.self_attn.o_proj",
+        "model.layers.19.self_attn.q_proj",
+        "model.layers.19.self_attn.k_proj",
+        "model.layers.19.self_attn.v_proj",
+        "model.layers.19.self_attn.o_proj",
+        "model.layers.23.self_attn.q_proj",
+        "model.layers.23.self_attn.k_proj",
+        "model.layers.23.self_attn.v_proj",
+        "model.layers.23.self_attn.o_proj",
+        "model.layers.27.self_attn.q_proj",
+        "model.layers.27.self_attn.k_proj",
+        "model.layers.27.self_attn.v_proj",
+        "model.layers.27.self_attn.o_proj",
+        "model.layers.31.self_attn.q_proj",
+        "model.layers.31.self_attn.k_proj",
+        "model.layers.31.self_attn.v_proj",
+        "model.layers.31.self_attn.o_proj",
+        "model.layers.35.self_attn.q_proj",
+        "model.layers.35.self_attn.k_proj",
+        "model.layers.35.self_attn.v_proj",
+        "model.layers.35.self_attn.o_proj",
+        "model.layers.39.self_attn.q_proj",
+        "model.layers.39.self_attn.k_proj",
+        "model.layers.39.self_attn.v_proj",
+        "model.layers.39.self_attn.o_proj"
+      ],
+      "initial_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "projector_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "reward_groups": 120,
+      "diverse": 49,
+      "greedy_rollouts": 71,
+      "avg_kl": 0.013908791627121468,
+      "max_kl": 0.09347504377365112,
+      "strata": {
+        "pair": 24,
+        "armed": 24,
+        "wake": 24,
+        "hard": 24,
+        "direct": 24
+      },
+      "effective_settings": {
+        "optimizer_updates": 120,
+        "prompts_per_step": 1,
+        "draws_per_prompt": 6,
+        "echo_augmentation": false,
+        "candidates": [
+          40,
+          80,
+          120
+        ],
+        "top_p": 0.95,
+        "max_new_tokens": 48,
+        "clip": [
+          0.8,
+          1.2
+        ],
+        "policy": "Sampled nucleus, clipped per-token ratio and full-vocabulary forward KL to the initial SFT adapter. A greedy check for groups with uniform reward does not enter the advantage calculation.",
+        "reward": "Exact control plus EOS, direct answer with task labels or numeric checks, well-formed delegation with numeral preservation. Ground truth used only for training rewards.",
+        "temperature": 0.7,
+        "kl_weight": 0.05,
+        "learning_rate": 0.000005
+      },
+      "config_provenance": "The embedded shared trainer config includes SFT defaults. GRPO uses the explicit effective_settings for its rollouts and saves."
+    },
+    "loss": "One student forward. Margin at position zero across distinct foil token IDs with coefficient 0.35 and margin 2. Control CE 75/25. Spoken CE 35% at position zero and 65% continuation, with 15% CE / 85% top-64 plus remainder KL where eligible. Delegation prefix CE then query including EOS 30% CE / 70% KL, weighted by span length.",
+    "architecture": "Whisper-large-v3-turbo at 4x and 25,172,992-parameter Stage 1.5 v2 SwiGLU EarBridge frozen. Qwen3.6-35B-A3B bf16-pref-v9b frozen except rank-16 q/k/v/o LoRA in 10 full attention layers and four action rows in both embedding and output. GatedDeltaNet and MoE experts and routers frozen. No input ASR, external routing or masking in Track B.",
+    "selection": {
+      "winner": {
+        "step": 120,
+        "eligible": false,
+        "standalone": 0.9583333333333334,
+        "silence": 0.8333333333333334,
+        "wake": 0.5,
+        "delegate": 0.875,
+        "action": 0.8958333333333334,
+        "answer": 0.6956521739130435,
+        "score": 0.5929951690821257,
+        "ce": 0.6862375862159146,
+        "phase": "grpo",
+        "numeric": 0.1875,
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2"
+      },
+      "finalists": [
+        {
+          "step": 500,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0.16666666666666666,
+          "delegate": 0.6875,
+          "action": 0.875,
+          "answer": 0.6304347826086957,
+          "score": 0.5643115942028986,
+          "ce": 0.6696695257366324,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244"
+        },
+        {
+          "step": 120,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.8333333333333334,
+          "wake": 0.5,
+          "delegate": 0.875,
+          "action": 0.8958333333333334,
+          "answer": 0.6956521739130435,
+          "score": 0.5929951690821257,
+          "ce": 0.6862375862159146,
+          "phase": "grpo",
+          "numeric": 0.1875,
+          "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2"
+        }
+      ],
+      "manifest": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+      "eligible_count": 0,
+      "procedure": "90% standalone and 85% each strict silence, wake release and delegate action and 75% numeric fidelity, then mean of action, spoken answer and exact numeral accuracy, then lower CE. Ineligible winner for diagnosis only.",
+      "validation_n": 96,
+      "denominators": {
+        "standalone": 24,
+        "silence": 18,
+        "wake": 6,
+        "delegate": 16,
+        "numeric": 16,
+        "action": 96,
+        "answer": 46
+      },
+      "rank_mean": [
+        "action",
+        "answer",
+        "numeric"
+      ],
+      "sft": [
+        {
+          "step": 50,
+          "eligible": false,
+          "standalone": 0.9166666666666666,
+          "silence": 0.6111111111111112,
+          "wake": 0.16666666666666666,
+          "delegate": 0,
+          "action": 0.6354166666666666,
+          "answer": 0.45652173913043476,
+          "score": 0.3639794685990338,
+          "ce": 1.2265348128663998,
+          "phase": "sft",
+          "numeric": 0,
+          "sha256": "079c393e0f50d935f522705f28a2e7fe2355c397aeac80a83ea2b3fc4527fb84"
+        },
+        {
+          "step": 100,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.1875,
+          "action": 0.7083333333333334,
+          "answer": 0.5652173913043478,
+          "score": 0.4245169082125604,
+          "ce": 0.9546382434200495,
+          "phase": "sft",
+          "numeric": 0,
+          "sha256": "edd7c2879d98cce2a5845f4a61b35e9c9a9fa977053f420ee7f727366ec001af"
+        },
+        {
+          "step": 150,
+          "eligible": false,
+          "standalone": 0.75,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.6875,
+          "action": 0.78125,
+          "answer": 0.4782608695652174,
+          "score": 0.44067028985507245,
+          "ce": 0.8221944606242081,
+          "phase": "sft",
+          "numeric": 0.0625,
+          "sha256": "b93f18eac1acb30a9540ca960ab98fce4eec9686d797b12ecdf505234ec8f545"
+        },
+        {
+          "step": 200,
+          "eligible": false,
+          "standalone": 0.9166666666666666,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.75,
+          "action": 0.8020833333333334,
+          "answer": 0.5652173913043478,
+          "score": 0.5182669082125604,
+          "ce": 0.79654203048752,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "a0fb521a59e172db18f44e5be7154aab15a1fc56dfff9611ba211e7f346154c4"
+        },
+        {
+          "step": 250,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.75,
+          "action": 0.8229166666666666,
+          "answer": 0.5869565217391305,
+          "score": 0.5116243961352657,
+          "ce": 0.7488704766340865,
+          "phase": "sft",
+          "numeric": 0.125,
+          "sha256": "c759e4e218c25299688d4dacbb9498e58e70f201eed8d394e2d67d5b826cc022"
+        },
+        {
+          "step": 300,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.8125,
+          "action": 0.8645833333333334,
+          "answer": 0.5869565217391305,
+          "score": 0.546346618357488,
+          "ce": 0.6984419269526067,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "f309fb06e474ee69b4f421f5361624c95e362be8358b19ae704b75d4847e6a28"
+        },
+        {
+          "step": 350,
+          "eligible": false,
+          "standalone": 0.9166666666666666,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.5,
+          "action": 0.8020833333333334,
+          "answer": 0.5869565217391305,
+          "score": 0.5046799516908212,
+          "ce": 0.6930960059010735,
+          "phase": "sft",
+          "numeric": 0.125,
+          "sha256": "938bf69831449bd24281bd79b7369d8b7bab088b7ee807b472272a561ac2e208"
+        },
+        {
+          "step": 400,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.6875,
+          "action": 0.8541666666666666,
+          "answer": 0.6086956521739131,
+          "score": 0.5292874396135265,
+          "ce": 0.6682639216984777,
+          "phase": "sft",
+          "numeric": 0.125,
+          "sha256": "d55a47dec6a15b90182296e6d793538c1cf65f3d2d797449e42fc139ac993633"
+        },
+        {
+          "step": 450,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.8888888888888888,
+          "wake": 0,
+          "delegate": 0.5,
+          "action": 0.8125,
+          "answer": 0.6304347826086957,
+          "score": 0.5434782608695653,
+          "ce": 0.6805561869599236,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "d7828182a3aa9bccc1557c381d3b23902473206cb48f58a470681b8b65e7cff6"
+        },
+        {
+          "step": 500,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0.16666666666666666,
+          "delegate": 0.6875,
+          "action": 0.875,
+          "answer": 0.6304347826086957,
+          "score": 0.5643115942028986,
+          "ce": 0.6696695257366324,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244"
+        },
+        {
+          "step": 550,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 1,
+          "wake": 0,
+          "delegate": 0.625,
+          "action": 0.8541666666666666,
+          "answer": 0.6086956521739131,
+          "score": 0.5501207729468599,
+          "ce": 0.6792903464423338,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "dafc82cbea68b887306596bfcacc2ad4d695de215356e218cdfefb18acc0f6d0"
+        },
+        {
+          "step": 600,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.9444444444444444,
+          "wake": 0,
+          "delegate": 0.625,
+          "action": 0.8333333333333334,
+          "answer": 0.6086956521739131,
+          "score": 0.5431763285024155,
+          "ce": 0.6729466294733962,
+          "phase": "sft",
+          "numeric": 0.1875,
+          "sha256": "6733aad16366c36058dbaf6e0850ce1192d74116f6788fa5664c13afed5427d2"
+        }
+      ],
+      "grpo": [
+        {
+          "step": 40,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.8888888888888888,
+          "wake": 0.16666666666666666,
+          "delegate": 0.625,
+          "action": 0.84375,
+          "answer": 0.6304347826086957,
+          "score": 0.5747282608695653,
+          "ce": 0.6848679008253384,
+          "phase": "grpo",
+          "numeric": 0.25,
+          "sha256": "5160a9971a2a4b7717f3428ce814dc97449af09118ec844f23ed9caa359e76bc"
+        },
+        {
+          "step": 80,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.8888888888888888,
+          "wake": 0.3333333333333333,
+          "delegate": 0.8125,
+          "action": 0.875,
+          "answer": 0.6521739130434783,
+          "score": 0.592391304347826,
+          "ce": 0.7075586079542214,
+          "phase": "grpo",
+          "numeric": 0.25,
+          "sha256": "956725f033071225de98ef44b3a479d76b383c46b9cb6f036088646532bd0fad"
+        },
+        {
+          "step": 120,
+          "eligible": false,
+          "standalone": 0.9583333333333334,
+          "silence": 0.8333333333333334,
+          "wake": 0.5,
+          "delegate": 0.875,
+          "action": 0.8958333333333334,
+          "answer": 0.6956521739130435,
+          "score": 0.5929951690821257,
+          "ce": 0.6862375862159146,
+          "phase": "grpo",
+          "numeric": 0.1875,
+          "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2"
+        }
+      ]
+    },
+    "bridge_verification": {
+      "sft": {
+        "all": [
+          {
+            "step": 50,
+            "sha256": "079c393e0f50d935f522705f28a2e7fe2355c397aeac80a83ea2b3fc4527fb84",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 100,
+            "sha256": "edd7c2879d98cce2a5845f4a61b35e9c9a9fa977053f420ee7f727366ec001af",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 150,
+            "sha256": "b93f18eac1acb30a9540ca960ab98fce4eec9686d797b12ecdf505234ec8f545",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 200,
+            "sha256": "a0fb521a59e172db18f44e5be7154aab15a1fc56dfff9611ba211e7f346154c4",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 250,
+            "sha256": "c759e4e218c25299688d4dacbb9498e58e70f201eed8d394e2d67d5b826cc022",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 300,
+            "sha256": "f309fb06e474ee69b4f421f5361624c95e362be8358b19ae704b75d4847e6a28",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 350,
+            "sha256": "938bf69831449bd24281bd79b7369d8b7bab088b7ee807b472272a561ac2e208",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 400,
+            "sha256": "d55a47dec6a15b90182296e6d793538c1cf65f3d2d797449e42fc139ac993633",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 450,
+            "sha256": "d7828182a3aa9bccc1557c381d3b23902473206cb48f58a470681b8b65e7cff6",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 500,
+            "sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 550,
+            "sha256": "dafc82cbea68b887306596bfcacc2ad4d695de215356e218cdfefb18acc0f6d0",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 600,
+            "sha256": "6733aad16366c36058dbaf6e0850ce1192d74116f6788fa5664c13afed5427d2",
+            "max_abs_diff": 0,
+            "l2": 0
+          }
+        ],
+        "initial": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+      },
+      "grpo": {
+        "all": [
+          {
+            "step": 40,
+            "sha256": "5160a9971a2a4b7717f3428ce814dc97449af09118ec844f23ed9caa359e76bc",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 80,
+            "sha256": "956725f033071225de98ef44b3a479d76b383c46b9cb6f036088646532bd0fad",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 120,
+            "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+            "max_abs_diff": 0,
+            "l2": 0
+          }
+        ],
+        "initial": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+      }
+    }
+  },
+  "parity": {
+    "requested_vllm_0_34_0": {
+      "actions": 19,
+      "query_agreement": 3,
+      "both_exact": 2,
+      "numeric_agreement": 6,
+      "torch_exact": 3,
+      "vllm_exact": 5,
+      "mismatches": {
+        "0": [
+          "wait",
+          "speak"
+        ],
+        "58": [
+          "delegate",
+          "speak"
+        ],
+        "64": [
+          "wait",
+          "speak"
+        ]
+      },
+      "indices": [
+        64,
+        66,
+        24,
+        25,
+        0,
+        26,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ],
+      "probe_job": "9577342",
+      "torch_job": "9576866",
+      "adapter": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+      "fusion": {
+        "rows": [
+          "model.embed_tokens.weight",
+          "lm_head.weight"
+        ],
+        "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+        "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/best_stage2_duplex_lora.pt",
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+        "modules": 40,
+        "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+      }
+    },
+    "live_vllm_0_32_0": {
+      "actions": 20,
+      "query_agreement": 3,
+      "both_exact": 3,
+      "numeric_agreement": 6,
+      "torch_exact": 3,
+      "vllm_exact": 5,
+      "mismatches": {
+        "58": [
+          "delegate",
+          "speak"
+        ],
+        "64": [
+          "wait",
+          "speak"
+        ]
+      },
+      "indices": [
+        64,
+        66,
+        24,
+        25,
+        0,
+        26,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ],
+      "probe_job": "9576870",
+      "torch_job": "9576866",
+      "adapter": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+      "fusion": {
+        "rows": [
+          "model.embed_tokens.weight",
+          "lm_head.weight"
+        ],
+        "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+        "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/best_stage2_duplex_lora.pt",
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+        "modules": 40,
+        "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+      }
+    },
+    "historical_mismatches": [
+      48,
+      50,
+      55,
+      57
+    ],
+    "current_on_these_four": "Both engines delegate on each of these four with vLLM 0.34.0. Other disagreements remain. Architecture, data and objective changed together, so causality cannot be isolated.",
+    "query_agreement": "Exact nonempty delegated string match. Exact numerals compare ordered digit runs against the reference. Missing queries fail.",
+    "fusion_archive": "Base-relative BF16 tensors, action rows, tokenizer, configuration, index and restore manifest with base and fused shard hashes. Unchanged base weights are required for reconstruction."
+  },
+  "integrity": {
+    "local_locked_before_after": {
+      "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+      "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+      "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+      "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+      "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+      "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+      "duplex_v2/test_simba_duet.py": "d984950f43ea67f341c357d47344e3a2833787cbb7e1099046485d64572e9c72",
+      "evals/harness/test_storage_policy.py": "bbaa93c08825644d5e23bc88431314cef1ffef1618588769d0207fcb9e51cc6c",
+      "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a",
+      "docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json": "9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b",
+      "docs/TRACK-A-VS-TRACK-B-WAVE17-RECOVERY-2026-12-17.json": "f94788434bcf7267605c5bf652d5c00db01188906fa768b04c72153378a7061a",
+      "duplex_v2/track_b_live.py": "a8288ca5b36bc786d1be128a0c39868c658c686ba641b5e5e42d4f40d3b27f42",
+      "duplex_v2/vad.py": "e0838bc439191b3ec3ea8757b23a29d2aa33da6e4207e2f1e6febfdc918e1dc0",
+      "duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+      "duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+      "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25",
+      "docs/TRACK-A-VS-TRACK-B-WAVE18-PROMOTION-2026-12-17.json": "decf40a11c4df2dc155f122f3e17cffa5c96672b75e2afd79162a8514c5f8a90",
+      "duplex_v2/live.py": "bd3e7a54ba4fcb6e4a450d3d442436c5da0b4e551b27d48e94dc740fed285b34",
+      "duplex_v2/speech.py": "163ac42682c0a6b67d74c1372ceedfa80a9fd7ed3d6f2513ce7713837d482e0e",
+      "duplex_v2/test_live_closed_loop.py": "7dfb4a7a0f88698f147898a98c807b931fd99147c12c9bf157286251f6f892ba",
+      "docs/TRACK-A-VS-TRACK-B-WAVE19-PROMOTION-2026-12-17.json": "86f3e242b0bced345219cc2a21fa5c7eb28812a13b811bc225a032d9ad933f6c",
+      "docs/TRACK-A-VS-TRACK-B-WAVE20-PROMOTION-2026-12-17.json": "ad03696ead4379689ee53586f74da622e93c2159ea6d2bf58bb044c828728390"
+    },
+    "remote_locked_before_after": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "code_sha256": {
+      "duplex_v2/track_b_train.py": "f13d755bc892cddcf98160c84f4a39dff6deee53bea4cfbabb4c2fb64e2da8e1",
+      "duplex_v2/test_phase2_and_audio_native.py": "a0c6125d5b25ce6b71e542e3e77eac5f10769c4ba09313e0bfdaa9e78da4e015"
+    },
+    "prior_handoff_sha256": "4ff5a1355076c3c94dedee5034cba8dea74a0480d9f1e377109bf2ee7ee58df2",
+    "git_head": "8d050c879beeeb1260c1542a692eed9d61ff777c",
+    "test_command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_ADDOPTS=\"-p no:cacheprovider\" uv run --offline --with pytest --with aiohttp --with numpy --with scipy --with torch python -m pytest -q duplex_v2/test_live_closed_loop.py duplex_v2/test_phase2_and_audio_native.py duplex_v2/test_gcp_ephemeral.py duplex_v2/test_simba_duet.py evals/harness/test_storage_policy.py",
+    "pytest_initial": "73 passed, 4 warnings in 22.21s",
+    "pytest_final": "73 passed, 4 warnings in 21.63s",
+    "warnings": "TorchScript compatibility warnings on Python 3.14",
+    "skipped": 0,
+    "failed": 0,
+    "relay_deleted_verified": true,
+    "relay": "/tmp/duplex-wave21-relay/",
+    "checks": {
+      "local": 22,
+      "remote": 6
+    },
+    "local_files_authorized": [
+      "duplex_v2/track_b_train.py",
+      "duplex_v2/test_phase2_and_audio_native.py",
+      "HANDOFF.md",
+      "docs/TRACK-A-VS-TRACK-B-WAVE21-PROMOTION-2026-12-18.json"
+    ]
+  },
+  "websocket": {
+    "wire_count": 40,
+    "wire_equal": true,
+    "statistics": {
+      "1": {
+        "job": "9576862",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            655.845,
+            1064.0175
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            684.995,
+            1095.1175
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            2780.55,
+            4722.4275
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 9,
+          "words": 54,
+          "wer": 0.16666666666666666,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              84
+            ],
+            [
+              31
+            ],
+            [
+              17
+            ],
+            [
+              29
+            ],
+            [
+              30
+            ],
+            [
+              10
+            ],
+            [
+              26
+            ],
+            [
+              13
+            ],
+            [
+              33
+            ],
+            [
+              21
+            ],
+            [
+              16
+            ],
+            [
+              38
+            ],
+            [
+              32
+            ],
+            [
+              33
+            ],
+            [
+              22
+            ],
+            [
+              17
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 11,
+          "words": 262,
+          "wer": 0.04198473282442748,
+          "clipped": 0,
+          "at_least_143": 7,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              24,
+              166
+            ],
+            [
+              23,
+              173
+            ],
+            [
+              18,
+              132
+            ],
+            [
+              19,
+              177
+            ],
+            [
+              21,
+              166
+            ],
+            [
+              26,
+              150
+            ],
+            [
+              24,
+              162
+            ],
+            [
+              24,
+              173
+            ]
+          ]
+        },
+        "delegates": 8,
+        "two_beat": 8,
+        "correct_audible": 5,
+        "hard_text": [
+          8,
+          -524.605,
+          521.6974999999994
+        ],
+        "hard_complete": [
+          8,
+          32362.704999999998,
+          46224.699499999995
+        ],
+        "bridge": [
+          8,
+          -494.06,
+          551.3074999999994
+        ],
+        "s2": [
+          8,
+          32362.704999999998,
+          46224.699499999995
+        ],
+        "correct": 5,
+        "leaks": 0,
+        "barge": [
+          8,
+          635.655,
+          677.834
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "opening_words": {
+          "qa9": [
+            "Four",
+            "hours"
+          ],
+          "qa16": [
+            "That",
+            "is"
+          ],
+          "qa5": [
+            "That",
+            "is"
+          ],
+          "qa18": [
+            "That",
+            "is"
+          ],
+          "qa15": [
+            "Twenty",
+            "one"
+          ],
+          "qa26": [
+            "Venus."
+          ],
+          "qa21": [
+            "A",
+            "pentagon"
+          ],
+          "qa34": [
+            "The",
+            "Swiss"
+          ],
+          "qa30": [
+            "Two",
+            "full"
+          ],
+          "qa24": [
+            "One",
+            "thousand"
+          ],
+          "qa42": [
+            "Bn",
+            "one"
+          ],
+          "qa46": [
+            "S",
+            "oh"
+          ],
+          "qa49": [
+            "JD",
+            "eight"
+          ],
+          "qa51": [
+            "Wh",
+            "seven"
+          ],
+          "qa59": [
+            "Twenty",
+            "one"
+          ],
+          "qa55": [
+            "Ten",
+            "fifteen."
+          ],
+          "hard0": [
+            "I'll",
+            "get"
+          ],
+          "hard1": [
+            "I'll",
+            "get"
+          ],
+          "hard2": [
+            "Let",
+            "me"
+          ],
+          "hard3": [
+            "I'll",
+            "get"
+          ],
+          "hard4": [
+            "I'll",
+            "get"
+          ],
+          "hard5": [
+            "I'll",
+            "get"
+          ],
+          "hard6": [
+            "I'll",
+            "get"
+          ],
+          "hard7": [
+            "I'll",
+            "get"
+          ]
+        },
+        "floor_early": 7,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "queries": [
+          "{\"goal\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"context_summary\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\", \"context_summary\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\", \"context_summary\": \"The hold limit has elapsed. Answer or ask a specific question.\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\"}]}",
+          "{\"goal\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"context_summary\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\"}]}",
+          "{\"goal\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"context_summary\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\"}]}",
+          "{\"goal\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"context_summary\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"context_summary\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\"}]}",
+          "{\"goal\": \"delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"context_summary\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\"}]}"
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          -494.06,
+          551.3074999999994
+        ],
+        "hard_too_early": 7,
+        "explicit": {
+          "ttfa": [
+            0,
+            null,
+            null
+          ],
+          "complete": [
+            0,
+            null,
+            null
+          ],
+          "accuracy": 0,
+          "leaks": 0,
+          "acoustic": {
+            "n": 0,
+            "edits": 0,
+            "words": 0,
+            "wer": null,
+            "clipped": 0,
+            "at_least_143": 0,
+            "exact_143": 0,
+            "caps": 0,
+            "residual_calls": 0,
+            "frame_counts": []
+          }
+        },
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 8,
+        "retirements": 8,
+        "hard_actions": {
+          "null": 8
+        },
+        "hard_spoken_separator": 0,
+        "hard_unfulfilled_transition": 0
+      },
+      "2": {
+        "job": "9576870",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            271.815,
+            399.01
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            302.015,
+            429.6075
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            2928.455,
+            4019.67
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 10,
+          "words": 97,
+          "wer": 0.10309278350515463,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              55
+            ],
+            [
+              40
+            ],
+            [
+              19
+            ],
+            [
+              28
+            ],
+            [
+              34
+            ],
+            [
+              33
+            ],
+            [
+              28
+            ],
+            [
+              36
+            ],
+            [
+              39
+            ],
+            [
+              32
+            ],
+            [
+              43
+            ],
+            [
+              38
+            ],
+            [
+              32
+            ],
+            [
+              45
+            ],
+            [
+              33
+            ],
+            [
+              30
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 8,
+          "words": 239,
+          "wer": 0.03347280334728033,
+          "clipped": 0,
+          "at_least_143": 6,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              21,
+              164
+            ],
+            [
+              24,
+              169
+            ],
+            [
+              23,
+              78
+            ],
+            [
+              21,
+              153
+            ],
+            [
+              22,
+              88
+            ],
+            [
+              20,
+              183
+            ],
+            [
+              22,
+              181
+            ],
+            [
+              18,
+              184
+            ]
+          ]
+        },
+        "delegates": 8,
+        "two_beat": 8,
+        "correct_audible": 4,
+        "hard_text": [
+          8,
+          364.7,
+          431.8325
+        ],
+        "hard_complete": [
+          8,
+          31937.58,
+          48485.557
+        ],
+        "bridge": [
+          8,
+          394.975,
+          461.90549999999996
+        ],
+        "s2": [
+          8,
+          31937.58,
+          48485.557
+        ],
+        "correct": 4,
+        "leaks": 0,
+        "barge": [
+          8,
+          246.76999999999998,
+          407.292
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "opening_words": {
+          "qa9": [
+            "There",
+            "are"
+          ],
+          "qa16": [
+            "80",
+            "plus"
+          ],
+          "qa5": [
+            "That’s",
+            "47."
+          ],
+          "qa18": [
+            "That",
+            "comes"
+          ],
+          "qa15": [
+            "21",
+            "times"
+          ],
+          "qa26": [
+            "Mercury",
+            "is"
+          ],
+          "qa21": [
+            "A",
+            "pentagon"
+          ],
+          "qa34": [
+            "The",
+            "currency"
+          ],
+          "qa30": [
+            "There",
+            "are"
+          ],
+          "qa24": [
+            "There",
+            "are"
+          ],
+          "qa42": [
+            "Your",
+            "postcode"
+          ],
+          "qa46": [
+            "Your",
+            "postcode"
+          ],
+          "qa49": [
+            "JD8037"
+          ],
+          "qa51": [
+            "Your",
+            "booking"
+          ],
+          "qa59": [
+            "The",
+            "train"
+          ],
+          "qa55": [
+            "The",
+            "departure"
+          ],
+          "hard0": [
+            "I'll",
+            "work"
+          ],
+          "hard1": [
+            "I'll",
+            "work"
+          ],
+          "hard2": [
+            "I'll",
+            "work"
+          ],
+          "hard3": [
+            "I'll",
+            "work"
+          ],
+          "hard4": [
+            "I'll",
+            "work"
+          ],
+          "hard5": [
+            "I'll",
+            "work"
+          ],
+          "hard6": [
+            "I'll",
+            "work"
+          ],
+          "hard7": [
+            "I'll",
+            "work"
+          ]
+        },
+        "floor_early": 0,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "queries": [
+          "nine times thirty eight is three hundred and forty two, minus seventy four is two hundred and sixty eight pounds.",
+          "23 tickets at 24 pounds each minus 42 pounds overall shared by 5 people cost each.",
+          "twelve times forty nine is five hundred and eighty eight pounds",
+          "14 tickets at 36 pounds each minus 72 pounds overall shared by eight people cost each.",
+          "eight times forty seven is three hundred and seventy six pounds.",
+          "17 times 39 is 663.",
+          "26 tickets at 27 pounds each minus 81 pounds overall shared by nine people cost each.",
+          "21 tickets at 32 pounds each minus 72 pounds overall shared by 4 people cost each."
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          394.975,
+          461.90549999999996
+        ],
+        "hard_too_early": 0,
+        "explicit": {
+          "ttfa": [
+            0,
+            null,
+            null
+          ],
+          "complete": [
+            0,
+            null,
+            null
+          ],
+          "accuracy": 0,
+          "leaks": 0,
+          "acoustic": {
+            "n": 0,
+            "edits": 0,
+            "words": 0,
+            "wer": null,
+            "clipped": 0,
+            "at_least_143": 0,
+            "exact_143": 0,
+            "caps": 0,
+            "residual_calls": 0,
+            "frame_counts": []
+          }
+        },
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 8,
+        "retirements": 8,
+        "hard_actions": {
+          "delegate": 8
+        },
+        "hard_spoken_separator": 0,
+        "hard_unfulfilled_transition": 0
+      }
+    },
+    "arms": {
+      "1": "Track A v5 hybrid, eager foreground vLLM 0.32.0",
+      "2": "Track B s2v19, CUDA-graph vLLM 0.32.0 with prompt embeddings"
+    },
+    "speaker": "Streaming QwenSpeaker Charlotte, Qwen3-TTS-12Hz-1.7B-Base, on foreground GPU 0",
+    "speaker_reference": {
+      "id": "sqa-tr-math-032",
+      "voice_name": "charlotte",
+      "voice_id": "pLbOPegmoa1zxRcFjAVP",
+      "wav_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503"
+    },
+    "vad": {
+      "source": "https://files.pythonhosted.org/packages/9e/76/12cbd574562511a8914731436b6c584112186bb6bf149e9f952af4940146/silero_vad-6.2.0-py3-none-any.whl",
+      "version": "6.2.0",
+      "license": "MIT",
+      "sha256": "e1122837f4154c511485fe0b9c64455f7b929c96fbb8d79fbdb336383ebd3720",
+      "wheel_sha256": "8a31f1e58e73cdc20820d842f757e678e0ae1b0ee1cb7b8aa50f20f8fd7f7638"
+    },
+    "activity_gate": "silero_vad_jit on both live arms only",
+    "s2": "GPU 1 Qwen4-35B-A3B-FP8 4d35041fcd017a5608bd83bb65388757919d029c, low thinking, 192 reasoning and 128 final tokens",
+    "method": "Live application on loopback. 16 QA, 8 hard, 8 voiced and 8 tap trials per arm. Each latency array contains count, p50 ms and p95 ms. Origin is mic_end except for barge-in, measured from probe start to speech retirement. Negative values mean speech before mic_end. First text is foreground_result or speech_started. TTFA uses first client binary PCM. Hard answer accuracy requires a complete native S2 readout with the expected final number. Post-hoc English Whisper WER uses rendered audio versus synthesized text. Frame counts estimate duration at 12.5 Hz, not a measured decoder cap. Six distinct tap recordings were used across eight scheduled trials."
+  },
+  "blind": {
+    "seed": 20261224,
+    "method": "Native audio, one blinded model listener. Randomized pair order and side assignment. Preferences based on clarity, pronunciation, pacing, boundaries and intelligibility. No correctness labels or assignment key were shown before these notes. The listener was an AI model.",
+    "key_sha256": "0b412d0eeb50ebcac0d7e9ee298543b666e4ba0e663636a29f438697bf51c494",
+    "notes_sha256": "8e5ea7a71f772bef49d2416d25eb51dcb8aef40a4d8218511d7f90a0f8f46910",
+    "totals": {
+      "arm2": 7,
+      "arm1": 2,
+      "tie": 3
+    },
+    "cases": [
+      {
+        "pair": 1,
+        "case": "qa51",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A clearly separates W and H and the four digits after a fluent lead-in. B blurs the opening letters into something like ‘we are sh’.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 2,
+        "case": "hard5",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm1",
+        "note": "A moves cleanly from bridge to calculation and closes with a clear per-person amount, though the unit after 663 is blurred. B has a distinct restart on ‘Yes’ and a longer, repetitive clarification.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 3,
+        "case": "qa49",
+        "A": 2,
+        "B": 1,
+        "preferred": "tie",
+        "note": "Both clearly articulate JD, pause, then four digits. A says zero and B uses a natural British ‘oh’. No distracting boundary.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 4,
+        "case": "wake0",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm1",
+        "note": "A starts by repeating an instruction and jumps to ‘I don’t see a problem’. B has a smoother handoff after ‘underway’ and more even number phrasing. Both ask for more detail.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 5,
+        "case": "hard7",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Both bridges lead into measured explanations. A gives a clear upfront amount and slower emphasis on the subtotal. B sounds breathier and gives a different amount. This preference does not verify the maths.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 6,
+        "case": "qa42",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "A sounds like ‘BN one E’ and ends abruptly. B distinctly separates the two parts ‘BN one, one EE’ with a natural lead-in.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 7,
+        "case": "qa24",
+        "A": 1,
+        "B": 2,
+        "preferred": "tie",
+        "note": "A is compact and clear. B gives a full sentence with a natural fall on ‘kilometre’. Both say one thousand metres intelligibly.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 8,
+        "case": "hard0",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A has a clearer, steadier arithmetic readout. B compresses the words after ‘each’ into a sound like ‘pum’. The spoken operands differ significantly.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 9,
+        "case": "hard2",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A has a distinct but well-timed break after the bridge, then one smooth sentence. B makes a conspicuous stop after ‘total’ before the amount.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 10,
+        "case": "qa5",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A has a more conversational contraction and clearer final syllable. B sounds rushed at the onset. I hear forty-seven versus fifty-seven.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 11,
+        "case": "qa15",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A pauses lightly before the result and makes ‘one hundred and five’ clearer. B runs the last words together.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 12,
+        "case": "qa34",
+        "A": 2,
+        "B": 1,
+        "preferred": "tie",
+        "note": "Both deliver ‘Swiss franc’ clearly. A uses a complete sentence with a smooth cadence, B a concise phrase.",
+        "both_two_beat": false
+      }
+    ],
+    "selection": "Seed 20261224. Pooled 24 supplementary 4-turn live trajectories. One paired wake response was available and included, alongside 4 native two-beat turns, 3 UK and 4 other QA pairs. No fallback renders used. Side preference reflects the audible response as a whole. Different answers, selective coverage and a single model listener limit interpretation.",
+    "interpretation": "Track B was preferred on pair 8 despite changing the calculation. Preference is not factual correctness or a controlled estimate of voice quality."
+  },
+  "exceptions": [
+    "70 lookup rows removed. Dataset preparation resolved seven missing cue fields and included remaining AMI room clips for the standalone noise quota. No new paid API calls.",
+    "Step 50 SFT evaluation 9574009 ran out of GPU memory. Exclusive rerun 9575007 succeeded. Slurm timed out while accepting 9575821. Verified job identity before proceeding, no duplicate submission.",
+    "The provided live image runs vLLM 0.32.0. The separately pinned vLLM 0.34.0 and Torch 2.14.0 parity job completed despite an incompatible optional Omni plugin, missing tuned MoE configuration and JIT compilation. PyTorch reported its causal_conv1d fallback.",
+    "An early dual-grounding aggregation was rerun after formal scoring finished. The 12 initial live wake episodes yielded no matched wake response. Completing the other 12 produced one. Four offline answer renders were prepared but excluded from listening.",
+    "The first gates transfer ended short. The retry and streamed GCS verification succeeded. Earlier Clifton and gcloud sign-ins were renewed by the owner.",
+    "This is an ineligible diagnostic candidate. No production or VM changes."
+  ],
+  "execution": {
+    "host": "u6ada.aip2.isambard",
+    "columns": [
+      "JobID",
+      "JobName",
+      "State",
+      "ExitCode",
+      "Elapsed",
+      "NodeList"
+    ],
+    "jobs": [
+      [
+        "9572431",
+        "duplex-w21-verify-targets",
+        "COMPLETED",
+        "0:0",
+        "00:05:21",
+        "nid010236"
+      ],
+      [
+        "9572745",
+        "duplex-w21-base0",
+        "COMPLETED",
+        "0:0",
+        "00:06:07",
+        "nid010151"
+      ],
+      [
+        "9572746",
+        "duplex-w21-base1",
+        "COMPLETED",
+        "0:0",
+        "00:05:53",
+        "nid010159"
+      ],
+      [
+        "9573137",
+        "duplex-w21-train-b",
+        "COMPLETED",
+        "0:0",
+        "00:37:03",
+        "nid010114"
+      ],
+      [
+        "9574009",
+        "duplex-w21-sft0050",
+        "FAILED",
+        "1:0",
+        "00:04:31",
+        "nid010535"
+      ],
+      [
+        "9574141",
+        "duplex-w21-sft0100",
+        "COMPLETED",
+        "0:0",
+        "00:05:59",
+        "nid010012"
+      ],
+      [
+        "9574548",
+        "duplex-w21-sft0150",
+        "COMPLETED",
+        "0:0",
+        "00:06:11",
+        "nid011177"
+      ],
+      [
+        "9574698",
+        "duplex-w21-sft0200",
+        "COMPLETED",
+        "0:0",
+        "00:06:23",
+        "nid011308"
+      ],
+      [
+        "9574887",
+        "duplex-w21-sft0250",
+        "COMPLETED",
+        "0:0",
+        "00:06:02",
+        "nid011180"
+      ],
+      [
+        "9575007",
+        "duplex-w21-sft0050r",
+        "COMPLETED",
+        "0:0",
+        "00:06:17",
+        "nid011173"
+      ],
+      [
+        "9575010",
+        "duplex-w21-sft0300",
+        "COMPLETED",
+        "0:0",
+        "00:05:56",
+        "nid010226"
+      ],
+      [
+        "9575244",
+        "duplex-w21-sft0350",
+        "COMPLETED",
+        "0:0",
+        "00:06:00",
+        "nid010089"
+      ],
+      [
+        "9575388",
+        "duplex-w21-sft0400",
+        "COMPLETED",
+        "0:0",
+        "00:06:14",
+        "nid010316"
+      ],
+      [
+        "9575416",
+        "duplex-w21-sft0450",
+        "COMPLETED",
+        "0:0",
+        "00:06:07",
+        "nid010446"
+      ],
+      [
+        "9575495",
+        "duplex-w21-sft0500",
+        "COMPLETED",
+        "0:0",
+        "00:06:09",
+        "nid010213"
+      ],
+      [
+        "9575542",
+        "duplex-w21-sft0550",
+        "COMPLETED",
+        "0:0",
+        "00:05:59",
+        "nid010183"
+      ],
+      [
+        "9575643",
+        "duplex-w21-sft0600",
+        "COMPLETED",
+        "0:0",
+        "00:06:14",
+        "nid010486"
+      ],
+      [
+        "9575821",
+        "duplex-w21-grpo",
+        "COMPLETED",
+        "0:0",
+        "00:09:39",
+        "nid010361"
+      ],
+      [
+        "9576117",
+        "duplex-w21-grpo0040",
+        "COMPLETED",
+        "0:0",
+        "00:06:19",
+        "nid010434"
+      ],
+      [
+        "9576162",
+        "duplex-w21-grpo0080",
+        "COMPLETED",
+        "0:0",
+        "00:06:01",
+        "nid010373"
+      ],
+      [
+        "9576402",
+        "duplex-w21-grpo0120",
+        "COMPLETED",
+        "0:0",
+        "00:06:08",
+        "nid010232"
+      ],
+      [
+        "9576861",
+        "duplex-w21-fuse-b",
+        "COMPLETED",
+        "0:0",
+        "00:00:25",
+        "nid010584"
+      ],
+      [
+        "9576862",
+        "duplex-w21-ws1",
+        "COMPLETED",
+        "0:0",
+        "00:16:48",
+        "nid010614"
+      ],
+      [
+        "9576863",
+        "duplex-w21-gate0",
+        "COMPLETED",
+        "0:0",
+        "00:06:02",
+        "nid010601"
+      ],
+      [
+        "9576864",
+        "duplex-w21-gate1",
+        "COMPLETED",
+        "0:0",
+        "00:06:35",
+        "nid010610"
+      ],
+      [
+        "9576865",
+        "duplex-w21-gate2",
+        "COMPLETED",
+        "0:0",
+        "00:07:04",
+        "nid010629"
+      ],
+      [
+        "9576866",
+        "duplex-w21-gate3",
+        "COMPLETED",
+        "0:0",
+        "00:10:39",
+        "nid010631"
+      ],
+      [
+        "9576867",
+        "duplex-w21-gate4",
+        "COMPLETED",
+        "0:0",
+        "00:05:34",
+        "nid010638"
+      ],
+      [
+        "9576870",
+        "duplex-w21-ws2-graph",
+        "COMPLETED",
+        "0:0",
+        "00:16:13",
+        "nid011151"
+      ],
+      [
+        "9576871",
+        "duplex-w21-pack",
+        "COMPLETED",
+        "0:0",
+        "00:01:39",
+        "nid010584"
+      ],
+      [
+        "9577342",
+        "duplex-w21-parity034",
+        "COMPLETED",
+        "0:0",
+        "00:03:11",
+        "nid010300"
+      ],
+      [
+        "9577602",
+        "duplex-w21-score",
+        "COMPLETED",
+        "0:0",
+        "00:00:26",
+        "nid010261"
+      ],
+      [
+        "9578117",
+        "duplex-w21-wake2",
+        "COMPLETED",
+        "0:0",
+        "00:08:01",
+        "nid011042"
+      ],
+      [
+        "9578201",
+        "duplex-w21-wake1",
+        "COMPLETED",
+        "0:0",
+        "00:08:50",
+        "nid010554"
+      ]
+    ],
+    "supplemental_checks": {
+      "identical_turn_hashes": 96,
+      "live_wake_audio_counts": [
+        20,
+        1
+      ],
+      "paired_live_release_audio": 1,
+      "additional_offline_answer_renders": 4,
+      "offline_renders_in_panel": 0,
+      "native_correct_keys": [
+        [
+          "hard0",
+          "hard3",
+          "hard4",
+          "hard5",
+          "hard6"
+        ],
+        [
+          "hard1",
+          "hard3",
+          "hard6",
+          "hard7"
+        ]
+      ],
+      "wire_sha256": "c36a0f28ac0be3b924221b8d4dfb14f98709ca9c29336a443b6cd65ec70a5afc",
+      "fresh_trials": [
+        40,
+        40
+      ],
+      "sha_silero": "e1122837f4154c511485fe0b9c64455f7b929c96fbb8d79fbdb336383ebd3720",
+      "vllm": {
+        "environment": {
+          "vllm": {
+            "version": "0.34.0",
+            "sha256": "7d96231fc141ad4b3a441292b77362b285b335ca7d1b0e2ab441d4ebde82f405"
+          },
+          "torch": {
+            "version": "2.14.0",
+            "sha256": "ada340e62591d06a2bcc2d68170f20f45f0b0665d372dc510a8ed7eb3b1d609a"
+          },
+          "torchvision": {
+            "version": "0.29.0",
+            "sha256": "b7a736eaa6b2e22476c95ceb62986d195f3e600cdd7d196d7329aa2dfc951994"
+          },
+          "flashinfer-python": {
+            "version": "0.7.3",
+            "sha256": "548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40"
+          },
+          "tokenspeed-mla": {
+            "version": "2.0.3",
+            "sha256": "576ce91e861598347f09c429fe41269863d351bf3de8410a845dae39fa172e4a"
+          },
+          "humming-kernels": {
+            "version": "0.1.19",
+            "sha256": "13038de14ed2910bcb46f0147d9935c6cac835045e07b3f38c2137d76b77bc4c"
+          },
+          "opentelemetry-api": {
+            "version": "1.45.1",
+            "sha256": "b31553efa588ae44bc306f863c785c5333a9ecc091248c6ee68b4b6c87fdedfb"
+          },
+          "opentelemetry-sdk": {
+            "version": "1.45.1",
+            "sha256": "c604c11dc429810812348989115fa44bd558772a3d7442afc43d024f2c250ca4"
+          },
+          "opentelemetry-semantic-conventions": {
+            "version": "0.66b1",
+            "sha256": "d4cddeb4315490b35213f55e2bdc9ac54bb1e4d318927475bed62b35545e581b"
+          },
+          "triton": {
+            "version": "3.8.0",
+            "sha256": "a9c404c69ed4a39e8ec632eaf6b9fe058a060bf98979c177f6ef666f06bb8d50"
+          },
+          "huggingface_hub": {
+            "version": "2.8.0",
+            "sha256": "e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6"
+          },
+          "orjson": {
+            "version": "3.13.0",
+            "sha256": "ae1d895cf7bbfd50ef34bb63bb727b14514f259f3e3f8dd010783bd38e864c6e"
+          },
+          "mistral_common": {
+            "version": "1.13.1",
+            "sha256": "98b4d0755b8d90bf4691fa8f1b70cb3b4a8cd4dc1653c4ed08ef3d1c7d2c29af"
+          },
+          "filelock": {
+            "version": "4.6.2",
+            "sha256": "115d34506566898db8d5ff1e2a09a7a5714442ba3e85c9865bd8fa77d7ce3a05"
+          },
+          "certifi": {
+            "version": "2026.11.20",
+            "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+          }
+        },
+        "graphs": {
+          "9576870": {
+            "version": "0.32.0",
+            "captured": true,
+            "prompt_embeds": true,
+            "omni_plugin_warning": false,
+            "log_sha256": "4435dcc06d24258fc6230ceafef37d3687e53800db97a6ea2ec0f3a7d2d19f0a"
+          },
+          "9577342": {
+            "version": "0.34.0",
+            "captured": true,
+            "prompt_embeds": true,
+            "omni_plugin_warning": true,
+            "log_sha256": "7e49f5f3a691ab043ceafba067cf4370540177e77cac9d178c01ce25ffdaf95d"
+          }
+        },
+        "torch_fallback": true
+      },
+      "dataset_recheck": {
+        "train": "4c164b31ec27a7b270f4bafb7edc80880bd5a70e0280b25146cb235d94142ce2",
+        "replay": "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55"
+      },
+      "frozen_reference_hash": "97c1e19938182830e2cab72cc8c4e5bf9357d08a8b8491b681c9d11f83fbc648"
+    },
+    "local_code_sha256": {
+      "duplex_v2/track_b_train.py": "f13d755bc892cddcf98160c84f4a39dff6deee53bea4cfbabb4c2fb64e2da8e1",
+      "duplex_v2/test_phase2_and_audio_native.py": "a0c6125d5b25ce6b71e542e3e77eac5f10769c4ba09313e0bfdaa9e78da4e015"
+    },
+    "remote_locks": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "verified_remote_checks": 6,
+    "assignment_key_sha256": "0b412d0eeb50ebcac0d7e9ee298543b666e4ba0e663636a29f438697bf51c494",
+    "sealed_notes_sha256": "8e5ea7a71f772bef49d2416d25eb51dcb8aef40a4d8218511d7f90a0f8f46910",
+    "candidate": {
+      "step": 120,
+      "eligible": false,
+      "standalone": 0.9583333333333334,
+      "silence": 0.8333333333333334,
+      "wake": 0.5,
+      "delegate": 0.875,
+      "action": 0.8958333333333334,
+      "answer": 0.6956521739130435,
+      "score": 0.5929951690821257,
+      "ce": 0.6862375862159146,
+      "phase": "grpo",
+      "numeric": 0.1875,
+      "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2"
+    }
+  },
+  "gcs": {
+    "prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/",
+    "mode": "gcloud storage cp --no-clobber, streamed storage cat byte counts and SHA-256 compared to Isambard sources",
+    "count": 183,
+    "bytes": 2839573301,
+    "groups": {
+      "code": [
+        58,
+        472236
+      ],
+      "data": [
+        11,
+        3410249
+      ],
+      "fusion": [
+        9,
+        565384694
+      ],
+      "gates": [
+        20,
+        107933449
+      ],
+      "grpo": [
+        11,
+        538375258
+      ],
+      "live": [
+        39,
+        8953307
+      ],
+      "parity": [
+        5,
+        42149
+      ],
+      "sft": [
+        30,
+        1615001959
+      ]
+    },
+    "objects": [
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21arm1.py",
+        "object": "wave21-runtime/21arm1.py",
+        "sha256": "86062d9cef877ba5ca9e3c5ace45d3d32d6afed5f58fb69aa3aaa3cc55a9fd75",
+        "bytes": 11949
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21arm2.py",
+        "object": "wave21-runtime/21arm2.py",
+        "sha256": "a12d0fdf91424107d9ab9753b9caccaa519a7fb6a18a0e237f929a3c3ceb315a",
+        "bytes": 12019
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21worker1.py",
+        "object": "wave21-runtime/21worker1.py",
+        "sha256": "256551ad6dcfef81e1fd575c4b50814f74e245565c8016d5216ac4855f566810",
+        "bytes": 3062
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21worker2.py",
+        "object": "wave21-runtime/21worker2.py",
+        "sha256": "f65a28595f50ff1997f3958109462e7919ef9e0015489ced58716344bef004a5",
+        "bytes": 3062
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/base21.py",
+        "object": "wave21-runtime/base21.py",
+        "sha256": "4a5f5518897dd6fa9b09df2255841902378fe750ff597a5317c34d5113224331",
+        "bytes": 252
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/blind21.py",
+        "object": "wave21-runtime/blind21.py",
+        "sha256": "fe97daa9ff8f18c4a60b7b92ae8c0949372b7cd98803f51963e0bfad2a57b15f",
+        "bytes": 1801
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/build22.py",
+        "object": "wave21-runtime/build22.py",
+        "sha256": "bec703afdd6c49fec61a515fdf89c7f2e09991eecc1763c5201078234d2e5f79",
+        "bytes": 8768
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/build22b.py",
+        "object": "wave21-runtime/build22b.py",
+        "sha256": "eb95f39148531dcad2b3b911ee97c61b58f332e1bd9629c1c4f94f4e1d164c86",
+        "bytes": 8902
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/build22c.py",
+        "object": "wave21-runtime/build22c.py",
+        "sha256": "f6c3b5a0b8e1f5766f6fa7524e6e410b478c90a9f165153f20f2e3bc3d84b65b",
+        "bytes": 8849
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/compare034.py",
+        "object": "wave21-runtime/compare034.py",
+        "sha256": "a2ed704ef6360d41a75b5ab7acc312dbd00eb02d2b5ed91ef3b75e5dc8d86718",
+        "bytes": 1524
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/compare21.py",
+        "object": "wave21-runtime/compare21.py",
+        "sha256": "1cef6391bc6cfe308a256eea432a865759599e591da879d070ffd7623d5f9e60",
+        "bytes": 1517
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/dual21.py",
+        "object": "wave21-runtime/dual21.py",
+        "sha256": "7d64b119b4e7518cf8b513ac36b668c20f7ea912d1d1c3cf0830d3b4a94f33bc",
+        "bytes": 1022
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/external21.py",
+        "object": "wave21-runtime/external21.py",
+        "sha256": "829adf1ca867cd0fbdf03450595836210eaa8a68c90956eea5b38f35092a6ea4",
+        "bytes": 3073
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/filters21.py",
+        "object": "wave21-runtime/filters21.py",
+        "sha256": "a6d61118014546c8bf662169a2cc3620fdf4abf08faa827bba3f7f3a66e45e38",
+        "bytes": 3217
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/final_inventory21.py",
+        "object": "wave21-runtime/final_inventory21.py",
+        "sha256": "11ad71f39a6b7e6a12c827f157745ac5027faa49cef6a5557368bb07090a9fe4",
+        "bytes": 2103
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/fuse21.py",
+        "object": "wave21-runtime/fuse21.py",
+        "sha256": "87ef42b8134e20645bd0010cb37b4eb6106846fa6a9f75fd53623c6321afdc20",
+        "bytes": 2374
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/graph034.py",
+        "object": "wave21-runtime/graph034.py",
+        "sha256": "215a59fd4e26f400d5bbcf295a85af1071987610ca59da52743d54010c329f0c",
+        "bytes": 1627
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/graph21.py",
+        "object": "wave21-runtime/graph21.py",
+        "sha256": "88c90fdf3622c9727e1ecd17da36c92962e60a0e7033b728b2db1e4541492b07",
+        "bytes": 1629
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/held21.py",
+        "object": "wave21-runtime/held21.py",
+        "sha256": "8403a3b654d5875f4fea899006dd7a4e6c710719b8469859976919677dec5080",
+        "bytes": 1385
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/inventory21.py",
+        "object": "wave21-runtime/inventory21.py",
+        "sha256": "24de6c8e740e5e47dbbb420cd4d6ca2ca6ceb155176e6a955bca8806de800fbc",
+        "bytes": 1975
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/metrics21.py",
+        "object": "wave21-runtime/metrics21.py",
+        "sha256": "d01a5c25974de3c3ad15801fea95a337303aeaf2462d7e2a4248105a97c6dad6",
+        "bytes": 3741
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/pack21.py",
+        "object": "wave21-runtime/pack21.py",
+        "sha256": "1c93bf1e3e927d1910c7f2803541c7e7b71ce95e7bb38f332b8fdf5caafe4d61",
+        "bytes": 1687
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/panel21.py",
+        "object": "wave21-runtime/panel21.py",
+        "sha256": "84fe1c59bdf6d44b653a69cf2085f16b603209019ca437efb48bc92b27419a65",
+        "bytes": 2010
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/proof21.py",
+        "object": "wave21-runtime/proof21.py",
+        "sha256": "bc22f9fa94bcdc835c70098d0e68d99cf45cfb78e37966223744790ee88d444e",
+        "bytes": 1078
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/rank21.py",
+        "object": "wave21-runtime/rank21.py",
+        "sha256": "4b0f557dbaaf01b09a38c7f7a0243783c760994651b698b6532145d97b8cab27",
+        "bytes": 2156
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/replay21.py",
+        "object": "wave21-runtime/replay21.py",
+        "sha256": "3868e617ea2171538b3e241f0c4f5642eb7e153c6ba45b83e041ff89e1f8bfb4",
+        "bytes": 4608
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/score21.py",
+        "object": "wave21-runtime/score21.py",
+        "sha256": "feec1986342c0a4ddb5204f25bb024de2d77e2cf77bb95c6d15ee290be12f043",
+        "bytes": 6160
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/strict21.py",
+        "object": "wave21-runtime/strict21.py",
+        "sha256": "e44955b90e0a1d6e45933ae5bac6949db11da79172a168a346054dbb199566b8",
+        "bytes": 3062
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/teacher21.py",
+        "object": "wave21-runtime/teacher21.py",
+        "sha256": "1e94b610d2cd2b22935e124ab1c984b4436ec6175f5e8d79b2e8b6eb82abd322",
+        "bytes": 1291
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/unblind21.py",
+        "object": "wave21-runtime/unblind21.py",
+        "sha256": "345fc6989af977388a00e00e51e6bf8855168fcf3117be34535a64d70fce9d1b",
+        "bytes": 1114
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake21_1.py",
+        "object": "wave21-runtime/wake21_1.py",
+        "sha256": "313e2833163cfe22b62cae2f5e05a0fadffd9faef4859a77411742bbd68629cf",
+        "bytes": 11316
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake21_2.py",
+        "object": "wave21-runtime/wake21_2.py",
+        "sha256": "6678eb4621091834823b893422d8861b9487af45e7b537042102dd11f1e40fee",
+        "bytes": 11386
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake21a_1.py",
+        "object": "wave21-runtime/wake21a_1.py",
+        "sha256": "39fe1b599c79c9acbe6de894054ae9f36037a828d05ab9580fc3e068baf7ed09",
+        "bytes": 12249
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wire21.py",
+        "object": "wave21-runtime/wire21.py",
+        "sha256": "653e4be3900e34a41039a8de2725720b6485d22074975cf4d955a02ae0c10245",
+        "bytes": 1142
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21arm1.slurm",
+        "object": "wave21-runtime/21arm1.slurm",
+        "sha256": "74a86f13eb3b03d36901e56d17691f81d8074f2a330509f9a43710a1ed307a00",
+        "bytes": 4346
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21arm2.slurm",
+        "object": "wave21-runtime/21arm2.slurm",
+        "sha256": "7ab8a74df375e28b478e40bd8d0c0002b252df990831d2bef960bad3a8efbd4d",
+        "bytes": 4335
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21check0.slurm",
+        "object": "wave21-runtime/21check0.slurm",
+        "sha256": "7b708c4483660bb202a99c3a46caf3c4fb37fb7747eff5c58563ef71d4d16cb4",
+        "bytes": 2365
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21check1.slurm",
+        "object": "wave21-runtime/21check1.slurm",
+        "sha256": "cf87c231ffb8de37b1dbeebce4c810e9b49ae241db09e030e01347eaf33cc736",
+        "bytes": 2382
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21check2.slurm",
+        "object": "wave21-runtime/21check2.slurm",
+        "sha256": "4b754ea306673ca5fde38793874cf814496b67819922a00011dd7574fe014e32",
+        "bytes": 2259
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21check4.slurm",
+        "object": "wave21-runtime/21check4.slurm",
+        "sha256": "4a700a63fc0922e6b3f27c11c0165d41665464d9352211d71b320b94c6f1a8ef",
+        "bytes": 2544
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21fuse.slurm",
+        "object": "wave21-runtime/21fuse.slurm",
+        "sha256": "3be02ad670556e1224a2bc253b90b76e8d382a870331b6bdf404815b1d768604",
+        "bytes": 1060
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21held.slurm",
+        "object": "wave21-runtime/21held.slurm",
+        "sha256": "d7bd4f1db6892d4d0c5ff9e7c50bf1290e55ef9da38e20c933e348542a0ad2aa",
+        "bytes": 2284
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/21score.slurm",
+        "object": "wave21-runtime/21score.slurm",
+        "sha256": "196c61c5c3624a23f0076dfc18fcb5491449800f77f4ba029f4956c91cee2967",
+        "bytes": 1069
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/grpo.slurm",
+        "object": "wave21-runtime/grpo.slurm",
+        "sha256": "200960a8486835a097fa563b8334d5a0127a3c617c67a98a3cd40d43aacfc10b",
+        "bytes": 2828
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/pack21.slurm",
+        "object": "wave21-runtime/pack21.slurm",
+        "sha256": "48a65d9ff450650a3a46a4bafbdcec64e3b4ba47d0703c0c8471fd775b501e7a",
+        "bytes": 2002
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/parity034.slurm",
+        "object": "wave21-runtime/parity034.slurm",
+        "sha256": "d8d298ad418641161729c07fa4b7b25f9d76d34a028a5bdb9d6c991077d4be91",
+        "bytes": 3123
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/ref0.slurm",
+        "object": "wave21-runtime/ref0.slurm",
+        "sha256": "81bf905e1e32ba0c60a1a3fc9c2d0e1a6457bfd4c9d9d8c6c0d1440657e25908",
+        "bytes": 2536
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/ref1.slurm",
+        "object": "wave21-runtime/ref1.slurm",
+        "sha256": "c0d2489acf3169bea557e4db8640d9d0981b3afd5815531013b9a6a0cc643e69",
+        "bytes": 2681
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/sft.slurm",
+        "object": "wave21-runtime/sft.slurm",
+        "sha256": "e9b20b63451c55456deab9940f6bb081089ad8d31fb2252ffc77c883f793c57b",
+        "bytes": 3075
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/strict.slurm",
+        "object": "wave21-runtime/strict.slurm",
+        "sha256": "5459e2801644b4097a946b7de0832b15bb4a593e01c5dea3de0afbb91e34a4e0",
+        "bytes": 1123
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/teacher21.slurm",
+        "object": "wave21-runtime/teacher21.slurm",
+        "sha256": "16c11d53862feca5299fbfc9a7d4ee8711d6780c49e5814db81c3df3870986ee",
+        "bytes": 2016
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/validation.slurm",
+        "object": "wave21-runtime/validation.slurm",
+        "sha256": "01e2558d1e25711c747f789682197dd4da1c9080dda9edd1fc30f7d5afc02079",
+        "bytes": 1125
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake1.slurm",
+        "object": "wave21-runtime/wake1.slurm",
+        "sha256": "d12d7ca2bc0a9320f5ac75b631556c4aa4c2642fa049b378eb520e441a9d15d3",
+        "bytes": 4350
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake1a.slurm",
+        "object": "wave21-runtime/wake1a.slurm",
+        "sha256": "d34e9abc518340005ce36acf9e61cc5091fe4040d072cfa32dfcd5382cb82057",
+        "bytes": 4351
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/wake2.slurm",
+        "object": "wave21-runtime/wake2.slurm",
+        "sha256": "d5f208df281434828e68b84fa8193a48e496e64a4b9791ce14600575415c715a",
+        "bytes": 4257
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/omni17.yaml",
+        "object": "wave21-runtime/omni17.yaml",
+        "sha256": "b138c020e71fbbc4516eeeef96dbf12c70bd9f24f1b045a8dea410726a0e9f0f",
+        "bytes": 7368
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/duplex_v2/track_b_train.py",
+        "object": "wave21-runtime/track_b_train.py",
+        "sha256": "f13d755bc892cddcf98160c84f4a39dff6deee53bea4cfbabb4c2fb64e2da8e1",
+        "bytes": 174490
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w21_runtime/duplex_v2/test_phase2_and_audio_native.py",
+        "object": "wave21-runtime/test_phase2_and_audio_native.py",
+        "sha256": "a0c6125d5b25ce6b71e542e3e77eac5f10769c4ba09313e0bfdaa9e78da4e015",
+        "bytes": 91157
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/decontamination_receipt.json",
+        "object": "wave21-v22/decontamination_receipt.json",
+        "sha256": "fdf2dc11ea340fbceaf2a8cf85dbb3e7f8148627e7d691cc46bb08f997914c95",
+        "bytes": 1621
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/delegation_audit.json",
+        "object": "wave21-v22/delegation_audit.json",
+        "sha256": "c36e57f2e593364d37369c202a6283ed67a75f99731ff5eacc6830334056e4c2",
+        "bytes": 35489
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/manifest_replay_v22.json",
+        "object": "wave21-v22/manifest_replay_v22.json",
+        "sha256": "3334d20655579f88347a328e2622b397a0263962d5b9fac0b0f5338b20e7832e",
+        "bytes": 364
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/manifest_train_v22.json",
+        "object": "wave21-v22/manifest_train_v22.json",
+        "sha256": "fd2cc379a01226672dcaa65c9ecdcd856e06c7e31e921cac823b471fea104004",
+        "bytes": 365
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/teacher_verification.json",
+        "object": "wave21-v22/teacher_verification.json",
+        "sha256": "a969788f6beb036fbb02683b4a1e9c0884216946692fec4bd02e2504d1df90d6",
+        "bytes": 26412
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/track_b_replay_v22.jsonl",
+        "object": "wave21-v22/track_b_replay_v22.jsonl",
+        "sha256": "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55",
+        "bytes": 952112
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v22/track_b_train_v22.jsonl",
+        "object": "wave21-v22/track_b_train_v22.jsonl",
+        "sha256": "4c164b31ec27a7b270f4bafb7edc80880bd5a70e0280b25146cb235d94142ce2",
+        "bytes": 2286575
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl",
+        "object": "wave21-v22/track_b_validation_v20.jsonl",
+        "sha256": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+        "bytes": 63315
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/manifest_validation_v20.json",
+        "object": "wave21-v22/manifest_validation_v20.json",
+        "sha256": "b1be33c0af62f26631b57d807e877d17a3b96b1d352767933eb3fad22db6e8d1",
+        "bytes": 366
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/ref0/spoken_qa_eval_receipt.json",
+        "object": "wave21-reference/0/spoken_qa_eval_receipt.json",
+        "sha256": "270d98ed4420cda7c37934e4824dae43cdc6d6cf9a61c523452ab10abac81a4b",
+        "bytes": 21959
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/ref1/spoken_qa_eval_receipt.json",
+        "object": "wave21-reference/1/spoken_qa_eval_receipt.json",
+        "sha256": "e7a965d43a8ac72473252346d799ce542e79b5b5668b52e08cdfdfb66acd557f",
+        "bytes": 21671
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/chat_template.jinja",
+        "object": "wave21-s2v19/fusion/chat_template.jinja",
+        "sha256": "1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248",
+        "bytes": 7816
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/config.json",
+        "object": "wave21-s2v19/fusion/config.json",
+        "sha256": "d6bb8ccba33a28a151f2d7aa87bda830b482e43337d627e8c2bcb2a1f39d0d2e",
+        "bytes": 1977
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/export-receipt.json",
+        "object": "wave21-s2v19/fusion/export-receipt.json",
+        "sha256": "f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819",
+        "bytes": 20525
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/fused_bf16_changes.safetensors",
+        "object": "wave21-s2v19/fusion/fused_bf16_changes.safetensors",
+        "sha256": "17d7a6c820c4219d3f1881658d1815d747ca57f377f0124e3bf5ab40fd5f340c",
+        "bytes": 545297064
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/generation_config.json",
+        "object": "wave21-s2v19/fusion/generation_config.json",
+        "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+        "bytes": 202
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/model.safetensors.index.json",
+        "object": "wave21-s2v19/fusion/model.safetensors.index.json",
+        "sha256": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "bytes": 56510
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/restore.json",
+        "object": "wave21-s2v19/fusion/restore.json",
+        "sha256": "c93ff21f607e7cd4f5b1b0b7f89cf7756f32f1786ff1cbe2dfe039463e620e01",
+        "bytes": 7882
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/tokenizer.json",
+        "object": "wave21-s2v19/fusion/tokenizer.json",
+        "sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "bytes": 19990205
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/fusion/tokenizer_config.json",
+        "object": "wave21-s2v19/fusion/tokenizer_config.json",
+        "sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "bytes": 2513
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/best_stage2_duplex_lora.pt",
+        "object": "wave21-s2v19/best_stage2_duplex_lora.pt",
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/selection.json",
+        "object": "wave21-s2v19/selection.json",
+        "sha256": "7c3cf6efc8e470e8afa460b735013add45b25d90663b858f18478ecdce02032c",
+        "bytes": 1418
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/fused_2.json",
+        "object": "wave21-s2v19/fused_2.json",
+        "sha256": "73bf3554c89b4ea2a4ab9d0c13099511d47d2b65be9641868aae4b74503d5182",
+        "bytes": 740
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/parity_receipt.json",
+        "object": "wave21-s2v19/parity_receipt.json",
+        "sha256": "70ebb3e67cfd84df6984b4d67a83f2daa0ab4d1770e66627df5dcb4ce63627eb",
+        "bytes": 21321
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/grounding_screen_receipt.json",
+        "object": "wave21-gates/grounding_screen_receipt.json",
+        "sha256": "334de0f6e927b79355b2ef870b5019e784fc76e67ea85f32b0e20dac0156d99b",
+        "bytes": 16778
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/latency.json",
+        "object": "wave21-gates/latency.json",
+        "sha256": "74ae956794687f9ac40be6fe43743781bc604b89bc40f2ad05234bebe6cefaa3",
+        "bytes": 2274
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_ami4_receipt.json",
+        "object": "wave21-gates/s2v19_ami4_receipt.json",
+        "sha256": "af4160f76d865cb2dd8a6f7304ea6267d4caf32444e45d690f4d3726a0c62e64",
+        "bytes": 20150
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_ami_receipt.json",
+        "object": "wave21-gates/s2v19_ami_receipt.json",
+        "sha256": "1407b7709aeb5c9d342445a1a65abed9868f0d0c7bc7a733b4166625907bfb0c",
+        "bytes": 14200
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_multiturn_receipt.json",
+        "object": "wave21-gates/s2v19_multiturn_receipt.json",
+        "sha256": "ad176bc5ac4f783414addabc99eaf043b84a0f2e27ad73382a9ed3ce07380013",
+        "bytes": 11258
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_noise_receipt.json",
+        "object": "wave21-gates/s2v19_noise_receipt.json",
+        "sha256": "f84fb7c441f7ac328b2f841f23d7ef6c0c5dc4714ed202034780d421d05493b9",
+        "bytes": 14629
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_trimmed_receipt.json",
+        "object": "wave21-gates/s2v19_trimmed_receipt.json",
+        "sha256": "bf4daa3fea4e3acfa89988c3d94baa8c78b29ab6d769d0c42f628977ae3642d1",
+        "bytes": 8725
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_v12_silence_receipt.json",
+        "object": "wave21-gates/s2v19_v12_silence_receipt.json",
+        "sha256": "c7f3930fdef46567a7a5b91ec2e0444687a1768e7cccb93bf05d21f83e8d1081",
+        "bytes": 13280
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_v12_wait_receipt.json",
+        "object": "wave21-gates/s2v19_v12_wait_receipt.json",
+        "sha256": "551153f4712d941ce66f77e3a447f3f4b7a329140cbfad2886ff5cb649e60f64",
+        "bytes": 28204
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/s2v19_v13_silence_receipt.json",
+        "object": "wave21-gates/s2v19_v13_silence_receipt.json",
+        "sha256": "dc1f04eb7f9eb9027d162e9ab3199d6493a14e083e186b8383220d65deefc261",
+        "bytes": 13269
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/spoken_qa_eval_receipt.json",
+        "object": "wave21-gates/spoken_qa_eval_receipt.json",
+        "sha256": "b3d4ef8bf3ffbd444181fed6cad922ca5af77a3f8d929bbfaf2dfd5af02c4cf8",
+        "bytes": 21826
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/promotion.json",
+        "object": "wave21-gates/promotion.json",
+        "sha256": "497147d61d298b7454fb49308a4481194440902dca00e2ab1f12a6055f2222ed",
+        "bytes": 2856
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/trackB19_scored.json",
+        "object": "wave21-gates/trackB19_scored.json",
+        "sha256": "12e418e3dc0d0102d5335c855e042b27934a52eaa52affdede4afea35e4223b8",
+        "bytes": 44301
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/trackB19.json",
+        "object": "wave21-gates/trackB19.json",
+        "sha256": "36b10632f3e7fc6c8ec2d5acfd305fca07a0d48396e9564dd6b0941c33053e24",
+        "bytes": 35642
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/conversational_action_diagnostic.json",
+        "object": "wave21-gates/conversational_action_diagnostic.json",
+        "sha256": "e47292e56770fc8a4222590276d28e0a1fa2032ca38aba0e68fb827e2379af55",
+        "bytes": 12945
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-19/diagnostic/grounding_screen_receipt.json",
+        "object": "wave21-gates/conversational/grounding_screen_receipt.json",
+        "sha256": "cb37e939af72f11d10a59d7215e8e0081572ea6c41db08b702d2b37edddb7b16",
+        "bytes": 12476
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/best_stage2_selected.pt",
+        "object": "wave21-s2v19/grpo/best_stage2_selected.pt",
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/candidate_0040.pt",
+        "object": "wave21-s2v19/grpo/candidate_0040.pt",
+        "sha256": "5160a9971a2a4b7717f3428ce814dc97449af09118ec844f23ed9caa359e76bc",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/candidate_0080.pt",
+        "object": "wave21-s2v19/grpo/candidate_0080.pt",
+        "sha256": "956725f033071225de98ef44b3a479d76b383c46b9cb6f036088646532bd0fad",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/candidate_0120.pt",
+        "object": "wave21-s2v19/grpo/candidate_0120.pt",
+        "sha256": "da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/stage2_duplex_grpo.pt",
+        "object": "wave21-s2v19/grpo/stage2_duplex_grpo.pt",
+        "sha256": "a97ff4bb0a5fbac9829deacc8228349d838e47fb0e95c0a75699fba8262f493e",
+        "bytes": 107637525
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/bridge_verification.json",
+        "object": "wave21-s2v19/grpo/bridge_verification.json",
+        "sha256": "d6538c46c850339a29eb4e208a5a2a24a22401ffb0eb72749c683d99094e3c49",
+        "bytes": 574
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/selection.json",
+        "object": "wave21-s2v19/grpo/selection.json",
+        "sha256": "51c3d4177ff9d25ca5962543f42624f1a2b5044bdb350f5adc1835c7b351e38b",
+        "bytes": 2110
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/stage2_duplex_grpo_receipt.json",
+        "object": "wave21-s2v19/grpo/stage2_duplex_grpo_receipt.json",
+        "sha256": "8e3bcf83817f2c2298aecb5462b1d60aec4585deb15776fe4e4fec3a68f4c73d",
+        "bytes": 80486
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/validation_0040.json",
+        "object": "wave21-s2v19/grpo/validation_0040.json",
+        "sha256": "fac71f550cd00c0972af5d23f54d1fe873d3a672d5db9a47a57fc6b46777a45f",
+        "bytes": 35108
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/validation_0080.json",
+        "object": "wave21-s2v19/grpo/validation_0080.json",
+        "sha256": "ccb9d4a0296016c6d39d0aa2eb0cf6046cf1754750680ae8ad37648decf62459",
+        "bytes": 35517
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/grpo/validation_0120.json",
+        "object": "wave21-s2v19/grpo/validation_0120.json",
+        "sha256": "ccd5fe5d4861b892f3edab3b2fb6619d9f15f0a59b2e2b6305384befb2c400be",
+        "bytes": 35310
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/arm1_9576862.json",
+        "object": "wave21-ws/arm1_9576862.json",
+        "sha256": "6e736f92889c316e38265bdc253251a545ed4aeab262c000c5de6fa57915e39e",
+        "bytes": 82330
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/arm1_scored.json",
+        "object": "wave21-ws/arm1_scored.json",
+        "sha256": "5873d10be0d0c7effe872c3b3f1d16088cff39489dc8677cfbec7fcfb7fb2c7d",
+        "bytes": 90109
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/arm2_9576870.json",
+        "object": "wave21-ws/arm2_9576870.json",
+        "sha256": "84e7d23cb439f465507ec61093eb1c49cb7844a3ba8db671e12cde911b71e2d7",
+        "bytes": 80047
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/arm2_scored.json",
+        "object": "wave21-ws/arm2_scored.json",
+        "sha256": "8db2210bfaf11f2a7d25b19394668ac5d07742a7ffa4a4e3dada12083df67aa0",
+        "bytes": 87744
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/wake_arm1_9576862.json",
+        "object": "wave21-ws/wake_arm1_9576862.json",
+        "sha256": "988dca8355b9ae0ece2ef767752ce76777cc7febe86d6797066942ff04f9088f",
+        "bytes": 63302
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/wake_arm1_9578201.json",
+        "object": "wave21-ws/wake_arm1_9578201.json",
+        "sha256": "5d1be71d29f5be758bc33248d9ef77b038aa0c462b24fd1b6d5cb621a0ff1f25",
+        "bytes": 63454
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/wake_arm2_9576870.json",
+        "object": "wave21-ws/wake_arm2_9576870.json",
+        "sha256": "46f73bc2aedbb59511e269ecfeacc6ed53d2b9ea40025fdc22f7dadeba6abf44",
+        "bytes": 48446
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/wake_arm2_9578117.json",
+        "object": "wave21-ws/wake_arm2_9578117.json",
+        "sha256": "bf208fa7fc0d0936bc62f5c7a591319ff780741f2392b5dd1c49a45906773259",
+        "bytes": 51998
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/summary.json",
+        "object": "wave21-ws/summary.json",
+        "sha256": "218de501d36ad5569b6f02ad0e598e639a6a6964b8f87da10672bbcbaa0f3e42",
+        "bytes": 24174
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/wire21.json",
+        "object": "wave21-ws/wire21.json",
+        "sha256": "d501611ad36e52a3fa2845c625c6315ddd22dc2a8cf00be700ac9c5acd8def01",
+        "bytes": 26554
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/execution.json",
+        "object": "wave21-ws/execution.json",
+        "sha256": "2a61f2d0e4f273a99ea7ecff63030ea1b78064fe15bf607b9832cba4cf5a20a4",
+        "bytes": 7169
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind_key.json",
+        "object": "wave21-listening/blind_key.json",
+        "sha256": "0b412d0eeb50ebcac0d7e9ee298543b666e4ba0e663636a29f438697bf51c494",
+        "bytes": 7059
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind_notes.json",
+        "object": "wave21-listening/blind_notes.json",
+        "sha256": "8e5ea7a71f772bef49d2416d25eb51dcb8aef40a4d8218511d7f90a0f8f46910",
+        "bytes": 4218
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind_offline_sources.json",
+        "object": "wave21-listening/blind_offline_sources.json",
+        "sha256": "d5541d65b86e6696a6ec296e1ad5f123855848946cfb208f6bc2e7f91f164627",
+        "bytes": 1631
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind_receipt.json",
+        "object": "wave21-listening/blind_receipt.json",
+        "sha256": "6964e263d701a537004ebe5a9d185ae18b1319aa6e5d7fddf00a23b645397459",
+        "bytes": 4256
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_01_A.wav",
+        "object": "wave21-listening/pair_01_A.wav",
+        "sha256": "52b35a1661a35516b68f4ca88714666ef922c584180ac1b5fbaa2eb703e4c649",
+        "bytes": 172844
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_01_B.wav",
+        "object": "wave21-listening/pair_01_B.wav",
+        "sha256": "ada3cc98ead92dbb423977952ce039e5339e73f9dd86de0e4559c8b8c890a250",
+        "bytes": 126764
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_02_A.wav",
+        "object": "wave21-listening/pair_02_A.wav",
+        "sha256": "25829b91b4243dbc7910b6def22c677c726d3ce7f2a48e4b6c4a3bc3ba80a48d",
+        "bytes": 675884
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_02_B.wav",
+        "object": "wave21-listening/pair_02_B.wav",
+        "sha256": "b568614da0c4ada1759c9e8c5bb96d51bb25ae8624a41d12a71febf9706b80fb",
+        "bytes": 779564
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_03_A.wav",
+        "object": "wave21-listening/pair_03_A.wav",
+        "sha256": "c44d7bd8ccfb54d5238b40d44d1cb9c908345a092cdefd588f2ada661efce544",
+        "bytes": 122924
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_03_B.wav",
+        "object": "wave21-listening/pair_03_B.wav",
+        "sha256": "e5960e6bfc9fb5bafbc25092ca8f590dec5053875f782474a3968d9e96032e7b",
+        "bytes": 122924
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_04_A.wav",
+        "object": "wave21-listening/pair_04_A.wav",
+        "sha256": "e52c3c01253275b715eaf9fd81c784ba77b973b599c95ec2dea48b415f6fc609",
+        "bytes": 691244
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_04_B.wav",
+        "object": "wave21-listening/pair_04_B.wav",
+        "sha256": "f24ee2f28e7b38204229b7d7d43c61d46b31b13ff07e9d618e2446d144172c10",
+        "bytes": 679724
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_05_A.wav",
+        "object": "wave21-listening/pair_05_A.wav",
+        "sha256": "bed82f2bed77b7c8382f2d53af812f7913d50fe38994161b25d14f342c4ef36d",
+        "bytes": 775724
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_05_B.wav",
+        "object": "wave21-listening/pair_05_B.wav",
+        "sha256": "ff4b07d5c9986e0d1be8e89156123ec7383ae14a39e01a22a238c812e021b9e3",
+        "bytes": 756524
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_06_A.wav",
+        "object": "wave21-listening/pair_06_A.wav",
+        "sha256": "033f9e1a08f32d9b8f1b55e5cbe120e295a15fc86da8eaf44772ec67657bc3de",
+        "bytes": 61484
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_06_B.wav",
+        "object": "wave21-listening/pair_06_B.wav",
+        "sha256": "b9e5b7cc5ab4f3b388ffd26d6e51112cbd2ed0c532822922a2cb92f612fe8d04",
+        "bytes": 165164
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_07_A.wav",
+        "object": "wave21-listening/pair_07_A.wav",
+        "sha256": "2ea1beeac05a5611ba9b12e35f469dd50799d0157ec1d84837ae93fdd00cf908",
+        "bytes": 80684
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_07_B.wav",
+        "object": "wave21-listening/pair_07_B.wav",
+        "sha256": "62758bf1a276b3b8bffe33451f4d14cd1776f628daf05ea14b78a5a5caa24a17",
+        "bytes": 122924
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_08_A.wav",
+        "object": "wave21-listening/pair_08_A.wav",
+        "sha256": "bf3e6fac33401edbad6d8168b0ed261a0f5750b67d5d9bf5a761fdf10a0f3822",
+        "bytes": 710444
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_08_B.wav",
+        "object": "wave21-listening/pair_08_B.wav",
+        "sha256": "79c755ea4a298141a9afa09e52339739f23d5779d0d9f87eef81f440a0f6067e",
+        "bytes": 729644
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_09_A.wav",
+        "object": "wave21-listening/pair_09_A.wav",
+        "sha256": "ce60548fbaca7c5c828f8696b915d27926eb3b94d4d052391ed8fa14c6866433",
+        "bytes": 387884
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_09_B.wav",
+        "object": "wave21-listening/pair_09_B.wav",
+        "sha256": "38b89861fe856277d79e56a5a230f495052dfbacdbc4697509ed0bbb8a75c13c",
+        "bytes": 576044
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_10_A.wav",
+        "object": "wave21-listening/pair_10_A.wav",
+        "sha256": "61f1a5e4822652fdf70d15b2b5588e4ce20afaac8d1838f1aa71824fbee05aca",
+        "bytes": 73004
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_10_B.wav",
+        "object": "wave21-listening/pair_10_B.wav",
+        "sha256": "f30ccaab2a9551192fbfb1b378f50f03f8ee293af94378b042e1fe4316903283",
+        "bytes": 65324
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_11_A.wav",
+        "object": "wave21-listening/pair_11_A.wav",
+        "sha256": "b8e6aec03783aac4be874f55328289df9370f77baa726e299fb49d0976d38557",
+        "bytes": 130604
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_11_B.wav",
+        "object": "wave21-listening/pair_11_B.wav",
+        "sha256": "aebc91ec3307e68aa4021dfa5d10157a38cdbe2587e527af55c2bf44200a7ae4",
+        "bytes": 115244
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_12_A.wav",
+        "object": "wave21-listening/pair_12_A.wav",
+        "sha256": "86d8316e0db703127ab8a8d9acd78a3cd9b4370059d5bced4a13564fcaff41af",
+        "bytes": 138284
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/blind/pair_12_B.wav",
+        "object": "wave21-listening/pair_12_B.wav",
+        "sha256": "92b3305e6878cfdbd411ca7456f0ffc94a97087f7ace3f96dddabcc7ac17bb9b",
+        "bytes": 49964
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/graph_parity034.json",
+        "object": "wave21-parity/graph_parity034.json",
+        "sha256": "4fc80fba247435dd8e4a745e0229b664fb49897054815866265ccc0dcc795532",
+        "bytes": 6240
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/graph_parity2.json",
+        "object": "wave21-parity/graph_parity2.json",
+        "sha256": "0a03a2257e7bb9e594b224cb9710457c9e6ec7fbb2c32287267b170754b10cf4",
+        "bytes": 6198
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/graph_parity3.json",
+        "object": "wave21-parity/graph_parity3.json",
+        "sha256": "bfea18ac358b7ae23f6a8c056f3ace6ab7dde3390b34af272e4eab382a9fc70a",
+        "bytes": 6137
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/parity034_receipt.json",
+        "object": "wave21-parity/parity034_receipt.json",
+        "sha256": "d34d9882a96f5248dc4358db4d25c119297dc6594838ece7dd4a8c5ce81ca62a",
+        "bytes": 21383
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w21-ws/vllm034_environment.json",
+        "object": "wave21-parity/vllm034_environment.json",
+        "sha256": "b89cb3ffdd98d1367e8b0e739249c58b9c175f458d55d16fec5d9932fb375931",
+        "bytes": 2191
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/best_stage2_duplex_lora.pt",
+        "object": "wave21-s2v19/sft/best_stage2_duplex_lora.pt",
+        "sha256": "e61110d0e70c2bda95aa884f94569f18869b63a6952319eaf8461d67e2c06fda",
+        "bytes": 107638049
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/best_stage2_selected.pt",
+        "object": "wave21-s2v19/sft/best_stage2_selected.pt",
+        "sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0050.pt",
+        "object": "wave21-s2v19/sft/candidate_0050.pt",
+        "sha256": "079c393e0f50d935f522705f28a2e7fe2355c397aeac80a83ea2b3fc4527fb84",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0100.pt",
+        "object": "wave21-s2v19/sft/candidate_0100.pt",
+        "sha256": "edd7c2879d98cce2a5845f4a61b35e9c9a9fa977053f420ee7f727366ec001af",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0150.pt",
+        "object": "wave21-s2v19/sft/candidate_0150.pt",
+        "sha256": "b93f18eac1acb30a9540ca960ab98fce4eec9686d797b12ecdf505234ec8f545",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0200.pt",
+        "object": "wave21-s2v19/sft/candidate_0200.pt",
+        "sha256": "a0fb521a59e172db18f44e5be7154aab15a1fc56dfff9611ba211e7f346154c4",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0250.pt",
+        "object": "wave21-s2v19/sft/candidate_0250.pt",
+        "sha256": "c759e4e218c25299688d4dacbb9498e58e70f201eed8d394e2d67d5b826cc022",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0300.pt",
+        "object": "wave21-s2v19/sft/candidate_0300.pt",
+        "sha256": "f309fb06e474ee69b4f421f5361624c95e362be8358b19ae704b75d4847e6a28",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0350.pt",
+        "object": "wave21-s2v19/sft/candidate_0350.pt",
+        "sha256": "938bf69831449bd24281bd79b7369d8b7bab088b7ee807b472272a561ac2e208",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0400.pt",
+        "object": "wave21-s2v19/sft/candidate_0400.pt",
+        "sha256": "d55a47dec6a15b90182296e6d793538c1cf65f3d2d797449e42fc139ac993633",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0450.pt",
+        "object": "wave21-s2v19/sft/candidate_0450.pt",
+        "sha256": "d7828182a3aa9bccc1557c381d3b23902473206cb48f58a470681b8b65e7cff6",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0500.pt",
+        "object": "wave21-s2v19/sft/candidate_0500.pt",
+        "sha256": "cf7e78603f52561471d74e55a9b8ed712c98fbd67cd546b45d07598de1eb2244",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0550.pt",
+        "object": "wave21-s2v19/sft/candidate_0550.pt",
+        "sha256": "dafc82cbea68b887306596bfcacc2ad4d695de215356e218cdfefb18acc0f6d0",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/candidate_0600.pt",
+        "object": "wave21-s2v19/sft/candidate_0600.pt",
+        "sha256": "6733aad16366c36058dbaf6e0850ce1192d74116f6788fa5664c13afed5427d2",
+        "bytes": 107637157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/stage2_duplex_lora.pt",
+        "object": "wave21-s2v19/sft/stage2_duplex_lora.pt",
+        "sha256": "0298ab419df93d35e1cd98a2b1d7dfd609eab1655d59c21078ad4a3f640d7961",
+        "bytes": 107637525
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/bridge_verification.json",
+        "object": "wave21-s2v19/sft/bridge_verification.json",
+        "sha256": "e51deb04e57586a8cf87a3d8b346b1a5b8b8f19a6745f8c6da3a46e36f69bc3f",
+        "bytes": 2006
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/selection.json",
+        "object": "wave21-s2v19/sft/selection.json",
+        "sha256": "1da3e5cd3701f9003cb64710de24a08260235b9c47e67a6322ce8bf9537495e2",
+        "bytes": 5950
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/stage2_duplex_lora_receipt.json",
+        "object": "wave21-s2v19/sft/stage2_duplex_lora_receipt.json",
+        "sha256": "a4448965144ec32a375bd210063158f3079a01d87e8b655150ac57d74832e08d",
+        "bytes": 15218
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0050.json",
+        "object": "wave21-s2v19/sft/validation_0050.json",
+        "sha256": "64a53e39267716e2b2c36d62ea60fd9bfb02ab21dacae7a29d0a91e779a9ba42",
+        "bytes": 35688
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0100.json",
+        "object": "wave21-s2v19/sft/validation_0100.json",
+        "sha256": "a40b0d84b769296ae733ba34dd92f5cafe7d27bf6bd97946880b704e1046e15a",
+        "bytes": 34824
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0150.json",
+        "object": "wave21-s2v19/sft/validation_0150.json",
+        "sha256": "807d291a65f03ca7a444d3ccdb96e465410e1424496dd9dbb26e0d826892f01b",
+        "bytes": 35579
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0200.json",
+        "object": "wave21-s2v19/sft/validation_0200.json",
+        "sha256": "2634d8dac8eefa0acff0789385f25be62e833422b0d643daf5fc3e6a5eff5e12",
+        "bytes": 35550
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0250.json",
+        "object": "wave21-s2v19/sft/validation_0250.json",
+        "sha256": "0b9c16d1dd90e93921fe53b2cd594de7a72b466cc8cff16023d735bb675aadb9",
+        "bytes": 35170
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0300.json",
+        "object": "wave21-s2v19/sft/validation_0300.json",
+        "sha256": "2d5c33e893d5226cebaa0253f7a896a3a34183449d78472770e22e842a6848f8",
+        "bytes": 34747
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0350.json",
+        "object": "wave21-s2v19/sft/validation_0350.json",
+        "sha256": "58abbea7797ee3b0e0963f4bb90c6e2a3943218b246a1b3327c68ad4d0a1d821",
+        "bytes": 34532
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0400.json",
+        "object": "wave21-s2v19/sft/validation_0400.json",
+        "sha256": "081fc26cdb7667aea92b7c41b2398959e622288bd3de0b6db33858416bf4bc05",
+        "bytes": 34695
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0450.json",
+        "object": "wave21-s2v19/sft/validation_0450.json",
+        "sha256": "32c55a2ea9a7b02f7f46bc8e0d7617e1fc47263317d19bf6d518327dc4be65d7",
+        "bytes": 34474
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0500.json",
+        "object": "wave21-s2v19/sft/validation_0500.json",
+        "sha256": "6caa26ca20e0ca0cff95b2f1ddaa48b703e2ceabb944cf729a6eb4b841b07411",
+        "bytes": 35270
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0550.json",
+        "object": "wave21-s2v19/sft/validation_0550.json",
+        "sha256": "1c5d63d5ad56be872bb83791f1eeb39884f0e4fff94039ca6a06e3bdb2a4b800",
+        "bytes": 34660
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v19/sft/validation_0600.json",
+        "object": "wave21-s2v19/sft/validation_0600.json",
+        "sha256": "20567ff65b971ec5e7305eb36511f8ca551b7b95bfebaed77956e89f66edd66f",
+        "bytes": 34981
+      }
+    ],
+    "final_source_check": {
+      "files": 183,
+      "bytes": 2839573301,
+      "changed": []
+    }
+  },
+  "experiment_limits": [
+    "The prompt and checkpoint changed jointly across historical waves. This is not a controlled attribution of the observed errors.",
+    "Native paired audio captures were selected for completion. Only one matched live wake pair was available. Listener preference cannot establish population-level superiority or repair the low wake-release rate.",
+    "The identical external-voice validation set is reused across waves. All selection scores are validation results, not independent test estimates."
+  ]
+}

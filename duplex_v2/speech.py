@@ -18,6 +18,18 @@ _QUESTION_WORDS = frozenset('what when where which who why how'.split())
 _QUESTION_STARTS = _QUESTION_WORDS | frozenset('can could would should is are do does did'.split())
 
 
+def _is_cataphoric_setup(text):
+    """Track A only. A short introductory clause still needs its spoken payload."""
+    words = ' '.join(re.findall(r"[a-z0-9]+", text.casefold()))
+    return bool(re.fullmatch(
+        r'(?:(?:can|could|would) you )?(?:please )?'
+        r'(?:(?:delegate|calculate|solve|check) (?:this|the following)'
+        r'(?: calculation| problem| question| task)?|'
+        r'here (?:is|are) (?:the |my |a )?(?:calculation|numbers|question|problem)|'
+        r'work (?:this|it) out)(?: for me)?', words))
+
+
+
 def split_complete_sentences(buffer, *, stream=False, first_clause=False):
     """Keep the unfinished tail until a boundary or the explicit stream terminator."""
     start = 0
@@ -304,18 +316,26 @@ class QwenSpeaker:
         pool = (nullcontext(self.session) if self.session is not None
                 else aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=75)))
         async with pool as session:
-            async with session.post(self.endpoint, json={**self.request, "input": text},
-                                    allow_redirects=False) as response:
-                response.raise_for_status()
-                async for chunk in response.content.iter_chunked(full_packet):
-                    pending.extend(chunk)
-                    while len(pending) >= size:
-                        samples = np.frombuffer(bytes(pending[:size]), dtype="<i2")
-                        del pending[:size]
-                        emitted += size
-                        yield (samples.astype("<f4") / 32768).tobytes()
-                        if emitted >= full_packet:
-                            size = full_packet
+            for attempt in range(2):
+                try:
+                    async with session.post(self.endpoint, json={**self.request, "input": text},
+                                            allow_redirects=False) as response:
+                        response.raise_for_status()
+                        async for chunk in response.content.iter_chunked(full_packet):
+                            pending.extend(chunk)
+                            while len(pending) >= size:
+                                samples = np.frombuffer(bytes(pending[:size]), dtype="<i2")
+                                del pending[:size]
+                                emitted += size
+                                yield (samples.astype("<f4") / 32768).tobytes()
+                                if emitted >= full_packet:
+                                    size = full_packet
+                    break
+                except (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError):
+                    if attempt or emitted:
+                        raise
+                    # The failed connection may have supplied a partial first packet.
+                    pending.clear()
         if pending:
             if len(pending) % 2:
                 raise ValueError("Incomplete signed PCM sample")

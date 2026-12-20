@@ -10,6 +10,48 @@ from duplex_v2.worker_math import CALCULATE, CONGRUENCES, DECLARATIONS
 WAIT = '<|wait|>'
 BACKCHANNEL = '<|backchannel|>'
 ACTION_TOKEN_IDS = (248077, 248078)
+STAY_SILENT_TOKEN = '<|stay_silent|>'
+DELEGATE_TOKEN = '<|delegate|>'
+TRACK_B_ACTION_TOKEN_IDS = (*ACTION_TOKEN_IDS, 248079, 248080)
+TRACK_B_ACTIONS = (WAIT, BACKCHANNEL, STAY_SILENT_TOKEN, DELEGATE_TOKEN)
+
+SYSTEM_TRACK_B_AUDIO_NATIVE = (
+    'You are a warm, natural British conversational assistant in live spoken dialogue. '
+    'Answer directly and briefly in first person. Ask one clarifying question if needed. '
+    f'If the speaker is mid-thought return only {WAIT}. For a brief continuer without taking '
+    f'the floor start with {BACKCHANNEL} followed by the continuer. '
+    f'When asked to mute or stay quiet return only {STAY_SILENT_TOKEN} with no words. '
+    'Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. '
+    'Then resume normal conversation and answer the request. '
+    'For explicit delegation, multi-step calculations or lookups return '
+    f'{DELEGATE_TOKEN} <brief natural transition> || <self-contained task query>. '
+    'Never announce an unverified result or mention internal mechanics.'
+)
+
+
+def track_b_history_reply(value):
+    text = str(value or '').strip()
+    return STAY_SILENT_TOKEN if text in ('', '[stayed silent]') else text
+
+
+def ensure_track_b_action_tokens(tokenizer, model_vocab_size=248320):
+    """Use reserved model rows. The tokenizer's base BPE size excludes added tokens."""
+    if model_vocab_size != 248320:
+        raise ValueError('Expected 248320 model vocabulary rows')
+    vocab = tokenizer.get_vocab()
+    for token, index in zip(TRACK_B_ACTIONS, TRACK_B_ACTION_TOKEN_IDS):
+        if token not in vocab and index >= 248079:
+            if max(vocab.values()) + 1 != index:
+                raise ValueError(f'Cannot allocate {token} at {index}')
+            tokenizer.add_tokens([token], special_tokens=True)
+            vocab = tokenizer.get_vocab()
+        if vocab.get(token) != index or tokenizer.encode(token, add_special_tokens=False) != [index]:
+            raise ValueError(f'Invalid atomic action {token} at {index}')
+    if max(vocab.values()) >= model_vocab_size:
+        raise ValueError('Tokenizer exceeds the existing model vocabulary')
+    return TRACK_B_ACTION_TOKEN_IDS
+
+
 PROBE_PAUSE_MS = 240
 MAX_HOLD_MS = 2720
 RECEIPT_STATUSES = {'verified', 'unavailable', 'provider_result'}

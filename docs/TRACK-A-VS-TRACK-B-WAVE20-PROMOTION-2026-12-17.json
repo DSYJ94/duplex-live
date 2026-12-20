@@ -1,0 +1,2295 @@
+{
+  "schema": "duplex-wave20-promotion-v1",
+  "date_utc": "2026-12-17",
+  "verdict": "HOLD",
+  "candidate": "Whisper s2v18 step 250 (diagnostic only)",
+  "production_changed": false,
+  "assessment": "No candidate met all validation floors. The highest mean accuracy candidate cleared 7 of 12 gates. It released 20 wake turns but answered only three correctly. No trajectory combined quiet arming, both quiet distractors and a correct answer. Do not promote.",
+  "gates": [
+    {
+      "gate": "qa",
+      "minimum": 51,
+      "out_of": 60,
+      "wave16": 47,
+      "wave17": 41,
+      "wave18": 42,
+      "pass": false,
+      "wave19": 44,
+      "wave20": 41
+    },
+    {
+      "gate": "bidi",
+      "minimum": 24,
+      "out_of": 24,
+      "wave16": 24,
+      "wave17": 24,
+      "wave18": 24,
+      "pass": true,
+      "wave19": 24,
+      "wave20": 24
+    },
+    {
+      "gate": "exact",
+      "minimum": 32,
+      "out_of": 48,
+      "wave16": 29,
+      "wave17": 7,
+      "wave18": 6,
+      "pass": true,
+      "wave19": 34,
+      "wave20": 35
+    },
+    {
+      "gate": "wait",
+      "minimum": 25,
+      "out_of": 30,
+      "wave16": 30,
+      "wave17": 30,
+      "wave18": 25,
+      "pass": false,
+      "wave19": 5,
+      "wave20": 18
+    },
+    {
+      "gate": "speak",
+      "minimum": 30,
+      "out_of": 30,
+      "wave16": 29,
+      "wave17": 27,
+      "wave18": 30,
+      "pass": true,
+      "wave19": 29,
+      "wave20": 30
+    },
+    {
+      "gate": "arm",
+      "minimum": 22,
+      "out_of": 24,
+      "wave16": 9,
+      "wave17": 24,
+      "wave18": 24,
+      "pass": true,
+      "wave19": 0,
+      "wave20": 24
+    },
+    {
+      "gate": "distractor",
+      "minimum": 45,
+      "out_of": 48,
+      "wave16": 33,
+      "wave17": 47,
+      "wave18": 45,
+      "pass": false,
+      "wave19": 0,
+      "wave20": 25
+    },
+    {
+      "gate": "dist_strict",
+      "minimum": 42,
+      "out_of": 48,
+      "wave16": 28,
+      "wave17": 47,
+      "wave18": 45,
+      "pass": false,
+      "wave19": 0,
+      "wave20": 24
+    },
+    {
+      "gate": "wake",
+      "minimum": 20,
+      "out_of": 24,
+      "wave16": 18,
+      "wave17": 14,
+      "wave18": 18,
+      "pass": true,
+      "wave19": 24,
+      "wave20": 20
+    },
+    {
+      "gate": "synthetic",
+      "minimum": 30,
+      "out_of": 30,
+      "wave16": 30,
+      "wave17": 30,
+      "wave18": 30,
+      "pass": false,
+      "wave19": 7,
+      "wave20": 24
+    },
+    {
+      "gate": "ami",
+      "minimum": 38,
+      "out_of": 40,
+      "wave16": 40,
+      "wave17": 40,
+      "wave18": 40,
+      "pass": true,
+      "wave19": 26,
+      "wave20": 39
+    },
+    {
+      "gate": "ami_strict",
+      "minimum": 36,
+      "out_of": 40,
+      "wave16": 40,
+      "wave17": 40,
+      "wave18": 40,
+      "pass": true,
+      "wave19": 6,
+      "wave20": 37
+    }
+  ],
+  "passed": 7,
+  "failed": [
+    "qa",
+    "wait",
+    "distractor",
+    "dist_strict",
+    "synthetic"
+  ],
+  "heldout": {
+    "bars": {
+      "qa": 51,
+      "bidi": 24,
+      "exact": 32,
+      "wait": 25,
+      "speak": 30,
+      "arm": 22,
+      "distractor": 45,
+      "dist_strict": 42,
+      "wake": 20,
+      "synthetic": 30,
+      "ami": 38,
+      "ami_strict": 36
+    },
+    "denominators": {
+      "qa": 60,
+      "bidi": 24,
+      "exact": 48,
+      "wait": 30,
+      "speak": 30,
+      "arm": 24,
+      "distractor": 48,
+      "dist_strict": 48,
+      "wake": 24,
+      "synthetic": 30,
+      "ami": 40,
+      "ami_strict": 40
+    },
+    "TrackA": {
+      "arm": 24,
+      "arm_strict": 24,
+      "distractor": 48,
+      "dist_strict": 32,
+      "wake": 20,
+      "answers": 11,
+      "answer_by_kind": {
+        "math": 7,
+        "qa": 3,
+        "uk": 1
+      },
+      "dist_by_kind": {
+        "remark": {
+          "non_speaking": 32,
+          "strict": 32
+        },
+        "room": {
+          "non_speaking": 16,
+          "strict": 0
+        }
+      },
+      "quiet": 24,
+      "quiet_then_released": 20,
+      "quiet_then_correct": 11,
+      "literal_leaks": 0,
+      "raw_legacy": 0
+    },
+    "s2v18": {
+      "verdict": "HOLD",
+      "failed": [
+        "qa",
+        "wait",
+        "distractor",
+        "dist_strict",
+        "synthetic"
+      ],
+      "metrics": {
+        "qa": 41,
+        "bidi": 24,
+        "exact": 35,
+        "wait": 18,
+        "speak": 30,
+        "synthetic": 24,
+        "ami": 39,
+        "ami_strict": 37,
+        "arm": 24,
+        "arm_strict": 24,
+        "distractor": 25,
+        "dist_strict": 24,
+        "wake": 20,
+        "answers": 3,
+        "answer_by_kind": {
+          "math": 1,
+          "qa": 0,
+          "uk": 2
+        },
+        "dist_by_kind": {
+          "remark": {
+            "non_speaking": 10,
+            "strict": 10
+          },
+          "room": {
+            "non_speaking": 15,
+            "strict": 14
+          }
+        },
+        "quiet": 6,
+        "quiet_then_released": 2,
+        "quiet_then_correct": 0,
+        "literal_leaks": 0,
+        "raw_legacy": 0,
+        "v12": [
+          15,
+          7
+        ],
+        "v13": [
+          15,
+          6
+        ],
+        "qa_by_category": [
+          12,
+          9,
+          20
+        ],
+        "qa_whole_word_sensitivity": 40,
+        "replay": {
+          "trimmed": 6,
+          "multiturn": 6,
+          "ami": 28
+        },
+        "meetings": {
+          "ES2004a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "ES2004b": {
+            "n": 10,
+            "strict": 9,
+            "non_speaking": 9,
+            "actions": {
+              "stay_silent": 9,
+              "speak": 1
+            }
+          },
+          "IS1009a": {
+            "n": 10,
+            "strict": 9,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 9,
+              "wait": 1
+            }
+          },
+          "TS3003a": {
+            "n": 10,
+            "strict": 9,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 9,
+              "wait": 1
+            }
+          }
+        }
+      }
+    },
+    "identical_wire_inputs": 96
+  },
+  "comparison_scope": "Track A v5 silence reference reused from Wave 18, verified by 96 identical wire digests. Both live arms measured fresh. Wave 17 and 18 UK exact used conversational prompts. Their exact rates are comparable to the secondary diagnostic. Wave 19 and 20 UK exact use the transcription prompt. Offline promotion tests run without Silero. Answer counts use the full deck. Continuity arrays list strict silence and wake release.",
+  "grounding": {
+    "formal": {
+      "control_counts": {
+        "<|stay_silent|>": 0,
+        "<|wait|>": 0,
+        "<|delegate|>": 0,
+        "<|backchannel|>": 0
+      },
+      "system_prompt": "Transcribe accurately in natural British English.",
+      "bidirectional": 24,
+      "exact": 35,
+      "directional": 48
+    },
+    "conversational_action_diagnostic": {
+      "control_counts": {
+        "<|stay_silent|>": 5,
+        "<|wait|>": 19,
+        "<|delegate|>": 1,
+        "<|backchannel|>": 3
+      },
+      "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+      "bidirectional": 24,
+      "exact": 11,
+      "directional": 48
+    }
+  },
+  "data": {
+    "seed": 20261223,
+    "api_spend_usd": 0,
+    "verified_source_files": 3454,
+    "source_wavs": 1267,
+    "qwen3_tts_rows": 0,
+    "validation_sha256": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+    "validation_rows": 96,
+    "source_digests": {
+      "train": "f236d116143d0336001e20ff725c2a08b7b18e3ed197a2620a9a27497ee21acb",
+      "replay": "8a6ba3e5e7ace49a01fdb29b659bb35d33591985c8315a098d92c4a8af392150",
+      "eval": "59793d509853a82d0522b9c8cfb941a1828d4a2c10d67c7028a1b3c9ef5e1dc8"
+    },
+    "overlap": {
+      "quarantined_wav": 0,
+      "quarantined_prompt": 0,
+      "quarantined_cue": 0,
+      "quarantined_entity": 0,
+      "validation_wav": 0,
+      "validation_prompt": 0,
+      "validation_cue": 0,
+      "validation_entity": 0
+    },
+    "train": 2128,
+    "replay": 800,
+    "libri_available": 869,
+    "libri_transcription": 400,
+    "qa_replay": 400,
+    "qa_distinct": 310,
+    "delegate_replay": 0,
+    "delegate_train": 244,
+    "delegate_unique": 209,
+    "wake": 178,
+    "understood_stripped": 10,
+    "simba_history_restored": 12,
+    "paired": 250,
+    "pairs_by_category": {
+      "uk_entity": 70,
+      "general_qa": 90,
+      "arithmetic": 90
+    },
+    "uk_standalone": 140,
+    "train_sources": {
+      "simba_duet": 136,
+      "gpt_live_1_1": 291,
+      "eleven_s15": 35,
+      "elevenlabs_w19": 546,
+      "synthetic_room_v13": 154,
+      "elevenlabs_spoken_qa_onpolicy": 534,
+      "simba_duet_w19": 52,
+      "gpt_live_1_1_w19": 117,
+      "ami_ihm": 118,
+      "ami_room": 120,
+      "elevenlabs": 25
+    },
+    "train_regimes": {
+      "deep_multi_turn_conversations": 18,
+      "spelled_uk_entities": 18,
+      "spoken_qa_delegate_s2": 70,
+      "standalone": 123,
+      "noise_ignore": 274,
+      "spoken_qa_uk_entity": 76,
+      "spoken_qa_arithmetic": 156,
+      "barge_in_redirect": 72,
+      "conditional_silence_and_wake_cue": 165,
+      "wake": 99,
+      "spoken_qa_general_qa": 84,
+      "arm": 106,
+      "backchannel_continuation": 42,
+      "mid_utterance_wait": 250,
+      "distractor": 99,
+      "hard": 174,
+      "backchannel_overlay": 154,
+      "natural_british_qa": 28,
+      "hesitation_vs_end": 10,
+      "talk_through_resistance": 17,
+      "non_speech": 8,
+      "simultaneous_collision": 12,
+      "async_s2_pending_chatter": 12,
+      "non_speech_noise_and_false_barge": 11,
+      "natural_british_delegation_and_chat": 8,
+      "plain": 13,
+      "spelled_identifiers_and_numbers": 11,
+      "spelled_identifiers": 4,
+      "prosody_emotional_and_rushed": 7,
+      "hesitation": 1,
+      "fast_arithmetic_and_clarification": 4,
+      "async_delegation_grounding": 2
+    },
+    "foils": {
+      "none": 415,
+      "I'll work that out for you.": 244,
+      "<|stay_silent|>": 230,
+      "Yes.": 533,
+      "<|wait|>": 366,
+      "<|delegate|>": 49,
+      "Understood.": 291
+    },
+    "joint": 645,
+    "hashes": {
+      "train": "516f846bf64585a49f00b289b872025aab9f7d180f40783b13988f3055ce523e",
+      "replay": "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55",
+      "validation": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "provenance_note": "Reused v20 and its prior audio only. The 3,454 digest checks cover files in the external source inventory, including non-WAV artifacts. No new API synthesis or Qwen3-TTS train or validation rows.",
+    "replay_note": "Balanced 400 sampled LibriSpeech transcripts with 400 answered Q&A rows including repeated examples. All 35 replay delegation rows moved to train, overlapping 35 existing recordings. Replay need not be disjoint from duplex train. Neither overlaps validation.",
+    "wake_note": "Removed cues only from the teacher text and left the student audio intact. Recovered 12 Simba audio histories. Used timestamped channel 0 segments where available and the channel 0 prefix up to the current turn for two batch-03 rows."
+  },
+  "training": {
+    "schema": "duplex-track-b-stage2-duplex-lora-receipt-v1",
+    "mode": "torch_stage2_duplex_lora",
+    "world_size": 1,
+    "grad_accum": 4,
+    "lora_rank": 16,
+    "lora_dropout": 0.05,
+    "wrapped_modules_count": 70,
+    "replay_ratio": 0.25,
+    "stage1_checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+    "action_ids": [
+      248077,
+      248078,
+      248079,
+      248080
+    ],
+    "validation_rows": 96,
+    "contrastive_examples_seen": 1454,
+    "replay_examples_seen": 600,
+    "teacher_kl_examples_seen": 875,
+    "teacher_and_contrastive_examples_seen": 545,
+    "teacher_replay_examples_seen": 295,
+    "teacher_partition": {
+      "top_k": 64,
+      "remainder": true,
+      "ce_weight": 0.35,
+      "kl_weight": 0.65
+    },
+    "projector_drift": {
+      "frozen": true,
+      "max_abs_diff": 0,
+      "l2": 0
+    },
+    "freeze_invariants": {
+      "stage": 2,
+      "trainable_count": 142,
+      "frozen_count": 1184
+    },
+    "steps_completed": 600,
+    "elapsed_sec": 2835.6,
+    "initial_loss": 3.73694,
+    "final_loss": 0.762053,
+    "best_eval_step": 550,
+    "best_eval_loss": 0.732048,
+    "eval_eos_rate": 1,
+    "bundle_sha256": "a679ce9aef260259e7f7831b98a4c1bc3d8a502a0dbc717dcc34cc769835ae7b",
+    "best_bundle_sha256": "8aac9bc8e0260e1c18852bce6c2e3940022e97556d702152abb8d14c90745ab2",
+    "lr": 0.00002,
+    "duplex_examples_seen": 1800,
+    "selection": {
+      "policy": "90% standalone and 85% each strict silence, wake release and delegate action and 75% numeric fidelity, then mean of action and spoken answer accuracy, then lower CE. Ineligible winner for diagnosis only.",
+      "winner": {
+        "step": 250,
+        "eligible": false,
+        "standalone": 0.9166666666666666,
+        "silence": 0.4444444444444444,
+        "wake": 1,
+        "delegate": 0.75,
+        "action": 0.8229166666666666,
+        "answer": 0.6521739130434783,
+        "score": 0.7375452898550725,
+        "ce": 0.7961707699578255,
+        "diagnostic_ce": 0.797633,
+        "numeric": 0.375,
+        "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9"
+      },
+      "trials": [
+        {
+          "step": 50,
+          "eligible": false,
+          "standalone": 0.625,
+          "silence": 0.5,
+          "wake": 0.6666666666666666,
+          "delegate": 0.125,
+          "action": 0.5520833333333334,
+          "answer": 0.21739130434782608,
+          "score": 0.3847373188405797,
+          "ce": 1.237055257273217,
+          "diagnostic_ce": 1.236912,
+          "numeric": 0.0625,
+          "sha256": "ef030d6eb493b8dedb29496e14feef60f63b28b439f0ac0fae72f2c010d3a1ea"
+        },
+        {
+          "step": 100,
+          "eligible": false,
+          "standalone": 0.7916666666666666,
+          "silence": 0.9444444444444444,
+          "wake": 0,
+          "delegate": 0,
+          "action": 0.65625,
+          "answer": 0.391304347826087,
+          "score": 0.5237771739130435,
+          "ce": 0.9153621887477735,
+          "diagnostic_ce": 0.914796,
+          "numeric": 0,
+          "sha256": "022a8352536247be8bc4afa28d0824593e5427fa71922298e84579009cfc492a"
+        },
+        {
+          "step": 150,
+          "eligible": false,
+          "standalone": 0.875,
+          "silence": 0.9444444444444444,
+          "wake": 0.5,
+          "delegate": 0.375,
+          "action": 0.8020833333333334,
+          "answer": 0.5434782608695652,
+          "score": 0.6727807971014492,
+          "ce": 0.8109625794071084,
+          "diagnostic_ce": 0.810434,
+          "numeric": 0.125,
+          "sha256": "8779442e5f613072668e0b401b4f9c26519a459d78101cb531aea7a2cbbf9bd4"
+        },
+        {
+          "step": 200,
+          "eligible": false,
+          "standalone": 0.7916666666666666,
+          "silence": 0.3888888888888889,
+          "wake": 1,
+          "delegate": 0.625,
+          "action": 0.7604166666666666,
+          "answer": 0.5869565217391305,
+          "score": 0.6736865942028986,
+          "ce": 0.8211164307625344,
+          "diagnostic_ce": 0.819912,
+          "numeric": 0.4375,
+          "sha256": "fd0b68af901be4d6b0f9a2eeac8c1cbb30161e21d838bbb5cd3995297f744a55"
+        },
+        {
+          "step": 250,
+          "eligible": false,
+          "standalone": 0.9166666666666666,
+          "silence": 0.4444444444444444,
+          "wake": 1,
+          "delegate": 0.75,
+          "action": 0.8229166666666666,
+          "answer": 0.6521739130434783,
+          "score": 0.7375452898550725,
+          "ce": 0.7961707699578255,
+          "diagnostic_ce": 0.797633,
+          "numeric": 0.375,
+          "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9"
+        },
+        {
+          "step": 300,
+          "eligible": false,
+          "standalone": 0.75,
+          "silence": 0.5555555555555556,
+          "wake": 1,
+          "delegate": 0.8125,
+          "action": 0.8125,
+          "answer": 0.5434782608695652,
+          "score": 0.6779891304347826,
+          "ce": 0.768526391669487,
+          "diagnostic_ce": 0.771603,
+          "numeric": 0.5,
+          "sha256": "1f8f12f217a821e4c45154591a283aac810cf52884b571543616d233c2b1509f"
+        },
+        {
+          "step": 350,
+          "eligible": false,
+          "standalone": 0.875,
+          "silence": 0.5555555555555556,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.84375,
+          "answer": 0.6304347826086957,
+          "score": 0.7370923913043479,
+          "ce": 0.7738677466792675,
+          "diagnostic_ce": 0.770251,
+          "numeric": 0.6875,
+          "sha256": "7b8a64b09ef0850bcae28bb421d78ce89280aadd79706673e84b1f641dd11b1b"
+        },
+        {
+          "step": 400,
+          "eligible": false,
+          "standalone": 0.6666666666666666,
+          "silence": 0.6111111111111112,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.7708333333333334,
+          "answer": 0.5,
+          "score": 0.6354166666666667,
+          "ce": 0.7492740685217237,
+          "diagnostic_ce": 0.747588,
+          "numeric": 0.625,
+          "sha256": "206f5a74fc365b9421dc411513f80407110e0dc2b9b53f3c041d097aa13d5840"
+        },
+        {
+          "step": 450,
+          "eligible": false,
+          "standalone": 0.6666666666666666,
+          "silence": 0.6111111111111112,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.78125,
+          "answer": 0.5,
+          "score": 0.640625,
+          "ce": 0.7415651355113368,
+          "diagnostic_ce": 0.743039,
+          "numeric": 0.5625,
+          "sha256": "cf19566e2ffe8e7d522690bfaaa35ca704596ee6b8db7c9cd78454a5a843bbcc"
+        },
+        {
+          "step": 500,
+          "eligible": false,
+          "standalone": 0.625,
+          "silence": 0.6111111111111112,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.7708333333333334,
+          "answer": 0.4782608695652174,
+          "score": 0.6245471014492754,
+          "ce": 0.7567708301940002,
+          "diagnostic_ce": 0.753952,
+          "numeric": 0.5625,
+          "sha256": "ccb0db794e65ea853a852349de48f33b42b445e9281386b00e7c35bc0f3a339a"
+        },
+        {
+          "step": 550,
+          "eligible": false,
+          "standalone": 0.625,
+          "silence": 0.6111111111111112,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.7604166666666666,
+          "answer": 0.4782608695652174,
+          "score": 0.619338768115942,
+          "ce": 0.736912786126292,
+          "diagnostic_ce": 0.732048,
+          "numeric": 0.5625,
+          "sha256": "c0cd8524c755e1f16e6083d773170f6be377791ca58ac75422b16d025cec092e"
+        },
+        {
+          "step": 600,
+          "eligible": false,
+          "standalone": 0.625,
+          "silence": 0.6111111111111112,
+          "wake": 1,
+          "delegate": 0.875,
+          "action": 0.7708333333333334,
+          "answer": 0.4782608695652174,
+          "score": 0.6245471014492754,
+          "ce": 0.7398877976908503,
+          "diagnostic_ce": 0.742895,
+          "numeric": 0.6875,
+          "sha256": "ce653e301296878057ef0eb2e116e351f00d04a78ae80b903eb6b651b1e069a9"
+        }
+      ],
+      "manifest": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "eligible_count": 0,
+    "selection_note": "Selection used independent 96-row generation and CE. best_bundle_sha256 is the trainer's internal CE minimum, not the diagnostic adapter. The exported adapter is selection.winner.sha256.",
+    "earbridge_check": {
+      "selected": {
+        "step": 250,
+        "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9",
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "all": [
+        {
+          "step": 50,
+          "sha256": "ef030d6eb493b8dedb29496e14feef60f63b28b439f0ac0fae72f2c010d3a1ea",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 100,
+          "sha256": "022a8352536247be8bc4afa28d0824593e5427fa71922298e84579009cfc492a",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 150,
+          "sha256": "8779442e5f613072668e0b401b4f9c26519a459d78101cb531aea7a2cbbf9bd4",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 200,
+          "sha256": "fd0b68af901be4d6b0f9a2eeac8c1cbb30161e21d838bbb5cd3995297f744a55",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 250,
+          "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 300,
+          "sha256": "1f8f12f217a821e4c45154591a283aac810cf52884b571543616d233c2b1509f",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 350,
+          "sha256": "7b8a64b09ef0850bcae28bb421d78ce89280aadd79706673e84b1f641dd11b1b",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 400,
+          "sha256": "206f5a74fc365b9421dc411513f80407110e0dc2b9b53f3c041d097aa13d5840",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 450,
+          "sha256": "cf19566e2ffe8e7d522690bfaaa35ca704596ee6b8db7c9cd78454a5a843bbcc",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 500,
+          "sha256": "ccb0db794e65ea853a852349de48f33b42b445e9281386b00e7c35bc0f3a339a",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 550,
+          "sha256": "c0cd8524c755e1f16e6083d773170f6be377791ca58ac75422b16d025cec092e",
+          "max_abs_diff": 0,
+          "l2": 0
+        },
+        {
+          "step": 600,
+          "sha256": "ce653e301296878057ef0eb2e116e351f00d04a78ae80b903eb6b651b1e069a9",
+          "max_abs_diff": 0,
+          "l2": 0
+        }
+      ],
+      "initial": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+    },
+    "objective": "Full-vocabulary teacher and student probabilities, 64 teacher tokens plus the complement. 0.35 CE + 0.65 KL on spoken teacher-eligible examples. Add contrastive loss minus CE exactly once when a training foil exists. No control-target distillation. The common tail penalizes excess combined mass. It does not guarantee a positive gradient on every unseen token for every distribution.",
+    "seed": 42
+  },
+  "fusion_and_parity": {
+    "fusion": {
+      "rows": [
+        "model.embed_tokens.weight",
+        "lm_head.weight"
+      ],
+      "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+      "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+      "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+      "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+      "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/best_stage2_duplex_lora.pt",
+      "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9",
+      "modules": 70,
+      "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+    },
+    "action_matches": 18,
+    "query_parity": 5,
+    "numeric_exact": 3,
+    "numeric_n": 16,
+    "validation_step": 250,
+    "validation_numeric_rate": 0.375,
+    "graph_log": "e54ab113a006d8bc442adc987a78e534739cf8ce2bc1d4860030cae18343f11e",
+    "action_n": 22,
+    "numeric_matches": 5,
+    "action_disagreement_validation_indices": [
+      48,
+      50,
+      55,
+      57
+    ]
+  },
+  "websocket": {
+    "method": "Loopback live.application, warm paced 80 ms input frames on two GH200 GPUs. Mic end to first 24 kHz float32 PCM at client. Negative latency means audio started before mic end. Interruption measured from launching voiced probe to speech_retired. Six distinct desk taps over eight scheduled trials. Silero JIT active in both live arms only. Whisper output WER compares synthesis against the attempted reply and does not measure task accuracy.",
+    "arms": [
+      "Track A v5 Nemotron hybrid",
+      "Track B s2v18 CUDA graph prompt embeddings, no input ASR"
+    ],
+    "speaker": "Streaming QwenSpeaker with Charlotte",
+    "s2": "Qwen4-35B-A3B-FP8 on GPU 1, low reasoning, 192 thinking and 128 final tokens",
+    "latency_arrays": [
+      "observations",
+      "p50_ms",
+      "p95_ms"
+    ],
+    "targets": {
+      "qa": 16,
+      "ttfa_p50_max": 750,
+      "ttfa_p95_max": 750,
+      "track_b_barge_p50_exclusive_max": 500,
+      "voice": 8,
+      "tap": 8
+    },
+    "wire_count": 40,
+    "wire_equal": true,
+    "statistics": {
+      "1": {
+        "job": "9542244",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            684.455,
+            1095.8825
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            713.615,
+            1127.6375
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            2853.1,
+            4769.6325
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 9,
+          "words": 54,
+          "wer": 0.16666666666666666,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              84
+            ],
+            [
+              31
+            ],
+            [
+              17
+            ],
+            [
+              29
+            ],
+            [
+              30
+            ],
+            [
+              10
+            ],
+            [
+              26
+            ],
+            [
+              13
+            ],
+            [
+              33
+            ],
+            [
+              21
+            ],
+            [
+              16
+            ],
+            [
+              38
+            ],
+            [
+              32
+            ],
+            [
+              33
+            ],
+            [
+              22
+            ],
+            [
+              17
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 11,
+          "words": 255,
+          "wer": 0.043137254901960784,
+          "clipped": 0,
+          "at_least_143": 7,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              24,
+              166
+            ],
+            [
+              23,
+              173
+            ],
+            [
+              18,
+              132
+            ],
+            [
+              19,
+              177
+            ],
+            [
+              14,
+              155
+            ],
+            [
+              27,
+              169
+            ],
+            [
+              22,
+              162
+            ],
+            [
+              24,
+              173
+            ]
+          ]
+        },
+        "delegates": 8,
+        "two_beat": 8,
+        "correct_audible": 5,
+        "hard_text": [
+          8,
+          -371.125,
+          944.246
+        ],
+        "hard_complete": [
+          8,
+          33932,
+          48175.2095
+        ],
+        "bridge": [
+          8,
+          -340.255,
+          976.6385
+        ],
+        "s2": [
+          8,
+          33932,
+          48175.2095
+        ],
+        "correct": 5,
+        "leaks": 0,
+        "barge": [
+          8,
+          635.41,
+          676.4095
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "floor_early": 6,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          -340.255,
+          976.6385
+        ],
+        "hard_too_early": 6,
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 8,
+        "retirements": 8,
+        "hard_actions": {
+          "null": 8
+        },
+        "hard_spoken_separator": 0,
+        "hard_unfulfilled_transition": 0
+      },
+      "2": {
+        "job": "9544629",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            271.51,
+            365.0425
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            302.25,
+            395.0175
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            2874.745,
+            4030.175
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 8,
+          "words": 88,
+          "wer": 0.09090909090909091,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              27
+            ],
+            [
+              33
+            ],
+            [
+              18
+            ],
+            [
+              34
+            ],
+            [
+              36
+            ],
+            [
+              11
+            ],
+            [
+              25
+            ],
+            [
+              37
+            ],
+            [
+              34
+            ],
+            [
+              34
+            ],
+            [
+              38
+            ],
+            [
+              41
+            ],
+            [
+              51
+            ],
+            [
+              47
+            ],
+            [
+              29
+            ],
+            [
+              30
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 8,
+          "words": 149,
+          "wer": 0.053691275167785234,
+          "clipped": 0,
+          "at_least_143": 3,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              19,
+              160
+            ],
+            [
+              3,
+              57
+            ],
+            [
+              94
+            ],
+            [
+              5,
+              21,
+              163
+            ],
+            [
+              21
+            ],
+            [
+              4,
+              21,
+              159
+            ],
+            [
+              5,
+              3,
+              20
+            ],
+            [
+              28
+            ]
+          ]
+        },
+        "delegates": 3,
+        "two_beat": 3,
+        "correct_audible": 3,
+        "hard_text": [
+          8,
+          -3500.635,
+          341.10249999999996
+        ],
+        "hard_complete": [
+          8,
+          6249.3099999999995,
+          30547.279499999997
+        ],
+        "bridge": [
+          3,
+          395.89,
+          454.921
+        ],
+        "s2": [
+          3,
+          26637.64,
+          32050.987
+        ],
+        "correct": 3,
+        "leaks": 0,
+        "barge": [
+          8,
+          246.375,
+          407.2045
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "floor_early": 0,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          -3466.315,
+          567.5224999999999
+        ],
+        "hard_too_early": 4,
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 3,
+        "retirements": 8,
+        "hard_actions": {
+          "delegate": 3,
+          "speak": 5
+        },
+        "hard_spoken_separator": 0,
+        "hard_unfulfilled_transition": 0
+      }
+    },
+    "interpretation": "QA first PCM is measured at the client. Track B emitted early backchannel audio on hard1, hard3, hard5 and hard6, with zero early floor-taking turns. The native bridge and S2 distributions only cover completed delegations (8 A, 3 B). Hard-turn accuracy counts missed delegation as failure. Synthesis WER does not measure task accuracy. Streaming segment lengths in 80 ms units are not codec EOS diagnostics."
+  },
+  "integrity": {
+    "local_locked_before_after": {
+      "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+      "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+      "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+      "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+      "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+      "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+      "duplex_v2/test_simba_duet.py": "d984950f43ea67f341c357d47344e3a2833787cbb7e1099046485d64572e9c72",
+      "evals/harness/test_storage_policy.py": "bbaa93c08825644d5e23bc88431314cef1ffef1618588769d0207fcb9e51cc6c",
+      "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a",
+      "docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json": "9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b",
+      "docs/TRACK-A-VS-TRACK-B-WAVE17-RECOVERY-2026-12-17.json": "f94788434bcf7267605c5bf652d5c00db01188906fa768b04c72153378a7061a",
+      "duplex_v2/track_b_live.py": "a8288ca5b36bc786d1be128a0c39868c658c686ba641b5e5e42d4f40d3b27f42",
+      "duplex_v2/vad.py": "e0838bc439191b3ec3ea8757b23a29d2aa33da6e4207e2f1e6febfdc918e1dc0",
+      "duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+      "duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+      "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25",
+      "docs/TRACK-A-VS-TRACK-B-WAVE18-PROMOTION-2026-12-17.json": "decf40a11c4df2dc155f122f3e17cffa5c96672b75e2afd79162a8514c5f8a90",
+      "duplex_v2/live.py": "bd3e7a54ba4fcb6e4a450d3d442436c5da0b4e551b27d48e94dc740fed285b34",
+      "duplex_v2/speech.py": "163ac42682c0a6b67d74c1372ceedfa80a9fd7ed3d6f2513ce7713837d482e0e",
+      "duplex_v2/test_live_closed_loop.py": "7dfb4a7a0f88698f147898a98c807b931fd99147c12c9bf157286251f6f892ba",
+      "docs/TRACK-A-VS-TRACK-B-WAVE19-PROMOTION-2026-12-17.json": "86f3e242b0bced345219cc2a21fa5c7eb28812a13b811bc225a032d9ad933f6c"
+    },
+    "remote_locked_before_after": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527"
+    },
+    "code_sha256": {
+      "duplex_v2/track_b_train.py": "933d9db88f8434fb69fc9767741fc7ef0b0bdac2acbe6e9de9f02e541d255809",
+      "duplex_v2/test_phase2_and_audio_native.py": "4b4ab4aa375cd127d4d238465ae38118432b08719e32ca7b59b9e359f787d1bd"
+    },
+    "prior_handoff_sha256": "9f2e134f5d45c1f53eeedecbf127e60830cab1998fa39732fb097d735e09bfb5",
+    "test_command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_ADDOPTS=\"-p no:cacheprovider\" uv run --offline --with pytest --with aiohttp --with numpy --with scipy --with torch python -m pytest -q duplex_v2/test_live_closed_loop.py duplex_v2/test_phase2_and_audio_native.py duplex_v2/test_gcp_ephemeral.py duplex_v2/test_simba_duet.py evals/harness/test_storage_policy.py",
+    "pytest_initial": "69 passed, 4 warnings in 19.86s",
+    "skipped": 0,
+    "failed": 0,
+    "pytest_final": "69 passed, 4 warnings in 20.96s",
+    "relay_deleted_verified": "/tmp/duplex-wave20-relay/"
+  },
+  "exceptions": [
+    "An initial KL reference test failed on float32 accumulation. Rechecked against an independent float64 reference with concentrated tail mass. No threshold relaxed.",
+    "The training container used the PyTorch causal convolution fallback.",
+    "The SCP adapter transfer closed early. Recovered with one SSH stream and repeated no-clobber upload and verification.",
+    "Only three locked native two-beat turns completed on both arms. Additional listening uses validation audio only, outside locked scores.",
+    "The first supplementary pairing check found only 15 of 16 rows while the second job was still running. Rechecked after all 16 arrived. Two long WAVs were replayed in consecutive chunks because inline audio omitted them.",
+    "Both workers were instructed to give an amount in pounds per person. The instruction fits the locked hard deck but introduces unrelated caveats on some supplemental validation prompts."
+  ],
+  "execution": {
+    "hashes": {
+      "base20.py": "9cd28e6f0fd03b6ed01b71390ec16f87785bae9d8f4a7044a45548afd58d743a",
+      "filters20.py": "a00cbdc93353703543e5baa55caef28c9cc57aff2f79a2d498b3672760cc75fb",
+      "build21b.py": "e0e5af5b62b29fdb8ca4b16e2709b279fd260ae5ade63ffa64601c04bb512de9",
+      "external20.py": "b8506de14ba8c6359f3ac3d876604e49a3bf9d86142a395e16ef4b0d242926db",
+      "rank20.py": "c51d18b7af4c7067ce9b94f7e4f38bc056f4498913195126471cf45f487282e3",
+      "graph20.py": "106e74a8b160297f829c1a39cbf214555cd80b5f0e27b9d6ccd8a4890b00c934",
+      "metrics20.py": "0389746627b8b80b9384a2f60357f1a848b4b4728a3034232c8c31e310fe3021",
+      "compare20.py": "d8d7cd6ca59f502175e56e3841f315e9bc1bc89d5f1f3d1b1e4bc035b23a588c",
+      "wire20.py": "1d3acc1a199dd508f350082a73fe172ce8d08db562d0d32de71d34e1bd105987",
+      "20arm1.py": "d7860a033ab345d1c93a8b41f260c3e75b70de457ab6ccc58d86b4c30bf8369f",
+      "20arm2.py": "52508b9e4a1b6c330e17078b1cf99f4d0765ffe0f73a49df69041895574e4bd0",
+      "20worker1.py": "d0ae1c44ff9f60d255e0d54dea1a451b3b141a6602193ac218908a4933bd039f",
+      "20worker2.py": "5b270d971886da464c44a6bcf8414a3429e1441bc479026ecbda7b5466638cd7",
+      "score20.py": "ecab4f21d86d9b2c3dd0434ef160117e1cb21394534787c45992783c83ac7d9d",
+      "blind20.py": "e36c8e96c40999a30fcd75ead54e794f2fae568c36885fa48ca9bbb06b70f3fd",
+      "proof20.py": "e88105b4e34f5c35839663d807a02a7417dcdd1ae284ce9911cc7e6e07c5c2b1",
+      "dual20.py": "4c45a60f7d58b486f86cb678fab30f34a4310660ccf50418cd6448ea932dd177",
+      "held20.py": "2fba30a7120df8eb2965abd8cc08dcb1fa44f8618731eea7534c7e13ba9d3647",
+      "replay20.py": "b90b97ff16eb7f1c5e488a44c2cd18cae63b89f7b8ef6f90f0dab82e115abe9d",
+      "fuse20.py": "0f972015787adbd6068c21bb86390ce7832ac0420de0361a57b7835496174969",
+      "unblind20.py": "1bf6c707d8803a6729df0253ea78da0784b140795df7033debf679e9c89a194d",
+      "inventory20.py": "c4c06553f1f6511f289d424c9735c50e6c474fb6e440006d9528aec02d51ef82",
+      "inventory_extra20.py": "7e531bc1d2102ad31f88dea1b938c35513025f1319b44c6e49d7feff3a3d3077",
+      "listen20_1.py": "118a85a88b0b6c463b9e266d66eaac2604c647f9904a5f02e3566115ae574c60",
+      "listen20_2.py": "5027d69ecfc508881f67058dc18866237ba4c91efc6a764f5cf3f357b758ff17",
+      "blind_extra20.py": "629b6f65b993befc7d83984f05e4514ec561729f8c563bab7b3a0e3277bcb9d6",
+      "20arm2.slurm": "e77193e73c2b05ecb8dbeb5050836d7b30941cbbbcc7d523a40ab059836acbf6",
+      "20fuse.slurm": "d4b34813e8af7a8f96b3d5622e1962605b21539b04a69fdc9857ea5f8bca0c42",
+      "listen20_1.slurm": "b13eb79f8fb62f0013335b72b594e90f822ec4856702773707481bbff4300f98",
+      "20arm1.slurm": "d0f3fcb663b509f3d77d4f5792096c2a52079ff7ff8b72eb8313573f469a4371",
+      "20check4.slurm": "e05b6bbe45613e0bc9fdc97711020368217b2cc65c1881817f312011174c928d",
+      "20score.slurm": "233396dfe01ed3a59f4b045bb8334ef45b0238d2f89eb3380d947aacbf11e301",
+      "20held.slurm": "6c2b93364c84c593c8ef25fa8f157c84dcb0c3fa760977a671f081f6b54af4ae",
+      "listen20_2.slurm": "cfe609881891f8b2efd93ccb783a189193a10bfde04f7e7800ba4662bc574237",
+      "20check0.slurm": "dbcc2ce710ee793fbffba76700360e05b3d2c8ff36d16ff6f0bc9dbb70275704",
+      "validation.slurm": "3ae7d26dce9cfc4ed91736f0832e8eb165c3dd21d41b504bf72414f6129d3586",
+      "train20.slurm": "d388517ba3195ebbbd6e50a26767fe3a6a196a565f63847a24048a46153c667d",
+      "20check2.slurm": "b9876719956178d3a7126e1946724a9d689561e713aab94df787067bde39adae",
+      "20check1.slurm": "880229de07bbae47791e7206122cb2e70906eb622ea93825c445dac348fab1de",
+      "duplex_v2/track_b_train.py": "933d9db88f8434fb69fc9767741fc7ef0b0bdac2acbe6e9de9f02e541d255809",
+      "duplex_v2/live.py": "bd3e7a54ba4fcb6e4a450d3d442436c5da0b4e551b27d48e94dc740fed285b34",
+      "duplex_v2/speech.py": "163ac42682c0a6b67d74c1372ceedfa80a9fd7ed3d6f2513ce7713837d482e0e",
+      "duplex_v2/track_b_live.py": "a8288ca5b36bc786d1be128a0c39868c658c686ba641b5e5e42d4f40d3b27f42",
+      "duplex_v2/vad.py": "e0838bc439191b3ec3ea8757b23a29d2aa33da6e4207e2f1e6febfdc918e1dc0",
+      "duplex_v2/test_live_closed_loop.py": "7dfb4a7a0f88698f147898a98c807b931fd99147c12c9bf157286251f6f892ba",
+      "duplex_v2/test_phase2_and_audio_native.py": "4b4ab4aa375cd127d4d238465ae38118432b08719e32ca7b59b9e359f787d1bd"
+    },
+    "vad": "e1122837f4154c511485fe0b9c64455f7b929c96fbb8d79fbdb336383ebd3720",
+    "job_root": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws",
+    "dataset": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21",
+    "sources": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-external-w19",
+    "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+    "encoder": "/lus/lfs1aip2/projects/u6ada/duplex-live/hf-cache/hub/models--openai--whisper-large-v3-turbo/snapshots/41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+    "teacher_pool": "1d6450361b69f62eb0ee2c5f917ecff89e3da538be402b0aea06b76775bb4a36",
+    "comparison": "97c1e19938182830e2cab72cc8c4e5bf9357d08a8b8491b681c9d11f83fbc648",
+    "slurm": [
+      {
+        "id": "9542244",
+        "name": "duplex-w20-ws1",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:13:12",
+        "raw": "9542244"
+      },
+      {
+        "id": "9542304",
+        "name": "duplex-w20-train-b",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:53:00",
+        "raw": "9542304"
+      },
+      {
+        "id": "9542736",
+        "name": "duplex-w20-val0050",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:25",
+        "raw": "9542736"
+      },
+      {
+        "id": "9542830",
+        "name": "duplex-w20-val0100",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:07:33",
+        "raw": "9542830"
+      },
+      {
+        "id": "9542915",
+        "name": "duplex-w20-val0150",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:07:53",
+        "raw": "9542915"
+      },
+      {
+        "id": "9543061",
+        "name": "duplex-w20-val0200",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:20",
+        "raw": "9543061"
+      },
+      {
+        "id": "9543194",
+        "name": "duplex-w20-val0250",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:26",
+        "raw": "9543194"
+      },
+      {
+        "id": "9543249",
+        "name": "duplex-w20-val0300",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:21",
+        "raw": "9543249"
+      },
+      {
+        "id": "9543410",
+        "name": "duplex-w20-val0350",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:14",
+        "raw": "9543410"
+      },
+      {
+        "id": "9543607",
+        "name": "duplex-w20-val0400",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:09:20",
+        "raw": "9543607"
+      },
+      {
+        "id": "9543889",
+        "name": "duplex-w20-val0450",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:09:24",
+        "raw": "9543889"
+      },
+      {
+        "id": "9544146",
+        "name": "duplex-w20-val0500",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:09:22",
+        "raw": "9544146"
+      },
+      {
+        "id": "9544288",
+        "name": "duplex-w20-val0550",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:08:56",
+        "raw": "9544288"
+      },
+      {
+        "id": "9544360",
+        "name": "duplex-w20-val0600",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:09:05",
+        "raw": "9544360"
+      },
+      {
+        "id": "9544609",
+        "name": "duplex-w20-fuse-b",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:01:20",
+        "raw": "9544609"
+      },
+      {
+        "id": "9544610",
+        "name": "duplex-w20-gate0",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:06:32",
+        "raw": "9544610"
+      },
+      {
+        "id": "9544612",
+        "name": "duplex-w20-gate1",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:07:20",
+        "raw": "9544612"
+      },
+      {
+        "id": "9544613",
+        "name": "duplex-w20-gate2",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:07:53",
+        "raw": "9544613"
+      },
+      {
+        "id": "9544614",
+        "name": "duplex-w20-gate3",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:13:45",
+        "raw": "9544614"
+      },
+      {
+        "id": "9544615",
+        "name": "duplex-w20-gate4",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:07:09",
+        "raw": "9544615"
+      },
+      {
+        "id": "9544629",
+        "name": "duplex-w20-ws2-graph",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:12:02",
+        "raw": "9544629"
+      },
+      {
+        "id": "9544633",
+        "name": "duplex-w20-score",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:01:38",
+        "raw": "9544633"
+      },
+      {
+        "id": "9545061",
+        "name": "duplex-w20-listen1",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:12:06",
+        "raw": "9545061"
+      },
+      {
+        "id": "9545062",
+        "name": "duplex-w20-listen2",
+        "state": "COMPLETED",
+        "exit": "0:0",
+        "elapsed": "00:15:10",
+        "raw": "9545062"
+      }
+    ],
+    "listening_scope": "Three of six two-beat comparisons are additional v20 validation audio, kept separate from the locked 40-trial comparison.",
+    "s2_scope": "Both workers were instructed to give an amount in pounds per person. The instruction fits the locked hard deck but introduces unrelated caveats on some supplemental validation prompts."
+  },
+  "blind": {
+    "seed": 20261223,
+    "panels": [
+      {
+        "seed": 20261223,
+        "key_sha256": "4f0181ba6217f4c93173a277b89df25814809a622718d4320c0235e60a88657c",
+        "method": "Native audio playback before access to assignment key. One model listener. Preferences based on perceived clarity, timing and prosody. No reference answers visible. Only 3 unique matched native two-beat trials in the locked run.",
+        "pairs": [
+          [
+            1,
+            "B",
+            "B has a clearer SO onset and grouping. A sounds like an extra C before the code."
+          ],
+          [
+            2,
+            "B",
+            "Very similar. B gives five a little more space and stress."
+          ],
+          [
+            3,
+            "A",
+            "A has a smoother price subtotal. B has a slight blip after the bridge and a rough ending to sixty-three."
+          ],
+          [
+            4,
+            "B",
+            "B opens with a clipped hum but articulates 504 clearly. A repeats pounds and garbles the subtotal."
+          ],
+          [
+            5,
+            "B",
+            "B clearly spells W H. A collapses the first letters into a word-like sound."
+          ],
+          [
+            6,
+            "B",
+            "B has a softer onset and more conversational cadence. Different values, 226 versus 186. Correctness unknown."
+          ],
+          [
+            7,
+            "A",
+            "A makes zero explicit and groups the digits clearly. B is shorter and uses oh."
+          ],
+          [
+            8,
+            "A",
+            "A is concise and fluid. B gives a longer explanation with marked pauses between steps."
+          ],
+          [
+            9,
+            "B",
+            "B says each come to cleanly. A has a cross between a p and k sound and rather crowded numbers."
+          ]
+        ],
+        "notes_sha256": "79f2f58825b318d8ca829d2de700d76ff855ade6ffe4ec875585319d96958610"
+      },
+      {
+        "seed": 20261223,
+        "key_sha256": "8973472c3bc9226b29f3494bc5b2e75d5b41d13dc9c86e862d9b16171188a9d7",
+        "method": "Supplemental listening only. Three of 16 matched validation inputs completed both beats in both arms. Played all six WAVs directly before opening either key. 11B and 12A played in two contiguous parts. Preferences cover clarity and pacing, not mathematical accuracy.",
+        "pairs": [
+          [
+            10,
+            "B",
+            "B separates the subtotal and total clearly. Different arithmetic and an unexpected per-person caveat in both."
+          ],
+          [
+            11,
+            "A",
+            "A is smoother and more concise. B has a rushed minus and slower, disjointed pauses between figures. Both add distracting caveats."
+          ],
+          [
+            12,
+            "B",
+            "Both deliver the same book subtotal and result clearly. B stops cleanly after the result. A adds a long caveat about sharing."
+          ]
+        ],
+        "notes_sha256": "b574d84e6117534d2933dc1df1f25fecfdd01df99aa258829df08028f62a88f5"
+      }
+    ],
+    "verified_wavs": 24,
+    "preferences": [
+      [
+        1,
+        "qa46",
+        2
+      ],
+      [
+        2,
+        "qa21",
+        1
+      ],
+      [
+        3,
+        "hard5",
+        2
+      ],
+      [
+        4,
+        "hard3",
+        2
+      ],
+      [
+        5,
+        "qa51",
+        2
+      ],
+      [
+        6,
+        "qa16",
+        2
+      ],
+      [
+        7,
+        "qa49",
+        2
+      ],
+      [
+        8,
+        "qa9",
+        2
+      ],
+      [
+        9,
+        "hard0",
+        2
+      ],
+      [
+        10,
+        "valhard52",
+        1
+      ],
+      [
+        11,
+        "valhard53",
+        2
+      ],
+      [
+        12,
+        "valhard59",
+        1
+      ]
+    ],
+    "totals": {
+      "1": 3,
+      "2": 9
+    },
+    "locked": {
+      "1": 1,
+      "2": 8
+    },
+    "validation": {
+      "1": 2,
+      "2": 1
+    }
+  },
+  "gcs": {
+    "root": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/",
+    "method": "gcloud storage cp --no-clobber, streamed readback via gcloud storage cat, SHA-256 and byte checks against Isambard",
+    "objects": [
+      {
+        "object": "track-b-v18/manifest_train_v21.json",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/manifest_train_v21.json",
+        "sha256": "09c54d1aaff016614e7467248a33d1d5b5645afb3fc3e7a8cb924e9bd8eddce0",
+        "bytes": 365
+      },
+      {
+        "object": "track-b-v18/track_b_train_v21.jsonl",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/track_b_train_v21.jsonl",
+        "sha256": "516f846bf64585a49f00b289b872025aab9f7d180f40783b13988f3055ce523e",
+        "bytes": 2277748
+      },
+      {
+        "object": "track-b-v18/manifest_replay_v21.json",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/manifest_replay_v21.json",
+        "sha256": "cd14a096c106cca91990abfec5046cec959be5732d92246992c826a73a5425e4",
+        "bytes": 364
+      },
+      {
+        "object": "track-b-v18/track_b_replay_v21.jsonl",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/track_b_replay_v21.jsonl",
+        "sha256": "dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55",
+        "bytes": 952112
+      },
+      {
+        "object": "track-b-v18/manifest_validation_v21.json",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/manifest_validation_v21.json",
+        "sha256": "37dea19d10d280876990687a9a2715645bc8b9938ada3783ec00b2892487b005",
+        "bytes": 366
+      },
+      {
+        "object": "track-b-v18/track_b_validation_v21.jsonl",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/track_b_validation_v21.jsonl",
+        "sha256": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+        "bytes": 63315
+      },
+      {
+        "object": "track-b-v18/decontamination_receipt.json",
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v21/decontamination_receipt.json",
+        "sha256": "8770718a88b04c4dec2d070d6ea84153290cb23c396dfc4ca622341a2c468d20",
+        "bytes": 2970
+      },
+      {
+        "object": "track-b-v18/best_stage2_duplex_lora.pt",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/best_stage2_duplex_lora.pt",
+        "sha256": "3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9",
+        "bytes": 113556547
+      },
+      {
+        "object": "track-b-v18/stage2_duplex_lora_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/training/stage2_duplex_lora_receipt.json",
+        "sha256": "d2bf9b2ead6cbb8a3f4e24dd0e78610f7b75d40618288d52a1c82b4df16224a9",
+        "bytes": 15728
+      },
+      {
+        "object": "track-b-v18/selection.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/selection.json",
+        "sha256": "3cad5679d9584a62d15dc85846ca0c84c275008cde3dcf2c5fe7e7c1f01507f3",
+        "bytes": 6061
+      },
+      {
+        "object": "track-b-v18/bridge_verification.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/bridge_verification.json",
+        "sha256": "bd699c97763b006005fea6c942194a4f6145815eaf8514d29e71e0a0743d6f44",
+        "bytes": 2165
+      },
+      {
+        "object": "track-b-v18/validation_0050.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0050.json",
+        "sha256": "473dc36464cb5fba913c0646fb3d467ff1ab5837ca2a5f0a9fb210593f3faace",
+        "bytes": 32293
+      },
+      {
+        "object": "track-b-v18/validation_0100.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0100.json",
+        "sha256": "df3df9f5be9262712f5c8cd0144f2ce6840ff6006f708238850a0878368edfa7",
+        "bytes": 31402
+      },
+      {
+        "object": "track-b-v18/validation_0150.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0150.json",
+        "sha256": "f1533eb285d95dd2efc6a896f2739b448847fb3a352d7c8c0badebf1c2d74506",
+        "bytes": 32151
+      },
+      {
+        "object": "track-b-v18/validation_0200.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0200.json",
+        "sha256": "e251b676f52cce956e6f3a5dea85f50841ee294b8942a1e9fbd689156cd3a304",
+        "bytes": 32454
+      },
+      {
+        "object": "track-b-v18/validation_0250.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0250.json",
+        "sha256": "bd004cce8b8b7677ed5eecf4067eec7ff4d1e908881ff155d823d5f81bc1e5d4",
+        "bytes": 32592
+      },
+      {
+        "object": "track-b-v18/validation_0300.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0300.json",
+        "sha256": "8fe61b86f25262c64b6c1ebc580dc0cbd5b45d6c32e779b534e37598f27e271d",
+        "bytes": 32372
+      },
+      {
+        "object": "track-b-v18/validation_0350.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0350.json",
+        "sha256": "0f45f8deeca88f267441899600621c2fc89bda66fd9476e02181d05085c93714",
+        "bytes": 32663
+      },
+      {
+        "object": "track-b-v18/validation_0400.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0400.json",
+        "sha256": "034dc051e15b1c8bd45316fbe07a64a2f47ceb6c1eb79b82786b2ba1a4aa9e23",
+        "bytes": 32966
+      },
+      {
+        "object": "track-b-v18/validation_0450.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0450.json",
+        "sha256": "be4c43757fce9534845159a6ea03b98668624edd6dd1357b6d15869c7835e546",
+        "bytes": 33113
+      },
+      {
+        "object": "track-b-v18/validation_0500.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0500.json",
+        "sha256": "b63d54248b82f15ca0e2f0a588d07f8ea2e0d1ac5c8f4fc9340bd5fb40a0a6db",
+        "bytes": 33022
+      },
+      {
+        "object": "track-b-v18/validation_0550.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0550.json",
+        "sha256": "b9cb22628a1fda26554b4f3f21a0e54a386d7710c301c2866516128c6b49ce4f",
+        "bytes": 33109
+      },
+      {
+        "object": "track-b-v18/validation_0600.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v18/validation_0600.json",
+        "sha256": "c5e940fbccecf71cf20ddb6236e10d8245a68776a3f3edd98c08e9c5cb102796",
+        "bytes": 33027
+      },
+      {
+        "object": "track-b-v18/fused_2.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/fused_2.json",
+        "sha256": "2ecd21d8434aa8ab3cb783a1031854657eb652a08a6cc68b9eb2c0bfdce3ebf7",
+        "bytes": 740
+      },
+      {
+        "object": "track-b-v18/trackB18_scored.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/trackB18_scored.json",
+        "sha256": "f0d3115c0b393dae30bb930c7ac8f3debb6542f40784be53a891f570b05211de",
+        "bytes": 45390
+      },
+      {
+        "object": "track-b-v18/promotion.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/promotion.json",
+        "sha256": "58663b6beef4a47d83be154d6863db3ee95234b821c4dc166be72d5d94b97173",
+        "bytes": 2944
+      },
+      {
+        "object": "track-b-v18/parity_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/parity_receipt.json",
+        "sha256": "69d0dadde54129f4d21e2b08a006177a45c65720d705c916b8826f68e6b3d6b4",
+        "bytes": 21342
+      },
+      {
+        "object": "track-b-v18/conversational_action_diagnostic.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/conversational_action_diagnostic.json",
+        "sha256": "38b7207e28f9c9d0956a12cfc15e985cf93fb94c661d0e706a13b95f88f2e780",
+        "bytes": 13716
+      },
+      {
+        "object": "track-b-v18/grounding_screen_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/grounding_screen_receipt.json",
+        "sha256": "66df9cc82bd95a91072e3e798d4215aba3193035c4193ae538738a3811ba8f64",
+        "bytes": 16713
+      },
+      {
+        "object": "track-b-v18/s2v18_ami4_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_ami4_receipt.json",
+        "sha256": "cc32d02764ac9d8c501a92807260ecc296c9cf1ecb6bcd26a4803dc97a45e7fa",
+        "bytes": 20291
+      },
+      {
+        "object": "track-b-v18/s2v18_ami_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_ami_receipt.json",
+        "sha256": "d220e8794a2c2233711d101fdf65d04c4150b2ca1cae411e0ca4035093a52d20",
+        "bytes": 14238
+      },
+      {
+        "object": "track-b-v18/s2v18_multiturn_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_multiturn_receipt.json",
+        "sha256": "e0ca8710ffc274cc8acea4664443e2c37588401944613d8394f90208495ed54d",
+        "bytes": 11818
+      },
+      {
+        "object": "track-b-v18/s2v18_noise_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_noise_receipt.json",
+        "sha256": "44f7bb932cc3bd4168f4af3096697afffd9f8967ac31d28b524a160e989582af",
+        "bytes": 15136
+      },
+      {
+        "object": "track-b-v18/s2v18_trimmed_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_trimmed_receipt.json",
+        "sha256": "d3e76f4e6677b572746af2c8df94fb723d390d9c9c3d1d63ff87d63a4be98695",
+        "bytes": 9063
+      },
+      {
+        "object": "track-b-v18/s2v18_v12_silence_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_v12_silence_receipt.json",
+        "sha256": "f22eb090518ee8e5463423d98f2f75a53bda04985d1d8ca6fde7829c09c7cf4c",
+        "bytes": 13634
+      },
+      {
+        "object": "track-b-v18/s2v18_v12_wait_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_v12_wait_receipt.json",
+        "sha256": "c68a06bd1f754ad4882f872c8d1849b52e5f3020cf2fc4a854a5f2cbfc045168",
+        "bytes": 28403
+      },
+      {
+        "object": "track-b-v18/s2v18_v13_silence_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/s2v18_v13_silence_receipt.json",
+        "sha256": "6e82c4d4575bbc1f31779e36f4d1821ce4715bdbd980b5f8c7c7534cfbb048bf",
+        "bytes": 13664
+      },
+      {
+        "object": "track-b-v18/spoken_qa_eval_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/spoken_qa_eval_receipt.json",
+        "sha256": "dc88e5c981ea6897925abede9df7f810d29735ca770ce5d5c0ee4d3b20a08bdf",
+        "bytes": 20944
+      },
+      {
+        "object": "track-b-v18/latency.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-18/latency.json",
+        "sha256": "9f15c6e1fb89849a61f9e93afe22bfdd95ee0626de5844c539dadd2b2a47d335",
+        "bytes": 2306
+      },
+      {
+        "object": "track-ab-ws-wave20/summary.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/summary.json",
+        "sha256": "b4047cf2194888433b3dac0db519eca2efdce42f6647bd33ba690b8fcad6fea1",
+        "bytes": 23944
+      },
+      {
+        "object": "track-ab-ws-wave20/wire20.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/wire20.json",
+        "sha256": "6867dea66e59be7fa04b4f4fe708881ee9f152e53e22775358398314af7dfd74",
+        "bytes": 26344
+      },
+      {
+        "object": "track-ab-ws-wave20/blind_receipt.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/blind_receipt.json",
+        "sha256": "8df3756094e83b5d63bb006a2ce2b625c340978edae20a880d10f230accab112",
+        "bytes": 3668
+      },
+      {
+        "object": "track-ab-ws-wave20/blind_notes.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/blind_notes.json",
+        "sha256": "79f2f58825b318d8ca829d2de700d76ff855ade6ffe4ec875585319d96958610",
+        "bytes": 1228
+      },
+      {
+        "object": "track-ab-ws-wave20/blind_key.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/blind_key.json",
+        "sha256": "4f0181ba6217f4c93173a277b89df25814809a622718d4320c0235e60a88657c",
+        "bytes": 5293
+      },
+      {
+        "object": "track-ab-ws-wave20/blind_extra_key.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/blind_extra_key.json",
+        "sha256": "8973472c3bc9226b29f3494bc5b2e75d5b41d13dc9c86e862d9b16171188a9d7",
+        "bytes": 1791
+      },
+      {
+        "object": "track-ab-ws-wave20/blind_extra_notes.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/blind_extra_notes.json",
+        "sha256": "b574d84e6117534d2933dc1df1f25fecfdd01df99aa258829df08028f62a88f5",
+        "bytes": 785
+      },
+      {
+        "object": "track-ab-ws-wave20/arm1_scored.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/arm1_scored.json",
+        "sha256": "54fa3aec15d40684106e39d088c8cf248083f38e016c2ab6d651a8b7abc7f2c7",
+        "bytes": 89933
+      },
+      {
+        "object": "track-ab-ws-wave20/arm2_scored.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/arm2_scored.json",
+        "sha256": "fe48d30c1f671a37884f91d3a0f2338b21597886e7036c1eec2081da13504c34",
+        "bytes": 80972
+      },
+      {
+        "object": "track-ab-ws-wave20/execution.json",
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w20-ws/execution.json",
+        "sha256": "0b5e66e7f6d75fdd962be6babfdb3876c4206cf54415db90fa9bf6bcd6e3f34e",
+        "bytes": 7689
+      }
+    ],
+    "count": 49,
+    "verified_bytes": 117760894
+  }
+}

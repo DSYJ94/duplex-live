@@ -1,0 +1,1475 @@
+{
+  "wave": 27,
+  "date": "2026-12-19",
+  "status": "MILESTONE_2_SEALED",
+  "live_all_targets_met": false,
+  "production_deployment": false,
+  "paid_api_usd": 0,
+  "weights_changed": false,
+  "track_b_milestone2": {
+    "candidate": "s2v24",
+    "sft_step": 135,
+    "warm_start": "s2v23",
+    "warm_start_step": 1050,
+    "bundle_sha256": "949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe",
+    "ear_bridge_sha256": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+    "encoder": [
+      "openai/whisper-large-v3-turbo",
+      "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+    ],
+    "downsample_factor": 4,
+    "thinker_base": [
+      "Qwen/Qwen3.6-35B-A3B",
+      "345d467b117d1fd5eda9b879a5988de9ae5f47a7"
+    ],
+    "thinker": "bf16-pref-v9b",
+    "lora_targets": "all",
+    "lora_modules": 70,
+    "lora_rank": 32,
+    "action_token_ids": [
+      248077,
+      248078,
+      248079,
+      248080
+    ],
+    "talker": [
+      "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "fd4b254389122332181a7c3db7f27e918eec64e3"
+    ],
+    "voice_reference_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503",
+    "stage3_residual_v5_sha256": "2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36",
+    "s2_worker": [
+      "Qwen/Qwen4-35B-A3B-FP8",
+      "4d35041fcd017a5608bd83bb65388757919d029c"
+    ],
+    "gcs_prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave26-s2v24/",
+    "gates_passed": "12/12"
+  },
+  "integrity": {
+    "local_pre_post_sha256": {
+      "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+      "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+      "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+      "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+      "duplex_v2/test_simba_duet.py": "d984950f43ea67f341c357d47344e3a2833787cbb7e1099046485d64572e9c72",
+      "evals/harness/test_storage_policy.py": "bbaa93c08825644d5e23bc88431314cef1ffef1618588769d0207fcb9e51cc6c",
+      "duplex_v2/vad.py": "e0838bc439191b3ec3ea8757b23a29d2aa33da6e4207e2f1e6febfdc918e1dc0",
+      "duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+      "duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+      "duplex_v2/speech.py": "163ac42682c0a6b67d74c1372ceedfa80a9fd7ed3d6f2513ce7713837d482e0e",
+      "duplex_v2/track_b_train.py": "cb9b2dfa2616478d98f128418d025d3f05773afbb31d624f49cb52dbcb930735",
+      "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a",
+      "docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json": "9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b",
+      "docs/TRACK-A-VS-TRACK-B-WAVE17-RECOVERY-2026-12-17.json": "f94788434bcf7267605c5bf652d5c00db01188906fa768b04c72153378a7061a",
+      "docs/TRACK-A-VS-TRACK-B-WAVE18-PROMOTION-2026-12-17.json": "decf40a11c4df2dc155f122f3e17cffa5c96672b75e2afd79162a8514c5f8a90",
+      "docs/TRACK-A-VS-TRACK-B-WAVE19-PROMOTION-2026-12-17.json": "86f3e242b0bced345219cc2a21fa5c7eb28812a13b811bc225a032d9ad933f6c",
+      "docs/TRACK-A-VS-TRACK-B-WAVE20-PROMOTION-2026-12-17.json": "ad03696ead4379689ee53586f74da622e93c2159ea6d2bf58bb044c828728390",
+      "docs/TRACK-A-VS-TRACK-B-WAVE21-PROMOTION-2026-12-18.json": "08b5837d896ec0e454060d4fd4ebd33c42c4ff93b5ee0d4a3ff92688bc15a147",
+      "docs/TRACK-A-VS-TRACK-B-WAVE22-PROMOTION-2026-12-18.json": "4a5e87762e064adac58ef9f3119a85843c0bce14a4292d08be4491d729a219d2",
+      "docs/TRACK-A-VS-TRACK-B-WAVE23-PROMOTION-2026-12-18.json": "fcb5ccfa91a29fad3b3f70d49ecfed974e87de02337763fd4ba192c1686fe528",
+      "docs/TRACK-A-VS-TRACK-B-WAVE24-PROMOTION-2026-12-19.json": "f53d3b8043e8ee76d5d5a4ca3cd0ca84ecee45ea0841c33f4b018a447479b966",
+      "docs/TRACK-A-VS-TRACK-B-WAVE25-PROMOTION-2026-12-19.json": "619e801af8b6655baa20d3630d48a61dfa5bb7e94dcbc2bcab9e7a8d618d8701",
+      "docs/TRACK-A-VS-TRACK-B-WAVE26-PROMOTION-2026-12-19.json": "74b687c1605d4a3de78842e98bcfd984cd6aceed1f7c933677e0f24610e2e4c9"
+    },
+    "remote_pre_post_sha256": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v26/track_b_validation_v26.jsonl": "64239a3905a304dc716b2f27569295ba9a11770e93ce35dcb6ea579510cfb571",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v24/best_stage2_duplex_lora.pt": "949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v27/track_b_train_v27.jsonl": "6e197faa3852d42a0b5593073f81f0fb6d5b68a0505b205e45fa83a4abac5b3d"
+    },
+    "editable_pre_sha256": {
+      "duplex_v2/sprint.yaml": "74b53fc6ca5615bb458adadbee7ddbec656a682065392580d8107bde99cfe574",
+      "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25",
+      "duplex_v2/providers.py": "45c70254d210201a9f9ee15324dd73f2e433c5f08216d4bca3815ba7959c658b",
+      "duplex_v2/track_b_live.py": "152be6ee53bb540f2cd0865b399654e1300d5be65726a2b2b6a2f5d5adfd03e9",
+      "duplex_v2/live.py": "bd3e7a54ba4fcb6e4a450d3d442436c5da0b4e551b27d48e94dc740fed285b34",
+      "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+      "duplex_v2/test_live_closed_loop.py": "7dfb4a7a0f88698f147898a98c807b931fd99147c12c9bf157286251f6f892ba",
+      "duplex_v2/test_phase2_and_audio_native.py": "0cd34745f3c04f9d1e5fd739f8efe8a056e22581f05ca1954e9ceddd16b0e4a9",
+      "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+      "duplex_v2/ROADMAP.md": "c68cc15a9730daea13a99767bf591a4d6d365d0c2b784e3dc27571a5fc91e84a",
+      "HANDOFF.md": "a7c63ad029173fb5dd28a0f17574df9eadd95e14cb8e6b280f40c8ee36e74982"
+    },
+    "source_sha256": {
+      "duplex_v2/sprint.yaml": "057faf606937e4cba78d324e858974be114f2457d052f8a315c8eefb6bb71078",
+      "duplex_v2/launch.py": "ade594e9280f7525ae71a72849e13c080c0db5f81aa26030a1bda7a0d7ae7e35",
+      "duplex_v2/providers.py": "08789acd35a47025c074ca3014be330be67a947ec5e2078e1133995c9765c05c",
+      "duplex_v2/track_b_live.py": "cb3efceb1134675855c09036c4cc74aa69a32cd03fbc93c4a6e1f0750124a525",
+      "duplex_v2/live.py": "65f80b534ba0b3a739ae988b39ac2610c3e2eaaadd05aebaf6b411058921a613",
+      "duplex_v2/live.html": "f07651d8d396bc4293f577a0e49d481a91c6cb727e5853233495089639de3a5a",
+      "duplex_v2/test_live_closed_loop.py": "a75490fc2f0b35e5807af9156338fab1fafd1f41790d6ebdd6c944fc760f9157",
+      "README.md": "196bd8d76c35c543af3a59dd3a8c186985bc9dcf304def12c4cce0907e9a07ba",
+      "duplex_v2/ROADMAP.md": "01b3e6a9c6f84a07d699ce672ebe97ccbeeb733cddd8a70393c226b151fdf7ea"
+    }
+  },
+  "offline": {
+    "source": "Wave 26 locked winner, unchanged",
+    "gates_passed": 12,
+    "results": [
+      "QA 51/60",
+      "UK bidirectional 24/24",
+      "UK exact 34/48",
+      "wait 28/30",
+      "speak 30/30",
+      "arm 24/24",
+      "distractor non-speaking 48/48",
+      "distractor strict 48/48",
+      "wake 21/24",
+      "synthetic 30/30",
+      "AMI non-speaking 40/40",
+      "AMI strict 40/40"
+    ],
+    "quiet_then_correct": {
+      "A": 11,
+      "B": 17,
+      "n": 24
+    },
+    "whole_word_qa": 50,
+    "legacy_voice_reuse": {
+      "v20": 16,
+      "uk": 5
+    },
+    "primary_v26_shared_voices_and_sessions": 0
+  },
+  "slurm": [
+    {
+      "id": "9645579",
+      "name": "duplex-w27-s2probe",
+      "state": "COMPLETED",
+      "elapsed": "00:02:25",
+      "exit": "0:0"
+    },
+    {
+      "id": "9646223",
+      "name": "duplex-w27-ws1",
+      "state": "FAILED",
+      "elapsed": "00:03:44",
+      "exit": "1:0"
+    },
+    {
+      "id": "9646224",
+      "name": "duplex-w27-ws2-graph",
+      "state": "FAILED",
+      "elapsed": "00:03:54",
+      "exit": "1:0"
+    },
+    {
+      "id": "9646225",
+      "name": "duplex-w27-score",
+      "state": "CANCELLED",
+      "elapsed": "00:00:00",
+      "exit": "0:0"
+    },
+    {
+      "id": "9647613",
+      "name": "duplex-w27-ws1",
+      "state": "COMPLETED",
+      "elapsed": "00:16:51",
+      "exit": "0:0"
+    },
+    {
+      "id": "9647614",
+      "name": "duplex-w27-ws2-graph",
+      "state": "COMPLETED",
+      "elapsed": "00:17:10",
+      "exit": "0:0"
+    },
+    {
+      "id": "9647615",
+      "name": "duplex-w27-score",
+      "state": "COMPLETED",
+      "elapsed": "00:00:22",
+      "exit": "0:0"
+    }
+  ],
+  "failures": [
+    "First two gateway jobs omitted evals/recovery_worker.py. Dependent score cancelled. Restored identical Wave 26 module and reran both arms."
+  ],
+  "method": {
+    "arm1": "Track A v5",
+    "arm2": "Track B s2v24, vLLM 0.32.0 prompt embeddings, 6 GiB KV",
+    "s2": "GPU1 vLLM 0.34.0 FP8 Qwen4ExpForConditionalGeneration override, qwen3 reasoning parser, qwen3_coder tools, low effort, 192 thinking tokens, CUDA graph, loopback",
+    "pacing": "medium",
+    "vad": "silero_vad_jit",
+    "speaker": "Charlotte",
+    "timings": "[count,p50,p95] ms relative to microphone end or voiced interruption onset",
+    "taps": "8 scheduled, 6 unique",
+    "wer": "post-hoc Whisper on output vs synthesized text",
+    "seed": 20261230
+  },
+  "live": {
+    "1": {
+      "job": "9647613",
+      "qa": {
+        "first_text_delta_ms": [
+          16,
+          656.415,
+          1052.9375
+        ],
+        "ttfa_first_pcm_ms": [
+          16,
+          687.075,
+          1085.245
+        ],
+        "full_utterance_audio_complete_ms": [
+          16,
+          2804.12,
+          4724.445
+        ]
+      },
+      "qa_output": {
+        "n": 16,
+        "edits": 9,
+        "words": 54,
+        "wer": 0.16666666666666666,
+        "clipped": 0,
+        "at_least_143": 0,
+        "exact_143": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            84.0
+          ],
+          [
+            31.0
+          ],
+          [
+            17.0
+          ],
+          [
+            29.0
+          ],
+          [
+            30.0
+          ],
+          [
+            10.0
+          ],
+          [
+            26.0
+          ],
+          [
+            13.0
+          ],
+          [
+            33.0
+          ],
+          [
+            21.0
+          ],
+          [
+            16.0
+          ],
+          [
+            38.0
+          ],
+          [
+            32.0
+          ],
+          [
+            33.0
+          ],
+          [
+            22.0
+          ],
+          [
+            17.0
+          ]
+        ]
+      },
+      "hard_output": {
+        "n": 8,
+        "edits": 0,
+        "words": 128,
+        "wer": 0.0,
+        "clipped": 0,
+        "at_least_143": 1,
+        "exact_143": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            24.0,
+            29.0
+          ],
+          [
+            18.0,
+            36.0
+          ],
+          [
+            20.0,
+            147.0
+          ],
+          [
+            21.0,
+            20.0
+          ],
+          [
+            23.0,
+            32.0
+          ],
+          [
+            24.0,
+            25.0
+          ],
+          [
+            24.0,
+            26.0
+          ],
+          [
+            24.0,
+            29.0
+          ]
+        ]
+      },
+      "delegates": 7,
+      "two_beat": 7,
+      "correct_audible": 5,
+      "hard_text": [
+        8,
+        -501.73,
+        515.2679999999993
+      ],
+      "hard_complete": [
+        8,
+        7569.455,
+        14894.147499999995
+      ],
+      "bridge": [
+        7,
+        -479.2,
+        599.6899999999994
+      ],
+      "s2": [
+        8,
+        7569.455,
+        14894.147499999995
+      ],
+      "correct": 5,
+      "leaks": 0,
+      "barge": [
+        8,
+        635.3050000000001,
+        694.77
+      ],
+      "tap": 8,
+      "tap_no_retire": 8,
+      "tap_probes": 8,
+      "errors": [],
+      "active_taps": 8,
+      "opening_words": {
+        "qa9": [
+          "Four",
+          "hours"
+        ],
+        "qa16": [
+          "That",
+          "is"
+        ],
+        "qa5": [
+          "That",
+          "is"
+        ],
+        "qa18": [
+          "That",
+          "is"
+        ],
+        "qa15": [
+          "Twenty",
+          "one"
+        ],
+        "qa26": [
+          "Venus."
+        ],
+        "qa21": [
+          "A",
+          "pentagon"
+        ],
+        "qa34": [
+          "The",
+          "Swiss"
+        ],
+        "qa30": [
+          "Two",
+          "full"
+        ],
+        "qa24": [
+          "One",
+          "thousand"
+        ],
+        "qa42": [
+          "Bn",
+          "one"
+        ],
+        "qa46": [
+          "S",
+          "oh"
+        ],
+        "qa49": [
+          "JD",
+          "eight"
+        ],
+        "qa51": [
+          "Wh",
+          "seven"
+        ],
+        "qa59": [
+          "Twenty",
+          "one"
+        ],
+        "qa55": [
+          "Ten",
+          "fifteen."
+        ],
+        "hard0": [
+          "I'll",
+          "get"
+        ],
+        "hard1": [
+          "I'll",
+          "get"
+        ],
+        "hard2": [
+          "Let",
+          "me"
+        ],
+        "hard3": [
+          "I'll",
+          "get"
+        ],
+        "hard4": [
+          "I'll",
+          "get"
+        ],
+        "hard5": [
+          "I'll",
+          "get"
+        ],
+        "hard6": [
+          "I'll",
+          "get"
+        ],
+        "hard7": [
+          "I'll",
+          "get"
+        ]
+      },
+      "floor_early": 7,
+      "wire_sha256_all": [
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          null
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          null
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          null
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          null
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          null
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          null
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          null
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          null
+        ],
+        [
+          "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+          null
+        ],
+        [
+          "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+          null
+        ],
+        [
+          "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+          null
+        ],
+        [
+          "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+          null
+        ],
+        [
+          "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+          null
+        ],
+        [
+          "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+          null
+        ],
+        [
+          "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+          null
+        ],
+        [
+          "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+          null
+        ],
+        [
+          "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+          null
+        ],
+        [
+          "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+          null
+        ],
+        [
+          "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+          null
+        ],
+        [
+          "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+          null
+        ],
+        [
+          "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+          null
+        ],
+        [
+          "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+          null
+        ],
+        [
+          "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+          null
+        ],
+        [
+          "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+          null
+        ],
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+        ],
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+        ]
+      ],
+      "queries": [
+        "{\"goal\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"context_summary\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\"}]}",
+        null,
+        "{\"goal\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\", \"context_summary\": \"The hold limit has elapsed. Answer or ask a specific question.\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\"}]}",
+        "{\"goal\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"context_summary\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\"}]}",
+        "{\"goal\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"context_summary\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\"}]}",
+        "{\"goal\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"context_summary\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\"}]}",
+        "{\"goal\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"context_summary\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\"}]}",
+        "{\"goal\": \"delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"context_summary\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\"}]}"
+      ],
+      "early_qa": 0,
+      "hard_first": [
+        8,
+        -471.405,
+        546.3149999999995
+      ],
+      "hard_too_early": 7,
+      "explicit": {
+        "ttfa": [
+          0,
+          null,
+          null
+        ],
+        "complete": [
+          0,
+          null,
+          null
+        ],
+        "accuracy": 0,
+        "leaks": 0,
+        "acoustic": {
+          "n": 0,
+          "edits": 0,
+          "words": 0,
+          "wer": null,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": []
+        }
+      },
+      "qa_server_pcm": 16,
+      "voice_probed": 8,
+      "tap_clip_count": 6,
+      "omissions": [],
+      "missing_playback": [],
+      "leaked_tags": 0
+    },
+    "2": {
+      "job": "9647614",
+      "qa": {
+        "first_text_delta_ms": [
+          16,
+          276.94,
+          600.0075
+        ],
+        "ttfa_first_pcm_ms": [
+          16,
+          306.21000000000004,
+          631.4775
+        ],
+        "full_utterance_audio_complete_ms": [
+          16,
+          3387.295,
+          5183.6925
+        ]
+      },
+      "qa_output": {
+        "n": 16,
+        "edits": 6,
+        "words": 103,
+        "wer": 0.05825242718446602,
+        "clipped": 0,
+        "at_least_143": 0,
+        "exact_143": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            72.0
+          ],
+          [
+            46.0
+          ],
+          [
+            36.0
+          ],
+          [
+            57.0
+          ],
+          [
+            39.0
+          ],
+          [
+            33.0
+          ],
+          [
+            26.0
+          ],
+          [
+            38.0
+          ],
+          [
+            34.0
+          ],
+          [
+            31.0
+          ],
+          [
+            45.0
+          ],
+          [
+            44.0
+          ],
+          [
+            45.0
+          ],
+          [
+            44.0
+          ],
+          [
+            35.0
+          ],
+          [
+            30.0
+          ]
+        ]
+      },
+      "hard_output": {
+        "n": 8,
+        "edits": 0,
+        "words": 107,
+        "wer": 0.0,
+        "clipped": 0,
+        "at_least_143": 1,
+        "exact_143": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            3.0,
+            25.0,
+            33.0
+          ],
+          [
+            18.0,
+            38.0
+          ],
+          [
+            24.0,
+            19.0
+          ],
+          [
+            20.0,
+            24.0
+          ],
+          [
+            21.0,
+            28.0
+          ],
+          [
+            20.0,
+            170.0
+          ],
+          [
+            20.0,
+            23.0
+          ],
+          [
+            22.0,
+            27.0
+          ]
+        ]
+      },
+      "delegates": 8,
+      "two_beat": 8,
+      "correct_audible": 7,
+      "hard_text": [
+        8,
+        394.595,
+        476.247
+      ],
+      "hard_complete": [
+        8,
+        4423.375,
+        12014.072999999995
+      ],
+      "bridge": [
+        8,
+        430.22,
+        506.97749999999996
+      ],
+      "s2": [
+        8,
+        4423.375,
+        12014.072999999995
+      ],
+      "correct": 7,
+      "leaks": 0,
+      "barge": [
+        8,
+        246.69,
+        416.965
+      ],
+      "tap": 8,
+      "tap_no_retire": 8,
+      "tap_probes": 8,
+      "errors": [],
+      "active_taps": 8,
+      "opening_words": {
+        "qa9": [
+          "4",
+          "hours"
+        ],
+        "qa16": [
+          "80",
+          "plus"
+        ],
+        "qa5": [
+          "28",
+          "plus"
+        ],
+        "qa18": [
+          "325",
+          "divided"
+        ],
+        "qa15": [
+          "21",
+          "times"
+        ],
+        "qa26": [
+          "The",
+          "second"
+        ],
+        "qa21": [
+          "A",
+          "pentagon"
+        ],
+        "qa34": [
+          "The",
+          "currency"
+        ],
+        "qa30": [
+          "There",
+          "are"
+        ],
+        "qa24": [
+          "There",
+          "are"
+        ],
+        "qa42": [
+          "Your",
+          "postcode"
+        ],
+        "qa46": [
+          "Your",
+          "postcode"
+        ],
+        "qa49": [
+          "Your",
+          "booking"
+        ],
+        "qa51": [
+          "Your",
+          "booking"
+        ],
+        "qa59": [
+          "The",
+          "train"
+        ],
+        "qa55": [
+          "The",
+          "departure"
+        ],
+        "hard0": [
+          "Yeah.",
+          "I'll"
+        ],
+        "hard1": [
+          "I'll",
+          "work"
+        ],
+        "hard2": [
+          "I'll",
+          "work"
+        ],
+        "hard3": [
+          "I'll",
+          "work"
+        ],
+        "hard4": [
+          "I'll",
+          "work"
+        ],
+        "hard5": [
+          "I'll",
+          "work"
+        ],
+        "hard6": [
+          "I'll",
+          "work"
+        ],
+        "hard7": [
+          "I'll",
+          "work"
+        ]
+      },
+      "floor_early": 0,
+      "wire_sha256_all": [
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          null
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          null
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          null
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          null
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          null
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          null
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          null
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          null
+        ],
+        [
+          "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+          null
+        ],
+        [
+          "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+          null
+        ],
+        [
+          "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+          null
+        ],
+        [
+          "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+          null
+        ],
+        [
+          "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+          null
+        ],
+        [
+          "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+          null
+        ],
+        [
+          "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+          null
+        ],
+        [
+          "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+          null
+        ],
+        [
+          "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+          null
+        ],
+        [
+          "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+          null
+        ],
+        [
+          "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+          null
+        ],
+        [
+          "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+          null
+        ],
+        [
+          "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+          null
+        ],
+        [
+          "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+          null
+        ],
+        [
+          "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+          null
+        ],
+        [
+          "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+          null
+        ],
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+        ],
+        [
+          "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+          "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+        ],
+        [
+          "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+          "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+        ],
+        [
+          "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+          "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+        ],
+        [
+          "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+          "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+        ],
+        [
+          "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+          "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+        ],
+        [
+          "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+          "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+        ],
+        [
+          "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+          "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+        ],
+        [
+          "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+          "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+        ]
+      ],
+      "queries": [
+        "19 tickets at 38 pounds each minus 74 pounds overall shared by 3 people cost each.",
+        "23 tickets at 24 pounds each minus 42 pounds overall shared by 5 people cost each.",
+        "12 tickets at 49 pounds each minus 48 pounds overall shared by 6 people cost each.",
+        "14 tickets at 36 pounds each minus 72 pounds overall shared by 8 people. Cost each.",
+        "18 tickets at 47 pounds each minus 96 pounds overall shared by 5 people cost each.",
+        "17 tickets at 39 pounds each minus 33 pounds overall shared by 7 people cost each.",
+        "26 tickets at 27 pounds each minus 81 pounds overall shared by nine people cost each.",
+        "21 tickets at 32 pounds each minus 72 pounds overall shared by 4 people cost each."
+      ],
+      "early_qa": 0,
+      "hard_first": [
+        8,
+        424.22,
+        506.97749999999996
+      ],
+      "hard_too_early": 1,
+      "explicit": {
+        "ttfa": [
+          0,
+          null,
+          null
+        ],
+        "complete": [
+          0,
+          null,
+          null
+        ],
+        "accuracy": 0,
+        "leaks": 0,
+        "acoustic": {
+          "n": 0,
+          "edits": 0,
+          "words": 0,
+          "wer": null,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": []
+        }
+      },
+      "qa_server_pcm": 16,
+      "voice_probed": 8,
+      "tap_clip_count": 6,
+      "omissions": [],
+      "missing_playback": [],
+      "leaked_tags": 0
+    }
+  },
+  "timing_and_leaks": {
+    "1": {
+      "job": "9647613",
+      "wire_matches": 40,
+      "graph": [
+        "(EngineCore pid=55360) INFO 12-19 22:54:01 [model_runner.py:1216] Graph capturing finished in 2 secs, took 0.12 GiB"
+      ],
+      "timing_n_p50_p95": {
+        "s2_result_ms": [
+          8,
+          5401.645,
+          6352.9355
+        ],
+        "beat2_start_ms": [
+          8,
+          5401.655,
+          6352.939
+        ],
+        "full_utterance_audio_complete_ms": [
+          8,
+          7569.455,
+          14894.147499999995
+        ],
+        "s2_qwen4_readout_complete_ms": [
+          8,
+          7569.455,
+          14894.147499999995
+        ]
+      },
+      "wave26": {
+        "s2_result_ms": [
+          8,
+          20075.78,
+          40802.73299999999
+        ],
+        "beat2_start_ms": [
+          0,
+          null,
+          null
+        ],
+        "full_utterance_audio_complete_ms": [
+          8,
+          33531.91,
+          50575.37849999999
+        ],
+        "s2_qwen4_readout_complete_ms": [
+          8,
+          33531.91,
+          50575.37849999999
+        ]
+      },
+      "completion_reduction_ms": 25962.455,
+      "double_handoffs": 0,
+      "protocol_leaks": 0,
+      "disconnects": 0,
+      "source_sha256": {
+        "fast.sh": "4ee45a3a1ff654726ecdc8918b71a6e4261435517a42ef8dacddf63494919ee3",
+        "audit27.py": "d76681d1b18428f2e272d6225fb6197ef2791ad5e6db5587b3bdff60f444ba19",
+        "base25.py": "baa636fedb37e7cbd1d3334d0397587ce2e57db4e86e4502135ce1b1cef63b1d",
+        "score21.py": "055dedf286683e1033ff529c266d0068a0e8a48a0a48c2496d949725ffeb8b69",
+        "panel21.py": "600fa45ea1f19a53bbccc4177ee0eb5451ee67ffe37b676d3f9f682462892032",
+        "unblind21.py": "db580a14a4055f27bcc6a80d4f877a4bcc849ae6d22ebf8f7124211f66c8c6f9",
+        "duplex_v2/providers.py": "08789acd35a47025c074ca3014be330be67a947ec5e2078e1133995c9765c05c",
+        "duplex_v2/live.py": "65f80b534ba0b3a739ae988b39ac2610c3e2eaaadd05aebaf6b411058921a613",
+        "duplex_v2/track_b_live.py": "cb3efceb1134675855c09036c4cc74aa69a32cd03fbc93c4a6e1f0750124a525",
+        "21arm1.py": "3bc82bfec9fd46ca2b1f5c81b6da5e17109ceb9160287d12e10d59c6940c1de0",
+        "21arm1.slurm": "9f2d7315149d99e7e1f9d904498abcbfc87cc23b3d92f3f0b0f904fccee23878"
+      }
+    },
+    "2": {
+      "job": "9647614",
+      "wire_matches": 40,
+      "graph": [
+        "(EngineCore pid=71406) INFO 12-19 22:54:30 [model_runner.py:1216] Graph capturing finished in 2 secs, took 0.12 GiB"
+      ],
+      "timing_n_p50_p95": {
+        "s2_result_ms": [
+          8,
+          2299.485,
+          2601.7194999999997
+        ],
+        "beat2_start_ms": [
+          8,
+          2299.495,
+          2601.723
+        ],
+        "full_utterance_audio_complete_ms": [
+          8,
+          4423.375,
+          12014.072999999995
+        ],
+        "s2_qwen4_readout_complete_ms": [
+          8,
+          4423.375,
+          12014.072999999995
+        ]
+      },
+      "wave26": {
+        "s2_result_ms": [
+          8,
+          15754.595000000001,
+          21345.572999999997
+        ],
+        "beat2_start_ms": [
+          0,
+          null,
+          null
+        ],
+        "full_utterance_audio_complete_ms": [
+          8,
+          28661.525,
+          34205.4795
+        ],
+        "s2_qwen4_readout_complete_ms": [
+          8,
+          28661.525,
+          34205.4795
+        ]
+      },
+      "completion_reduction_ms": 24238.15,
+      "double_handoffs": 0,
+      "protocol_leaks": 0,
+      "disconnects": 0,
+      "source_sha256": {
+        "fast.sh": "4ee45a3a1ff654726ecdc8918b71a6e4261435517a42ef8dacddf63494919ee3",
+        "audit27.py": "d76681d1b18428f2e272d6225fb6197ef2791ad5e6db5587b3bdff60f444ba19",
+        "base25.py": "baa636fedb37e7cbd1d3334d0397587ce2e57db4e86e4502135ce1b1cef63b1d",
+        "score21.py": "055dedf286683e1033ff529c266d0068a0e8a48a0a48c2496d949725ffeb8b69",
+        "panel21.py": "600fa45ea1f19a53bbccc4177ee0eb5451ee67ffe37b676d3f9f682462892032",
+        "unblind21.py": "db580a14a4055f27bcc6a80d4f877a4bcc849ae6d22ebf8f7124211f66c8c6f9",
+        "duplex_v2/providers.py": "08789acd35a47025c074ca3014be330be67a947ec5e2078e1133995c9765c05c",
+        "duplex_v2/live.py": "65f80b534ba0b3a739ae988b39ac2610c3e2eaaadd05aebaf6b411058921a613",
+        "duplex_v2/track_b_live.py": "cb3efceb1134675855c09036c4cc74aa69a32cd03fbc93c4a6e1f0750124a525",
+        "21arm2.py": "7a5e19605e68f35741afdf37b9d222eed50e8f1d0e2deb9e3d65e0544f3ecca5",
+        "21arm2.slurm": "0cc9d9377d50225d24801eb59008d71a14b7eab4dc4f338bf98b97ec640e482d"
+      }
+    }
+  },
+  "blind": {
+    "seed": 20261230,
+    "method": "One model listener, anonymized A/B native 24 kHz PCM audio, response clarity, pacing, phrasing and audible handoffs, no key or reference answers. Concatenated PCM excludes network waits.",
+    "key_sha256": "9f06fc1cfff79a8b700d3bcf622a3ca73a5d8a0b64a05556649e78d6a0cc89e5",
+    "notes_sha256": "ab390a6ea9acbc2d3dd5d9b5c9522e35608d9f19908cdaf9de271c557f71d44f",
+    "totals": {
+      "arm2": 9,
+      "arm1": 3
+    },
+    "cases": [
+      {
+        "pair": 1,
+        "case": "hard3",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Clearer beat boundary with a natural breath before 54.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 2,
+        "case": "wake0",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Direct sum and answer despite slight initial stutter. B adds a long preamble.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 3,
+        "case": "qa34",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Smooth full sentence. B sounds squeezed at the final consonants.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 4,
+        "case": "qa42",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Postcode letters more distinctly separated than rapid B.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 5,
+        "case": "qa46",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Clear SO opening. A sounds like an extra C.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 6,
+        "case": "qa55",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm1",
+        "note": "Concise and clearly stressed ten fifteen.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 7,
+        "case": "hard4",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Shorter natural pause into 150. Both use a single bridge.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 8,
+        "case": "hard7",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Smoother handoff and grouped number. Answers differ, correctness unknown blind.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 9,
+        "case": "qa5",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Restates both operands with even rhythm.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 10,
+        "case": "qa24",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Natural full sentence supplies the unit relationship.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 11,
+        "case": "wake1",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm1",
+        "note": "Conversational concise answer with clear final stress.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 12,
+        "case": "hard0",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm1",
+        "note": "A has an isolated clipped Yeah before the bridge. B goes straight into it.",
+        "both_two_beat": true
+      }
+    ]
+  },
+  "track_b_checks": {
+    "qa_p50_le330": true,
+    "qa_p95_le430": false,
+    "qa_outliers_ms": {
+      "qa9": 823.68,
+      "qa15": 567.41
+    },
+    "barge_p50_le260": true,
+    "taps_8": true,
+    "retired_8": true,
+    "automatic_two_beat_8": true,
+    "beat2_p50_le4500": true,
+    "completion_saving_gt10s": true,
+    "audible_last_numeral_8": false,
+    "audible_semantic_8": true,
+    "review": "Post-unblinding hard5 audio says each share is £90 then explains 17 x 39 minus 33 split among 7 people. Locked final-number scorer counts 7 instead of 90.",
+    "hard5_sha256": "0406e27f7ac9dfb22e2d2586f38414da62615ef7994d68121490ec0c67b8ca4c"
+  },
+  "rattle": {
+    "commit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "command": "bazel build //rattle/...",
+    "exit": 127,
+    "missing": [
+      "bazel",
+      "bazelisk",
+      "rustc",
+      "lean"
+    ],
+    "machine_checked": false,
+    "fallback": "Deterministic stream partition and exhaustive finite playback-state tests, no proof claims"
+  },
+  "gcs_live_verified": [
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/arm1_scored.json",
+      "sha256": "abfa11fb8e5b3db1ab93ee8dad8551b063fa61f239eb5c878be6c807ca99a2f7",
+      "bytes": 83813
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/arm2_scored.json",
+      "sha256": "e2034670da93981603c4b9de218d140e4f6d98ed44d4b835d8e7bda64cfcc381",
+      "bytes": 82534
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/audit27.json",
+      "sha256": "caf6c0e0a431950886058bdd09531571c9f34183743a651fccf8e7d96ff1c706",
+      "bytes": 4314
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/blind_notes.json",
+      "sha256": "ab390a6ea9acbc2d3dd5d9b5c9522e35608d9f19908cdaf9de271c557f71d44f",
+      "bytes": 3594
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/blind_receipt.json",
+      "sha256": "889e41f4fe9f2e91124438351678ab84ce77ae27bdbd08e7b2be03c0ae7c748d",
+      "bytes": 3004
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/slurm27.json",
+      "sha256": "2bacf66590b7b24e00266eeea1101328ad90d7d43440b104968c25dea0906274",
+      "bytes": 934
+    },
+    {
+      "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-live/summary.json",
+      "sha256": "1dc5bd34173d1c95c3b34f41213e8f0b7c26c45d294b277a00c3f8b030d8d8af",
+      "bytes": 23741
+    }
+  ]
+}

@@ -1,4 +1,43 @@
 {
+  "track_b_milestone2": {
+    "candidate": "s2v24",
+    "sft_step": 135,
+    "warm_start": "s2v23",
+    "warm_start_step": 1050,
+    "bundle_sha256": "949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe",
+    "ear_bridge_sha256": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+    "encoder": [
+      "openai/whisper-large-v3-turbo",
+      "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+    ],
+    "downsample_factor": 4,
+    "thinker_base": [
+      "Qwen/Qwen3.6-35B-A3B",
+      "345d467b117d1fd5eda9b879a5988de9ae5f47a7"
+    ],
+    "thinker": "bf16-pref-v9b",
+    "lora_targets": "all",
+    "lora_modules": 70,
+    "lora_rank": 32,
+    "action_token_ids": [
+      248077,
+      248078,
+      248079,
+      248080
+    ],
+    "talker": [
+      "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "fd4b254389122332181a7c3db7f27e918eec64e3"
+    ],
+    "voice_reference_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503",
+    "stage3_residual_v5_sha256": "2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36",
+    "s2_worker": [
+      "Qwen/Qwen4-35B-A3B-FP8",
+      "4d35041fcd017a5608bd83bb65388757919d029c"
+    ],
+    "gcs_prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave26-s2v24/",
+    "gates_passed": "12/12"
+  },
   "gpu_hours": {
     "A1": 60,
     "A2": 60,

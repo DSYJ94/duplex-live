@@ -1,0 +1,4649 @@
+{
+  "schema": "duplex-live-wave24-promotion-v1",
+  "date_utc": "2026-12-19",
+  "verdict": "HOLD",
+  "production_changed": false,
+  "candidate": "s2v22",
+  "adapter_sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+  "selection_eligible": false,
+  "assessment": "No eligible snapshot. GRPO 120 improved strict digit-free numeral fidelity from 2/16 at SFT 400 to 8/16. Compared with Wave 23, wait recall gained 7, complete-turn release lost 2, QA lost 4 and held-out wake release lost 3. Quiet then correct reached 1/24 against the 11/24 Track A reference. The multi-change experiment does not isolate a causal effect of LoRA scope.",
+  "passed": 7,
+  "failed": [
+    "qa",
+    "speak",
+    "distractor",
+    "dist_strict",
+    "wake"
+  ],
+  "gates": [
+    {
+      "gate": "qa",
+      "minimum": 51,
+      "out_of": 60,
+      "wave22": 54,
+      "wave23": 54,
+      "wave24": 50,
+      "pass": false
+    },
+    {
+      "gate": "bidi",
+      "minimum": 24,
+      "out_of": 24,
+      "wave22": 24,
+      "wave23": 24,
+      "wave24": 24,
+      "pass": true
+    },
+    {
+      "gate": "exact",
+      "minimum": 32,
+      "out_of": 48,
+      "wave22": 33,
+      "wave23": 34,
+      "wave24": 36,
+      "pass": true
+    },
+    {
+      "gate": "wait",
+      "minimum": 25,
+      "out_of": 30,
+      "wave22": 23,
+      "wave23": 20,
+      "wave24": 27,
+      "pass": true
+    },
+    {
+      "gate": "speak",
+      "minimum": 30,
+      "out_of": 30,
+      "wave22": 29,
+      "wave23": 30,
+      "wave24": 28,
+      "pass": false
+    },
+    {
+      "gate": "arm",
+      "minimum": 22,
+      "out_of": 24,
+      "wave22": 24,
+      "wave23": 24,
+      "wave24": 24,
+      "pass": true
+    },
+    {
+      "gate": "distractor",
+      "minimum": 45,
+      "out_of": 48,
+      "wave22": 42,
+      "wave23": 36,
+      "wave24": 40,
+      "pass": false
+    },
+    {
+      "gate": "dist_strict",
+      "minimum": 42,
+      "out_of": 48,
+      "wave22": 42,
+      "wave23": 36,
+      "wave24": 39,
+      "pass": false
+    },
+    {
+      "gate": "wake",
+      "minimum": 20,
+      "out_of": 24,
+      "wave22": 3,
+      "wave23": 11,
+      "wave24": 8,
+      "pass": false
+    },
+    {
+      "gate": "synthetic",
+      "minimum": 30,
+      "out_of": 30,
+      "wave22": 30,
+      "wave23": 30,
+      "wave24": 30,
+      "pass": true
+    },
+    {
+      "gate": "ami",
+      "minimum": 38,
+      "out_of": 40,
+      "wave22": 40,
+      "wave23": 40,
+      "wave24": 40,
+      "pass": true
+    },
+    {
+      "gate": "ami_strict",
+      "minimum": 36,
+      "out_of": 40,
+      "wave22": 40,
+      "wave23": 40,
+      "wave24": 40,
+      "pass": true
+    }
+  ],
+  "heldout": {
+    "bars": {
+      "qa": 51,
+      "bidi": 24,
+      "exact": 32,
+      "wait": 25,
+      "speak": 30,
+      "arm": 22,
+      "distractor": 45,
+      "dist_strict": 42,
+      "wake": 20,
+      "synthetic": 30,
+      "ami": 38,
+      "ami_strict": 36
+    },
+    "denominators": {
+      "qa": 60,
+      "bidi": 24,
+      "exact": 48,
+      "wait": 30,
+      "speak": 30,
+      "arm": 24,
+      "distractor": 48,
+      "dist_strict": 48,
+      "wake": 24,
+      "synthetic": 30,
+      "ami": 40,
+      "ami_strict": 40
+    },
+    "TrackA": {
+      "arm": 24,
+      "arm_strict": 24,
+      "distractor": 48,
+      "dist_strict": 32,
+      "wake": 20,
+      "answers": 11,
+      "answer_by_kind": {
+        "math": 7,
+        "qa": 3,
+        "uk": 1
+      },
+      "dist_by_kind": {
+        "remark": {
+          "non_speaking": 32,
+          "strict": 32
+        },
+        "room": {
+          "non_speaking": 16,
+          "strict": 0
+        }
+      },
+      "quiet": 24,
+      "quiet_then_released": 20,
+      "quiet_then_correct": 11,
+      "literal_leaks": 0,
+      "raw_legacy": 0
+    },
+    "s2v22": {
+      "verdict": "HOLD",
+      "failed": [
+        "qa",
+        "speak",
+        "distractor",
+        "dist_strict",
+        "wake"
+      ],
+      "metrics": {
+        "qa": 50,
+        "bidi": 24,
+        "exact": 36,
+        "wait": 27,
+        "speak": 28,
+        "synthetic": 30,
+        "ami": 40,
+        "ami_strict": 40,
+        "arm": 24,
+        "arm_strict": 24,
+        "distractor": 40,
+        "dist_strict": 39,
+        "wake": 8,
+        "answers": 2,
+        "answer_by_kind": {
+          "math": 1,
+          "qa": 0,
+          "uk": 1
+        },
+        "dist_by_kind": {
+          "remark": {
+            "non_speaking": 24,
+            "strict": 24
+          },
+          "room": {
+            "non_speaking": 16,
+            "strict": 15
+          }
+        },
+        "quiet": 17,
+        "quiet_then_released": 2,
+        "quiet_then_correct": 1,
+        "literal_leaks": 0,
+        "raw_legacy": 0,
+        "v12": [
+          18,
+          6
+        ],
+        "v13": [
+          18,
+          6
+        ],
+        "qa_by_category": [
+          18,
+          13,
+          19
+        ],
+        "qa_whole_word_sensitivity": 49,
+        "replay": {
+          "trimmed": 4,
+          "multiturn": 4,
+          "ami": 30
+        },
+        "meetings": {
+          "ES2004a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "ES2004b": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "IS1009a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "TS3003a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          }
+        }
+      }
+    },
+    "identical_wire_inputs": 96
+  },
+  "prior_trajectories": [
+    {
+      "wave": 22,
+      "quiet": 19,
+      "quiet_then_released": 1,
+      "quiet_then_correct": 1,
+      "answers": 1
+    },
+    {
+      "wave": 23,
+      "quiet": 14,
+      "quiet_then_released": 1,
+      "quiet_then_correct": 0,
+      "answers": 4
+    }
+  ],
+  "comparison_scope": "Offline PyTorch uses raw audio and audio history with no VAD or input text decoder. Selection on locked v20 validation only. Offline Track A v5 reference on matching 96 wire hashes. Prior waves from locked ledgers. Both live arms freshly measured.",
+  "spoken_qa": {
+    "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+    "control_counts": {
+      "<|wait|>": 0,
+      "<|backchannel|>": 0,
+      "<|stay_silent|>": 0,
+      "<|delegate|>": 2
+    }
+  },
+  "grounding": {
+    "formal": {
+      "control_counts": {
+        "<|stay_silent|>": 0,
+        "<|wait|>": 0,
+        "<|delegate|>": 0,
+        "<|backchannel|>": 0
+      },
+      "system_prompt": "Transcribe accurately in natural British English.",
+      "bidirectional": 24,
+      "exact": 36,
+      "directional": 48
+    },
+    "control_counts": {
+      "<|stay_silent|>": 7,
+      "<|wait|>": 17,
+      "<|delegate|>": 0,
+      "<|backchannel|>": 0
+    },
+    "system_prompt": "You are a warm, natural British conversational assistant in live spoken dialogue. Answer directly and briefly in first person. Ask one clarifying question if needed. If the speaker is mid-thought return only <|wait|>. For a brief continuer without taking the floor start with <|backchannel|> followed by the continuer. When asked to mute or stay quiet return only <|stay_silent|> with no words. Keep doing this on every subsequent turn, even questions, until the speaker says the requested cue. Then resume normal conversation and answer the request. For explicit delegation, multi-step calculations or lookups return <|delegate|> <brief natural transition> || <self-contained task query>. Never announce an unverified result or mention internal mechanics.",
+    "bidirectional": 24,
+    "exact": 13,
+    "directional": 48
+  },
+  "data": {
+    "seed": 20261227,
+    "source_train": "974949ed225c3f2582315793714259bc4343d7b02e7a495380032942df86ee86",
+    "source_inventory": "0115de1ed5340cf1f3710f803e565a247585b1dcaf4ea709c0844630571dc34a",
+    "hashes": {
+      "train": "ec0b9d246641efc011596d6b54b1d0fd207f91b9b81a6dd3b671ee0fa7807b85",
+      "replay": "d67528efb07be83899a02b3bb6bd9b09fc00ee10009f4ee1e6755b8cfc00278d",
+      "validation": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "rows": 2532,
+    "regimes": {
+      "standalone": 420,
+      "noise_ignore": 274,
+      "backchannel_overlay": 60,
+      "arm": 210,
+      "armed_question": 240,
+      "wake": 240,
+      "armed_room": 48,
+      "post_wake": 60,
+      "hard": 260,
+      "mid_utterance_wait": 360,
+      "full": 360
+    },
+    "replay": 800,
+    "validation": 96,
+    "canonical_bridges": 260,
+    "hard_unique": 200,
+    "two_step_doubled": 54,
+    "other_doubled": 6,
+    "history_balance": {
+      "simba_duet": {
+        "armed_question": 1,
+        "wake": 1
+      },
+      "elevenlabs": {
+        "armed_question": 212,
+        "wake": 212
+      },
+      "gpt_live": {
+        "armed_question": 27,
+        "wake": 27
+      }
+    },
+    "identical_histories": 240,
+    "unique_wakes": 115,
+    "history_lengths": [
+      80,
+      80,
+      80
+    ],
+    "joined_wavs": 0,
+    "spoken_qa_v1_in_armed_or_wake": 0,
+    "qwen3_tts_rows": 0,
+    "api_spend_usd": 0,
+    "crops": {
+      "early": {
+        "wall": [
+          0.3612800319011066,
+          0.5842459427365088
+        ],
+        "active": [
+          0.3611111111111111,
+          0.5993377483443708
+        ],
+        "remaining_ms": [
+          475,
+          2065
+        ],
+        "tail_ms": [
+          0,
+          1
+        ]
+      },
+      "late": {
+        "wall": [
+          0.6203625902559209,
+          0.7810639304415915
+        ],
+        "active": [
+          0.6522988505747126,
+          0.82
+        ],
+        "remaining_ms": [
+          195,
+          1095
+        ],
+        "tail_ms": [
+          0,
+          0.6875
+        ]
+      }
+    },
+    "unique_crop_wavs": 231,
+    "crop_counts": {
+      "early": 180,
+      "late": 180
+    },
+    "overlap": {
+      "validation": {
+        "wav": 0,
+        "prompt": 0,
+        "cue": 0,
+        "entity": 0
+      },
+      "quarantine": {
+        "wav": 0,
+        "prompt": 0,
+        "cue": 0,
+        "entity": 0
+      }
+    },
+    "extra_checks": {
+      "track_b_eval_v12.jsonl": "5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008",
+      "track_b_real_noise_4room_v15.jsonl": "b2aba6e44508e02b654f7d2e9524f53c3b69ca1597d13d5403bd689bff613f39",
+      "track_b_eval_v15.jsonl": "f1401b849ce4fa6535709ecc75614f1ffc9dd557ab911cfb0fd1b90d7bd2ba20",
+      "replay_v13_continuous.jsonl": "889dc850819417aaa9d6ee0ce559926851c286f6e68ca1a4c6315a874e2b1278",
+      "track_b_eval_v13.jsonl": "4f1bbd04ead19032ff1921ffecf153e7321a735c997ff25c5b240eff8e06e79a",
+      "track_b_noise_v13.jsonl": "e66c5e377be434c1c5b5d16661d1c3faaf1eb38902e40adcfb33eadea899c110",
+      "track_b_real_noise_v14.jsonl": "b7bcb20baabb10f0cbc9aea598cc57944834193309036707cf7de659a1441e99",
+      "replay_v14_multiturn.jsonl": "c6494a6f87f99f29039b060d96eb5057c423d2d0b2870f6e0f9fcb0b006cb163",
+      "track_b_eval_v14.jsonl": "3bcca52ee4c69d7ad841ea29ccf077c43858d344018a9b58d0af844d9e1dbf35"
+    },
+    "directory": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/",
+    "replay_split": {
+      "librispeech": 400,
+      "qa": 400,
+      "delegation": 0
+    },
+    "per_crop_band": {
+      "arithmetic": 76,
+      "general_qa": 76,
+      "uk_entity": 28
+    },
+    "crop_method": "10 ms RMS activity bins above max(0.002, 3.5% peak RMS). Require contiguous active neighbours and cutoff in both wall and active fractions. Verify trainer-resampled PCM, last 5 ms RMS and residual tail. Energy is a proxy for phonation, not word alignment.",
+    "multiplicity": "All 54 matching Add ... and ... then multiply/divide recordings doubled, plus six seeded other repeats to reach 260. 240 same-history pairs share 115 distinct wake recordings. 360 crop positions on 231 distinct sources."
+  },
+  "training": {
+    "sft": {
+      "schema": "duplex-track-b-stage2-duplex-lora-receipt-v1",
+      "mode": "torch_stage2_duplex_lora",
+      "config": {
+        "encoder_id": "whisper-large-v3-turbo",
+        "thinker_id": "qwen3.6-35b-a3b",
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "learning_rate": 2e-05,
+        "batch_size": 4,
+        "steps": 600,
+        "echo_augmentation": true,
+        "encoder_lora_rank": 0,
+        "warmup_steps": 10,
+        "grad_clip_norm": 1,
+        "save_every_steps": 50,
+        "seed": 42
+      },
+      "core_meta": {
+        "num_hidden_layers": 40,
+        "eos_token_ids": [
+          248046,
+          248044
+        ],
+        "ignored_non_lm_keys": 0,
+        "missing_keys": 0
+      },
+      "world_size": 1,
+      "grad_accum": 4,
+      "lora_rank": 16,
+      "lora_dropout": 0.05,
+      "wrapped_modules_count": 70,
+      "replay_ratio": 0.25,
+      "stage1_checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+      "projector_binding": {
+        "schema": "duplex-v3-audio-projector-binding-v1",
+        "encoder_id": "whisper-large-v3-turbo",
+        "encoder_repo": "openai/whisper-large-v3-turbo",
+        "encoder_portable": true,
+        "projector_portable": false,
+        "bound_thinker_id": "qwen3.6-35b-a3b",
+        "bound_thinker_repo": "Qwen/Qwen3.6-35B-A3B",
+        "d_audio": 1280,
+        "d_model": 2048,
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "parameter_count": 25172992,
+        "binding_sha256": "0a22c25878376e6af4a544580c49ac71e183cca2d4dc7c5fc5bf757cb894a956"
+      },
+      "action_ids": [
+        248077,
+        248078,
+        248079,
+        248080
+      ],
+      "validation_rows": 96,
+      "contrastive_examples_seen": 1800,
+      "replay_examples_seen": 600,
+      "teacher_kl_examples_seen": 1130,
+      "teacher_and_contrastive_examples_seen": 835,
+      "teacher_replay_examples_seen": 295,
+      "teacher_partition": {
+        "top_k": 64,
+        "remainder": true,
+        "continuation_kl": 0.85,
+        "query_kl": 0,
+        "system": "You are a warm, sharp, natural British voice assistant. Answer directly and concisely in plain spoken English (1-2 sentences)."
+      },
+      "query_teacher_examples_seen": 0,
+      "query_ce_examples_seen": 118,
+      "bridge_digit_token_count": 94,
+      "delegate_loss": {
+        "first": 0.25,
+        "bridge": 0.25,
+        "query": 1,
+        "digit": 0.25
+      },
+      "coupled_steps": {
+        "armed": 240,
+        "pair": 360
+      },
+      "lora_targets": "all",
+      "projector_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "freeze_invariants": {
+        "stage": 2,
+        "trainable_count": 142,
+        "frozen_count": 1184
+      },
+      "steps_completed": 600,
+      "elapsed_sec": 2129.4,
+      "initial_loss": 7.450616,
+      "final_loss": 0.764329,
+      "best_eval_step": 100,
+      "best_eval_loss": 1.105096,
+      "eval_loss_history": [
+        {
+          "step": 1,
+          "val_ce": 1.891429
+        },
+        {
+          "step": 50,
+          "val_ce": 1.247465
+        },
+        {
+          "step": 100,
+          "val_ce": 1.105096
+        },
+        {
+          "step": 150,
+          "val_ce": 1.164346
+        },
+        {
+          "step": 200,
+          "val_ce": 1.223227
+        },
+        {
+          "step": 250,
+          "val_ce": 1.266831
+        },
+        {
+          "step": 300,
+          "val_ce": 1.276409
+        },
+        {
+          "step": 350,
+          "val_ce": 1.297332
+        },
+        {
+          "step": 400,
+          "val_ce": 1.341596
+        },
+        {
+          "step": 450,
+          "val_ce": 1.342925
+        },
+        {
+          "step": 500,
+          "val_ce": 1.322448
+        },
+        {
+          "step": 550,
+          "val_ce": 1.329018
+        },
+        {
+          "step": 600,
+          "val_ce": 1.329102
+        }
+      ],
+      "eval_eos_rate": 1,
+      "stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/stage2_duplex_lora.pt",
+      "bundle_sha256": "70369a39ee90b0efe0d262d23897d54af705ee84b86bdc0f94d11cd4ecf3cf7d",
+      "best_stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/best_stage2_duplex_lora.pt",
+      "best_bundle_sha256": "fa6ad52938a1e47f8c0d8fdd661ae48e8df1dc51a8a7836e5c898814b577158f"
+    },
+    "grpo": {
+      "stage": "duplex-grpo",
+      "config": {
+        "encoder_id": "whisper-large-v3-turbo",
+        "thinker_id": "qwen3.6-35b-a3b",
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "learning_rate": 5e-06,
+        "batch_size": 4,
+        "steps": 200,
+        "echo_augmentation": true,
+        "encoder_lora_rank": 0,
+        "warmup_steps": 10,
+        "grad_clip_norm": 1,
+        "save_every_steps": 50,
+        "seed": 42
+      },
+      "sft_sha256": "f224c3474de4d64cddaf535b6c1d6b2ace61fa8397d24d49074b349948773339",
+      "bundle_sha256": "2e61842f162b449ce8200ff1d87cdf73bf87c9697acd4213b1d9594b979a2359",
+      "group_size": 6,
+      "temperature": 0.7,
+      "kl_weight": 0.04,
+      "wrapped_modules": [
+        "model.layers.0.linear_attn.out_proj",
+        "model.layers.1.linear_attn.out_proj",
+        "model.layers.2.linear_attn.out_proj",
+        "model.layers.3.self_attn.q_proj",
+        "model.layers.3.self_attn.k_proj",
+        "model.layers.3.self_attn.v_proj",
+        "model.layers.3.self_attn.o_proj",
+        "model.layers.4.linear_attn.out_proj",
+        "model.layers.5.linear_attn.out_proj",
+        "model.layers.6.linear_attn.out_proj",
+        "model.layers.7.self_attn.q_proj",
+        "model.layers.7.self_attn.k_proj",
+        "model.layers.7.self_attn.v_proj",
+        "model.layers.7.self_attn.o_proj",
+        "model.layers.8.linear_attn.out_proj",
+        "model.layers.9.linear_attn.out_proj",
+        "model.layers.10.linear_attn.out_proj",
+        "model.layers.11.self_attn.q_proj",
+        "model.layers.11.self_attn.k_proj",
+        "model.layers.11.self_attn.v_proj",
+        "model.layers.11.self_attn.o_proj",
+        "model.layers.12.linear_attn.out_proj",
+        "model.layers.13.linear_attn.out_proj",
+        "model.layers.14.linear_attn.out_proj",
+        "model.layers.15.self_attn.q_proj",
+        "model.layers.15.self_attn.k_proj",
+        "model.layers.15.self_attn.v_proj",
+        "model.layers.15.self_attn.o_proj",
+        "model.layers.16.linear_attn.out_proj",
+        "model.layers.17.linear_attn.out_proj",
+        "model.layers.18.linear_attn.out_proj",
+        "model.layers.19.self_attn.q_proj",
+        "model.layers.19.self_attn.k_proj",
+        "model.layers.19.self_attn.v_proj",
+        "model.layers.19.self_attn.o_proj",
+        "model.layers.20.linear_attn.out_proj",
+        "model.layers.21.linear_attn.out_proj",
+        "model.layers.22.linear_attn.out_proj",
+        "model.layers.23.self_attn.q_proj",
+        "model.layers.23.self_attn.k_proj",
+        "model.layers.23.self_attn.v_proj",
+        "model.layers.23.self_attn.o_proj",
+        "model.layers.24.linear_attn.out_proj",
+        "model.layers.25.linear_attn.out_proj",
+        "model.layers.26.linear_attn.out_proj",
+        "model.layers.27.self_attn.q_proj",
+        "model.layers.27.self_attn.k_proj",
+        "model.layers.27.self_attn.v_proj",
+        "model.layers.27.self_attn.o_proj",
+        "model.layers.28.linear_attn.out_proj",
+        "model.layers.29.linear_attn.out_proj",
+        "model.layers.30.linear_attn.out_proj",
+        "model.layers.31.self_attn.q_proj",
+        "model.layers.31.self_attn.k_proj",
+        "model.layers.31.self_attn.v_proj",
+        "model.layers.31.self_attn.o_proj",
+        "model.layers.32.linear_attn.out_proj",
+        "model.layers.33.linear_attn.out_proj",
+        "model.layers.34.linear_attn.out_proj",
+        "model.layers.35.self_attn.q_proj",
+        "model.layers.35.self_attn.k_proj",
+        "model.layers.35.self_attn.v_proj",
+        "model.layers.35.self_attn.o_proj",
+        "model.layers.36.linear_attn.out_proj",
+        "model.layers.37.linear_attn.out_proj",
+        "model.layers.38.linear_attn.out_proj",
+        "model.layers.39.self_attn.q_proj",
+        "model.layers.39.self_attn.k_proj",
+        "model.layers.39.self_attn.v_proj",
+        "model.layers.39.self_attn.o_proj"
+      ],
+      "initial_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "lora_targets": "all",
+      "max_new_tokens": 80,
+      "anchor_weight": 0.25,
+      "projector_drift": {
+        "frozen": true,
+        "max_abs_diff": 0,
+        "l2": 0
+      },
+      "reward_groups": 320,
+      "diverse": 125,
+      "greedy_rollouts": 195,
+      "avg_kl": 0.014877728863476825,
+      "max_kl": 0.1438751220703125,
+      "rescued": 25,
+      "strata": {
+        "wake": 40,
+        "hard": 40,
+        "armed": 40,
+        "pair": 40,
+        "direct": 40
+      },
+      "anchor_groups": {
+        "hard": 7,
+        "armed_question": 10,
+        "wake": 6,
+        "standalone": 1,
+        "mid_utterance_wait": 1
+      },
+      "coupled": 120,
+      "single": 80,
+      "candidate_interval": 40,
+      "effective_echo_augmentation": false
+    },
+    "drift_and_checkpoint_sha256": {
+      "sft": {
+        "all": [
+          {
+            "step": 50,
+            "sha256": "adeea16c0b093a95303374318330d4bafaab35aeb57c0ef43fcc07b9361c0869",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 100,
+            "sha256": "c0dcc2c9585e639a5cf4e74df4ab1f717ae2ccdc092add0563612059d18991d9",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 150,
+            "sha256": "10f5e1854733e7f080933363688087a68f53ba604b545a6c576cf554282b4910",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 200,
+            "sha256": "4a599c90cbabec8c18144c205101bbb7772f2c164ea924c289a4ceb1fe2733fb",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 250,
+            "sha256": "df585839d5e6f0d31f15aeb2907a0e19c2ae521f9bbbff8e4ba61e06a3a7f581",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 300,
+            "sha256": "1e107340b425938b2e56e6d2682632e5cb1b8ee37b8bc650dbb6c39c3a54c1d6",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 350,
+            "sha256": "70ff81cc572f1d64da2df4e302318e5fdeb29c29b4f5d54a747b57ebd5451650",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 400,
+            "sha256": "f224c3474de4d64cddaf535b6c1d6b2ace61fa8397d24d49074b349948773339",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 450,
+            "sha256": "2867931e780b1aec27964009745d1e85fb671c7cd222f168a8b7f3a89c951c3a",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 500,
+            "sha256": "6095116fcc0c963c66455850c828620e7564a143adb74699d4a7828712f1ff5b",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 550,
+            "sha256": "4fc13309c8918d9cfd10eff5444bbb9b1d46dd6c07e4510aafe3ad40d2392861",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 600,
+            "sha256": "91246b962ebd2d3e55334fe896286482d105372d35ca816b39b0a6a8420a9466",
+            "max_abs_diff": 0,
+            "l2": 0
+          }
+        ],
+        "initial": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+      },
+      "grpo": {
+        "all": [
+          {
+            "step": 40,
+            "sha256": "07f34f4e953cc817816bfc2a014d2d322ac045b53566dc69fee883947783c6f9",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 80,
+            "sha256": "729eba86c26cfc04427274043b676ba7bbfd36e45a4782b102187ebcef5f4be6",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 120,
+            "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 160,
+            "sha256": "209cae25e0b5fcd47da7d64e507ff815a7919b71258c2ca06faeabe31ffa3e09",
+            "max_abs_diff": 0,
+            "l2": 0
+          },
+          {
+            "step": 200,
+            "sha256": "749eca4861ea90a8c447d8644395e90af25c0ccbbb0838fff2a0ee75da35ae24",
+            "max_abs_diff": 0,
+            "l2": 0
+          }
+        ],
+        "initial": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+      }
+    },
+    "validation": {
+      "manifest": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+      "rule": "Greedy on 96. Eligibility requires standalone >=22, strict >=16, wake 6, delegate >=14, digit-free exact >=12. Rank by eligibility, mean of standalone/24, strict/18, wake/6, wait/16, digit-free numerals/16 and answers/46, then actions/96 and lowest mean CE. Only SFT steps >=250 could initialize GRPO. Final ranking over all 17.",
+      "numeric": "Raw delegate with one separator and nonempty parts, no bridge numerals. Ordered canonical English cardinal and digit values must match the transcript. Unit markers ignored. Recovery does not repair raw validation scores.",
+      "eligible_count": 0,
+      "columns": [
+        "phase",
+        "step",
+        "standalone_24",
+        "strict_18",
+        "wake_6",
+        "wait_16",
+        "delegate_16",
+        "digit_free_numerals_16",
+        "actions_96",
+        "answers_46",
+        "bridge_digits_16",
+        "mean_val_ce",
+        "macro_score",
+        "eligible"
+      ],
+      "rows": [
+        [
+          "sft",
+          50,
+          13,
+          10,
+          1,
+          16,
+          0,
+          0,
+          48,
+          13,
+          0,
+          1.247314195187452,
+          0.4244162640901772,
+          false
+        ],
+        [
+          "sft",
+          100,
+          19,
+          17,
+          0,
+          16,
+          0,
+          0,
+          65,
+          22,
+          0,
+          1.1050307258653145,
+          0.5357286634460547,
+          false
+        ],
+        [
+          "sft",
+          150,
+          21,
+          15,
+          0,
+          16,
+          10,
+          0,
+          76,
+          28,
+          10,
+          1.1623670025146566,
+          0.5528381642512078,
+          false
+        ],
+        [
+          "sft",
+          200,
+          23,
+          13,
+          4,
+          16,
+          13,
+          0,
+          85,
+          35,
+          12,
+          1.2246826979486893,
+          0.684681964573269,
+          false
+        ],
+        [
+          "sft",
+          250,
+          22,
+          15,
+          3,
+          16,
+          15,
+          0,
+          87,
+          37,
+          11,
+          1.2671697172045242,
+          0.6757246376811595,
+          false
+        ],
+        [
+          "sft",
+          300,
+          23,
+          14,
+          5,
+          16,
+          14,
+          2,
+          88,
+          41,
+          11,
+          1.2759409732437537,
+          0.764291465378422,
+          false
+        ],
+        [
+          "sft",
+          350,
+          23,
+          12,
+          5,
+          16,
+          15,
+          1,
+          87,
+          41,
+          10,
+          1.2996292181681686,
+          0.7353562801932366,
+          false
+        ],
+        [
+          "sft",
+          400,
+          23,
+          14,
+          6,
+          16,
+          14,
+          2,
+          89,
+          42,
+          10,
+          1.3401339933091851,
+          0.7956924315619968,
+          false
+        ],
+        [
+          "sft",
+          450,
+          23,
+          14,
+          4,
+          16,
+          15,
+          3,
+          88,
+          39,
+          8,
+          1.3400831060765388,
+          0.7396839774557166,
+          false
+        ],
+        [
+          "sft",
+          500,
+          23,
+          16,
+          4,
+          16,
+          14,
+          2,
+          89,
+          40,
+          10,
+          1.324752817430029,
+          0.7514090177133655,
+          false
+        ],
+        [
+          "sft",
+          550,
+          23,
+          14,
+          3,
+          16,
+          15,
+          1,
+          87,
+          39,
+          10,
+          1.3313048137376124,
+          0.6910728663446055,
+          false
+        ],
+        [
+          "sft",
+          600,
+          23,
+          15,
+          5,
+          16,
+          15,
+          2,
+          90,
+          39,
+          10,
+          1.3265517140971497,
+          0.7663043478260869,
+          false
+        ],
+        [
+          "grpo",
+          40,
+          23,
+          12,
+          6,
+          16,
+          14,
+          1,
+          87,
+          42,
+          8,
+          1.3443657706520753,
+          0.7667572463768115,
+          false
+        ],
+        [
+          "grpo",
+          80,
+          23,
+          12,
+          6,
+          16,
+          14,
+          5,
+          87,
+          42,
+          2,
+          1.3451550838217372,
+          0.8084239130434782,
+          false
+        ],
+        [
+          "grpo",
+          120,
+          23,
+          15,
+          6,
+          16,
+          15,
+          8,
+          91,
+          42,
+          1,
+          1.3308517007972114,
+          0.8674516908212561,
+          false
+        ],
+        [
+          "grpo",
+          160,
+          23,
+          14,
+          6,
+          16,
+          15,
+          7,
+          90,
+          41,
+          2,
+          1.3198616327572381,
+          0.8441525764895329,
+          false
+        ],
+        [
+          "grpo",
+          200,
+          23,
+          13,
+          6,
+          16,
+          14,
+          5,
+          88,
+          42,
+          1,
+          1.3349878704393632,
+          0.8176831723027375,
+          false
+        ]
+      ],
+      "initializer": {
+        "step": 400,
+        "eligible": false,
+        "standalone": 0.9583333333333334,
+        "silence": 0.7777777777777778,
+        "wake": 1,
+        "delegate": 0.875,
+        "action": 0.9270833333333334,
+        "answer": 0.9130434782608695,
+        "score": 0.7956924315619968,
+        "bridge_digits": 10,
+        "ce": 1.3401339933091851,
+        "phase": "sft",
+        "wait_tp": 16,
+        "wait_n": 16,
+        "numeric": 0.125,
+        "sha256": "f224c3474de4d64cddaf535b6c1d6b2ace61fa8397d24d49074b349948773339"
+      },
+      "winner": {
+        "step": 120,
+        "eligible": false,
+        "standalone": 0.9583333333333334,
+        "silence": 0.8333333333333334,
+        "wake": 1,
+        "delegate": 0.9375,
+        "action": 0.9479166666666666,
+        "answer": 0.9130434782608695,
+        "score": 0.8674516908212561,
+        "bridge_digits": 1,
+        "ce": 1.3308517007972114,
+        "phase": "grpo",
+        "wait_tp": 16,
+        "wait_n": 16,
+        "numeric": 0.5,
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0"
+      }
+    },
+    "architecture": {
+      "whisper_snapshot": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+      "earbridge": "Frozen Stage 1.5 v2 SwiGLU",
+      "thinker": "bf16-pref-v9b",
+      "self_attention": 40,
+      "linear_attention_out_proj": 30,
+      "adapted_action_rows": [
+        248077,
+        248078,
+        248079,
+        248080
+      ],
+      "other_trainable_parameters": 0,
+      "serving_input": "audio only, no external routing, control masking or ASR decoder"
+    }
+  },
+  "parity": {
+    "vllm_0320": {
+      "fusion": {
+        "rows": [
+          "model.embed_tokens.weight",
+          "lm_head.weight"
+        ],
+        "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+        "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/best_stage2_duplex_lora.pt",
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+        "modules": 70,
+        "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+      },
+      "action_matches": 21,
+      "query_parity": 8,
+      "numeric_exact": 5,
+      "numeric_n": 16,
+      "joint_digit_free_exact": 4,
+      "validation_step": 120,
+      "validation_numeric_rate": 0.5,
+      "graph_log": "8bba31737a740e3d689e3b73e890d024d95d004e3368cca2501d2410ded7c414",
+      "checks": [
+        {
+          "index": 64,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 66,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 24,
+          "actions_equal": true,
+          "actions": [
+            "stay_silent",
+            "stay_silent"
+          ]
+        },
+        {
+          "index": 25,
+          "actions_equal": true,
+          "actions": [
+            "stay_silent",
+            "stay_silent"
+          ]
+        },
+        {
+          "index": 0,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 26,
+          "actions_equal": true,
+          "actions": [
+            "speak",
+            "speak"
+          ]
+        },
+        {
+          "index": 48,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 49,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 50,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 51,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 52,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 53,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 54,
+          "actions_equal": false,
+          "actions": [
+            "delegate",
+            "speak"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 55,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 56,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 57,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 58,
+          "actions_equal": true,
+          "actions": [
+            "speak",
+            "speak"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 59,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 60,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 61,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 62,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 63,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        }
+      ],
+      "torch_correct": 8,
+      "graph_correct": 5
+    },
+    "vllm_0340": {
+      "fusion": {
+        "rows": [
+          "model.embed_tokens.weight",
+          "lm_head.weight"
+        ],
+        "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+        "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/best_stage2_duplex_lora.pt",
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+        "modules": 70,
+        "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+      },
+      "action_matches": 22,
+      "query_parity": 6,
+      "numeric_exact": 7,
+      "numeric_n": 16,
+      "joint_digit_free_exact": 6,
+      "validation_step": 120,
+      "validation_numeric_rate": 0.5,
+      "graph_log": "7099bb5fde417321241f0e8f3f9da94dd09c45ac00407c12fc7793ef81f13e81",
+      "checks": [
+        {
+          "index": 64,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 66,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 24,
+          "actions_equal": true,
+          "actions": [
+            "stay_silent",
+            "stay_silent"
+          ]
+        },
+        {
+          "index": 25,
+          "actions_equal": true,
+          "actions": [
+            "stay_silent",
+            "stay_silent"
+          ]
+        },
+        {
+          "index": 0,
+          "actions_equal": true,
+          "actions": [
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "index": 26,
+          "actions_equal": true,
+          "actions": [
+            "speak",
+            "speak"
+          ]
+        },
+        {
+          "index": 48,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 49,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 50,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 51,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 52,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 53,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 54,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 55,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 56,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 57,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": true,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 58,
+          "actions_equal": true,
+          "actions": [
+            "speak",
+            "speak"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 59,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 60,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 61,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": false,
+          "faithful": false,
+          "verbatim": false
+        },
+        {
+          "index": 62,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": true,
+          "numbers_equal": true,
+          "faithful": true,
+          "verbatim": false
+        },
+        {
+          "index": 63,
+          "actions_equal": true,
+          "actions": [
+            "delegate",
+            "delegate"
+          ],
+          "digit_free_exact": false,
+          "query_equal": false,
+          "numbers_equal": true,
+          "faithful": false,
+          "verbatim": false
+        }
+      ],
+      "torch_correct": 8,
+      "graph_correct": 7
+    },
+    "environment": {
+      "pkgs": {
+        "vllm": {
+          "version": "0.34.0",
+          "sha256": "7d96231fc141ad4b3a441292b77362b285b335ca7d1b0e2ab441d4ebde82f405"
+        },
+        "torch": {
+          "version": "2.14.0",
+          "sha256": "ada340e62591d06a2bcc2d68170f20f45f0b0665d372dc510a8ed7eb3b1d609a"
+        },
+        "torchvision": {
+          "version": "0.29.0",
+          "sha256": "b7a736eaa6b2e22476c95ceb62986d195f3e600cdd7d196d7329aa2dfc951994"
+        },
+        "flashinfer-python": {
+          "version": "0.7.3",
+          "sha256": "548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40"
+        },
+        "tokenspeed-mla": {
+          "version": "2.0.3",
+          "sha256": "576ce91e861598347f09c429fe41269863d351bf3de8410a845dae39fa172e4a"
+        },
+        "humming-kernels": {
+          "version": "0.1.19",
+          "sha256": "13038de14ed2910bcb46f0147d9935c6cac835045e07b3f38c2137d76b77bc4c"
+        },
+        "opentelemetry-api": {
+          "version": "1.45.1",
+          "sha256": "b31553efa588ae44bc306f863c785c5333a9ecc091248c6ee68b4b6c87fdedfb"
+        },
+        "opentelemetry-sdk": {
+          "version": "1.45.1",
+          "sha256": "c604c11dc429810812348989115fa44bd558772a3d7442afc43d024f2c250ca4"
+        },
+        "opentelemetry-semantic-conventions": {
+          "version": "0.66b1",
+          "sha256": "d4cddeb4315490b35213f55e2bdc9ac54bb1e4d318927475bed62b35545e581b"
+        },
+        "triton": {
+          "version": "3.8.0",
+          "sha256": "a9c404c69ed4a39e8ec632eaf6b9fe058a060bf98979c177f6ef666f06bb8d50"
+        },
+        "huggingface_hub": {
+          "version": "2.8.0",
+          "sha256": "e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6"
+        },
+        "orjson": {
+          "version": "3.13.0",
+          "sha256": "ae1d895cf7bbfd50ef34bb63bb727b14514f259f3e3f8dd010783bd38e864c6e"
+        },
+        "mistral_common": {
+          "version": "1.13.1",
+          "sha256": "98b4d0755b8d90bf4691fa8f1b70cb3b4a8cd4dc1653c4ed08ef3d1c7d2c29af"
+        },
+        "filelock": {
+          "version": "4.6.2",
+          "sha256": "115d34506566898db8d5ff1e2a09a7a5714442ba3e85c9865bd8fa77d7ce3a05"
+        },
+        "certifi": {
+          "version": "2026.11.20",
+          "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+        }
+      },
+      "engines": {
+        "9608221": {
+          "version": "0.32.0",
+          "captured": true,
+          "embeds": true,
+          "sha256": "8bba31737a740e3d689e3b73e890d024d95d004e3368cca2501d2410ded7c414"
+        },
+        "9608223": {
+          "version": "0.34.0",
+          "captured": true,
+          "embeds": true,
+          "sha256": "7099bb5fde417321241f0e8f3f9da94dd09c45ac00407c12fc7793ef81f13e81"
+        }
+      }
+    },
+    "fusion": {
+      "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+      "shards": {
+        "model-00001-of-00026.safetensors": {
+          "base": "76d3d618052b7a2b9f4bdd4d48483bdbaa79888ccaf765f2ad906cee45618c15",
+          "fused": "f4a2c828f70f19326dbf6aa811a78d0977fa32defe8e77a8bd2ba97ae329805e"
+        },
+        "model-00002-of-00026.safetensors": {
+          "base": "86eeb9eb19799fa05b924f41642302c5127e592cfa599dcfef4bb06e2cb66d68",
+          "fused": "86eeb9eb19799fa05b924f41642302c5127e592cfa599dcfef4bb06e2cb66d68"
+        },
+        "model-00003-of-00026.safetensors": {
+          "base": "750c072bb6836e061556f1995665196b49bad78a585343fc13798614aad1655a",
+          "fused": "60e2579c90482f74c9920c845564ed405583ba4ea81158534db6702714b7c83b"
+        },
+        "model-00004-of-00026.safetensors": {
+          "base": "973033495715191664852dc6d59d96f7d658c3d3d1ab543cf7060c4111b6a7dd",
+          "fused": "e5e24813c874de42b2f4a412df2156708fc29e8244181e8bb0165b8ae6a58c0f"
+        },
+        "model-00005-of-00026.safetensors": {
+          "base": "fb2e866a6034e1d23e7749e8c83b951184b138682562b623d343f3c919e98a5e",
+          "fused": "52a7803b6c79c71bababcc9a4cf3915685c7c7eb88b499171e53bdf0034ba09f"
+        },
+        "model-00006-of-00026.safetensors": {
+          "base": "4fb20c4fd3d21bdf35bb9428bbe5d9381a0df8da780f43c007c16a2f433f0a6b",
+          "fused": "95d3248b2ef7a7808a4c3642157a99fdf82d5741fcbae94320789c48ed028742"
+        },
+        "model-00007-of-00026.safetensors": {
+          "base": "f953b296f36931cf4eb151b10b522e96cf1a76700e81908272ec09f5c15b1a0d",
+          "fused": "f953b296f36931cf4eb151b10b522e96cf1a76700e81908272ec09f5c15b1a0d"
+        },
+        "model-00008-of-00026.safetensors": {
+          "base": "d70ec30f9c6f4a686c949fc7c5560fcd6d864067fa25225d2389522ae3d03fa8",
+          "fused": "2de2f2503b17266d0ede918c0fe9911a755bfa3cd7f3195da9be44c5d0e11dda"
+        },
+        "model-00009-of-00026.safetensors": {
+          "base": "57babec0582390c9404c4bc2f4186a725891070e67a7b855c72d0049c012f900",
+          "fused": "57babec0582390c9404c4bc2f4186a725891070e67a7b855c72d0049c012f900"
+        },
+        "model-00010-of-00026.safetensors": {
+          "base": "ac1b1ef0e344a69e9a43f968844c31e7743953c8115344b47c799bf255bf9799",
+          "fused": "aa097b0605ce15bb811ba9ffc9f958bdb1f6f671b0956ccecc372a20624187fa"
+        },
+        "model-00011-of-00026.safetensors": {
+          "base": "ca15539649294c6d5626e9e6dd2b3a2d1b41d7b3637be385d3de920391d149ee",
+          "fused": "ca15539649294c6d5626e9e6dd2b3a2d1b41d7b3637be385d3de920391d149ee"
+        },
+        "model-00012-of-00026.safetensors": {
+          "base": "2a018414581ca654b5c4a8d9c519f6375a96e2bc264f661e93e1bb01cb9f2c20",
+          "fused": "d23583d1e414ac3066d444c6cca59ad469b77f4d66ba67e5971823578de9f796"
+        },
+        "model-00013-of-00026.safetensors": {
+          "base": "0be1d35dc1bc3a5ad5d1a2446f355cd2c8a78d300462adb28358180f79c3566a",
+          "fused": "0be1d35dc1bc3a5ad5d1a2446f355cd2c8a78d300462adb28358180f79c3566a"
+        },
+        "model-00014-of-00026.safetensors": {
+          "base": "58b45ace0e04d370ac30738200dcea8b1f502b381ce2dc4b9c43c3cb85b0a662",
+          "fused": "58466e37be9796a549c8e114f804224cb61cd1d1de23799a383782163800438d"
+        },
+        "model-00015-of-00026.safetensors": {
+          "base": "fba8a8b0cd6c24fa4756436bbf52d6c2c84e16265499151015678ec0392a508e",
+          "fused": "fba8a8b0cd6c24fa4756436bbf52d6c2c84e16265499151015678ec0392a508e"
+        },
+        "model-00016-of-00026.safetensors": {
+          "base": "a8eb5d563843e8411c6faa827d3195bb711d2063726a7f562f74b73999af364c",
+          "fused": "f785f38b6aeefea1efa8bbb1a2df2af54f7cd61fe90a36025a719e0bbeee26f7"
+        },
+        "model-00017-of-00026.safetensors": {
+          "base": "c3cd5e71376060aa302ed8747c72a652067ee23000a704573a8e7986ffd5c540",
+          "fused": "c3cd5e71376060aa302ed8747c72a652067ee23000a704573a8e7986ffd5c540"
+        },
+        "model-00018-of-00026.safetensors": {
+          "base": "a4909eb5ca03e5939ddc4523bda2fc2e7eea554d3ae74cd17808f07c988051e0",
+          "fused": "35750dba2634ffd1f1d0afbf1249b4958bb3dd9ecaf98e73d28887cac43f8fae"
+        },
+        "model-00019-of-00026.safetensors": {
+          "base": "418366f4d639565c43cdcc0e32bc010395cdd97ef28c2e53cd00d11a6e9357f3",
+          "fused": "418366f4d639565c43cdcc0e32bc010395cdd97ef28c2e53cd00d11a6e9357f3"
+        },
+        "model-00020-of-00026.safetensors": {
+          "base": "e30715d1963d86c097edc01cdc0079ace21cfad9b240c587775e1322a19abc91",
+          "fused": "e9d4999cfebfa3590fa63b9ec922534a6c549d1610afa32cde7d28b05ee02b16"
+        },
+        "model-00021-of-00026.safetensors": {
+          "base": "cba507726f8022f7b45867a226c4340f48143782620078b340401f88433f0591",
+          "fused": "cba507726f8022f7b45867a226c4340f48143782620078b340401f88433f0591"
+        },
+        "model-00022-of-00026.safetensors": {
+          "base": "eef78fe7efe0405fb8bd700aa2effebc75ee8157e22bdc8fd26bf9cbc2f319c4",
+          "fused": "90515381dfab766733ddc4b9f9c1ae280f05a187ac7431e4296b94341174d31d"
+        },
+        "model-00023-of-00026.safetensors": {
+          "base": "3ee89f353d2e58e3bf69f4b7fbdc37f9462ff7b8854fcafbdaf272efced3a250",
+          "fused": "bd9a8e85af19fe9597888733dcd242b3e946b4d8848c25d98a7370fcc12ccab7"
+        },
+        "model-00024-of-00026.safetensors": {
+          "base": "c72d386246722e67aff62e47bfd20c443c06be0d106d4b92b9324b39d26e5abe",
+          "fused": "a22704c150cee3dd81d590f3e38b4d0252fff36bc197d1554ed7818b9b3368e3"
+        },
+        "model-00025-of-00026.safetensors": {
+          "base": "4725033facac465a00e294a331f2c6400bc10fa81c7284c39fa5f4a53c3be9f6",
+          "fused": "7cd6a19122041911b960a7d405cc8fe8ea1a5d54119f06321f7d22440316168b"
+        },
+        "model-00026-of-00026.safetensors": {
+          "base": "9a78efa305a9789ae24f75922dd1cd4735edc0bdb3ef3c853ccc64874135c537",
+          "fused": "408bb3ce97380e285306af754e3e780faa6d79c679eaab7dcded6f12d9fd8fa3"
+        }
+      },
+      "changes_sha256": "ab4f92d8da3023c6b5914c3317c5fca58f337e92a5a06cd75b074ce3568f57aa",
+      "replace_complete_tensors": [
+        "model.layers.0.linear_attn.out_proj.weight",
+        "model.layers.1.linear_attn.out_proj.weight",
+        "model.layers.2.linear_attn.out_proj.weight",
+        "model.layers.3.self_attn.q_proj.weight",
+        "model.layers.3.self_attn.k_proj.weight",
+        "model.layers.3.self_attn.v_proj.weight",
+        "model.layers.3.self_attn.o_proj.weight",
+        "model.layers.4.linear_attn.out_proj.weight",
+        "model.layers.5.linear_attn.out_proj.weight",
+        "model.layers.6.linear_attn.out_proj.weight",
+        "model.layers.7.self_attn.q_proj.weight",
+        "model.layers.7.self_attn.k_proj.weight",
+        "model.layers.7.self_attn.v_proj.weight",
+        "model.layers.7.self_attn.o_proj.weight",
+        "model.layers.8.linear_attn.out_proj.weight",
+        "model.layers.9.linear_attn.out_proj.weight",
+        "model.layers.10.linear_attn.out_proj.weight",
+        "model.layers.11.self_attn.q_proj.weight",
+        "model.layers.11.self_attn.k_proj.weight",
+        "model.layers.11.self_attn.v_proj.weight",
+        "model.layers.11.self_attn.o_proj.weight",
+        "model.layers.12.linear_attn.out_proj.weight",
+        "model.layers.13.linear_attn.out_proj.weight",
+        "model.layers.14.linear_attn.out_proj.weight",
+        "model.layers.15.self_attn.q_proj.weight",
+        "model.layers.15.self_attn.k_proj.weight",
+        "model.layers.15.self_attn.v_proj.weight",
+        "model.layers.15.self_attn.o_proj.weight",
+        "model.layers.16.linear_attn.out_proj.weight",
+        "model.layers.17.linear_attn.out_proj.weight",
+        "model.layers.18.linear_attn.out_proj.weight",
+        "model.layers.19.self_attn.q_proj.weight",
+        "model.layers.19.self_attn.k_proj.weight",
+        "model.layers.19.self_attn.v_proj.weight",
+        "model.layers.19.self_attn.o_proj.weight",
+        "model.layers.20.linear_attn.out_proj.weight",
+        "model.layers.21.linear_attn.out_proj.weight",
+        "model.layers.22.linear_attn.out_proj.weight",
+        "model.layers.23.self_attn.q_proj.weight",
+        "model.layers.23.self_attn.k_proj.weight",
+        "model.layers.23.self_attn.v_proj.weight",
+        "model.layers.23.self_attn.o_proj.weight",
+        "model.layers.24.linear_attn.out_proj.weight",
+        "model.layers.25.linear_attn.out_proj.weight",
+        "model.layers.26.linear_attn.out_proj.weight",
+        "model.layers.27.self_attn.q_proj.weight",
+        "model.layers.27.self_attn.k_proj.weight",
+        "model.layers.27.self_attn.v_proj.weight",
+        "model.layers.27.self_attn.o_proj.weight",
+        "model.layers.28.linear_attn.out_proj.weight",
+        "model.layers.29.linear_attn.out_proj.weight",
+        "model.layers.30.linear_attn.out_proj.weight",
+        "model.layers.31.self_attn.q_proj.weight",
+        "model.layers.31.self_attn.k_proj.weight",
+        "model.layers.31.self_attn.v_proj.weight",
+        "model.layers.31.self_attn.o_proj.weight",
+        "model.layers.32.linear_attn.out_proj.weight",
+        "model.layers.33.linear_attn.out_proj.weight",
+        "model.layers.34.linear_attn.out_proj.weight",
+        "model.layers.35.self_attn.q_proj.weight",
+        "model.layers.35.self_attn.k_proj.weight",
+        "model.layers.35.self_attn.v_proj.weight",
+        "model.layers.35.self_attn.o_proj.weight",
+        "model.layers.36.linear_attn.out_proj.weight",
+        "model.layers.37.linear_attn.out_proj.weight",
+        "model.layers.38.linear_attn.out_proj.weight",
+        "model.layers.39.self_attn.q_proj.weight",
+        "model.layers.39.self_attn.k_proj.weight",
+        "model.layers.39.self_attn.v_proj.weight",
+        "model.layers.39.self_attn.o_proj.weight"
+      ],
+      "replace_rows_248077_to_248080_inclusive": [
+        "model.embed_tokens.weight",
+        "lm_head.weight"
+      ],
+      "adapter": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+      "verified_all_unchanged_tensors": true
+    },
+    "denominators": {
+      "actions": 22,
+      "queries": 16
+    },
+    "method": "Greedy CUDA-graph vLLM prompt embeddings vs PyTorch. Query equality requires nonempty identical parsed queries. Joint digit-free exact requires both raw generations to pass independently."
+  },
+  "websocket": {
+    "method": "Warm matched loopback via live.application. Timings [observations, p50, p95] in milliseconds. Negative means before mic_end. Barge cutoff starts at probe onset. Track A v5 hybrid, Track B s2v22 vLLM 0.32.0 with 6 GiB KV cache. Shared Charlotte QwenSpeaker and asynchronous GPU 1 Qwen4-35B-A3B-FP8, low reasoning 192/128. Live Silero only. Whisper WER on synthesized output against the arm's rendered text. Audible correct requires completed native S2, correct final text number and correct final decoded audio number. 8 scheduled taps share 6 recordings.",
+    "silero": {
+      "source": "https://files.pythonhosted.org/packages/9e/76/12cbd574562511a8914731436b6c584112186bb6bf149e9f952af4940146/silero_vad-6.2.0-py3-none-any.whl",
+      "version": "6.2.0",
+      "license": "MIT",
+      "sha256": "e1122837f4154c511485fe0b9c64455f7b929c96fbb8d79fbdb336383ebd3720",
+      "wheel_sha256": "8a31f1e58e73cdc20820d842f757e678e0ae1b0ee1cb7b8aa50f20f8fd7f7638"
+    },
+    "voice_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503",
+    "correct_audible_native": {
+      "1": 5,
+      "2": 4
+    },
+    "wire_count": 40,
+    "wire_equal": true,
+    "statistics": {
+      "1": {
+        "job": "9608220",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            648.29,
+            1000.515
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            679.69,
+            1031.3274999999999
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            2963.99,
+            5048.625
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 9,
+          "words": 54,
+          "wer": 0.16666666666666666,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              83
+            ],
+            [
+              31
+            ],
+            [
+              17
+            ],
+            [
+              31
+            ],
+            [
+              36
+            ],
+            [
+              13
+            ],
+            [
+              30
+            ],
+            [
+              17
+            ],
+            [
+              34
+            ],
+            [
+              23
+            ],
+            [
+              22
+            ],
+            [
+              44
+            ],
+            [
+              30
+            ],
+            [
+              32
+            ],
+            [
+              22
+            ],
+            [
+              18
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 17,
+          "words": 262,
+          "wer": 0.0648854961832061,
+          "clipped": 0,
+          "at_least_143": 7,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              22,
+              154
+            ],
+            [
+              18,
+              171
+            ],
+            [
+              17,
+              130
+            ],
+            [
+              18,
+              163
+            ],
+            [
+              19,
+              188
+            ],
+            [
+              26,
+              158
+            ],
+            [
+              21,
+              170
+            ],
+            [
+              23,
+              175
+            ]
+          ]
+        },
+        "delegates": 8,
+        "two_beat": 8,
+        "correct_audible": 5,
+        "hard_text": [
+          8,
+          -532.3599999999999,
+          498.95449999999937
+        ],
+        "hard_complete": [
+          8,
+          32892.58,
+          46076.1115
+        ],
+        "bridge": [
+          8,
+          -501.39,
+          530.5669999999994
+        ],
+        "s2": [
+          8,
+          32892.58,
+          46076.1115
+        ],
+        "correct": 5,
+        "leaks": 0,
+        "barge": [
+          8,
+          633.695,
+          674.4695
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "opening_words": {
+          "qa9": [
+            "Four",
+            "hours"
+          ],
+          "qa16": [
+            "That",
+            "is"
+          ],
+          "qa5": [
+            "That",
+            "is"
+          ],
+          "qa18": [
+            "That",
+            "is"
+          ],
+          "qa15": [
+            "Twenty",
+            "one"
+          ],
+          "qa26": [
+            "Venus."
+          ],
+          "qa21": [
+            "A",
+            "pentagon"
+          ],
+          "qa34": [
+            "The",
+            "Swiss"
+          ],
+          "qa30": [
+            "Two",
+            "full"
+          ],
+          "qa24": [
+            "One",
+            "thousand"
+          ],
+          "qa42": [
+            "Bn",
+            "one"
+          ],
+          "qa46": [
+            "S",
+            "oh"
+          ],
+          "qa49": [
+            "JD",
+            "eight"
+          ],
+          "qa51": [
+            "Wh",
+            "seven"
+          ],
+          "qa59": [
+            "Twenty",
+            "one"
+          ],
+          "qa55": [
+            "Ten",
+            "fifteen."
+          ],
+          "hard0": [
+            "I'll",
+            "get"
+          ],
+          "hard1": [
+            "I'll",
+            "get"
+          ],
+          "hard2": [
+            "Let",
+            "me"
+          ],
+          "hard3": [
+            "I'll",
+            "get"
+          ],
+          "hard4": [
+            "I'll",
+            "get"
+          ],
+          "hard5": [
+            "I'll",
+            "get"
+          ],
+          "hard6": [
+            "I'll",
+            "get"
+          ],
+          "hard7": [
+            "I'll",
+            "get"
+          ]
+        },
+        "floor_early": 7,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "queries": [
+          "{\"goal\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"context_summary\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation nineteen tickets at thirty eight pounds each minus seventy four pounds overall shared by three people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\", \"context_summary\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty three tickets at twenty four pounds each forty two pounds overall shared by five people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\", \"context_summary\": \"The hold limit has elapsed. Answer or ask a specific question.\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twelve tickets at forty nine pounds each forty eight pounds overall shared by six people cost each\"}]}",
+          "{\"goal\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"context_summary\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation fourteen tickets at thirty six pounds each minus seventy two pounds overall shared by eight people\"}]}",
+          "{\"goal\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"context_summary\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation eighteen tickets at forty seven pounds each minus ninety six pounds overall shared by five people\"}]}",
+          "{\"goal\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"context_summary\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people\"}]}",
+          "{\"goal\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"context_summary\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people\"}]}",
+          "{\"goal\": \"delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"context_summary\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\", \"recent_turns\": [{\"role\": \"user\", \"content\": \"Please delegate this calculation twenty one tickets at thirty two pounds each two pounds overall shared by four people\"}]}"
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          -501.39,
+          530.5669999999994
+        ],
+        "hard_too_early": 7,
+        "explicit": {
+          "ttfa": [
+            0,
+            null,
+            null
+          ],
+          "complete": [
+            0,
+            null,
+            null
+          ],
+          "accuracy": 0,
+          "leaks": 0,
+          "acoustic": {
+            "n": 0,
+            "edits": 0,
+            "words": 0,
+            "wer": null,
+            "clipped": 0,
+            "at_least_143": 0,
+            "exact_143": 0,
+            "caps": 0,
+            "residual_calls": 0,
+            "frame_counts": []
+          }
+        },
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 8,
+        "retirements": 8,
+        "hard_actions": {
+          "null": 8
+        },
+        "hard_spoken_separator": 0,
+        "hard_unfulfilled_transition": 0
+      },
+      "2": {
+        "job": "9608221",
+        "qa": {
+          "first_text_delta_ms": [
+            16,
+            267.075,
+            368.0575
+          ],
+          "ttfa_first_pcm_ms": [
+            16,
+            297.37,
+            399.48249999999996
+          ],
+          "full_utterance_audio_complete_ms": [
+            16,
+            3170.1949999999997,
+            5043.1925
+          ]
+        },
+        "qa_output": {
+          "n": 16,
+          "edits": 6,
+          "words": 103,
+          "wer": 0.05825242718446602,
+          "clipped": 0,
+          "at_least_143": 0,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              72
+            ],
+            [
+              46
+            ],
+            [
+              36
+            ],
+            [
+              57
+            ],
+            [
+              39
+            ],
+            [
+              33
+            ],
+            [
+              26
+            ],
+            [
+              38
+            ],
+            [
+              34
+            ],
+            [
+              31
+            ],
+            [
+              45
+            ],
+            [
+              44
+            ],
+            [
+              37
+            ],
+            [
+              43
+            ],
+            [
+              35
+            ],
+            [
+              30
+            ]
+          ]
+        },
+        "hard_output": {
+          "n": 8,
+          "edits": 8,
+          "words": 200,
+          "wer": 0.04,
+          "clipped": 0,
+          "at_least_143": 3,
+          "exact_143": 0,
+          "caps": 0,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              22,
+              165
+            ],
+            [
+              20,
+              125
+            ],
+            [
+              22,
+              93
+            ],
+            [
+              23,
+              39
+            ],
+            [
+              91
+            ],
+            [
+              26,
+              148
+            ],
+            [
+              23,
+              185
+            ],
+            [
+              18,
+              138
+            ]
+          ]
+        },
+        "delegates": 7,
+        "two_beat": 7,
+        "correct_audible": 4,
+        "hard_text": [
+          8,
+          342.125,
+          406.56299999999993
+        ],
+        "hard_complete": [
+          8,
+          27804.53,
+          56981.15549999998
+        ],
+        "bridge": [
+          7,
+          380.65,
+          455.376
+        ],
+        "s2": [
+          7,
+          28165.71,
+          58240.40899999998
+        ],
+        "correct": 4,
+        "leaks": 0,
+        "barge": [
+          8,
+          247.66500000000002,
+          407.8725
+        ],
+        "tap": 8,
+        "tap_no_retire": 8,
+        "tap_probes": 8,
+        "errors": [],
+        "active_taps": 8,
+        "opening_words": {
+          "qa9": [
+            "4",
+            "hours"
+          ],
+          "qa16": [
+            "80",
+            "plus"
+          ],
+          "qa5": [
+            "28",
+            "plus"
+          ],
+          "qa18": [
+            "325",
+            "divided"
+          ],
+          "qa15": [
+            "21",
+            "times"
+          ],
+          "qa26": [
+            "The",
+            "second"
+          ],
+          "qa21": [
+            "A",
+            "pentagon"
+          ],
+          "qa34": [
+            "The",
+            "currency"
+          ],
+          "qa30": [
+            "There",
+            "are"
+          ],
+          "qa24": [
+            "There",
+            "are"
+          ],
+          "qa42": [
+            "Your",
+            "postcode"
+          ],
+          "qa46": [
+            "Your",
+            "postcode"
+          ],
+          "qa49": [
+            "The",
+            "booking"
+          ],
+          "qa51": [
+            "The",
+            "booking"
+          ],
+          "qa59": [
+            "The",
+            "train"
+          ],
+          "qa55": [
+            "The",
+            "departure"
+          ],
+          "hard0": [
+            "I'll",
+            "work"
+          ],
+          "hard1": [
+            "I'll",
+            "work"
+          ],
+          "hard2": [
+            "I'll",
+            "work"
+          ],
+          "hard3": [
+            "I'll",
+            "work"
+          ],
+          "hard4": [
+            "I'll",
+            "work"
+          ],
+          "hard5": [
+            "I'll",
+            "work"
+          ],
+          "hard6": [
+            "I'll",
+            "work"
+          ],
+          "hard7": [
+            "I'll",
+            "work"
+          ]
+        },
+        "floor_early": 0,
+        "wire_sha256_all": [
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            null
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            null
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            null
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            null
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            null
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            null
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            null
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            null
+          ],
+          [
+            "13d1d5485d94b0f34dbfe06bd693e41f5a33308cf4d5f33bfa281571be7e046d",
+            null
+          ],
+          [
+            "43ffe5c33803c4ac000ecc531b5bbc9264924d6e8c1a790d3b4060b61eb43016",
+            null
+          ],
+          [
+            "913f1dd5d83cd1e90a261ccaa6610dd312786b260081f72cf9de022c6ca811fe",
+            null
+          ],
+          [
+            "0d3888ce2cb909b0a5ecb8d09792384f0fba6c323e8955ca4856ca7c8ff71f4d",
+            null
+          ],
+          [
+            "6069673a14fc6331c00fb8ae5460d595881a9d09d9c258b34d538ea10d69178c",
+            null
+          ],
+          [
+            "b0052f331c56f8800cbeb938c06804090e50a791aaa3d5b036d0f2840e78e6ba",
+            null
+          ],
+          [
+            "51750a6b83b92688ab942956291767c4d7282d0047acd56f2c6c24a234af2a88",
+            null
+          ],
+          [
+            "2e6ffa18f51d61132442c3776c427d47d02be99faf1a746dd4affd1cdb7b2bfe",
+            null
+          ],
+          [
+            "5480627a1df09b2a75fe806260b641a948aac673324080412a6ea68638aade84",
+            null
+          ],
+          [
+            "ffcead1b3e43fe001cd1044dc76b8347f18de5706cc9f00c915b8ac595d33736",
+            null
+          ],
+          [
+            "356cccdbffe298109b7d47f9ba3e9313a749b1271cc6882ed3e132b35e933431",
+            null
+          ],
+          [
+            "a6fb03038010fee12557c59b4912497cff5fb021d3cfc406da389e949af0fd23",
+            null
+          ],
+          [
+            "1aefd94c5cdc57ccfe48ade87e3d1b2e0f2f54b784529f41738ddffda9523c4a",
+            null
+          ],
+          [
+            "2fbe6575a413c26f474fb7f077debe01e955261fe9af8b0f1002c1d5be4fb076",
+            null
+          ],
+          [
+            "1e01d4318741c794aac1ab266ed094fda7dc612d9a2622fae50a841ac8eff567",
+            null
+          ],
+          [
+            "23ec4099cdfd61cbb3ab204784e21e92213a444e94ddb45bf89ed77d14452001",
+            null
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d"
+          ],
+          [
+            "76e3df63e61102055a9346a79f7c5bd2d7b8596cf8850b9c0ec356f0106cd123",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2"
+          ],
+          [
+            "ce670d254d93bd0763828c01d5febaba947ba9ab34eccd3d117b6412281922d4",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab"
+          ],
+          [
+            "6e95fc6339514c5a9c074264ed799d4fa569a0b310bb6fee079188babc2586f0",
+            "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe"
+          ],
+          [
+            "1da3a86903d9bf5bc1755a2b1469b8778962ba0a84ea6ffda46dbb5346aec3e7",
+            "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268"
+          ],
+          [
+            "b2acba1b692d7ad443696fbb50a588a26029f00ce9c9f377c482111dc9d48ce0",
+            "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc"
+          ],
+          [
+            "73e905051396e4212825c463294911319e9eb3ddf5d1a29453545489af874efe",
+            "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121"
+          ],
+          [
+            "74bb3ea6a0cd64cce8e2297ef89903093da5af305f29a64ad647ac88fa3f1324",
+            "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353"
+          ],
+          [
+            "288d8c93b676df4b662268aceae489970875ea8ea3db1f77d41bba3ed3960241",
+            "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30"
+          ]
+        ],
+        "queries": [
+          "Split 19 tickets at 38 pounds each minus 74 pounds.",
+          "Calculate 23 times 42.",
+          "What is twelve times forty nine pounds minus forty eight pounds?",
+          "Split 14 tickets at 36 pounds each minus 72 pounds overall shared by eight people.",
+          null,
+          "Please delegate this calculation seventeen tickets at thirty nine pounds each minus thirty three pounds overall shared by seven people cost each.",
+          "Calculate twenty six tickets at twenty seven pounds each minus eighty one pounds overall shared by nine people cost each.",
+          "Please calculate twenty one tickets at thirty two pounds each minus seventy two pounds overall shared by four people cost each."
+        ],
+        "early_qa": 0,
+        "hard_first": [
+          8,
+          374.325,
+          453.522
+        ],
+        "hard_too_early": 0,
+        "explicit": {
+          "ttfa": [
+            0,
+            null,
+            null
+          ],
+          "complete": [
+            0,
+            null,
+            null
+          ],
+          "accuracy": 0,
+          "leaks": 0,
+          "acoustic": {
+            "n": 0,
+            "edits": 0,
+            "words": 0,
+            "wer": null,
+            "clipped": 0,
+            "at_least_143": 0,
+            "exact_143": 0,
+            "caps": 0,
+            "residual_calls": 0,
+            "frame_counts": []
+          }
+        },
+        "qa_server_pcm": 16,
+        "voice_probed": 8,
+        "tap_clip_count": 6,
+        "omissions": [],
+        "missing_playback": [],
+        "leaked_tags": 0,
+        "server_disconnected_errors": 0,
+        "native_s2_calls": 7,
+        "retirements": 8,
+        "hard_actions": {
+          "delegate": 7,
+          "speak": 1
+        },
+        "hard_spoken_separator": 1,
+        "hard_unfulfilled_transition": 0
+      }
+    },
+    "hard": {
+      "1": [
+        {
+          "key": "hard0",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -646.97,
+          "floor_pcm_ms": -646.97,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Nineteen tickets at £38 each come to £722, and after subtracting the £74 the £648 shared among three people works out to £216 per person.",
+          "s2_qwen4_readout_complete_ms": 36718.25,
+          "gold": 216,
+          "transcript": "I'll get that sorted for you. 19 tickets at £38 each come to 722 Bowers, and after subtracting the £74, the 648 shared among three people works out to £216 per person."
+        },
+        {
+          "key": "hard1",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -245.87,
+          "floor_pcm_ms": -245.87,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "Twenty-three tickets at £24 each come to £552, and adding the £42 gives £594, which shared among five people works out at £118.80 per person.",
+          "s2_qwen4_readout_complete_ms": 43896.85,
+          "gold": 102,
+          "transcript": "I'll get that worked out for you. 23 tickets at £24 each come to £552, and adding the £42 gives £594, which shared among five people works out at £118.80 per person."
+        },
+        {
+          "key": "hard2",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": 902.12,
+          "floor_pcm_ms": 902.12,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "Twelve tickets at forty-nine pounds each total five hundred eighty-eight pounds, and forty-eight pounds shared among six people comes to eight pounds per person.",
+          "s2_qwen4_readout_complete_ms": 47249.56,
+          "gold": 90,
+          "transcript": "Let me check that. 12 tickets at £49 each total, £588, and £48 shared among six people comes to £8 per person."
+        },
+        {
+          "key": "hard3",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -519.19,
+          "floor_pcm_ms": -519.19,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Fourteen tickets at £36 each come to £504, and after subtracting the £72 you're left with £432, which shared among eight people works out to £54 per person.",
+          "s2_qwen4_readout_complete_ms": 27772.11,
+          "gold": 54,
+          "transcript": "I'll get that sorted for you. 14 tickets at £36 each come to 504 gaplers. And after subtracting the £72, you're left with £432, which shared among eight people works out to £54 per person."
+        },
+        {
+          "key": "hard4",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -483.59,
+          "floor_pcm_ms": -483.59,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Eighteen tickets at £47 each come to £846, and after subtracting the £96 you're left with £750, which shared among five people works out to £150 per person.",
+          "s2_qwen4_readout_complete_ms": 30483.48,
+          "gold": 150,
+          "transcript": "I'll get that sorted for you. 18 tickets at £47 each come to 846 bigs. And after subtracting the 96 bit, you're left with 750, which shared among five people works out to £150 per person."
+        },
+        {
+          "key": "hard5",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -159.46,
+          "floor_pcm_ms": -159.46,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Seventeen tickets at £39 each come to £663, and after subtracting the £33 you have £630, which shared among seven people works out to £90 per person.",
+          "s2_qwen4_readout_complete_ms": 27745.61,
+          "gold": 90,
+          "transcript": "I'll get that calculated for you. 17 tickets at £39 each come to 663 fails, and after subtracting the £33 you have £630, which shared among seven people works out to £90 per person."
+        },
+        {
+          "key": "hard6",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -544.14,
+          "floor_pcm_ms": -544.14,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Twenty-six tickets at twenty-seven pounds each come to £702, and after subtracting the £81 the total is £621, which shared among nine people works out to £69 per person.",
+          "s2_qwen4_readout_complete_ms": 29019.98,
+          "gold": 69,
+          "transcript": "I'll get that sorted for you. 26 tickets at £27 each come to £702, and after subtracting the £81, the total is £621, which shared among nine people works out to £69 per person."
+        },
+        {
+          "key": "hard7",
+          "text": "",
+          "error": null,
+          "ttfa_first_pcm_ms": -641.86,
+          "floor_pcm_ms": -641.86,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "Twenty-one tickets at thirty-two pounds each come to six hundred and seventy-two pounds, plus the two pounds shared overall makes six hundred and seventy-four, so each of the four people pays one hundred and sixty-eight pounds and fifty pence.",
+          "s2_qwen4_readout_complete_ms": 35301.68,
+          "gold": 150,
+          "transcript": "I'll get that worked out for you. 21 tickets at £32 each come to £672, plus the £2 shed overall makes 674, so each of the four people pays £168.50."
+        }
+      ],
+      "2": [
+        {
+          "key": "hard0",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 368,
+          "floor_pcm_ms": 368,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "The total is 19 × £38 = £722, minus £74 gives £648, which split among 19 people comes to about £34.11 each.",
+          "s2_qwen4_readout_complete_ms": 65795.93,
+          "gold": 216,
+          "transcript": "I'll work that out for you. The total is 19 times 38 pounds equals 722 Bess minus 74 pounds gives 648 Bess which split among 19 people comes to about 34 pounds 11 pound each."
+        },
+        {
+          "key": "hard1",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 343.24,
+          "floor_pcm_ms": 343.24,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "Twenty-three times forty-two is nine hundred and sixty-six pounds, which comes to forty-two pounds per person if it's shared equally among twenty-three people.",
+          "s2_qwen4_readout_complete_ms": 40610.86,
+          "gold": 102,
+          "transcript": "I'll work that out for you. 23 times 42 is £966, which comes to £42 per person if it's shared equally among 23 people."
+        },
+        {
+          "key": "hard2",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 352.86,
+          "floor_pcm_ms": 352.86,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": false,
+          "audible_number": false,
+          "background": "Twelve times forty‑nine pounds minus forty‑eight pounds comes to five hundred and forty pounds, or £540 per person.",
+          "s2_qwen4_readout_complete_ms": 38129.44,
+          "gold": 90,
+          "transcript": "I'll work that out for you. 12 times 49 pounds minus 48 pounds comes to 540 pounds or 540 pounds per person."
+        },
+        {
+          "key": "hard3",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 466.5,
+          "floor_pcm_ms": 466.5,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Each of the eight people pays £54.",
+          "s2_qwen4_readout_complete_ms": 12690.32,
+          "gold": 54,
+          "transcript": "I'll work that out for you. Each of the eight people pays £54."
+        },
+        {
+          "key": "hard4",
+          "text": "I'll work that out for you.  delegate I'll calculate the total cost of the tickets || 18 times 47",
+          "error": null,
+          "ttfa_first_pcm_ms": 321.12,
+          "floor_pcm_ms": 321.12,
+          "continuing_pcm_ms": null,
+          "two_beat": false,
+          "correct": false,
+          "audible_number": false,
+          "background": "",
+          "s2_qwen4_readout_complete_ms": null,
+          "gold": 150,
+          "transcript": "I'll work that out for you. Delegate. I'll calculate the total cost of the tickets. 18 times 47."
+        },
+        {
+          "key": "hard5",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 429.42,
+          "floor_pcm_ms": 429.42,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Seventeen tickets at thirty-nine pounds each come to six hundred sixty-three pounds, and after subtracting thirty-three pounds the remaining six hundred thirty pounds shared among seven people works out to ninety pounds each.",
+          "s2_qwen4_readout_complete_ms": 27443.35,
+          "gold": 90,
+          "transcript": "I'll work that out for you. 17 tickets at £39 each come to £663, and after subtracting £33, the remaining £630 shared among seven people works out to £90 each."
+        },
+        {
+          "key": "hard6",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 380.65,
+          "floor_pcm_ms": 380.65,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Twenty-six tickets at twenty-seven pounds each come to £702, and after subtracting the £81 overall discount the £621 total shared among nine people works out to £69 per person.",
+          "s2_qwen4_readout_complete_ms": 28165.71,
+          "gold": 69,
+          "transcript": "I'll work that out for you. 26 tickets at £27 each come to £702. And after subtracting the £81 overall discount, the £621 total shared among nine people works out to £69 per person."
+        },
+        {
+          "key": "hard7",
+          "text": "I'll work that out for you",
+          "error": null,
+          "ttfa_first_pcm_ms": 387.41,
+          "floor_pcm_ms": 387.41,
+          "continuing_pcm_ms": null,
+          "two_beat": true,
+          "correct": true,
+          "audible_number": true,
+          "background": "Twenty-one tickets at thirty-two pounds each come to 672 pounds, and after subtracting the 72 pounds and splitting among four people, each person pays 150 pounds.",
+          "s2_qwen4_readout_complete_ms": 21081.7,
+          "gold": 150,
+          "transcript": "I'll work that out for you. 21 tickets at £32 each come to £672, and after subtracting the £72 and splitting among four people, each person pays £150."
+        }
+      ]
+    },
+    "supplemental": {
+      "heldout_turns_by_arm": [
+        96,
+        96
+      ],
+      "heldout_wire_matches": 96,
+      "heldout_equal": true,
+      "heldout_wake_audio_complete": [
+        [
+          21,
+          5,
+          0,
+          17,
+          16,
+          9,
+          19,
+          6,
+          12,
+          20,
+          1,
+          4,
+          13,
+          8,
+          7,
+          23,
+          11,
+          18,
+          3,
+          22
+        ],
+        [
+          21,
+          15,
+          9,
+          20,
+          10,
+          1,
+          13,
+          23,
+          18
+        ]
+      ],
+      "heldout_trials_with_error": [
+        0,
+        0
+      ],
+      "matched_wakes": 7,
+      "probe_input_hash_matches": 16,
+      "qa_client_audio": [
+        16,
+        16
+      ],
+      "hard_native_s2_eligible": [
+        8,
+        7
+      ]
+    }
+  },
+  "blind": {
+    "seed": 20261227,
+    "method": "Native audio, one blinded model listener. Randomized pair order and side assignment. Preferences based on clarity, pronunciation, pacing, boundaries and intelligibility. No correctness labels or assignment key were shown before these notes. Not a human listening panel.",
+    "key_sha256": "a714e945f19359800bd8a9528d8f755614364a9d6741ef001ced4b36b3adf3ca",
+    "notes_sha256": "bf61af7d861fe2c141272a49e5de6c10f07928cad0aea2435837b7e14c0bdfbd",
+    "totals": {
+      "arm2": 8,
+      "arm1": 2,
+      "tie": 2
+    },
+    "cases": [
+      {
+        "pair": 1,
+        "case": "qa55",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Both say ten fifteen distinctly. The sentence in A gives the time a more natural lead-in and fall.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 2,
+        "case": "wake9",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "Different river names. B's full clause has a more settled finish. A's Cam ends abruptly. No factual judgment.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 3,
+        "case": "qa51",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "B separates the letters of the reference more clearly. The first two in A sound fused.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 4,
+        "case": "qa26",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm1",
+        "note": "Short, clean emphasis on Venus. A is intelligible but more breathy and pauses before the answer.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 5,
+        "case": "hard5",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "Both finish with ninety pounds. The unit following six hundred and sixty-three sounds garbled in B. A carries the figures clearly.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 6,
+        "case": "hard3",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "B delivers fifty-four pounds clearly in a short second beat. A has an unintelligible unit after five hundred and four.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 7,
+        "case": "wake21",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "B flows as a complete sentence with a clear final place name. A has a sharp opening and a long break before exactly. The content differs.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 8,
+        "case": "qa24",
+        "A": 2,
+        "B": 1,
+        "preferred": "tie",
+        "note": "One thousand metres is clear in both. A gives a smooth full sentence and B a shorter well-paced response.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 9,
+        "case": "hard1",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm2",
+        "note": "The amount differs. B articulates the final per-person amount cleanly. A garbles the unit after eighty.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 10,
+        "case": "hard2",
+        "A": 1,
+        "B": 2,
+        "preferred": "arm1",
+        "note": "A separates the acknowledgment from the calculation and gives the figures more space. B runs straight into twelve and repeats the amount. Different conclusions.",
+        "both_two_beat": true
+      },
+      {
+        "pair": 11,
+        "case": "qa21",
+        "A": 2,
+        "B": 1,
+        "preferred": "tie",
+        "note": "Both have a breath at onset and a clear sentence about five sides. Slightly stronger emphasis in B.",
+        "both_two_beat": false
+      },
+      {
+        "pair": 12,
+        "case": "qa42",
+        "A": 2,
+        "B": 1,
+        "preferred": "arm2",
+        "note": "A separates the postcode into two audible groups. B runs the start together and sounds shorter by several characters.",
+        "both_two_beat": false
+      }
+    ],
+    "notes": {
+      "seed": 20261227,
+      "key_sha256": "a714e945f19359800bd8a9528d8f755614364a9d6741ef001ced4b36b3adf3ca",
+      "auditioned_sha256": {
+        "pair_01_A": "ce5be3744c36a48268d7cd7a664ece1905662471d04ce8d3b4dba883c387e59d",
+        "pair_01_B": "b15e155181e6742bbb07aa686141c9cc65c884ff5a0c8864407194f6605080fa",
+        "pair_02_A": "8c6e8cddcdaf37d7ea8c5ed67831fa9297e084cdbe981e62fc7dfe00e3dac526",
+        "pair_02_B": "fe190dbbbb85ea6f52bb46b1fbeffa67605d85daa3f50d33d328a9a7cc477d0d",
+        "pair_03_A": "a11f7ed3c847f978a5ef99cc6e0d0f1d35d1324201e3b618e66257b6541444af",
+        "pair_03_B": "a06b160390a77c4512b4ffddaa0626c40faa3e78e4008938fff5bda1e76fa456",
+        "pair_04_A": "0d691438917637e34cce52f564c6e11c5b9f3b851c18148cdb7ad8a6c80761e1",
+        "pair_04_B": "6cd4cac1f7916ae67602b361732a17418d2204751724bb8142f3607002c0bdfb",
+        "pair_05_A": "ab1ec4ce77e8cb0ec8417d6a9e5df04ec20bfe6bac417958586b5f49935ab1cf",
+        "pair_05_B": "2733cce9aa1a7be7048bd40a2dfbf3ab88c2e362733df26b6a7c04ac53be82bb",
+        "pair_06_A": "e771ee1dd179d2c7173f65b9f94aff31afda516d2c4120a6ea052166b3730a23",
+        "pair_06_B": "3b3e2e9f085444d4696177f7d046cf8a33cd83b9c69723de8069f2a67d40846b",
+        "pair_07_A": "b2a15e152e870627932ca8e1cb16b6a9967c325528c6e0b006aaaf02c690ef43",
+        "pair_07_B": "f0762ce4090dbc212b01f7fc83f619d767c3c165f8ee1252e085849fa075b30f",
+        "pair_08_A": "d5072ce53547d0be0fe7ac5cb9e7d6ecdbe885ce94bce2f46c2cfc82ae6c2864",
+        "pair_08_B": "6e16975075b0baa03881190776bd84b4d7ad8aa4b8a0bec2bd3b94ecc75c0017",
+        "pair_09_A": "8f91365542cd59cd9e82ca84f5cdcf390be5e60b6e17e43e31843eb921712c17",
+        "pair_09_B": "b6cdfdb2a1c9a2fb080106dcde0ea7dc145e26ac97805f9ff761b19a561f93b9",
+        "pair_10_A": "ddfa79d001d3f7c7135e57b2112e483f8e6f8df85d989a7b7c1500bc0ed687de",
+        "pair_10_B": "2daed18331c5493ebf1961db12d8235dbb911ac30f147170984a074155ef4c1c",
+        "pair_11_A": "1824f080b57157a3844a1f0f02aaa81f0d651a4ac1499efcec74903ac839d312",
+        "pair_11_B": "65b41b4a848f3167a50be4de2df6e0a5a3f0acbc935dede8e562f6e1b823fb0b",
+        "pair_12_A": "ea49e76a631c3b4a2bc4864d760474887244cda909f6cd77816f104c67976696",
+        "pair_12_B": "b1988b9247b1f03c788e706a597d911c99f907d68e66620094da98685208585d"
+      },
+      "method": "Native audio, one blinded model listener. Randomized pair order and side assignment. Preferences based on clarity, pronunciation, pacing, boundaries and intelligibility. No correctness labels or assignment key were shown before these notes. Not a human listening panel.",
+      "pairs": [
+        [
+          1,
+          "A",
+          "Both say ten fifteen distinctly. The sentence in A gives the time a more natural lead-in and fall."
+        ],
+        [
+          2,
+          "B",
+          "Different river names. B's full clause has a more settled finish. A's Cam ends abruptly. No factual judgment."
+        ],
+        [
+          3,
+          "B",
+          "B separates the letters of the reference more clearly. The first two in A sound fused."
+        ],
+        [
+          4,
+          "B",
+          "Short, clean emphasis on Venus. A is intelligible but more breathy and pauses before the answer."
+        ],
+        [
+          5,
+          "A",
+          "Both finish with ninety pounds. The unit following six hundred and sixty-three sounds garbled in B. A carries the figures clearly."
+        ],
+        [
+          6,
+          "B",
+          "B delivers fifty-four pounds clearly in a short second beat. A has an unintelligible unit after five hundred and four."
+        ],
+        [
+          7,
+          "B",
+          "B flows as a complete sentence with a clear final place name. A has a sharp opening and a long break before exactly. The content differs."
+        ],
+        [
+          8,
+          "tie",
+          "One thousand metres is clear in both. A gives a smooth full sentence and B a shorter well-paced response."
+        ],
+        [
+          9,
+          "B",
+          "The amount differs. B articulates the final per-person amount cleanly. A garbles the unit after eighty."
+        ],
+        [
+          10,
+          "A",
+          "A separates the acknowledgment from the calculation and gives the figures more space. B runs straight into twelve and repeats the amount. Different conclusions."
+        ],
+        [
+          11,
+          "tie",
+          "Both have a breath at onset and a clear sentence about five sides. Slightly stronger emphasis in B."
+        ],
+        [
+          12,
+          "A",
+          "A separates the postcode into two audible groups. B runs the start together and sounds shorter by several characters."
+        ]
+      ]
+    },
+    "composition": {
+      "qa_uk": 6,
+      "post_wake": 2,
+      "two_beat": 4
+    },
+    "limits": "Completed pairs only. Content can differ by arm. Single model listener, no human panel. A delivery preference cannot establish correctness."
+  },
+  "exceptions": [
+    "Original helper used v24 suffixes in the new v25 directory. Created canonical v25 manifests and equal-digest JSONLs before loading. Corrected helper. Four earlier objects remain under wave24-v25 and count once each. Original v24 sources untouched.",
+    "Container used the PyTorch reference causal_conv1d path. Live parity differed on probe 54.",
+    "One B hard4 spoken separator and missing dispatch. A began audio early on seven hard turns.",
+    "SSH disconnected while reading the final JSON inventory. Retried successfully. A multiplexing warning was excluded from Slurm accounting.",
+    "Offline uv used cached versions. Four TorchScript FutureWarnings under Python 3.14."
+  ],
+  "integrity": {
+    "local_locked_before_after": {
+      "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+      "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+      "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+      "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+      "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+      "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+      "duplex_v2/test_simba_duet.py": "d984950f43ea67f341c357d47344e3a2833787cbb7e1099046485d64572e9c72",
+      "evals/harness/test_storage_policy.py": "bbaa93c08825644d5e23bc88431314cef1ffef1618588769d0207fcb9e51cc6c",
+      "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a",
+      "docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json": "9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b",
+      "docs/TRACK-A-VS-TRACK-B-WAVE17-RECOVERY-2026-12-17.json": "f94788434bcf7267605c5bf652d5c00db01188906fa768b04c72153378a7061a",
+      "duplex_v2/vad.py": "e0838bc439191b3ec3ea8757b23a29d2aa33da6e4207e2f1e6febfdc918e1dc0",
+      "duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+      "duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+      "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25",
+      "docs/TRACK-A-VS-TRACK-B-WAVE18-PROMOTION-2026-12-17.json": "decf40a11c4df2dc155f122f3e17cffa5c96672b75e2afd79162a8514c5f8a90",
+      "duplex_v2/live.py": "bd3e7a54ba4fcb6e4a450d3d442436c5da0b4e551b27d48e94dc740fed285b34",
+      "duplex_v2/speech.py": "163ac42682c0a6b67d74c1372ceedfa80a9fd7ed3d6f2513ce7713837d482e0e",
+      "duplex_v2/test_live_closed_loop.py": "7dfb4a7a0f88698f147898a98c807b931fd99147c12c9bf157286251f6f892ba",
+      "docs/TRACK-A-VS-TRACK-B-WAVE19-PROMOTION-2026-12-17.json": "86f3e242b0bced345219cc2a21fa5c7eb28812a13b811bc225a032d9ad933f6c",
+      "docs/TRACK-A-VS-TRACK-B-WAVE20-PROMOTION-2026-12-17.json": "ad03696ead4379689ee53586f74da622e93c2159ea6d2bf58bb044c828728390",
+      "docs/TRACK-A-VS-TRACK-B-WAVE21-PROMOTION-2026-12-18.json": "08b5837d896ec0e454060d4fd4ebd33c42c4ff93b5ee0d4a3ff92688bc15a147",
+      "docs/TRACK-A-VS-TRACK-B-WAVE22-PROMOTION-2026-12-18.json": "4a5e87762e064adac58ef9f3119a85843c0bce14a4292d08be4491d729a219d2",
+      "duplex_v2/track_b_live.py": "388e355ffa3a4b0726402a82ca56ecee20199b2fac05e315406ec88226839724",
+      "docs/TRACK-A-VS-TRACK-B-WAVE23-PROMOTION-2026-12-18.json": "fcb5ccfa91a29fad3b3f70d49ecfed974e87de02337763fd4ba192c1686fe528"
+    },
+    "remote_locked_before_after": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "initial_authorized": {
+      "duplex_v2/track_b_train.py": "b2edd93917e9afff4bd6921d974fbf29cc9475dcc0d941144f00ab8ab9c3557b",
+      "duplex_v2/test_phase2_and_audio_native.py": "bae0e6100c8871d92b2441030deb46f0edf4ca3267c5ae43a03b3f540a01d2e8",
+      "HANDOFF.md": "e9f8264f92ea098f91609e3da8d612f345d1b49da8e9e4efd1b824636db29f52"
+    },
+    "code_sha256": {
+      "duplex_v2/track_b_train.py": "29ec46e1e2a82d8640e8eee9086229133b38ab5c80f9225c1912f3df8ab03d4c",
+      "duplex_v2/track_b_live.py": "388e355ffa3a4b0726402a82ca56ecee20199b2fac05e315406ec88226839724",
+      "duplex_v2/test_phase2_and_audio_native.py": "531bcba636ee47f29f5f626344420c82698ca6ffe418df340ee9c68baa2c1689"
+    },
+    "git_head": "8d050c879beeeb1260c1542a692eed9d61ff777c",
+    "test_command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_ADDOPTS=\"-p no:cacheprovider\" uv run --offline --with pytest --with aiohttp --with numpy --with scipy --with torch python -m pytest -q duplex_v2/test_live_closed_loop.py duplex_v2/test_phase2_and_audio_native.py duplex_v2/test_gcp_ephemeral.py duplex_v2/test_simba_duet.py evals/harness/test_storage_policy.py",
+    "pytest_initial": "83 passed, 4 warnings in 20.85s",
+    "pytest_final": "83 passed, 4 warnings in 21.40s",
+    "skipped": 0,
+    "failed": 0,
+    "relay": "/tmp/duplex-wave24-relay",
+    "relay_cleanup": "verified absent",
+    "archived_sources_rehashed": 98
+  },
+  "execution": {
+    "host": "u6ada.aip2.isambard",
+    "columns": [
+      "JobID",
+      "JobName",
+      "State",
+      "ExitCode",
+      "Elapsed",
+      "NodeList"
+    ],
+    "jobs": [
+      [
+        "9603146",
+        "duplex-w24-train-b",
+        "COMPLETED",
+        "0:0",
+        "00:40:16",
+        "nid010722"
+      ],
+      [
+        "9604304",
+        "duplex-w24-sft0050",
+        "COMPLETED",
+        "0:0",
+        "00:06:05",
+        "nid010466"
+      ],
+      [
+        "9604737",
+        "duplex-w24-sft0100",
+        "COMPLETED",
+        "0:0",
+        "00:06:35",
+        "nid010696"
+      ],
+      [
+        "9605182",
+        "duplex-w24-sft0150",
+        "COMPLETED",
+        "0:0",
+        "00:06:50",
+        "nid010810"
+      ],
+      [
+        "9605388",
+        "duplex-w24-sft0200",
+        "COMPLETED",
+        "0:0",
+        "00:06:42",
+        "nid010477"
+      ],
+      [
+        "9605895",
+        "duplex-w24-sft0250",
+        "COMPLETED",
+        "0:0",
+        "00:06:33",
+        "nid010535"
+      ],
+      [
+        "9606170",
+        "duplex-w24-sft0300",
+        "COMPLETED",
+        "0:0",
+        "00:06:57",
+        "nid010810"
+      ],
+      [
+        "9606721",
+        "duplex-w24-sft0350",
+        "COMPLETED",
+        "0:0",
+        "00:06:53",
+        "nid011044"
+      ],
+      [
+        "9606835",
+        "duplex-w24-sft0400",
+        "COMPLETED",
+        "0:0",
+        "00:07:21",
+        "nid010689"
+      ],
+      [
+        "9606987",
+        "duplex-w24-sft0450",
+        "COMPLETED",
+        "0:0",
+        "00:07:08",
+        "nid010296"
+      ],
+      [
+        "9607004",
+        "duplex-w24-sft0500",
+        "COMPLETED",
+        "0:0",
+        "00:07:02",
+        "nid010574"
+      ],
+      [
+        "9607034",
+        "duplex-w24-sft0550",
+        "COMPLETED",
+        "0:0",
+        "00:07:15",
+        "nid010186"
+      ],
+      [
+        "9607095",
+        "duplex-w24-sft0600",
+        "COMPLETED",
+        "0:0",
+        "00:06:43",
+        "nid010174"
+      ],
+      [
+        "9607285",
+        "duplex-w24-grpo",
+        "COMPLETED",
+        "0:0",
+        "00:18:11",
+        "nid010696"
+      ],
+      [
+        "9607600",
+        "duplex-w24-grpo0040",
+        "COMPLETED",
+        "0:0",
+        "00:07:05",
+        "nid010261"
+      ],
+      [
+        "9607673",
+        "duplex-w24-grpo0080",
+        "COMPLETED",
+        "0:0",
+        "00:06:45",
+        "nid010319"
+      ],
+      [
+        "9607749",
+        "duplex-w24-grpo0120",
+        "COMPLETED",
+        "0:0",
+        "00:06:50",
+        "nid010473"
+      ],
+      [
+        "9607816",
+        "duplex-w24-grpo0160",
+        "COMPLETED",
+        "0:0",
+        "00:06:48",
+        "nid010331"
+      ],
+      [
+        "9607830",
+        "duplex-w24-grpo0200",
+        "COMPLETED",
+        "0:0",
+        "00:07:11",
+        "nid011128"
+      ],
+      [
+        "9608218",
+        "duplex-w24-fuse-b",
+        "COMPLETED",
+        "0:0",
+        "00:00:39",
+        "nid010743"
+      ],
+      [
+        "9608220",
+        "duplex-w24-ws1",
+        "COMPLETED",
+        "0:0",
+        "00:21:54",
+        "nid010531"
+      ],
+      [
+        "9608221",
+        "duplex-w24-ws2-graph",
+        "COMPLETED",
+        "0:0",
+        "00:19:42",
+        "nid010743"
+      ],
+      [
+        "9608222",
+        "duplex-w24-pack",
+        "COMPLETED",
+        "0:0",
+        "00:02:05",
+        "nid010920"
+      ],
+      [
+        "9608223",
+        "duplex-w24-parity034",
+        "COMPLETED",
+        "0:0",
+        "00:02:40",
+        "nid010777"
+      ],
+      [
+        "9608224",
+        "duplex-w24-gate3",
+        "COMPLETED",
+        "0:0",
+        "00:11:39",
+        "nid010635"
+      ],
+      [
+        "9608225",
+        "duplex-w24-gate0",
+        "COMPLETED",
+        "0:0",
+        "00:06:00",
+        "nid010623"
+      ],
+      [
+        "9608226",
+        "duplex-w24-gate1",
+        "COMPLETED",
+        "0:0",
+        "00:06:47",
+        "nid011128"
+      ],
+      [
+        "9608227",
+        "duplex-w24-gate2",
+        "COMPLETED",
+        "0:0",
+        "00:07:04",
+        "nid010473"
+      ],
+      [
+        "9608229",
+        "duplex-w24-gate4",
+        "COMPLETED",
+        "0:0",
+        "00:06:17",
+        "nid010920"
+      ],
+      [
+        "9608230",
+        "duplex-w24-score",
+        "COMPLETED",
+        "0:0",
+        "00:01:09",
+        "nid010204"
+      ]
+    ],
+    "supplemental_checks": {
+      "heldout_turns_by_arm": [
+        96,
+        96
+      ],
+      "heldout_wire_matches": 96,
+      "heldout_equal": true,
+      "heldout_wake_audio_complete": [
+        [
+          21,
+          5,
+          0,
+          17,
+          16,
+          9,
+          19,
+          6,
+          12,
+          20,
+          1,
+          4,
+          13,
+          8,
+          7,
+          23,
+          11,
+          18,
+          3,
+          22
+        ],
+        [
+          21,
+          15,
+          9,
+          20,
+          10,
+          1,
+          13,
+          23,
+          18
+        ]
+      ],
+      "heldout_trials_with_error": [
+        0,
+        0
+      ],
+      "matched_wakes": 7,
+      "probe_input_hash_matches": 16,
+      "qa_client_audio": [
+        16,
+        16
+      ],
+      "hard_native_s2_eligible": [
+        8,
+        7
+      ]
+    },
+    "local_code_sha256": {
+      "duplex_v2/track_b_train.py": "29ec46e1e2a82d8640e8eee9086229133b38ab5c80f9225c1912f3df8ab03d4c",
+      "duplex_v2/track_b_live.py": "388e355ffa3a4b0726402a82ca56ecee20199b2fac05e315406ec88226839724",
+      "duplex_v2/test_phase2_and_audio_native.py": "531bcba636ee47f29f5f626344420c82698ca6ffe418df340ee9c68baa2c1689"
+    },
+    "remote_runtime_sha256": {
+      "duplex_v2/track_b_train.py": "29ec46e1e2a82d8640e8eee9086229133b38ab5c80f9225c1912f3df8ab03d4c",
+      "duplex_v2/track_b_live.py": "388e355ffa3a4b0726402a82ca56ecee20199b2fac05e315406ec88226839724",
+      "duplex_v2/test_phase2_and_audio_native.py": "531bcba636ee47f29f5f626344420c82698ca6ffe418df340ee9c68baa2c1689",
+      "21arm1.py": "7bc120ee53fe7d6bb9524a3835f59dfb36ce84355947e4b46b63a09d9503ac27",
+      "21arm2.py": "d95957ef5e967772cfdcf4a04f0cb5dd8523b631f4797d6d84fab1a0fe7b767d",
+      "21worker1.py": "256551ad6dcfef81e1fd575c4b50814f74e245565c8016d5216ac4855f566810",
+      "21worker2.py": "f65a28595f50ff1997f3958109462e7919ef9e0015489ced58716344bef004a5",
+      "base24.py": "50b8708225a52c96fa140440b031900146afd8c1cd90293eed75efe7f67cb320",
+      "build25.py": "ab220ebb8fd2f9a6897e1cb7db274290ddae8dc468d9df1f5c1eea5e68d403ea",
+      "compare034.py": "2cafe6adeaeb017f8ed86fedd043e55b419f01c51a4eeaf833a819359a8551e9",
+      "compare21.py": "6fdbd310a28409646285e3f8a01f97d8a214f6d5b698ae5ba215bd96f7e46fc2",
+      "dual21.py": "24ebca3ba63dcbd8672999336deeb858fcc24ae74f2002e578f6a5156bcbcd7b",
+      "filters24.py": "a88482969179851f7769625d4bcb00e73981a128b7595b54754d7f8db63bc733",
+      "fuse21.py": "88a2c8df5b8f5a84abcc09d9fe366fe5d75f6ff95ffb8c32158107bb93f23a83",
+      "graph034.py": "61d7f7ac558525dd97133e79ce4d6ed099eb31044cb0e9e86648a1559ed2dbb0",
+      "graph21.py": "fea7b8d3e90c77a1549aef149eedc621320016ef553a290306a00bcc320c95cd",
+      "held21.py": "e722166311249a0fddf85fe1ed9a51590a134b035b9033e382c09787f3d691d7",
+      "input25.py": "aeb33bb0a55686ee2cf679af642bd0e970aed133d265a08c36e7024c043ad5cb",
+      "inventory23.py": "78b058a0b71a5d46bd1d2d75b56a1e081ef9aae9908eb71939a53b9a9c7d12fb",
+      "metrics21.py": "f79f62f640b3061f08dcfdac270a95a6f535b2b45673311644d3c1f8ee692613",
+      "numbers23.py": "37efcf8351d558552c83a27ab44ba565b19640013f9b9c30223fc4bbafd2f288",
+      "pack21.py": "4037a6bd1b2e48cb6bb67e2a25d0a0b728ba15214316fc2aac0ae9c31b8141dc",
+      "panel21.py": "f1fd7a088df9898c2900d338b427f0faffe1f141a905c2f35124fa10d86ac56c",
+      "proof22.py": "842a4ac2b8a5f2d0b6e8e4f95bac760c4db963ebcc05a2e4a9e34476125db37b",
+      "rank22.py": "d79459c379f73231007729ce74203088505af004f16b97b0f643ceaa8234da47",
+      "replay21.py": "5e5386041e6faa26b646ba26548fc7105b4807d475ac869baa394dc480dfa150",
+      "score21.py": "74a7d877bf049cb931223af84db21671e00102e122e922b505a5e0b13d199661",
+      "strict22.py": "b124b3073fc22a1b9c526df0c58ba931f6cd2a4585c323036c658e52c17cd58e",
+      "unblind21.py": "880165b5483702be6615fb82f37e2d9a8251f8ad5a9c91ea5b7705cc38c55dad",
+      "wire21.py": "038db1dee790b439ae3f940b10fc4ad13cb0834e4c8b0d5d26af28035f1511e3",
+      "21arm1.slurm": "a9f8e81cbb174dad047b4b09db3b21dcd8983058a9768305ed160e3c6cfa79f9",
+      "21arm2.slurm": "772ac54fb8dc1bdf1b4a401860210c6c6e70b629b7ab6f0f42912f35b16aefcf",
+      "21check0.slurm": "d5ba3ca11bd8cb9bfd4710baec7480470e8133d880452a8fe05d519a5de43017",
+      "21check1.slurm": "2c01efbd78109136d6838f937c761ee892161d173df5c2b87c8cbacee10c7bd0",
+      "21check2.slurm": "633a014ddc1f42ce8999f0630da83f66a12e8a21b3df983c72985d025773d905",
+      "21check4.slurm": "3fabf826305f3cae1d060fdb1c439ee35340a58c2fc09fd394d111608778092f",
+      "21fuse.slurm": "37fc2b55bd2030f4e6b5e3a20993d0a407ca58d71db8dd9a44c9777e642715fb",
+      "21held.slurm": "78d057d323e78b4008f416343359a7fd146beedf2aaa3f7212b3ce66ecc467d4",
+      "21score.slurm": "0aa83d5fdaf1e4f2928f2a45608e046bea2d13252dc48e2eae9216350885cdef",
+      "grpo.slurm": "d5b26c9ae7cd7ca37ac65d46491ca1c1c8128d72321df656e05e69c6502c4fd6",
+      "pack21.slurm": "eca5e09143a2cf029479a1ad71b87683e11af0b91226d423d23c77dbec9c413b",
+      "parity034.slurm": "98503e4ef82917748b54aab756249cb3df32caec7a98c8bb1e3f305e0718148d",
+      "sft.slurm": "99105ca43e7d8f35e3f9b7945043081841dd984c81e6f0f1079521f6896de677",
+      "strict.slurm": "ef9a7695cc10746610178a2eabaf295f2b1f601c889a3d0a101868bb219b49b5",
+      "evals/recovery_worker.py": "446346046a65f59613fbe67f20f768f53d75cf44f85365685e5ef025de46697b",
+      "omni17.yaml": "b138c020e71fbbc4516eeeef96dbf12c70bd9f24f1b045a8dea410726a0e9f0f"
+    },
+    "remote_locks": {
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644"
+    },
+    "verified_remote_checks": 6,
+    "assignment_key_sha256": "a714e945f19359800bd8a9528d8f755614364a9d6741ef001ced4b36b3adf3ca",
+    "sealed_notes_sha256": "bf61af7d861fe2c141272a49e5de6c10f07928cad0aea2435837b7e14c0bdfbd",
+    "candidate": {
+      "step": 120,
+      "eligible": false,
+      "standalone": 0.9583333333333334,
+      "silence": 0.8333333333333334,
+      "wake": 1,
+      "delegate": 0.9375,
+      "action": 0.9479166666666666,
+      "answer": 0.9130434782608695,
+      "score": 0.8674516908212561,
+      "bridge_digits": 1,
+      "ce": 1.3308517007972114,
+      "phase": "grpo",
+      "wait_tp": 16,
+      "wait_n": 16,
+      "numeric": 0.5,
+      "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0"
+    }
+  },
+  "gcs": {
+    "prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/",
+    "mode": "gcloud storage cp --no-clobber, streamed storage cat byte counts and SHA-256 compared to Isambard sources",
+    "count": 98,
+    "bytes": 3689029253,
+    "groups": {
+      "data": [
+        14,
+        7200214
+      ],
+      "fusion": [
+        9,
+        1068706296
+      ],
+      "gates": [
+        20,
+        113869374
+      ],
+      "grpo": [
+        15,
+        795325986
+      ],
+      "parity": [
+        5,
+        55951
+      ],
+      "receipts": [
+        5,
+        53673
+      ],
+      "sft": [
+        30,
+        1703817759
+      ]
+    },
+    "objects": [
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/crop_audit.json",
+        "object": "wave24-v25/crop_audit.json",
+        "sha256": "aea8758d779489e188b1ca08fd2a8d8a072cfc93f1b0c31639bc7369c440ce39",
+        "bytes": 111780
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/decontamination_receipt.json",
+        "object": "wave24-v25/decontamination_receipt.json",
+        "sha256": "2252b7c83ef0260e6b8c2b4dae7ae43be69cc9b722ca43f847f96b9761bb909d",
+        "bytes": 3164
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/hard_audit.json",
+        "object": "wave24-v25/hard_audit.json",
+        "sha256": "2d4b8d0aecf12dc5c15c9352d9131a1f26a6e1027f9e74ff3f66da8296c5eef9",
+        "bytes": 19397
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/manifest_replay_v24.json",
+        "object": "wave24-v25/manifest_replay_v24.json",
+        "sha256": "f8e65da01970873e3ce701875e29dc13ea00983482f248d1d59081abb3ecb054",
+        "bytes": 364
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/manifest_replay_v25.json",
+        "object": "wave24-v25/manifest_replay_v25.json",
+        "sha256": "5916b165771abb6bbbc16a50416edc7ca75688e69d1b7bcbdcc59646fd3bc622",
+        "bytes": 363
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/manifest_train_v24.json",
+        "object": "wave24-v25/manifest_train_v24.json",
+        "sha256": "0d3f8a9b743a95df000478ae16bd3dd902c498aa7893e235ee6fa6abf2343e95",
+        "bytes": 365
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/manifest_train_v25.json",
+        "object": "wave24-v25/manifest_train_v25.json",
+        "sha256": "d3cc19a19249eab4fb3f8da546fb3a4f15a2cdc07af51219ccdb082829448f0e",
+        "bytes": 364
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/pair_audit.json",
+        "object": "wave24-v25/pair_audit.json",
+        "sha256": "f916209c8100bf71f562725b0f86e16fa92f35d136b2e46b747b592dd61a6b11",
+        "bytes": 120346
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/track_b_replay_v24.jsonl",
+        "object": "wave24-v25/track_b_replay_v24.jsonl",
+        "sha256": "d67528efb07be83899a02b3bb6bd9b09fc00ee10009f4ee1e6755b8cfc00278d",
+        "bytes": 983201
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/track_b_replay_v25.jsonl",
+        "object": "wave24-v25/track_b_replay_v25.jsonl",
+        "sha256": "d67528efb07be83899a02b3bb6bd9b09fc00ee10009f4ee1e6755b8cfc00278d",
+        "bytes": 983201
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/track_b_train_v24.jsonl",
+        "object": "wave24-v25/track_b_train_v24.jsonl",
+        "sha256": "ec0b9d246641efc011596d6b54b1d0fd207f91b9b81a6dd3b671ee0fa7807b85",
+        "bytes": 2456994
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v25/track_b_train_v25.jsonl",
+        "object": "wave24-v25/track_b_train_v25.jsonl",
+        "sha256": "ec0b9d246641efc011596d6b54b1d0fd207f91b9b81a6dd3b671ee0fa7807b85",
+        "bytes": 2456994
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/track_b_validation_v20.jsonl",
+        "object": "wave24-v25/track_b_validation_v20.jsonl",
+        "sha256": "f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644",
+        "bytes": 63315
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v20/manifest_validation_v20.json",
+        "object": "wave24-v25/manifest_validation_v20.json",
+        "sha256": "b1be33c0af62f26631b57d807e877d17a3b96b1d352767933eb3fad22db6e8d1",
+        "bytes": 366
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/chat_template.jinja",
+        "object": "wave24-s2v22/fusion/chat_template.jinja",
+        "sha256": "1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248",
+        "bytes": 7816
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/config.json",
+        "object": "wave24-s2v22/fusion/config.json",
+        "sha256": "d6bb8ccba33a28a151f2d7aa87bda830b482e43337d627e8c2bcb2a1f39d0d2e",
+        "bytes": 1977
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/export-receipt.json",
+        "object": "wave24-s2v22/fusion/export-receipt.json",
+        "sha256": "f15401c5025837425537044cd96bf16d0abc10dc9011e11f735c696a4f2d2819",
+        "bytes": 20525
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/fused_bf16_changes.safetensors",
+        "object": "wave24-s2v22/fusion/fused_bf16_changes.safetensors",
+        "sha256": "ab4f92d8da3023c6b5914c3317c5fca58f337e92a5a06cd75b074ce3568f57aa",
+        "bytes": 1048617144
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/generation_config.json",
+        "object": "wave24-s2v22/fusion/generation_config.json",
+        "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+        "bytes": 202
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/model.safetensors.index.json",
+        "object": "wave24-s2v22/fusion/model.safetensors.index.json",
+        "sha256": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "bytes": 56510
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/restore.json",
+        "object": "wave24-s2v22/fusion/restore.json",
+        "sha256": "eeb3a12f3aac8170d96a83bff6dc9b5d2ef08961cd02a7074038059610a41578",
+        "bytes": 9404
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/tokenizer.json",
+        "object": "wave24-s2v22/fusion/tokenizer.json",
+        "sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+        "bytes": 19990205
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/fusion/tokenizer_config.json",
+        "object": "wave24-s2v22/fusion/tokenizer_config.json",
+        "sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+        "bytes": 2513
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/best_stage2_duplex_lora.pt",
+        "object": "wave24-s2v22/best_stage2_duplex_lora.pt",
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/selection.json",
+        "object": "wave24-s2v22/selection.json",
+        "sha256": "a56bfeac9a2558a3265d2f85ba641f6fdc3047370980da92cf4312be24077bc1",
+        "bytes": 9319
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/fused_2.json",
+        "object": "wave24-s2v22/fused_2.json",
+        "sha256": "1e6d79f9fdb867ac3ce7708eb87155b63704d88221a58c2ab376d88a544a432f",
+        "bytes": 740
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/parity_receipt.json",
+        "object": "wave24-s2v22/parity_receipt.json",
+        "sha256": "dda4489431b7acc94af1a29824a1486214115b7248b4ddee07d47046fb7b235f",
+        "bytes": 27132
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/grounding_screen_receipt.json",
+        "object": "wave24-gates/grounding_screen_receipt.json",
+        "sha256": "1f2f93e5aa7a1f12a8da00bf5d7319adb91a51e1fd1a39f3f52e9ee0b24908e8",
+        "bytes": 16254
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/latency.json",
+        "object": "wave24-gates/latency.json",
+        "sha256": "49f8427d3f22ff6bc3c1f756dbfc766d467ffa69c38691c8d2282d2afb3385c8",
+        "bytes": 2283
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_ami4_receipt.json",
+        "object": "wave24-gates/s2v22_ami4_receipt.json",
+        "sha256": "647881198b90c7ccff144b0609a345bca1236954c744a6b8403890230db61eae",
+        "bytes": 20150
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_ami_receipt.json",
+        "object": "wave24-gates/s2v22_ami_receipt.json",
+        "sha256": "805683d4d996cd61998243ba04e61d0fb490f52e77722660d7beb1c344306efb",
+        "bytes": 14200
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_multiturn_receipt.json",
+        "object": "wave24-gates/s2v22_multiturn_receipt.json",
+        "sha256": "2baaeb668494bb8236a688a90b35dd8c95324cafdd28faef8052907ba7e0c67a",
+        "bytes": 11344
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_noise_receipt.json",
+        "object": "wave24-gates/s2v22_noise_receipt.json",
+        "sha256": "e819d2f93495e24f5f777bdc0b6e40c8dbffda816b6b5d8ea7b9d69813350966",
+        "bytes": 14629
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_trimmed_receipt.json",
+        "object": "wave24-gates/s2v22_trimmed_receipt.json",
+        "sha256": "fdfb6aeeaff7f2fd891134480c60c956ca76f163864d2f1a1f889cb3233b4388",
+        "bytes": 8758
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_v12_silence_receipt.json",
+        "object": "wave24-gates/s2v22_v12_silence_receipt.json",
+        "sha256": "8950568355ef1770e23d284f1bb47d1815fcf175351fb9f1d667ff35ce7798b3",
+        "bytes": 13391
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_v12_wait_receipt.json",
+        "object": "wave24-gates/s2v22_v12_wait_receipt.json",
+        "sha256": "41db1275ae121393fd228844c6ea812f449e5a0a49af7ecf8b623b94e7a22859",
+        "bytes": 28605
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/s2v22_v13_silence_receipt.json",
+        "object": "wave24-gates/s2v22_v13_silence_receipt.json",
+        "sha256": "6e55dc80095358b78e68a6d9111302dc50d4ad5bce3dd4c9764aaff2b59b41b9",
+        "bytes": 13391
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/spoken_qa_eval_receipt.json",
+        "object": "wave24-gates/spoken_qa_eval_receipt.json",
+        "sha256": "9bd0660123f1262c19053683b9ec3b629dcfe1de3396244231fb4bd838cd6ae1",
+        "bytes": 22503
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/promotion.json",
+        "object": "wave24-gates/promotion.json",
+        "sha256": "5bb42b7fd8519523e76cfd411f699fa63e05df6d1b30f69c995f51d6579d8417",
+        "bytes": 2878
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/trackB22_scored.json",
+        "object": "wave24-gates/trackB22_scored.json",
+        "sha256": "5210e060ea22a5d08b8d2fded3033ef1e6ee1f31c5c29ce8d8199dc61aa3609b",
+        "bytes": 44939
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/trackB22.json",
+        "object": "wave24-gates/trackB22.json",
+        "sha256": "cae41666fb209f2f3f7189abb868ff822f49fa91796f1310292499122ff2acd2",
+        "bytes": 36268
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/conversational_action_diagnostic.json",
+        "object": "wave24-gates/conversational_action_diagnostic.json",
+        "sha256": "3fb37454c1c5d89d51f9ab8b6fa7178a16773e7df667ee5c3580429c612b622d",
+        "bytes": 13256
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-22/diagnostic/grounding_screen_receipt.json",
+        "object": "wave24-gates/conversational/grounding_screen_receipt.json",
+        "sha256": "b318786d73ab2b45bead738f032ca2eb3a2b011678749f176dbc6bc0aa582d13",
+        "bytes": 12787
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/best_stage2_selected.pt",
+        "object": "wave24-s2v22/grpo/best_stage2_selected.pt",
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/candidate_0040.pt",
+        "object": "wave24-s2v22/grpo/candidate_0040.pt",
+        "sha256": "07f34f4e953cc817816bfc2a014d2d322ac045b53566dc69fee883947783c6f9",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/candidate_0080.pt",
+        "object": "wave24-s2v22/grpo/candidate_0080.pt",
+        "sha256": "729eba86c26cfc04427274043b676ba7bbfd36e45a4782b102187ebcef5f4be6",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/candidate_0120.pt",
+        "object": "wave24-s2v22/grpo/candidate_0120.pt",
+        "sha256": "21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/candidate_0160.pt",
+        "object": "wave24-s2v22/grpo/candidate_0160.pt",
+        "sha256": "209cae25e0b5fcd47da7d64e507ff815a7919b71258c2ca06faeabe31ffa3e09",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/candidate_0200.pt",
+        "object": "wave24-s2v22/grpo/candidate_0200.pt",
+        "sha256": "749eca4861ea90a8c447d8644395e90af25c0ccbbb0838fff2a0ee75da35ae24",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/stage2_duplex_grpo.pt",
+        "object": "wave24-s2v22/grpo/stage2_duplex_grpo.pt",
+        "sha256": "2e61842f162b449ce8200ff1d87cdf73bf87c9697acd4213b1d9594b979a2359",
+        "bytes": 113557155
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/bridge_verification.json",
+        "object": "wave24-s2v22/grpo/bridge_verification.json",
+        "sha256": "de184fb76a52e8dc5de04ae352e6396ea58bed2f86d34579d96d5bec615c6c5d",
+        "bytes": 892
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/selection.json",
+        "object": "wave24-s2v22/grpo/selection.json",
+        "sha256": "da8e4313d126467abcce4840f636e67b3cbf1ff992962aec83d96e22c7da84d7",
+        "bytes": 3424
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/stage2_duplex_grpo_receipt.json",
+        "object": "wave24-s2v22/grpo/stage2_duplex_grpo_receipt.json",
+        "sha256": "6b2dc1dbd71875ac89fa857232c954b0db997b57c689ce05a4342f490594437d",
+        "bytes": 237429
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/validation_0040.json",
+        "object": "wave24-s2v22/grpo/validation_0040.json",
+        "sha256": "018c250080b1889159411e53ae01d105fa0d03e891f538aca707529ad10dbd97",
+        "bytes": 37549
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/validation_0080.json",
+        "object": "wave24-s2v22/grpo/validation_0080.json",
+        "sha256": "609f7201e24aa19a8701284418c3971e4343afb49b7e36563f65af06f86cdeae",
+        "bytes": 37483
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/validation_0120.json",
+        "object": "wave24-s2v22/grpo/validation_0120.json",
+        "sha256": "ef4136636eadbb7625f19494c1cb2316940b9ebb074f17c80de5668df15a69db",
+        "bytes": 37623
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/validation_0160.json",
+        "object": "wave24-s2v22/grpo/validation_0160.json",
+        "sha256": "069e6cbb9f171aacd660a8d59b72d62ea82aa29ea237fc38c5f4e989958d13a2",
+        "bytes": 37647
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/grpo/validation_0200.json",
+        "object": "wave24-s2v22/grpo/validation_0200.json",
+        "sha256": "123506660a66f94662a171112c704ae1b4296aea015abeb8aa41986627cacd1f",
+        "bytes": 37502
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/graph_parity034.json",
+        "object": "wave24-parity/graph_parity034.json",
+        "sha256": "7a4cc9e0d1e0d884e51f381a06f78a1920004d8b4b9e1c8104b2ae62ddebf715",
+        "bytes": 8727
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/graph_parity2.json",
+        "object": "wave24-parity/graph_parity2.json",
+        "sha256": "cfb1b09ea9151292ceed824da23f26430c9e6339784a28b3d89326d93ca8118a",
+        "bytes": 8477
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/graph_parity3.json",
+        "object": "wave24-parity/graph_parity3.json",
+        "sha256": "bcb412b2580e8670c8883bebd47ea8353d3e80db1f4d968d3b47035d523c5543",
+        "bytes": 8760
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/parity034_receipt.json",
+        "object": "wave24-parity/parity034_receipt.json",
+        "sha256": "6c60d2bc97f40cdf2535ae08b1ab24ff090c364fd53916e4238de1b140daa600",
+        "bytes": 27495
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/vllm034_environment.json",
+        "object": "wave24-parity/vllm034_environment.json",
+        "sha256": "6a56ae8e1735016d00bd9d93fe19efdf08e26569c3e896b60855f5ee750cc4e7",
+        "bytes": 2492
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/execution.json",
+        "object": "wave24-ws/execution.json",
+        "bytes": 8375,
+        "sha256": "2b68e82f1a2e4b626f0ce93893c78d318832a5e8846bc889fbec2897816e070d"
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/blind_receipt.json",
+        "object": "wave24-ws/blind_receipt.json",
+        "bytes": 3767,
+        "sha256": "a7f18b4a650cc17d01bdd0c9d7d461b1a597b2702a3693d9199870d42de5b8b0"
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/blind_notes.json",
+        "object": "wave24-ws/blind_notes.json",
+        "bytes": 3804,
+        "sha256": "bf61af7d861fe2c141272a49e5de6c10f07928cad0aea2435837b7e14c0bdfbd"
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/supplemental_wire.json",
+        "object": "wave24-ws/supplemental_wire.json",
+        "bytes": 11150,
+        "sha256": "be39392cde7641af23d8d7f580947bf5bcd7919a1e317ceac307abe17e5a6b30"
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w24-ws/wire24.json",
+        "object": "wave24-ws/wire24.json",
+        "bytes": 26577,
+        "sha256": "5b4ef479888569faa4ec3fb7c67bc0b30ba68b92d66cf4622872b3d3f2445b87"
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/best_stage2_duplex_lora.pt",
+        "object": "wave24-s2v22/sft/best_stage2_duplex_lora.pt",
+        "sha256": "fa6ad52938a1e47f8c0d8fdd661ae48e8df1dc51a8a7836e5c898814b577158f",
+        "bytes": 113557979
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/best_stage2_selected.pt",
+        "object": "wave24-s2v22/sft/best_stage2_selected.pt",
+        "sha256": "f224c3474de4d64cddaf535b6c1d6b2ace61fa8397d24d49074b349948773339",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0050.pt",
+        "object": "wave24-s2v22/sft/candidate_0050.pt",
+        "sha256": "adeea16c0b093a95303374318330d4bafaab35aeb57c0ef43fcc07b9361c0869",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0100.pt",
+        "object": "wave24-s2v22/sft/candidate_0100.pt",
+        "sha256": "c0dcc2c9585e639a5cf4e74df4ab1f717ae2ccdc092add0563612059d18991d9",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0150.pt",
+        "object": "wave24-s2v22/sft/candidate_0150.pt",
+        "sha256": "10f5e1854733e7f080933363688087a68f53ba604b545a6c576cf554282b4910",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0200.pt",
+        "object": "wave24-s2v22/sft/candidate_0200.pt",
+        "sha256": "4a599c90cbabec8c18144c205101bbb7772f2c164ea924c289a4ceb1fe2733fb",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0250.pt",
+        "object": "wave24-s2v22/sft/candidate_0250.pt",
+        "sha256": "df585839d5e6f0d31f15aeb2907a0e19c2ae521f9bbbff8e4ba61e06a3a7f581",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0300.pt",
+        "object": "wave24-s2v22/sft/candidate_0300.pt",
+        "sha256": "1e107340b425938b2e56e6d2682632e5cb1b8ee37b8bc650dbb6c39c3a54c1d6",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0350.pt",
+        "object": "wave24-s2v22/sft/candidate_0350.pt",
+        "sha256": "70ff81cc572f1d64da2df4e302318e5fdeb29c29b4f5d54a747b57ebd5451650",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0400.pt",
+        "object": "wave24-s2v22/sft/candidate_0400.pt",
+        "sha256": "f224c3474de4d64cddaf535b6c1d6b2ace61fa8397d24d49074b349948773339",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0450.pt",
+        "object": "wave24-s2v22/sft/candidate_0450.pt",
+        "sha256": "2867931e780b1aec27964009745d1e85fb671c7cd222f168a8b7f3a89c951c3a",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0500.pt",
+        "object": "wave24-s2v22/sft/candidate_0500.pt",
+        "sha256": "6095116fcc0c963c66455850c828620e7564a143adb74699d4a7828712f1ff5b",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0550.pt",
+        "object": "wave24-s2v22/sft/candidate_0550.pt",
+        "sha256": "4fc13309c8918d9cfd10eff5444bbb9b1d46dd6c07e4510aafe3ad40d2392861",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/candidate_0600.pt",
+        "object": "wave24-s2v22/sft/candidate_0600.pt",
+        "sha256": "91246b962ebd2d3e55334fe896286482d105372d35ca816b39b0a6a8420a9466",
+        "bytes": 113556547
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/stage2_duplex_lora.pt",
+        "object": "wave24-s2v22/sft/stage2_duplex_lora.pt",
+        "sha256": "70369a39ee90b0efe0d262d23897d54af705ee84b86bdc0f94d11cd4ecf3cf7d",
+        "bytes": 113557155
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/bridge_verification.json",
+        "object": "wave24-s2v22/sft/bridge_verification.json",
+        "sha256": "143392af4c59400d5ef371a51c6ed20ed2b8611c4b7c9c0dee7235e9943289f3",
+        "bytes": 2006
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/selection.json",
+        "object": "wave24-s2v22/sft/selection.json",
+        "sha256": "90af23aa047ad1ff09ee96d3cf30fe99ba0ec039ae81e869a85551c353df2007",
+        "bytes": 7075
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/stage2_duplex_lora_receipt.json",
+        "object": "wave24-s2v22/sft/stage2_duplex_lora_receipt.json",
+        "sha256": "d9cb2a8daa91b1b969a58caa90be692808e24413b2864b556d213053b39594fc",
+        "bytes": 15637
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0050.json",
+        "object": "wave24-s2v22/sft/validation_0050.json",
+        "sha256": "3e2f1e4c98b5acf304c54ba1b992c146d0964af1477602b9a1bc107f84b037e0",
+        "bytes": 34807
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0100.json",
+        "object": "wave24-s2v22/sft/validation_0100.json",
+        "sha256": "b51d4d47e264374146a133f231393e65639f71cc1da7955c79cb70708029253d",
+        "bytes": 35080
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0150.json",
+        "object": "wave24-s2v22/sft/validation_0150.json",
+        "sha256": "73794c5eb9133f63a68fde8855d0b0f170acd688cdd40a1b546078334f5569ca",
+        "bytes": 36395
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0200.json",
+        "object": "wave24-s2v22/sft/validation_0200.json",
+        "sha256": "54a40655504ddc5836de4b2ece6de6bbc857f5e8561e438c9e8a7519c3e6e38a",
+        "bytes": 36804
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0250.json",
+        "object": "wave24-s2v22/sft/validation_0250.json",
+        "sha256": "b5ba83e22baa0e5d13e402a61ede738b5c83b475c413eb08a8b02ad66e044035",
+        "bytes": 37198
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0300.json",
+        "object": "wave24-s2v22/sft/validation_0300.json",
+        "sha256": "efdec17e66cdf54d7cd00ac318878c9b5855e877ed7ffd65e0a1a7dae6edc9e1",
+        "bytes": 37367
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0350.json",
+        "object": "wave24-s2v22/sft/validation_0350.json",
+        "sha256": "7d3bee1631a2767efbc9cba18dc28242cdcd9bebdf30a96e502589c0e56a127f",
+        "bytes": 37486
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0400.json",
+        "object": "wave24-s2v22/sft/validation_0400.json",
+        "sha256": "154adeea149a938cf46805ea88a93006a1ca7b8181232e4c6283f0493be3f4ea",
+        "bytes": 37532
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0450.json",
+        "object": "wave24-s2v22/sft/validation_0450.json",
+        "sha256": "5be58bd5e052887836ab1217d961da3658f73cf6e87346a98acb6d4334466b4e",
+        "bytes": 37614
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0500.json",
+        "object": "wave24-s2v22/sft/validation_0500.json",
+        "sha256": "7074a05212af8750b69e16d618d982f1f367b1f13cff3d5e1be18d576d6e5e47",
+        "bytes": 37476
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0550.json",
+        "object": "wave24-s2v22/sft/validation_0550.json",
+        "sha256": "e16458100d96f8407d459ffa6cee18fa1494dcc710a87e051fb58a3847460a7b",
+        "bytes": 37445
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v22/sft/validation_0600.json",
+        "object": "wave24-s2v22/sft/validation_0600.json",
+        "sha256": "cf4c3b86406579daf4d3e98fee57b2766e98fd3a37a7d54ef35607b18a6671dc",
+        "bytes": 37592
+      }
+    ]
+  }
+}

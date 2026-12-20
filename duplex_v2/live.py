@@ -16,7 +16,11 @@ from uuid import uuid4
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSCloseCode, WSMessage, WSMsgType, web
 
 from duplex_v2.delegation_utility import parse_shadow_followup, shadow_deepen_prompt
-from duplex_v2.foreground_contract import MAX_HOLD_MS, PROBE_PAUSE_MS, receipt_text, scoped_tool_arguments, turn_request
+from duplex_v2.foreground_contract import (
+    MAX_HOLD_MS, PROBE_PAUSE_MS, STAY_SILENT_TOKEN, receipt_text,
+    scoped_tool_arguments, turn_request,
+)
+from duplex_v2.speech import _is_cataphoric_setup
 from duplex_v2.providers import foreground_prompt
 from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
 from duplex_v2.runtime import DelegationCoordinator, background_task_question
@@ -96,9 +100,10 @@ _FULL_REGISTER_REDIRECT = re.compile(r"(?:actually|sorry)[, ]+(.+?) instead[.!? 
 _CONFIRM_CANCEL = re.compile(r"yes(?:[, ]+please)?[.! ]*", re.IGNORECASE)
 _KEEP_LOOKUP = re.compile(r"(?:no(?:[, ]+thanks)?|keep (?:it|the lookup) running)[.! ]*", re.IGNORECASE)
 _DEFERRAL_BRIDGE = re.compile(
-    r"^(?:(?:sure|okay|ok|right|certainly|of course|alright|all right|got it)[,.!]?\s+)?"
-    r"(?:i(?:'ll| will)|let me|i am going to|i'm going to)\s+"
-    r"(?:get back to you|look into (?:that|this|it)|check (?:on )?(?:that|this|it)|"
+    r"^(?:(?:sure|okay|ok|right|certainly|of course|alright|all right|got it|understood|on it)[,.!]?\s+)?"
+    r"(?:i(?:['’]ll| will)|let me|i am going to|i'm going to)\s+"
+    r"(?:get that started|work that out|calculate that|run those numbers|"
+    r"get back to you|look into (?:that|this|it)|check (?:on )?(?:that|this|it)|"
     r"find (?:that )?out|dig into (?:that|this|it)|ask the background model|pass (?:that|this|it) on)\b[^?!]*[.!]?$",
     re.IGNORECASE,
 )
@@ -415,13 +420,29 @@ def _normalised_origins(origins):
     return frozenset(permitted)
 
 
+# Provisional speech threshold in 80 ms frames and natural pause in ms.
+def _speech_is_current(epoch, revision, continuing, capture_epoch, live_revision,
+                       capturing, probe_epoch, paused_at):
+    """Only a pending probe can preserve existing playback across capture epochs."""
+    if revision is not None and revision != live_revision:
+        return False
+    if continuing is not None:
+        return capturing and epoch == capture_epoch and paused_at == continuing
+    return epoch == probe_epoch or (not capturing and epoch == capture_epoch)
+
+
+SPEECH_EAGERNESS_PRESETS = {"low": (15, 1440), "medium": (10, 1120), "high": (6, 800)}
+
+
 def application(providers, selected, speaker=None, listener=None, records=None, audit=None, *,
                 lookup_delay=0, foreground=None, acoustic_endpoint=None, prevoice=False, partial_release=False,
                 model_register=False, trial_identity=None, model_turns=False, allowed_origins=(),
                 listener_replicas=(), reserve_listener=False, webrtc_microphone=False, turn_relay=None,
                 webrtc_replies=False, prosody_tags=False, s1_micro_tools=False, shadow_s2=False,
-                voice_bank=None, natural_persona=False, track_b_engine=None, neural_vad=False,
-                silero_vad_onnx=None, audio_router=None):
+                voice_bank=None, natural_persona=False, track_b_engine=None, track_b_speaker=None,
+                neural_vad=None, silero_vad_onnx=None, audio_router=None, speech_eagerness="medium"):
+    if speech_eagerness not in SPEECH_EAGERNESS_PRESETS:
+        raise ValueError("Invalid speech eagerness")
     if voice_bank is not None and speaker is None:
         speaker = voice_bank.speaker_for(voice_bank.default_voice)
     if (prosody_tags or s1_micro_tools or shadow_s2 or natural_persona) and not model_turns:
@@ -492,8 +513,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         from evals.recovery_worker import RecordWorld
         live = DelegationCoordinator(providers, selected, RecordWorld(records) if records is not None else None,
                                      lookup_delay=lookup_delay)
-        ready_payload = {"kind": "ready", "selected": selected, "providers": list(providers),
-                         "speaker": speaker is not None, "microphone": listener is not None,
+        session_eagerness = speech_eagerness
+        ready_payload = {"speech_eagerness": session_eagerness,
+                         "eagerness_options": list(SPEECH_EAGERNESS_PRESETS),
+                         "kind": "ready", "selected": selected, "providers": list(providers),
+                         "speaker": (speaker is not None or track_b_speaker is not None),
+                         "microphone": listener is not None,
                          "semantic_endpoint": semantic_endpoint, "acoustic_endpoint": acoustic_endpoint is not None,
                          "partial_endpoint": partial_release,
                          "model_turns": model_turns,
@@ -529,13 +554,15 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         track_b_pause_task = None
         track_b_probe_committed_epoch = -1
         vad_gate = None
-        if neural_vad:
+        if neural_vad or (neural_vad is None and track_b_engine is not None):
             from duplex_v2.vad import SpeechActivityGate
             vad_gate = SpeechActivityGate(onnx_path=silero_vad_onnx)
             ready_payload["neural_vad"] = vad_gate.backend
         if track_b_engine is not None:
             ready_payload["track_b_available"] = True
             ready_payload["active_track"] = active_track
+            if track_b_speaker is not None:
+                ready_payload["track_b_residual_talker"] = True
         await socket.send_json(ready_payload)
         sequence = speech_id = 0
         client_playing_speech_id = 0
@@ -617,17 +644,11 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     yield section
 
         def current_speech(epoch, revision, continuing=None):
-            preserved_probe = (
-                continuing is None
-                and active_speech_probe_epoch is not None
-                and epoch == active_speech_probe_epoch
-            )
-            capture_ok = (preserved_probe or capture is None if continuing is None else
-                          capture is not None and partial_endpoint is not None
-                          and partial_endpoint.last_voice == continuing and partial_endpoint.quiet > 0)
-            epoch_ok = preserved_probe or (epoch == capture_epoch)
-            return (capture_ok and epoch_ok
-                    and (revision is None or live.revision == revision))
+            paused = (track_b_voiced_frames if active_track == "track_b" else
+                      partial_endpoint.last_voice if partial_endpoint is not None and partial_endpoint.quiet > 0
+                      else None)
+            return _speech_is_current(epoch, revision, continuing, capture_epoch, live.revision,
+                                      capture is not None, active_speech_probe_epoch, paused)
 
         async def speak(text, identity, revision, epoch, prepared=None, continuing=None):
             nonlocal sequence, last_assistant_spoken, client_playing_speech_id
@@ -678,7 +699,12 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     else:
                         if prepared is not None and not samples:
                             await prepared.close()
-                        stream = active_speaker.frames(section)
+                        turn_speaker = (
+                            track_b_speaker
+                            if (active_track == "track_b" and track_b_speaker is not None)
+                            else (active_speaker or track_b_speaker)
+                        )
+                        stream = turn_speaker.frames(section)
                     async with aclosing(stream) as frames:
                         async for frame in frames:
                             if not current_speech(epoch, revision, continuing):
@@ -1066,6 +1092,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
         async def run_track_b_turn(pcm_chunks, epoch, *, committed=True):
             """Bypass ASR and stream raw 24 kHz mic PCM through Track B Audio-Native Thinker-Talker."""
             nonlocal active_speech_probe_epoch, pending_barge_cut, track_b_probe_committed_epoch
+            nonlocal track_b_probed_at_voiced
             import inspect
             from threading import Thread
             import numpy as np
@@ -1076,7 +1103,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                 nonlocal active_speech_probe_epoch, pending_barge_cut
                 if barge_was_pending or pending_barge_cut:
                     pending_barge_cut = False
-                    active_speech_probe_epoch = None
+                    # Keep the playing task's original epoch valid until cut_speech
+                    # or offer_speech replaces it, even after a rejected probe.
                     return True
                 return False
 
@@ -1178,7 +1206,8 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         action = payload
                     elif kind == "text_delta" and payload:
                         parts.append(payload)
-                        if action in ("speak", "backchannel"):
+                        # Probes are provisional even when the first delta ends a sentence.
+                        if committed and action in ("speak", "backchannel"):
                             complete, tail = split_complete_sentences(
                                 tail + payload, stream=True, first_clause=not played
                             )
@@ -1203,18 +1232,30 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                         if had_barge:
                             await socket.send_json({"kind": "recognition_empty", "source": "track_b"})
                     return
+                spoken = "".join(parts).strip()
+                if not committed:
+                    if action == "backchannel" and spoken and not pending_barge_cut:
+                        offer_speech(spoken[:48], continuing=track_b_voiced_frames)
+                        return
+                    if action != "speak" or not spoken or track_b_quiet_frames < SPEECH_EAGERNESS_PRESETS[session_eagerness][0]:
+                        if action == "speak" and spoken:
+                            # Permit a fresh decision on the longer pause, once per voice span.
+                            track_b_probed_at_voiced = 0
+                        trace("track_b_probe_deferred_to_commit", floor_action=action,
+                              quiet_frames=track_b_quiet_frames)
+                        return
+                    tail = spoken
                 if action == "stay_silent":
                     if not await _commit_probe_if_needed("stay_silent"):
                         return
                     if audio_embeds is not None:
-                        track_b_audio_history.append((audio_embeds, "[stayed silent]"))
+                        track_b_audio_history.append((audio_embeds, STAY_SILENT_TOKEN))
                     trace("track_b_floor_silent", **meta)
                     had_barge = _resume_barge_if_needed()
                     await socket.send_json({"kind": "foreground_silent", "source": "track_b", **meta})
                     if had_barge:
                         await socket.send_json({"kind": "recognition_empty", "source": "track_b"})
                     return
-                spoken = "".join(parts).strip()
                 if action == "delegate" and delegate_query:
                     if not await _commit_probe_if_needed("delegate"):
                         return
@@ -1241,7 +1282,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     if not await _commit_probe_if_needed("stay_silent"):
                         return
                     if audio_embeds is not None:
-                        track_b_audio_history.append((audio_embeds, "[stayed silent]"))
+                        track_b_audio_history.append((audio_embeds, STAY_SILENT_TOKEN))
                     had_barge = _resume_barge_if_needed()
                     await socket.send_json({"kind": "foreground_silent", "source": "track_b", **meta})
                     if had_barge:
@@ -1392,6 +1433,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
             if natural_persona and _accepts_kwarg(foreground.foreground_turn_stream, 'natural_persona'):
                 options['natural_persona'] = True
             committed = voice_span is None
+            if not committed and pause_ms < MAX_HOLD_MS and _is_cataphoric_setup(text):
+                held_probe = (voice_span, text, revision, PROBE_PAUSE_MS)
+                trace('cataphoric_setup_hold', pause_ms=pause_ms)
+                return
             floor_taken = False
             backchannel = played = False
             fragments, tail = [], ''
@@ -2061,10 +2106,10 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     if running(pause_task):
                         pause_task.cancel()
                     reason = 'foreground_hold_limit'
-                elif (natural_persona and reason is None and partial_endpoint.quiet * 80 >= 1120):
+                elif (natural_persona and reason is None and partial_endpoint.quiet * 80 >= SPEECH_EAGERNESS_PRESETS[session_eagerness][1]):
                     stripped = partial_endpoint.text.strip()
                     last_word = stripped.rstrip('.?!,;:').rsplit(None, 1)[-1].lower() if stripped else ''
-                    if stripped.endswith(('.', '?', '!')) and last_word not in _OPEN_TURN_WORDS:
+                    if not _is_cataphoric_setup(stripped) and stripped.endswith(('.', '?', '!')) and last_word not in _OPEN_TURN_WORDS:
                         if running(pause_task):
                             pause_task.cancel()
                         reason = 'foreground_natural_release'
@@ -2110,6 +2155,14 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             if active_track == "track_b":
                                 track_b_pcm_chunks.append(message.data)
                                 frame_count += 1
+                                # Retire playback as soon as an interruption is voiced.
+                                # Keep collecting the complete turn for the native engine.
+                                if (pending_barge_cut and vad_gate is not None
+                                        and frame_count >= 3 and frame_count % 2 == 1
+                                        and vad_gate.has_speech_bytes(b"".join(track_b_pcm_chunks),
+                                                                      sample_rate_hz=24_000)):
+                                    trace("track_b_vad_barge_confirmed", frames=frame_count)
+                                    await cut_speech()
                                 if _pcm_frame_voiced(message.data):
                                     track_b_voiced_frames += 1
                                     track_b_quiet_frames = 0
@@ -2118,7 +2171,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                         trace('track_b_probe_superseded', reason='voice_resumed')
                                 else:
                                     track_b_quiet_frames += 1
-                                    if (track_b_voiced_frames >= 2 and track_b_quiet_frames == 4
+                                    if (track_b_voiced_frames >= 2 and track_b_quiet_frames in (4, SPEECH_EAGERNESS_PRESETS[session_eagerness][0])
                                             and track_b_probed_at_voiced != track_b_voiced_frames
                                             and not running(track_b_pause_task)
                                             and track_b_probe_committed_epoch != capture_epoch):
@@ -2135,6 +2188,14 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                     control = message.json()
                     if not isinstance(control, dict):
                         raise ValueError()
+                    if control.get("kind") == "set_eagerness":
+                        value = control.get("eagerness")
+                        if not isinstance(value, str) or value not in SPEECH_EAGERNESS_PRESETS:
+                            raise ValueError("Invalid speech eagerness")
+                        session_eagerness = value
+                        trace("speech_eagerness_changed", eagerness=value)
+                        await socket.send_json({"kind": "eagerness_selected", "eagerness": value})
+                        continue
                     if control == {'kind': 'rtc_ice'} and turn_relay is not None:
                         if rtc_peer is not None:
                             raise ValueError('Close the existing WebRTC microphone first')
@@ -2291,7 +2352,7 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 trace('recognition_turn_superseded', capture_epoch=capture_epoch - 1)
                             turn.cancel()
                         fits = preceding_frames + frame_count <= _RESUME_FRAMES
-                        if (not semantic_endpoint and ended_at is not None
+                        if (recognition is not None and not semantic_endpoint and ended_at is not None
                                 and (running(recognition)
                                      or (fits and clock.time() - ended_at <= _RESUME_WINDOW_S))):
                             retired_recognizers = ()
@@ -2383,7 +2444,6 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                                 track_a_vad_chunks.clear()
                                 if not vad_gate.has_speech_bytes(vad_buf, sample_rate_hz=24_000):
                                     trace("vad_non_speech_rejected", track="track_a", backend=vad_gate.backend)
-                                    active_speech_probe_epoch = None
                                     pending_barge_cut = False
                                     if running(recognition):
                                         recognition.cancel()
@@ -2394,13 +2454,19 @@ def application(providers, selected, speaker=None, listener=None, records=None, 
                             ended_at = clock.time()
                             turn = asyncio.create_task(microphone_turn(recognition, capture_epoch, tuple(preceding)))
                         reply = {"kind": "microphone_recognizing"}
-                    elif control == {"kind": "enable_readout"} and (speaker or voice_bank is not None):
+                    elif control == {"kind": "enable_readout"} and (speaker or voice_bank is not None or track_b_speaker is not None):
                         speech_enabled = True
                         reply = {"kind": "readout_enabled"}
                     elif control.get("kind") == "select_track" and track_b_engine is not None:
                         if set(control) != {"kind", "track"} or control["track"] not in ("track_a", "track_b"):
                             raise ValueError("Invalid track selection request")
                         active_track = control["track"]
+                        ended_at = None
+                        for task in preceding:
+                            if task is not None:
+                                task.cancel()
+                        preceding.clear()
+                        preceding_frames = 0
                         trace('track_selected', track=active_track)
                         reply = {"kind": "track_selected", "track": active_track}
                     elif control.get("kind") == "select_voice" and voice_bank is not None:
@@ -2484,8 +2550,10 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
               asr_replica_ports=(), local_foreground_ready=None, webrtc_microphone=False,
               turn_url=None, turn_relay_only=False, webrtc_replies=False,
               prosody_tags=False, s1_micro_tools=False, shadow_s2=False, voice_bank_manifest=None,
-              natural_persona=False, track_b_engine=None, neural_vad=False, silero_vad_onnx=None,
-              skip_local_s2=False, audio_router_head=None):
+              natural_persona=False, track_b_engine=None, track_b_speaker=None,
+              neural_vad=None, silero_vad_onnx=None, skip_local_s2=False, audio_router_head=None, speech_eagerness="medium",
+              s2_model_label="Qwen3.6-35B-A3B", s2_served_model="duplex-v2-qwen",
+              s2_reasoning_effort=None, s2_reasoning_budget=None):
     import secrets
     import signal
     import threading
@@ -2643,12 +2711,21 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
         loop = asyncio.get_running_loop()
         lifetime = None if daemon else room_seconds(room_minutes, room_expiry, now=now)
         deadline = None if lifetime is None else loop.time() + lifetime
-        qwen = "Qwen3.6-35B-A3B"
+        qwen = s2_model_label or "Qwen3.6-35B-A3B"
         services = {}
         if not skip_local_s2:
-            services[qwen] = LocalVLLM("duplex-v2-qwen", f"http://127.0.0.1:{relay_port}/v1/chat/completions",
-                                       reasoning_budget=LOCAL_WORKER_REASONING_TOKENS if model_turns else None,
-                                       session=http)
+            eff_budget = (
+                s2_reasoning_budget
+                if s2_reasoning_budget is not None
+                else (LOCAL_WORKER_REASONING_TOKENS if model_turns else None)
+            )
+            services[qwen] = LocalVLLM(
+                s2_served_model or "duplex-v2-qwen",
+                f"http://127.0.0.1:{relay_port}/v1/chat/completions",
+                reasoning_budget=eff_budget,
+                reasoning_effort=s2_reasoning_effort,
+                session=http,
+            )
         if key:
             from portable.context.local_responses_proxy import ProxyServer
 
@@ -2682,8 +2759,9 @@ async def run(job, port, credentials, out, speaker_job=None, reference=None,
                                         webrtc_replies=webrtc_replies, prosody_tags=prosody_tags,
                                         s1_micro_tools=s1_micro_tools, shadow_s2=shadow_s2,
                                         voice_bank=voice_bank, natural_persona=natural_persona,
-                                        track_b_engine=track_b_engine, neural_vad=neural_vad,
-                                        silero_vad_onnx=silero_vad_onnx, audio_router=audio_router), access_log=None)
+                                        track_b_engine=track_b_engine, track_b_speaker=track_b_speaker,
+                                        speech_eagerness=speech_eagerness, neural_vad=neural_vad, silero_vad_onnx=silero_vad_onnx,
+                                        audio_router=audio_router), access_log=None)
         await app.setup()
         stack.push_async_callback(app.cleanup)
         site = web.TCPSite(app, "127.0.0.1", port)

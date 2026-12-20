@@ -20,6 +20,10 @@ from duplex_v2.audio_native import (
     projector_binding_receipt,
     verify_freeze_invariants,
 )
+from duplex_v2.foreground_contract import (
+    SYSTEM_TRACK_B_AUDIO_NATIVE, TRACK_B_ACTION_TOKEN_IDS,
+    ensure_track_b_action_tokens, track_b_history_reply,
+)
 from duplex_v2.phase2_dataset import SAMPLE_RATE_HZ, load_mono_pcm16
 
 
@@ -643,72 +647,6 @@ def _apply_chat_prefix_suffix(tokenizer, system_text: str, history: list | tuple
     return template_str.split("__AUDIO__", 1)
 
 
-def _assemble_audio_history_prompt_embeds(
-    tokenizer,
-    embed_layer,
-    system_text: str,
-    history_audio_turns: list[dict],
-    current_audio_embeds,
-    encode_wave_16k,
-    projector,
-    downsample_k: int,
-    device,
-):
-    """Build zero-ASR multi-turn prompt_embeds: [sys] + [(prior_audio_emb, asst_text)...] + [curr_audio_emb] + [gen]."""
-    import torch
-
-    def _emb_txt(txt: str):
-        ids = torch.tensor(tokenizer.encode(txt, add_special_tokens=False), dtype=torch.long, device=device).unsqueeze(0)
-        return embed_layer(ids).to(torch.bfloat16)
-
-    # Probe Qwen Jinja template boundaries matching live TrackBAudioNativeEngine._assemble_prompt_embeds.
-    sys_u = tokenizer.apply_chat_template(
-        [{"role": "system", "content": system_text}, {"role": "user", "content": "__AUDIO__"}],
-        tokenize=False,
-        add_generation_prompt=False,
-    )
-    sys_u_open, u_close_txt = sys_u.split("__AUDIO__", 1)
-    pair = tokenizer.apply_chat_template(
-        [
-            {"role": "system", "content": system_text},
-            {"role": "user", "content": "__U__"},
-            {"role": "assistant", "content": "__A__"},
-        ],
-        tokenize=False,
-        add_generation_prompt=False,
-    )
-    u_prefix_full, rest = pair.split("__U__", 1)
-    _, a_close_txt = rest.split("__A__", 1)
-    sys_only = u_prefix_full[: len(sys_u_open)].replace("<|im_start|>user\n", "")
-
-    with torch.no_grad():
-        parts = [_emb_txt(sys_only)]
-        u_open_emb = _emb_txt("<|im_start|>user\n")
-        u_close_emb = _emb_txt(u_close_txt)
-        a_open_emb = _emb_txt("<|im_start|>assistant\n")
-        a_close_emb = _emb_txt(a_close_txt)
-        for turn in history_audio_turns:
-            turn_wav = turn.get("user_wav")
-            asst_txt = str(turn.get("assistant_text") or "").strip()
-            if not turn_wav or not Path(turn_wav).is_file():
-                continue
-            wav_16k = _causal_crop_and_resample(
-                {
-                    "ch0_user_wav": turn_wav,
-                    **({"user_start_ms": turn["user_start_ms"], "user_end_ms": turn["user_end_ms"]}
-                       if "user_start_ms" in turn and "user_end_ms" in turn else {}),
-                },
-                echo_augmentation=False,
-            )
-            max_samples = 16_000 * 15
-            if len(wav_16k) > max_samples:
-                wav_16k = wav_16k[-max_samples:]
-            hist_audio_emb = projector(encode_wave_16k(wav_16k, downsample_k=downsample_k)).to(torch.bfloat16)
-            parts.extend([u_open_emb, hist_audio_emb, u_close_emb, a_open_emb, _emb_txt(asst_txt), a_close_emb])
-        parts.extend([u_open_emb, current_audio_embeds, u_close_emb, a_open_emb])
-    return torch.cat(parts, dim=1)
-
-
 def build_hidden_state_talker_bridge(d_thinker: int = 2048, bottleneck_dim: int = 256, d_talker: int = 2048):
     """Build portable Stage 3 Thinker-to-Talker prosody bottleneck bridge (~1M params, Qwen3-TTS 2048-d default)."""
     import torch.nn as nn
@@ -1105,12 +1043,6 @@ def _assemble_audio_history_prompt_embeds(
         return embed_layer(ids).to(torch.bfloat16)
 
     # Probe Qwen Jinja template boundaries matching live TrackBAudioNativeEngine._assemble_prompt_embeds.
-    sys_u = tokenizer.apply_chat_template(
-        [{"role": "system", "content": system_text}, {"role": "user", "content": "__AUDIO__"}],
-        tokenize=False,
-        add_generation_prompt=False,
-    )
-    sys_u_open, u_close_txt = sys_u.split("__AUDIO__", 1)
     pair = tokenizer.apply_chat_template(
         [
             {"role": "system", "content": system_text},
@@ -1121,34 +1053,22 @@ def _assemble_audio_history_prompt_embeds(
         add_generation_prompt=False,
     )
     u_prefix_full, rest = pair.split("__U__", 1)
-    _, a_close_txt = rest.split("__A__", 1)
-    sys_only = u_prefix_full[: len(sys_u_open)].replace("<|im_start|>user\n", "")
-
-    with torch.no_grad():
-        parts = [_emb_txt(sys_only)]
-        u_open_emb = _emb_txt("<|im_start|>user\n")
-        u_close_emb = _emb_txt(u_close_txt)
-        a_open_emb = _emb_txt("<|im_start|>assistant\n")
-        a_close_emb = _emb_txt(a_close_txt)
-        for turn in history_audio_turns:
-            turn_wav = turn.get("user_wav")
-            asst_txt = str(turn.get("assistant_text") or "").strip()
-            if not turn_wav or not Path(turn_wav).is_file():
-                continue
-            wav_16k = _causal_crop_and_resample(
-                {
-                    "ch0_user_wav": turn_wav,
-                    **({"user_start_ms": turn["user_start_ms"], "user_end_ms": turn["user_end_ms"]}
-                       if "user_start_ms" in turn and "user_end_ms" in turn else {}),
-                },
-                echo_augmentation=False,
-            )
-            max_samples = 16_000 * 15
-            if len(wav_16k) > max_samples:
-                wav_16k = wav_16k[-max_samples:]
-            hist_audio_emb = projector(encode_wave_16k(wav_16k, downsample_k=downsample_k)).to(torch.bfloat16)
-            parts.extend([u_open_emb, hist_audio_emb, u_close_emb, a_open_emb, _emb_txt(asst_txt), a_close_emb])
-        parts.extend([u_open_emb, current_audio_embeds, u_close_emb, a_open_emb])
+    u_to_a, a_close = rest.split("__A__", 1)
+    u_open = "<|im_start|>user\n"
+    _, suffix = _apply_chat_prefix_suffix(tokenizer, system_text)
+    parts = [_emb_txt(u_prefix_full.removesuffix(u_open))]
+    user_open = _emb_txt(u_open)
+    for turn in history_audio_turns:
+        wav_16k = _causal_crop_and_resample(
+            {**turn, "ch0_user_wav": turn["user_wav"]}, echo_augmentation=False,
+        )[-16_000 * 15:]
+        with torch.no_grad():
+            encoded = encode_wave_16k(wav_16k, downsample_k=downsample_k)
+        with torch.set_grad_enabled(torch.is_grad_enabled() and projector.training):
+            hist_audio_emb = projector(encoded).to(torch.bfloat16)
+        reply = track_b_history_reply(turn.get("assistant_text"))
+        parts.extend([user_open, hist_audio_emb, _emb_txt(u_to_a + reply + a_close)])
+    parts.extend([user_open, current_audio_embeds, _emb_txt(suffix)])
     return torch.cat(parts, dim=1)
 
 
@@ -1869,7 +1789,7 @@ def run_spoken_intelligence_eval(
     encoder_path: Path,
     thinker_path: Path,
     out_dir: Path,
-    system_prompt: str = "You are a warm, sharp, natural British voice assistant. Answer directly and concisely in plain spoken English (1-2 sentences).",
+    system_prompt: str = SYSTEM_TRACK_B_AUDIO_NATIVE,
     stage2_bundle: Path | None = None,
     max_new_tokens: int = 48,
 ) -> dict:
@@ -1895,9 +1815,12 @@ def run_spoken_intelligence_eval(
 
     _, encode_wave_16k = _load_portable_ear(config.encoder_id, encoder_path, device)
     core, tokenizer, core_meta = _load_frozen_qwen_text_core(thinker_path, device)
+    ensure_track_b_action_tokens(tokenizer, core.get_input_embeddings().weight.size(0))
     wrapped_lora = 0
     if stage2_bundle is not None and Path(stage2_bundle).is_file():
         b_data = torch.load(stage2_bundle, map_location=device, weights_only=True)
+        if "action_rows" in b_data:
+            ensure_track_b_action_tokens(tokenizer, core.get_input_embeddings().weight.size(0))
         wrapped_lora = apply_stage2_lora_bundle(core, b_data, device, alpha=1.0)
     core.eval()
     embed_layer = core.get_input_embeddings()
@@ -1938,6 +1861,7 @@ def run_spoken_intelligence_eval(
         toks = gen_ids[0].tolist()
         gen_txt = tokenizer.decode(gen_ids[0], skip_special_tokens=True).strip()
         scored = score_spoken_qa_row(rec, gen_txt)
+        scored["raw_decoded"] = tokenizer.decode(gen_ids[0], skip_special_tokens=False).strip()
         scored["stopped_on_eos"] = any(tok in eos_set for tok in toks)
         scored["ear_ms"] = round((t1 - t0) * 1000.0, 1)
         scored["thinker_ms"] = round((t2 - t1) * 1000.0, 1)
@@ -1952,6 +1876,9 @@ def run_spoken_intelligence_eval(
     lat_rows = rows[1:] if len(rows) > 1 else rows
     receipt = {
         "schema": "duplex-track-b-spoken-qa-eval-v1",
+        "system_prompt": system_prompt,
+        "control_counts": {t: sum(t in r["raw_decoded"] for r in rows)
+                           for t in ("<|wait|>", "<|backchannel|>", "<|stay_silent|>", "<|delegate|>")},
         "checkpoint": str(checkpoint),
         "stage2_bundle": str(stage2_bundle) if stage2_bundle else None,
         "wrapped_lora_count": wrapped_lora,
@@ -1968,6 +1895,848 @@ def run_spoken_intelligence_eval(
     }
     (out_dir / "spoken_qa_eval_receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
+
+
+def copy_action_rows(weight, rows):
+    """Copy the effective control rows into an unwrapped model or a fusion shard."""
+    import torch
+
+    view = weight[TRACK_B_ACTION_TOKEN_IDS[0]:TRACK_B_ACTION_TOKEN_IDS[-1] + 1]
+    if view.shape != rows.shape or rows.size(0) != 4 or not torch.isfinite(rows).all():
+        raise ValueError("Invalid Track B effective rows")
+    with torch.no_grad():
+        view.copy_(rows)
+
+
+def install_action_rows(core, tokenizer):
+    """Keep base weights immutable and optimize four FP32 deltas per matrix."""
+    import torch
+    from torch import nn
+
+    base = core.get_input_embeddings()
+    ensure_track_b_action_tokens(tokenizer, base.weight.size(0))
+    if core.lm_head.weight.shape != base.weight.shape:
+        raise ValueError("Track B input/output vocabulary mismatch")
+    first = TRACK_B_ACTION_TOKEN_IDS[0]
+
+    class ActionRows(nn.Module):
+        def __init__(self, layer):
+            super().__init__()
+            self.base = layer.requires_grad_(False)
+            weight = layer.weight.detach()
+            initial = torch.zeros_like(weight[first:first + 4], dtype=torch.float32)
+            for i, phrase in enumerate(("stay silent", "delegate"), 2):
+                ids = tokenizer.encode(phrase, add_special_tokens=False)
+                initial[i] = weight[ids].float().mean(0) - weight[first + i].float()
+            self.action_delta = nn.Parameter(initial)
+            self.enabled = True
+
+        @property
+        def weight(self):
+            return self.base.weight
+
+        def effective(self):
+            return (self.weight[first:first + 4].float() + self.action_delta).to(self.weight.dtype)
+
+        def restore(self, rows):
+            with torch.no_grad():
+                self.action_delta.copy_(rows.float() - self.weight[first:first + 4].float())
+
+    class ActionEmbedding(ActionRows):
+        def forward(self, ids):
+            if not self.enabled:
+                return self.base(ids)
+            offsets = ids - first
+            selected = self.effective()[offsets.clamp(0, 3)]
+            return torch.where(((offsets >= 0) & (offsets < 4)).unsqueeze(-1), selected, self.base(ids))
+
+    class ActionOutput(ActionRows):
+        def forward(self, hidden):
+            logits = self.base(hidden)
+            if self.enabled:
+                logits[..., first:first + 4] = nn.functional.linear(hidden, self.effective())
+            return logits
+
+    core.set_input_embeddings(ActionEmbedding(base))
+    core.lm_head = ActionOutput(core.lm_head)
+    return core.get_input_embeddings(), core.lm_head
+
+
+def effective_action_rows(core):
+    return {key: module.effective().detach().cpu() for key, module in (
+        ("embed_tokens", core.get_input_embeddings()), ("lm_head", core.lm_head))}
+
+
+def contrastive_target_loss(chosen_ce, rejected_ce, *, lambda_contrast=0.3, margin=1.0):
+    """Each CE is the negative average response log probability including EOS."""
+    from torch.nn.functional import softplus
+
+    return chosen_ce + lambda_contrast * softplus(margin + chosen_ce - rejected_ce)
+
+
+
+def _stage2_replay_target(rec: dict) -> tuple[str, str]:
+    """Identify conversational replay before falling back to a transcription task."""
+    transcript = _record_user_transcript(rec)
+    for key in ("teacher_reply", "thinker_target"):
+        reply = str(rec.get(key) or "").strip()
+        if reply and (reply != transcript or not rec.get("transcript") and not rec.get("thinker_messages")):
+            return SYSTEM_TRACK_B_AUDIO_NATIVE, reply
+    return "Transcribe accurately in natural British English.", transcript
+
+
+def _stage2_action_group(params, learning_rate: float) -> dict:
+    return {"params": params, "lr": learning_rate, "weight_decay": 0.01}
+
+GROUNDING_TRANSCRIPTION = "Transcribe accurately in natural British English."
+_STAGE2_FOILS = frozenset({
+    "<|stay_silent|>", "<|wait|>", "<|backchannel|>", "<|delegate|>",
+    "Understood.", "Yes.", "I'll work that out for you.",
+})
+
+
+def _stage2_foils(rec):
+    foils = rec.get("rejected_targets", [])
+    if not isinstance(foils, list):
+        raise ValueError("rejected_targets must be a list")
+    if "rejected_target" in rec:
+        foils = [*foils, rec["rejected_target"]]
+    if any(not isinstance(f, str) or f not in _STAGE2_FOILS for f in foils):
+        raise ValueError(f"Unsafe Stage 2 unlikelihood foil in {rec.get('episode_id')}")
+    return foils
+
+
+def _check_stage2_foils(records):
+    for rec in records:
+        _stage2_foils(rec)
+
+
+def first_token_margin_loss(first_logits, chosen_id, rejected_ids, *, lambda_contrast=0.35, margin=2.0):
+    """Compare distinct actions at the first position without scoring foil suffixes."""
+    from torch.nn.functional import softplus
+
+    ids = sorted(set(rejected_ids) - {chosen_id})
+    if not ids:
+        return first_logits[..., chosen_id].float().sum() * 0.0
+    lp = first_logits.float().log_softmax(-1)
+    return lambda_contrast * softplus(margin + lp[..., ids] - lp[..., chosen_id, None]).mean()
+
+
+STAGE15_QA_SYSTEM = (
+    "You are a warm, sharp, natural British voice assistant. Answer directly and "
+    "concisely in plain spoken English (1-2 sentences)."
+)
+
+
+def action_group_margin_loss(first_logits, chosen_id, rejected_ids, *, lambda_contrast=0.40, margin=2.0):
+    """One independent margin per competing floor action, with speech pooled over words."""
+    import torch
+    from torch.nn.functional import softplus
+
+    vocab = first_logits.size(-1)
+    controls = {i for i in TRACK_B_ACTION_TOKEN_IDS if i < vocab}
+    rejected = set(rejected_ids) - {chosen_id}
+    zero = first_logits[..., chosen_id].float().sum() * 0
+    if not rejected or not controls:
+        return zero
+    lp = first_logits.float().log_softmax(-1)
+    alternatives = [lp[..., i] for i in sorted(rejected & controls)]
+    chosen_control = chosen_id in controls
+    if not chosen_control or rejected - controls:
+        # This reduction is only used in the training loss. Never change the model logits.
+        speech = lp.clone()
+        speech[..., sorted(controls)] = -torch.inf
+        lp_speak = torch.logsumexp(speech, dim=-1)
+        if chosen_control:
+            alternatives.append(lp_speak)
+    if not alternatives:
+        return zero
+    positive = lp[..., chosen_id] if chosen_control else lp_speak
+    gaps = torch.stack(alternatives, dim=-1) - positive.unsqueeze(-1)
+    return lambda_contrast * softplus(margin + gaps).sum(dim=-1).mean()
+
+
+def _delegate_query_start(tokenizer, target_ids):
+    """Find the boundary in actual response tokens, including merged space/punctuation tokens."""
+    ids = target_ids[0].tolist()
+    for i in range(1, len(ids)):
+        if "||" in tokenizer.decode(ids[:i], skip_special_tokens=False):
+            if tokenizer.decode(ids[i:], skip_special_tokens=True).strip():
+                return i
+            break
+    return None
+
+
+def _digit_token_ids(tokenizer, vocab_size, device):
+    """Build once per training run from decoded pieces, including multi-digit tokens."""
+    import torch
+
+    excluded = set(tokenizer.all_special_ids) | set(TRACK_B_ACTION_TOKEN_IDS)
+    def numeric_piece(i):
+        piece = tokenizer.decode([i])
+        return any("0" <= c <= "9" for c in piece) or piece.strip().lower() in _NUMBER_WORDS
+
+    ids = [i for i in sorted(set(tokenizer.get_vocab().values()) - excluded)
+           if 0 <= i < vocab_size and numeric_piece(i)]
+    return torch.tensor(ids, dtype=torch.long, device=device)
+
+
+def bridge_digit_unlikelihood(bridge_logits, digit_token_ids, weight=0.25):
+    """Penalize digit mass only on teacher-forced bridge and separator positions."""
+    import torch
+
+    lp = bridge_logits.float().log_softmax(-1)
+    digits = torch.as_tensor(digit_token_ids, dtype=torch.long, device=lp.device)
+    p_digit = lp.index_select(-1, digits).exp().sum(-1).clamp(max=1.0 - 1e-6)
+    return -weight * torch.log1p(-p_digit).mean()
+
+
+def _position_loss(logits, ids, target, rejected_ids, *, partition=None, query_start=None,
+                   digit_token_ids=None, armed_silence=False):
+    from torch.nn.functional import cross_entropy
+
+    z, y = logits[0].float(), ids[0]
+    armed = armed_silence and target.strip() == "<|stay_silent|>"
+    margin = action_group_margin_loss(z[0], int(y[0]), rejected_ids,
+                                      lambda_contrast=0.50 if armed else 0.40,
+                                      margin=2.5 if armed else 2.0)
+    first = cross_entropy(z[:1], y[:1])
+    if len(y) == 1:
+        return first + margin
+    if query_start is not None and query_start > 1:
+        q = query_start
+        bridge = cross_entropy(z[1:q], y[1:q])
+        query = cross_entropy(z[q:], y[q:])
+        penalty = (bridge_digit_unlikelihood(z[1:q], digit_token_ids)
+                   if digit_token_ids is not None else 0.0)
+        return 0.25 * first + 0.25 * bridge + 1.00 * query + penalty + margin
+    cont = cross_entropy(z[1:], y[1:])
+    if target.strip() in ("<|stay_silent|>", "<|wait|>"):
+        return (1.00 if armed else 0.75) * first + 0.25 * cont + margin
+    if partition is not None and not target.lstrip().startswith("<|"):
+        cont = 0.15 * cont + 0.85 * _stage2_remainder_kl(logits[:, 1:], *(p[:, 1:] for p in partition))
+    return 0.50 * first + 0.50 * cont + margin
+
+
+def _stage2_groups(projector, lora_params, action_params, lr, freeze_projector=True):
+    projector.requires_grad_(not freeze_projector)
+    projector.train(not freeze_projector)
+    groups = [
+        {"params": lora_params, "lr": lr, "weight_decay": 0.05},
+        _stage2_action_group(action_params, lr),
+    ]
+    if not freeze_projector:
+        groups.append({"params": list(projector.parameters()), "lr": lr * 0.2, "weight_decay": 0.05})
+    return groups
+
+
+def _projector_drift(projector, reference, frozen):
+    import torch
+
+    with torch.no_grad():
+        delta = torch.cat([(v.float() - reference[k].float()).flatten()
+                           for k, v in projector.state_dict().items()])
+        maximum = delta.abs().max().item()
+        if frozen and maximum != 0:
+            raise AssertionError(f"Frozen EarBridge changed by {maximum}")
+        return {"frozen": frozen, "max_abs_diff": maximum, "l2": delta.norm().item()}
+
+
+def _stage2_use_teacher(rec, target_text, *, use_replay, replay_system):
+    conversational = use_replay and replay_system == SYSTEM_TRACK_B_AUDIO_NATIVE
+    transcript = rec.get("teacher_transcript") or rec.get("transcript") or ""
+    return (
+        (conversational or bool(rec.get("teacher_kl")))
+        and not target_text.lstrip().startswith("<|")
+        and bool(transcript.strip())
+    )
+
+
+def _stage2_teacher_history(rec):
+    """Never feed untrained control embeddings or the arming instruction to the teacher."""
+    if rec.get("regime") in ("wake", "conditional_silence_and_wake_cue"):
+        return None
+    return [
+        turn for turn in rec.get("history") or ()
+        if "<|stay_silent|>" not in str(turn) and "<|delegate|>" not in str(turn)
+    ]
+
+
+def _stage2_teacher_partition(teacher_logits):
+    # Retain absolute mass. Renormalizing on the top entries discards the tail.
+    p_top, indices = teacher_logits.float().softmax(-1).topk(64, dim=-1)
+    p_rest = (1.0 - p_top.sum(dim=-1, keepdim=True)).clamp(1e-6, 1.0)
+    return p_top, indices, p_rest
+
+
+def _stage2_remainder_kl(logits, p_top, indices, p_rest):
+    """KL on the teacher's 64 tokens and their complement, averaged over positions."""
+    q_log_top = logits.float().log_softmax(-1).gather(-1, indices)
+    q_rest = (1.0 - q_log_top.exp().sum(dim=-1, keepdim=True)).clamp(1e-6, 1.0)
+    top = (p_top * (p_top.clamp_min(1e-12).log() - q_log_top)).sum(dim=-1)
+    rest = (p_rest * (p_rest.log() - q_rest.log())).squeeze(-1)
+    return (top + rest).mean()
+
+
+def _stage2_loss(ce_loss, *, kl=None, rejected_ce=None):
+    loss = ce_loss if kl is None else 0.35 * ce_loss + 0.65 * kl
+    if rejected_ce is not None:
+        loss = loss + (contrastive_target_loss(ce_loss, rejected_ce) - ce_loss)
+    return loss
+
+
+def _stage2_teacher_topk(core, wrapped_names, tokenizer, rec, target_ids):
+    """Score text history and the clean transcript with every adapter disabled."""
+    import torch
+
+    adapters = [core.get_submodule(name) for name in wrapped_names]
+    rows = [core.get_input_embeddings(), core.lm_head]
+    scales = [layer.scaling for layer in adapters]
+    enabled = [layer.enabled for layer in rows]
+    training = core.training
+    try:
+        core.eval()
+        with torch.no_grad():
+            for layer in adapters:
+                layer.scaling = 0.0
+            for layer in rows:
+                layer.enabled = False
+            prefix, suffix = _apply_chat_prefix_suffix(
+                tokenizer, STAGE15_QA_SYSTEM, history=_stage2_teacher_history(rec),
+            )
+            transcript = rec.get("teacher_transcript") or rec["transcript"]
+            ids = tokenizer.encode(prefix + transcript.strip() + suffix, add_special_tokens=False)
+            prompt = target_ids.new_tensor([ids])
+            teacher = rows[0](torch.cat([prompt, target_ids[:, :-1]], dim=1))
+            logits = core(inputs_embeds=teacher, use_cache=False, logits_to_keep=target_ids.size(1)).logits
+            return _stage2_teacher_partition(logits)
+    finally:
+        for layer, scale in zip(adapters, scales):
+            layer.scaling = scale
+        for layer, active in zip(rows, enabled):
+            layer.enabled = active
+        core.train(training)
+
+
+def _wrap_stage2_lora(core, lora_rank, lora_dropout, lora_targets="full_attn"):
+    import torch
+    from torch import nn
+
+    if lora_targets not in ("full_attn", "all"):
+        raise ValueError("Unknown LoRA target scope")
+    target_suffixes = tuple(f"self_attn.{k}_proj" for k in "qkvo")
+    if lora_targets == "all":
+        target_suffixes += ("linear_attn.out_proj",)
+
+    class LoRALinear(nn.Module):
+        def __init__(self, base: nn.Linear, rank: int, alpha: float = 1.0, dropout: float = 0.05):
+            super().__init__()
+            self.base = base
+            self.scaling = alpha
+            self.dropout = float(dropout)
+            self.lora_A = nn.Parameter(
+                torch.randn(base.in_features, rank, device=base.weight.device, dtype=base.weight.dtype)
+                * (1.0 / math.sqrt(base.in_features))
+            )
+            self.lora_B = nn.Parameter(
+                torch.zeros(rank, base.out_features, device=base.weight.device, dtype=base.weight.dtype)
+            )
+
+        def forward(self, x):
+            z = nn.functional.dropout(x, p=self.dropout, training=self.training) if self.dropout > 0.0 else x
+            return self.base(x) + ((z @ self.lora_A) @ self.lora_B) * self.scaling
+
+    wrapped_names: list[str] = []
+    for mod_name, module in list(core.named_modules()):
+        if not mod_name.endswith(target_suffixes) or not isinstance(module, nn.Linear):
+            continue
+        parent_path, child_name = mod_name.rsplit(".", 1)
+        parent = core.get_submodule(parent_path)
+        setattr(parent, child_name, LoRALinear(module, lora_rank, alpha=1.0, dropout=lora_dropout))
+        wrapped_names.append(mod_name)
+    if not wrapped_names:
+        raise RuntimeError("No Qwen3.6 target linear layers matched for Stage 2 LoRA")
+    return wrapped_names
+
+
+_SMALL_NUMBERS = {name: n for n, name in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+    "fourteen fifteen sixteen seventeen eighteen nineteen".split()
+)}
+_TENS = {name: n * 10 for n, name in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split(), 2
+)}
+_NUMBER_WORDS = set(_SMALL_NUMBERS) | set(_TENS) | {"hundred", "thousand"}
+
+
+def _grpo_numbers(text):
+    """Ordered bare numeric values. Only consume 'and' inside a scaled cardinal."""
+    words = re.findall(r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?|[a-z]+|[^\w\s-]", text.lower())
+    words.extend([""] * 4)
+
+    def below_hundred(i):
+        word = words[i]
+        if word in _TENS:
+            unit = _SMALL_NUMBERS.get(words[i + 1], 0)
+            if 0 < unit < 10:
+                return _TENS[word] + unit, i + 2
+            return _TENS[word], i + 1
+        if word in _SMALL_NUMBERS:
+            return _SMALL_NUMBERS[word], i + 1
+        return 0, i
+
+    def below_thousand(i):
+        n, j = below_hundred(i)
+        if 0 < n < 10 and words[j] == "hundred":
+            j += 1
+            k = j + (words[j] == "and")
+            part, end = below_hundred(k)
+            return 100 * n + part, end if end > k else j
+        return n, j
+
+    result = []
+    i = 0
+    while i < len(words) - 4:
+        word = words[i]
+        if word[0].isdigit():
+            result.append(word.replace(",", ""))
+            i += 1
+            continue
+        n, end = below_thousand(i)
+        if end == i:
+            i += 1
+            continue
+        if n and words[end] == "thousand":
+            end += 1
+            k = end + (words[end] == "and")
+            part, j = below_thousand(k)
+            n = n * 1000 + part
+            if j > k:
+                end = j
+        value = str(n)
+        if words[end] == "point" and _SMALL_NUMBERS.get(words[end + 1], 10) < 10:
+            end += 1
+            value += "."
+            while _SMALL_NUMBERS.get(words[end], 10) < 10:
+                value += str(_SMALL_NUMBERS[words[end]])
+                end += 1
+        result.append(value)
+        i = end
+    return result
+
+
+def _ordered_matches(predicted, reference):
+    """Length of the longest common subsequence, preserving duplicate operands."""
+    row = [0] * (len(reference) + 1)
+    for number in predicted:
+        prev, row = row, [0]
+        for j, expected in enumerate(reference):
+            row.append(prev[j] + 1 if number == expected else max(prev[j + 1], row[-1]))
+    return row[-1]
+
+
+def grpo_reward(record, completion, *, ended):
+    """Offline training supervision only. Completion excludes the terminal EOS."""
+    target = record["thinker_target"].strip()
+    if target in ("<|wait|>", "<|stay_silent|>"):
+        if ended and completion == target:
+            return 1.8
+        return -1.0 if target == "<|stay_silent|>" and record.get("history_audio_turns") else -0.6
+    text = completion.strip()
+    if target.startswith("<|delegate|>"):
+        if not text.startswith("<|delegate|>") or text.count("||") != 1:
+            return -0.5
+        bridge, query = text.removeprefix("<|delegate|>").split("||")
+        if not bridge.strip() or not query.strip() or "<|" in bridge + query:
+            return -0.5
+        if _grpo_numbers(bridge):
+            return -0.5
+        pred, ref = _grpo_numbers(query), _grpo_numbers(record["transcript"])
+        if pred == ref:
+            return 2.0
+        matched = _ordered_matches(pred, ref)
+        return round(0.2 + 1.2 * matched / max(len(pred), len(ref)), 6) if matched else -0.2
+    if not text or "<|" in text or "||" in text:
+        return -0.5
+    gold = str(record.get("expected_answer") or record.get("answer") or target)
+    correct = score_spoken_qa_row(dict(record, expected_answer=gold), text)["correct"]
+    correct |= _normalize_words(text) == _normalize_words(gold)
+    return 2.0 if correct else 0.2
+
+
+def grpo_advantages(rewards):
+    rewards = rewards.float()
+    return (rewards - rewards.mean()) / (rewards.std(unbiased=False) + 1e-4) if rewards.min() != rewards.max() else rewards * 0
+
+
+def _validate_lora_scope(names, scope):
+    expected = {f"self_attn.{k}_proj": 10 for k in "qkvo"}
+    if scope == "all":
+        expected["linear_attn.out_proj"] = 30
+    if scope not in ("full_attn", "all") or len(set(names)) != len(names) or len(names) != sum(expected.values()):
+        raise ValueError("Invalid LoRA module count or scope")
+    parents = {}
+    for suffix, count in expected.items():
+        layers = {n.removesuffix("." + suffix) for n in names if n.endswith("." + suffix)}
+        if len(layers) != count:
+            raise ValueError(f"Invalid projection coverage for {suffix}")
+        parents[suffix] = layers
+    full = parents["self_attn.q_proj"]
+    if any(parents[f"self_attn.{k}_proj"] != full for k in "kvo") or full & parents.get("linear_attn.out_proj", set()):
+        raise ValueError("Inconsistent attention layers")
+
+
+def _grpo_scope(init, *, freeze_projector, requested=None):
+    names = init["wrapped_modules"]
+    scope = init.get("lora_targets") or ("all" if len(names) == 70 else "full_attn")
+    if not freeze_projector or (requested is not None and requested != scope):
+        raise ValueError("GRPO requires frozen projector and matching LoRA scope")
+    _validate_lora_scope(names, scope)
+    expected = {f"{n}.lora_{ab}" for n in names for ab in "AB"}
+    if set(init["lora_state_dict"]) != expected:
+        raise ValueError("Incomplete or unexpected LoRA tensors")
+    return scope
+
+
+def _counterfactual_pairs(records):
+    """Validate twins before sampling. The two families have independent key spaces."""
+    groups = {}
+    families = {"armed_question": "armed", "wake": "armed",
+                "mid_utterance_wait": "pair", "full": "pair"}
+    for r in records:
+        kind = r.get("regime")
+        if kind not in families:
+            continue
+        family = families[kind]
+        key = (r.get("history_pair") if family == "armed" else
+               r.get("pair_id") or r.get("origin_episode"))
+        if not key:
+            raise ValueError(f"Missing twin key for {kind}")
+        group = groups.setdefault((family, key), {})
+        if kind in group:
+            raise ValueError(f"Duplicate twin {key}")
+        group[kind] = r
+    pairs = {"armed": [], "pair": []}
+    for (family, key), group in groups.items():
+        left, right = ("armed_question", "wake") if family == "armed" else ("mid_utterance_wait", "full")
+        if set(group) != {left, right}:
+            raise ValueError(f"Incomplete twins {key}")
+        a, b = group[left], group[right]
+        control = "<|stay_silent|>" if family == "armed" else "<|wait|>"
+        if a["thinker_target"] != control or not b["thinker_target"].strip() or b["thinker_target"].lstrip().startswith("<|"):
+            raise ValueError(f"Invalid twin targets {key}")
+        if family == "armed":
+            h = a.get("history_audio_turns")
+            if not h or h != b.get("history_audio_turns") or any(a.get(k) != b.get(k) for k in ("provider", "voice_id")):
+                raise ValueError(f"Mismatched armed history or speaker {key}")
+        else:
+            if (not a.get("ch0_user_wav") or any(a.get(k) != b.get(k) for k in
+                    ("ch0_user_wav", "user_start_ms", "user_end_ms", "origin_episode"))
+                    or not 0 < a.get("crop_ratio", 1) < 1 or b.get("crop_ratio", 1) != 1):
+                raise ValueError(f"Mismatched crop/full source {key}")
+        pairs[family].append((a, b))
+    if not all(pairs.values()):
+        raise ValueError("Both armed and wait twins required")
+    return pairs
+
+
+def _sft_pools(records):
+    families = _counterfactual_pairs(records)
+    all_pairs = families["armed"] + families["pair"]
+    paired = {id(x) for twin in all_pairs for x in twin}
+    others = [r for r in records if id(r) not in paired]
+    if not others:
+        raise ValueError("Missing independent duplex microbatches")
+    return all_pairs, others
+
+
+def validate_duplex_partition(training, validation, *, digest, canonical, entity):
+    """Audit records including replay, inherited speakers and audio history."""
+    def inventory(rows):
+        keys = {k: set() for k in ("audio", "prompt", "cue", "entity", "voice", "session")}
+        for r in rows:
+            paths = [r.get("ch0_user_wav") or r.get("audio_wav")]
+            paths.extend(h["user_wav"] for h in r.get("history_audio_turns", ()))
+            for path in paths:
+                if not path or "qwen" in str(path).lower() or "qwen" in r.get("source", "").lower():
+                    raise ValueError("Missing or self-synthesized audio")
+                keys["audio"].add(digest(path))
+            if r.get("cue"):
+                keys["cue"].add(canonical(r["cue"]))
+            for field in ("transcript", "teacher_transcript", "spoken_input"):
+                if r.get(field):
+                    keys["prompt"].add(canonical(r[field]))
+            if r.get("category") == "uk_entity" and not r["thinker_target"].startswith("<|"):
+                keys["entity"].add(entity(r.get("answer") or r.get("expected_answer") or r["thinker_target"]))
+            for voice in (r.get("voice_id"), r.get("mic_voice")):
+                if voice:
+                    keys["voice"].add(voice)
+            if r.get("session_id"):
+                keys["session"].add(r["session_id"])
+        return keys
+
+    train, held = inventory(training), inventory(validation)
+    overlap = {k: len(train[k] & held[k]) for k in train}
+    if any(overlap.values()):
+        raise ValueError(f"Training/validation contamination: {overlap}")
+    return overlap
+
+
+def _sft_twin_schedule(records, rng, steps, *, grad_accum=4, replay_ratio=0.25,
+                       world_size=1, rank=0):
+    """Yield duplex rows first. Remaining microbatches are reserved for replay."""
+    if grad_accum < 4 or not 0 <= rank < world_size:
+        raise ValueError("Invalid twin accumulation or rank")
+    if not 0 <= replay_ratio <= (grad_accum - 3) / grad_accum:
+        raise ValueError("Replay must leave room for two twins and a single")
+    pairs, singles = _sft_pools(records)
+
+    def shard(pool, seed):
+        # Stride the concatenation of shuffled epochs. Rotating the first
+        # rank avoids dropped tails and padding when N % world_size != 0.
+        import random
+        stream = random.Random(seed)
+        offset = rank
+        while True:
+            epoch = stream.sample(pool, len(pool))
+            yield from epoch[offset::world_size]
+            offset = (offset - len(pool)) % world_size
+
+    twins = shard(pairs, rng.getrandbits(64))
+    independent = shard(singles, rng.getrandbits(64))
+    previous = 0
+    for step in range(1, steps + 1):
+        cumulative = round(step * grad_accum * replay_ratio)
+        n = grad_accum - 2 - (cumulative - previous)
+        previous = cumulative
+        yield (*next(twins), *(next(independent) for _ in range(n)))
+
+
+def _hard_armed(record):
+    """Training-only stratification. Never used in generation or evaluation."""
+    return bool(
+        record.get("hard_armed")
+        or record.get("category") in ("general_qa", "uk_entity")
+        or len(record.get("history_audio_turns") or ()) == 1
+        or re.search(r"^\s*(?:quick question|briefly|just checking|actually|tell me|one quick thing|by the way)\b"
+                     r"|\b(?:booking[ -](?:code|reference)|post[ -]?code)\b",
+                     record.get("transcript") or "", re.I)
+    )
+
+
+def _grpo_schedule(records, rng, steps):
+    pairs = _counterfactual_pairs(records)
+    pools = {k: [(r,) for r in records if r.get("grpo_stratum") == k] for k in ("direct", "hard")}
+    hard_armed = [pair for pair in pairs["armed"] if _hard_armed(pair[0])]
+    pools.update(armed=hard_armed or pairs["armed"], wake=pairs["armed"], pair=pairs["pair"])
+    if not all(pools.values()):
+        raise ValueError("Expected all five audio GRPO strata")
+    order = list(pools)
+    for i in range(steps):
+        if i % len(order) == 0:
+            rng.shuffle(order)
+        key = order[i % len(order)]
+        yield key, rng.choice(pools[key])
+
+
+def _rescue_anchor(rewards, teacher_forced_ce):
+    """Only evaluate the extra forward on groups with no positive reward."""
+    return 0.25 * teacher_forced_ce() if max(rewards) <= 0 else 0.0
+
+
+_GRPO_MAX_NEW_TOKENS = 80
+
+
+def _grpo_objective(logits, reference, sampled, ids, mask, advantages, temperature, kl_weight):
+    """Clipped token ratios on the sampled nucleus and exact full-vocabulary forward KL."""
+    import torch
+
+    logp = logits.float().log_softmax(-1)
+    ref = reference.float().log_softmax(-1)
+    kl = (logp.exp() * (logp - ref)).sum(-1)
+    def selected(x):
+        return x.log_softmax(-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+    support = sampled.isfinite()
+    current = (logits.float() / temperature).masked_fill(~support, -torch.inf)
+    diff = (selected(current) - selected(sampled.float())).masked_fill(~mask, 0)
+    ratio = diff.exp()
+    a = advantages[:, None]
+    gain = torch.minimum(ratio * a, ratio.clamp(0.8, 1.2) * a)
+    def average(x):
+        return ((x * mask).sum(1) / mask.sum(1).clamp_min(1)).mean()
+    return average(kl_weight * kl - gain), average(kl.detach())
+
+
+def run_torch_stage2_duplex_grpo_loop(
+    config, records, *, stage1_checkpoint, stage2_bundle, encoder_path, thinker_path,
+    out_dir, group_size=6, temperature=0.7, kl_weight=0.05, freeze_projector=True, lora_targets=None,
+    candidate_every=40,
+):
+    """One on-policy update per singleton or twin pair, sharing frozen weights with an immutable SFT reference."""
+    import random
+    import torch
+
+    if group_size < 2 or temperature <= 0 or kl_weight < 0 or candidate_every < 1:
+        raise ValueError("Invalid GRPO parameters")
+    torch.manual_seed(config.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    init = torch.load(stage2_bundle, map_location="cpu", weights_only=True)
+    scope = _grpo_scope(init, freeze_projector=freeze_projector, requested=lora_targets)
+    stage1 = torch.load(stage1_checkpoint, map_location=device, weights_only=True)
+    pinned = stage1.get("state_dict") or stage1["projector_state_dict"]
+    proj_cfg = ProjectorConfig(encoder_id=config.encoder_id, thinker_id=config.thinker_id,
+                               downsample_factor=config.downsample_factor, hidden_dim=config.hidden_dim,
+                               projector_act=config.projector_act)
+    projector = build_torch_audio_projector(proj_cfg).to(device).eval().requires_grad_(False)
+    projector.load_state_dict(init["projector_state_dict"])
+    before = _projector_drift(projector, pinned, True)
+    ear, encode = _load_portable_ear(config.encoder_id, encoder_path, device)
+    ear.eval().requires_grad_(False)
+    core, tok, meta = _load_frozen_qwen_text_core(thinker_path, device)
+    core.requires_grad_(False)
+    embed, head = install_action_rows(core, tok)
+    for name, layer in (("embed_tokens", embed), ("lm_head", head)):
+        layer.restore(init["action_rows"][name].to(device))
+    names = _wrap_stage2_lora(core, init["lora_rank"], 0.0, scope)
+    if len(names) not in (40, 70) or set(names) != set(init["wrapped_modules"]):
+        raise ValueError("GRPO and SFT module sets differ")
+    params = {k: p for k, p in core.named_parameters() if p.requires_grad}
+    lora = {k: p for k, p in params.items() if ".lora_" in k}
+    assert set(lora) == set(init["lora_state_dict"]) and len(lora) == 2 * len(names)
+    assert {id(p) for p in params.values()} == {id(p) for p in [*lora.values(), embed.action_delta, head.action_delta]}
+    with torch.no_grad():
+        for k, p in lora.items():
+            p.copy_(init["lora_state_dict"][k])
+    core.eval()  # deterministic scoring, gradients stay enabled
+    frozen = {k: p.detach().clone() for k, p in params.items()}
+    ref_delta = next(frozen[k] for k, p in params.items() if p is embed.action_delta)
+    optimizer = torch.optim.AdamW(params.values(), lr=config.learning_rate, weight_decay=0.01)
+    eos = meta["eos_token_ids"]
+    k = config.downsample_factor
+    trace = []
+
+    def embed_both(ids):
+        ref = torch.func.functional_call(embed, {"action_delta": ref_delta}, (ids,))
+        return torch.cat([embed(ids), ref.detach()], dim=0)
+
+    def audio_both(features):
+        return projector(features).expand(2, -1, -1)
+
+    audio_both.training = False
+
+    def rollout(prompt, sample):
+        count = group_size if sample else 1
+        inputs = prompt.detach().repeat(count, 1, 1)
+        opts = dict(temperature=temperature, top_p=0.95, top_k=0) if sample else {}
+        return core.generate(inputs_embeds=inputs, attention_mask=torch.ones(inputs.shape[:2], device=device, dtype=torch.long),
+                             do_sample=sample, max_new_tokens=_GRPO_MAX_NEW_TOKENS, eos_token_id=eos, pad_token_id=eos[0],
+                             return_dict_in_generate=True, output_scores=True, use_cache=True, **opts)
+
+    def save(path, step):
+        _projector_drift(projector, pinned, True)
+        torch.save({**init, "lora_state_dict": {n: p.detach().cpu() for n, p in lora.items()},
+                    "action_rows": effective_action_rows(core), "steps_completed": step,
+                    "lora_dropout": 0.0, "lora_targets": scope, "stage": "duplex-grpo"}, path)
+
+    def accumulate(rec, divisor):
+        wave = _causal_crop_and_resample(rec, echo_augmentation=False)[-320000:]
+        with torch.no_grad():
+            audio = audio_both(encode(wave, downsample_k=k)).to(torch.bfloat16)
+        # Batch element 1 uses the original action embeddings for the SFT reference.
+        prompt, ref_prompt = _assemble_audio_history_prompt_embeds(
+            tok, embed_both, SYSTEM_TRACK_B_AUDIO_NATIVE, rec.get("history_audio_turns") or [],
+            audio, encode, audio_both, k, device,
+        ).split(1)
+        with torch.no_grad():
+            generated = rollout(prompt, True)
+            sampled = torch.stack(generated.scores, 1)
+            ids = generated.sequences[:, -sampled.size(1):]
+            del generated
+            def grade(seq):
+                stop = next((i for i, v in enumerate(seq) if v in eos), len(seq))
+                text = tok.decode(seq[:stop], skip_special_tokens=False)
+                return grpo_reward(rec, text, ended=stop < len(seq))
+            outputs = ids.tolist()
+            rewards = [grade(seq) for seq in outputs]
+            greedy = None
+            if len(set(rewards)) == 1:
+                greedy = grade(rollout(prompt, False).sequences[0].tolist())
+            advantages = grpo_advantages(torch.tensor(rewards, device=device))
+            end = torch.isin(ids, ids.new_tensor(eos)).long()
+            mask = (end.cumsum(1) - end) == 0
+            ref_inputs = torch.func.functional_call(embed, {"action_delta": ref_delta}, (ids[:, :-1],))
+            ref_x = torch.cat((ref_prompt.expand(group_size, -1, -1), ref_inputs), 1)
+            ref = torch.func.functional_call(core, frozen, (), dict(inputs_embeds=ref_x,
+                                             use_cache=False, logits_to_keep=ids.size(1))).logits
+        x = torch.cat((prompt.expand(group_size, -1, -1), embed(ids[:, :-1])), 1)
+        logits = core(inputs_embeds=x, use_cache=False, logits_to_keep=ids.size(1)).logits
+        loss, kl = _grpo_objective(logits, ref, sampled, ids, mask, advantages, temperature, kl_weight)
+        def target_ce():
+            target = tok.encode(rec["thinker_target"], add_special_tokens=False) + [eos[0]]
+            y = ids.new_tensor([target])
+            inputs = torch.cat((prompt, embed(y[:, :-1])), dim=1)
+            scores = core(inputs_embeds=inputs, use_cache=False, logits_to_keep=len(target)).logits
+            return torch.nn.functional.cross_entropy(scores[0].float(), y[0])
+
+        anchor = _rescue_anchor(rewards, target_ce)
+        loss = loss + anchor
+        if not torch.isfinite(loss):
+            raise FloatingPointError("Non-finite GRPO loss")
+        (loss / divisor).backward()
+        return dict(episode=rec["episode_id"], regime=rec["regime"], rewards=rewards,
+                    greedy_reward=greedy, loss=loss.item(), kl=kl.item(),
+                    rescued=max(rewards) <= 0, completions=outputs)
+
+    schedule = _grpo_schedule(records, random.Random(config.seed), config.steps)
+    for step, (stratum, group) in enumerate(schedule, 1):
+        optimizer.zero_grad(set_to_none=True)
+        prompts = [accumulate(rec, len(group)) for rec in group]
+        torch.nn.utils.clip_grad_norm_(params.values(), config.grad_clip_norm, error_if_nonfinite=True)
+        optimizer.step()
+        trace.append(dict(step=step, stratum=stratum, prompts=prompts))
+        if step == 1 or step % 10 == 0:
+            print(step, stratum, [x["rewards"] for x in prompts], flush=True)
+
+        if step % candidate_every == 0 and os.getenv("DUPLEX_SAVE_VALIDATION_CANDIDATES") == "1":
+            save(out_dir / f"candidate_{step:04d}.pt", step)
+    path = out_dir / "stage2_duplex_grpo.pt"
+    save(path, config.steps)
+    receipt = dict(stage="duplex-grpo", config=asdict(config), sft_sha256=_sha256_file(stage2_bundle),
+                   bundle_sha256=_sha256_file(path), group_size=group_size, temperature=temperature,
+                   kl_weight=kl_weight, wrapped_modules=names, initial_drift=before, lora_targets=scope,
+                   max_new_tokens=_GRPO_MAX_NEW_TOKENS, anchor_weight=0.25,
+                   projector_drift=_projector_drift(projector, pinned, True), trace=trace)
+    (out_dir / "stage2_duplex_grpo_receipt.json").write_text(json.dumps(receipt) + "\n")
+    return receipt
+
+
+def _restore_stage2_init(init, core, embed_layer, output_layer, projector, wrapped_names,
+                         *, freeze_projector, lora_rank, lora_targets):
+    """Validate against the already loaded Stage 1.5 projector, then restore adapters only."""
+    import torch
+
+    _grpo_scope(init, freeze_projector=freeze_projector, requested=lora_targets)
+    if init["lora_rank"] != lora_rank or set(init["wrapped_modules"]) != set(wrapped_names):
+        raise ValueError("Warm-start rank or module mismatch")
+    reference = init["projector_state_dict"]
+    state = projector.state_dict()
+    if state.keys() != reference.keys() or any(state[k].shape != reference[k].shape for k in state):
+        raise ValueError("Warm-start projector mismatch")
+    _projector_drift(projector, {k: v.to(state[k].device) for k, v in reference.items()}, True)
+    params = {n: p for n, p in core.named_parameters() if ".lora_" in n}
+    weights = init["lora_state_dict"]
+    if params.keys() != weights.keys() or any(p.shape != weights[n].shape for n, p in params.items()):
+        raise ValueError("Warm-start LoRA tensor mismatch")
+    layers = {"embed_tokens": embed_layer, "lm_head": output_layer}
+    rows = init["action_rows"]
+    if any(rows[n].shape != layer.action_delta.shape for n, layer in layers.items()):
+        raise ValueError("Warm-start action row mismatch")
+    with torch.no_grad():
+        for n, layer in layers.items():
+            layer.restore(rows[n].to(layer.action_delta.device))
+        for n, p in params.items():
+            p.copy_(weights[n])
 
 
 def run_torch_stage2_duplex_lora_loop(
@@ -1987,15 +2756,18 @@ def run_torch_stage2_duplex_lora_loop(
     save_every_steps: int = 200,
     eval_every_steps: int = 25,
     eval_samples: int = 12,
+    lora_targets: str = "full_attn",
+    freeze_projector: bool = True,
+    init_stage2_bundle: Path | None = None,
 ) -> dict:
-    """Attach real rank-32 LoRA to all 40 Qwen3.6 layers (full_attn + linear_attn + mlp.gate) + Ear Bridge."""
+    """Adapt the Thinker LoRA and action rows, keeping the aligned EarBridge fixed by default."""
+    _check_stage2_foils(records)
+    _check_stage2_foils(replay_records or [])
     import random
     import time
     import torch
     import torch.distributed as dist
     import torch.nn as nn
-
-    from duplex_v2.foreground_contract import SYSTEM_NATURAL
 
     if not records:
         raise ValueError("Expected non-empty duplex records for Stage 2 LoRA training")
@@ -2036,8 +2808,8 @@ def run_torch_stage2_duplex_lora_loop(
         binding = projector_binding_receipt(proj_cfg)
         projector = build_torch_audio_projector(proj_cfg).to(device)
         ckpt = torch.load(stage1_checkpoint, map_location=device, weights_only=True)
-        projector.load_state_dict(ckpt.get("state_dict") or ckpt["projector_state_dict"])
-        projector.train()
+        initial_projector = ckpt.get("state_dict") or ckpt["projector_state_dict"]
+        projector.load_state_dict(initial_projector)
 
         ear_encoder, encode_wave_16k = _load_portable_ear(config.encoder_id, encoder_path, device)
         if use_dist:
@@ -2050,53 +2822,25 @@ def run_torch_stage2_duplex_lora_loop(
             core, tokenizer, core_meta = _load_frozen_qwen_text_core(thinker_path, device)
         core.train()
         core.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-        if hasattr(core, "enable_input_require_grads"):
-            core.enable_input_require_grads()
+        embed_layer, output_layer = install_action_rows(core, tokenizer)
+        action_params = [embed_layer.action_delta, output_layer.action_delta]
 
-        # Wrap real linear modules across ALL 40 Qwen3.6 layers in native bfloat16:
-        # 10 full-attn layers (q/k/v/o) + 30 GatedDeltaNet linear-attn layers (out_proj) + 40 MoE mlp.gate.
-        class LoRALinear(nn.Module):
-            def __init__(self, base: nn.Linear, rank: int, alpha: float = 1.0, dropout: float = 0.05):
-                super().__init__()
-                self.base = base
-                self.scaling = alpha
-                self.dropout = float(dropout)
-                self.lora_A = nn.Parameter(
-                    torch.randn(base.in_features, rank, device=base.weight.device, dtype=base.weight.dtype)
-                    * (1.0 / math.sqrt(base.in_features))
-                )
-                self.lora_B = nn.Parameter(
-                    torch.zeros(rank, base.out_features, device=base.weight.device, dtype=base.weight.dtype)
-                )
-
-            def forward(self, x):
-                z = nn.functional.dropout(x, p=self.dropout, training=self.training) if self.dropout > 0.0 else x
-                return self.base(x) + ((z @ self.lora_A) @ self.lora_B) * self.scaling
-
-        target_suffixes = (
-            "self_attn.q_proj",
-            "self_attn.k_proj",
-            "self_attn.v_proj",
-            "self_attn.o_proj",
-            "linear_attn.out_proj",
-            "mlp.gate",
-        )
-        wrapped_names: list[str] = []
-        for mod_name, module in list(core.named_modules()):
-            if not mod_name.endswith(target_suffixes) or not isinstance(module, nn.Linear):
-                continue
-            parent_path, child_name = mod_name.rsplit(".", 1)
-            parent = core.get_submodule(parent_path)
-            setattr(parent, child_name, LoRALinear(module, lora_rank, alpha=1.0, dropout=lora_dropout))
-            wrapped_names.append(mod_name)
-        if not wrapped_names:
-            raise RuntimeError("No Qwen3.6 target linear layers matched for Stage 2 LoRA")
+        wrapped_names = _wrap_stage2_lora(core, lora_rank, lora_dropout, lora_targets)
+        _validate_lora_scope(wrapped_names, lora_targets)
+        init_sha = None
+        if init_stage2_bundle is not None:
+            init_sha = _sha256_file(init_stage2_bundle)
+            _restore_stage2_init(
+                torch.load(init_stage2_bundle, map_location="cpu", weights_only=True),
+                core, embed_layer, output_layer, projector, wrapped_names,
+                freeze_projector=freeze_projector, lora_rank=lora_rank, lora_targets=lora_targets,
+            )
 
         lora_params = [p for n, p in core.named_parameters() if ".lora_" in n]
         for p in lora_params:
             p.requires_grad_(True)
-        embed_layer = core.get_input_embeddings()
 
+        groups = _stage2_groups(projector, lora_params, action_params, config.learning_rate, freeze_projector)
         named_params = [
             *[(f"audio_encoder.{n}", p.requires_grad) for n, p in ear_encoder.named_parameters()],
             *[(f"audio_projector.{n}", p.requires_grad) for n, p in projector.named_parameters()],
@@ -2104,15 +2848,11 @@ def run_torch_stage2_duplex_lora_loop(
         ]
         freeze_report = verify_freeze_invariants(named_params, stage=2)
 
-        def _make_prompt_embs(sys_text: str, history=()):
-            p_txt, s_txt = _apply_chat_prefix_suffix(tokenizer, sys_text, history=history)
+        def _make_prompt_embs(sys_text: str):
+            p_txt, s_txt = _apply_chat_prefix_suffix(tokenizer, sys_text)
             p_ids = torch.tensor(tokenizer.encode(p_txt, add_special_tokens=False), dtype=torch.long, device=device).unsqueeze(0)
             s_ids = torch.tensor(tokenizer.encode(s_txt, add_special_tokens=False), dtype=torch.long, device=device).unsqueeze(0)
-            with torch.no_grad():
-                return embed_layer(p_ids).to(torch.bfloat16), embed_layer(s_ids).to(torch.bfloat16)
-
-        prefix_emb, suffix_emb = _make_prompt_embs(SYSTEM_NATURAL)
-        asr_prefix_emb, asr_suffix_emb = _make_prompt_embs("Transcribe accurately in natural British English.")
+            return embed_layer(p_ids).to(torch.bfloat16), embed_layer(s_ids).to(torch.bfloat16)
 
         eos_str = tokenizer.eos_token or "<|im_end|>"
         train_recs = records[rank::world_size] if use_dist else list(records)
@@ -2122,14 +2862,13 @@ def run_torch_stage2_duplex_lora_loop(
         if replay_records and not replay_pool_src:
             replay_pool_src = list(replay_records)
 
-        # Differential LR: preserve Stage 1's 100%-grounded Ear Bridge (0.2x lr) while adapting Thinker LoRA (1.0x lr).
-        trainable = [*projector.parameters(), *lora_params]
-        optimizer = torch.optim.AdamW(
-            [
-                {"params": list(projector.parameters()), "lr": config.learning_rate * 0.2, "weight_decay": 0.05},
-                {"params": lora_params, "lr": config.learning_rate, "weight_decay": 0.05},
-            ]
-        )
+        trainable = [p for group in groups for p in group["params"]]
+        if use_dist:
+            with torch.no_grad():
+                for p in trainable:
+                    dist.broadcast(p, src=0)
+            torch.manual_seed(config.seed + rank)
+        optimizer = torch.optim.AdamW(groups)
         scheduler = torch.optim.lr_scheduler.LambdaLR(
             optimizer,
             lr_lambda=lambda s: _lr_multiplier(s, config.steps, config.warmup_steps),
@@ -2148,7 +2887,7 @@ def run_torch_stage2_duplex_lora_loop(
         t0 = time.monotonic()
 
         def _compute_eval_ce() -> float:
-            eval_subset = (eval_records or [])[: min(24, len(eval_records or []))]
+            eval_subset = eval_records or []
             if not eval_subset:
                 return float("nan")
             projector.eval()
@@ -2167,24 +2906,23 @@ def run_torch_stage2_duplex_lora_loop(
                         wav_16k = wav_16k[-max_samples:]
                     audio_embeds = projector(encode_wave_16k(wav_16k, downsample_k=k)).to(torch.bfloat16)
                     hist_audio = rec.get("history_audio_turns")
-                    hist = rec.get("history")
                     target_ids = torch.tensor(tokenizer.encode(target_text + eos_str, add_special_tokens=False), dtype=torch.long, device=device).unsqueeze(0)
                     target_emb = embed_layer(target_ids).to(torch.bfloat16)
                     if hist_audio:
                         prompt_only = _assemble_audio_history_prompt_embeds(
-                            tokenizer, embed_layer, SYSTEM_NATURAL, hist_audio,
+                            tokenizer, embed_layer, SYSTEM_TRACK_B_AUDIO_NATIVE, hist_audio,
                             audio_embeds, encode_wave_16k, projector, k, device,
                         )
                         inputs_embeds = torch.cat([prompt_only, target_emb], dim=1)
                         ignore_len = prompt_only.shape[1]
                     else:
-                        ep_emb, es_emb = _make_prompt_embs(SYSTEM_NATURAL, history=hist) if hist else (prefix_emb, suffix_emb)
+                        ep_emb, es_emb = _make_prompt_embs(SYSTEM_TRACK_B_AUDIO_NATIVE)
                         inputs_embeds = torch.cat([ep_emb, audio_embeds, es_emb, target_emb], dim=1)
                         ignore_len = ep_emb.shape[1] + audio_embeds.shape[1] + es_emb.shape[1]
                     labels = torch.cat([torch.full((1, ignore_len), -100, dtype=torch.long, device=device), target_ids], dim=1)
                     total_val += float(core(inputs_embeds=inputs_embeds, labels=labels, use_cache=False).loss.item())
                     count_val += 1
-            projector.train()
+            projector.train(not freeze_projector)
             core.train()
             core.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
             return total_val / float(max(1, count_val))
@@ -2194,7 +2932,9 @@ def run_torch_stage2_duplex_lora_loop(
             torch.save({
                 "projector_state_dict": projector.state_dict(),
                 "lora_state_dict": lora_state,
+                "action_rows": effective_action_rows(core),
                 "wrapped_modules": wrapped_names,
+                "lora_targets": lora_targets,
                 "lora_rank": lora_rank,
                 "lora_dropout": lora_dropout,
                 "projector_binding": binding,
@@ -2218,6 +2958,28 @@ def run_torch_stage2_duplex_lora_loop(
                 "replay_ratio": replay_ratio if replay_records else 0.0,
                 "stage1_checkpoint": str(stage1_checkpoint),
                 "projector_binding": binding,
+                "action_ids": list(TRACK_B_ACTION_TOKEN_IDS),
+                "validation_rows": len(eval_records or []),
+                "contrastive_examples_seen": contrast_count,
+                "replay_examples_seen": replay_count,
+                "teacher_kl_examples_seen": teacher_count,
+                "teacher_and_contrastive_examples_seen": joint_count,
+                "teacher_replay_examples_seen": teacher_replay_count,
+                "teacher_partition": {"top_k": 64, "remainder": True, "continuation_kl": 0.85,
+                                      "query_kl": 0.0, "system": STAGE15_QA_SYSTEM},
+                "query_teacher_examples_seen": 0, "query_ce_examples_seen": query_count,
+                "bridge_digit_token_count": 0 if digit_ids is None else digit_ids.numel(),
+                "delegate_loss": {"first": 0.25, "bridge": 0.25, "query": 1.0, "digit": 0.25},
+                "coupled_steps": coupled_steps,
+                "total_duplex_utterances_global": (steps_done * grad_accum - replay_count) * world_size,
+                "total_replay_utterances_global": replay_count * world_size,
+                "epochs_completed_twins": steps_done * world_size / pair_count if twins else None,
+                "epochs_completed_singles": (
+                    ((grad_accum - 2) * steps_done - replay_count) * world_size / single_count
+                    if twins else None
+                ),
+                "lora_targets": lora_targets,
+                "projector_drift": _projector_drift(projector, initial_projector, freeze_projector),
                 "freeze_invariants": freeze_report,
                 "steps_completed": steps_done,
                 "elapsed_sec": round(time.monotonic() - t0, 1),
@@ -2230,6 +2992,8 @@ def run_torch_stage2_duplex_lora_loop(
                 "loss_history": loss_history,
                 "held_out_generations": eval_results,
                 "stage2_bundle": str(bundle_path),
+                "init_stage2_bundle": str(init_stage2_bundle) if init_stage2_bundle else None,
+                "init_stage2_sha256": init_sha,
                 "bundle_sha256": _sha256_file(bundle_path),
                 "best_stage2_bundle": str(best_bundle_path) if best_bundle_path.is_file() else None,
                 "best_bundle_sha256": _sha256_file(best_bundle_path) if best_bundle_path.is_file() else None,
@@ -2249,29 +3013,49 @@ def run_torch_stage2_duplex_lora_loop(
                 flush=True,
             )
 
+        contrast_count = replay_count = teacher_count = query_count = 0
+        digit_ids = None
+        coupled_steps = {"armed": 0, "pair": 0}
+        twins = None
+        if any(r.get("history_pair") for r in records):
+            if replay_ratio and not replay_pool_src:
+                raise ValueError("Missing replay pool for coupled training")
+            pair_count, single_count = map(len, _sft_pools(records))
+            twins = _sft_twin_schedule(records, random.Random(config.seed), config.steps,
+                                       grad_accum=grad_accum, replay_ratio=replay_ratio,
+                                       world_size=world_size, rank=rank)
+        joint_count = teacher_replay_count = 0
         for step in range(config.steps):
             optimizer.zero_grad(set_to_none=True)
             step_loss = 0.0
+            coupled = next(twins) if twins is not None else None
+            if coupled:
+                coupled_steps["armed" if coupled[0]["regime"] == "armed_question" else "pair"] += 1
             for micro in range(grad_accum):
-                use_replay = bool(replay_pool_src) and (rng.random() < replay_ratio)
+                use_replay = micro >= len(coupled) if coupled else bool(replay_pool_src) and (
+                    (micro + step) % 2 == 0 if grad_accum % 2 == 0 and replay_ratio == 0.5 else
+                    micro == step % 4 if grad_accum == 4 and replay_ratio == 0.25 else rng.random() < replay_ratio
+                )
+                replay_system = None
                 if use_replay:
                     if not replay_pool:
                         replay_pool = list(replay_pool_src)
                         rng.shuffle(replay_pool)
                     rec = replay_pool.pop()
-                    hist_audio = None
-                    p_emb, s_emb = asr_prefix_emb, asr_suffix_emb
-                    target_text = _record_user_transcript(rec)
-                else:
-                    if not pool:
-                        pool = list(train_recs)
-                        rng.shuffle(pool)
-                    rec = pool.pop()
                     hist_audio = rec.get("history_audio_turns")
-                    hist = rec.get("history")
-                    p_emb, s_emb = (None, None) if hist_audio else (
-                        _make_prompt_embs(SYSTEM_NATURAL, history=hist) if hist else (prefix_emb, suffix_emb)
-                    )
+                    replay_count += 1
+                    replay_system, target_text = _stage2_replay_target(rec)
+                    p_emb, s_emb = _make_prompt_embs(replay_system)
+                else:
+                    if coupled:
+                        rec = coupled[micro]
+                    else:
+                        if not pool:
+                            pool = list(train_recs)
+                            rng.shuffle(pool)
+                        rec = pool.pop()
+                    hist_audio = rec.get("history_audio_turns")
+                    p_emb, s_emb = (None, None) if hist_audio else _make_prompt_embs(SYSTEM_TRACK_B_AUDIO_NATIVE)
                     target_text = str(rec.get("thinker_target") or (rec.get("talker_target") or {}).get("text") or "")
 
                 step_seed = (step * grad_accum + micro) * world_size + rank
@@ -2286,11 +3070,10 @@ def run_torch_stage2_duplex_lora_loop(
                 audio_embeds = projector(encode_wave_16k(wav_16k, downsample_k=k)).to(torch.bfloat16)
                 target_str = target_text + eos_str
                 target_ids = torch.tensor(tokenizer.encode(target_str, add_special_tokens=False), dtype=torch.long, device=device).unsqueeze(0)
-                with torch.no_grad():
-                    target_emb = embed_layer(target_ids).to(torch.bfloat16)
+                target_emb = embed_layer(target_ids).to(torch.bfloat16)
                 if hist_audio:
                     prompt_only = _assemble_audio_history_prompt_embeds(
-                        tokenizer, embed_layer, SYSTEM_NATURAL, hist_audio,
+                        tokenizer, embed_layer, SYSTEM_TRACK_B_AUDIO_NATIVE, hist_audio,
                         audio_embeds, encode_wave_16k, projector, k, device,
                     )
                     inputs_embeds = torch.cat([prompt_only, target_emb], dim=1)
@@ -2298,8 +3081,34 @@ def run_torch_stage2_duplex_lora_loop(
                 else:
                     inputs_embeds = torch.cat([p_emb, audio_embeds, s_emb, target_emb], dim=1)
                     ignore_len = p_emb.shape[1] + audio_embeds.shape[1] + s_emb.shape[1]
-                labels = torch.cat([torch.full((1, ignore_len), -100, dtype=torch.long, device=device), target_ids], dim=1)
-                loss = core(inputs_embeds=inputs_embeds, labels=labels, use_cache=False).loss / float(grad_accum)
+                prompt = inputs_embeds[:, :ignore_len]
+                positions = target_ids.size(1)
+                q_start = None
+                if target_text.lstrip().startswith("<|delegate|>"):
+                    q_start = _delegate_query_start(tokenizer, target_ids)
+                    query_count += int(q_start is not None)
+                use_teacher = _stage2_use_teacher(
+                    rec, target_text, use_replay=use_replay, replay_system=replay_system,
+                )
+                partition = None
+                if use_teacher:
+                    teacher_count += 1
+                    teacher_replay_count += int(use_replay)
+                    partition = _stage2_teacher_topk(core, wrapped_names, tokenizer, rec, target_ids)
+                logits = core(inputs_embeds=inputs_embeds[:, :-1], use_cache=False,
+                              logits_to_keep=positions).logits
+                rejected_ids = [tokenizer.encode(f, add_special_tokens=False)[0] for f in _stage2_foils(rec)]
+                if rejected_ids:
+                    contrast_count += 1
+                    joint_count += int(use_teacher)
+                if q_start is not None and digit_ids is None:
+                    digit_ids = _digit_token_ids(tokenizer, logits.size(-1), logits.device)
+                loss = _position_loss(logits, target_ids, target_text, rejected_ids,
+                                      armed_silence=(not use_replay and bool(hist_audio)
+                                                     and target_text.strip() == "<|stay_silent|>"),
+                                      partition=partition, query_start=q_start, digit_token_ids=digit_ids)
+                del logits
+                loss = loss / grad_accum
                 loss.backward()
                 step_loss += float(loss.item())
 
@@ -2330,6 +3139,8 @@ def run_torch_stage2_duplex_lora_loop(
             if is_main and eval_records and eval_every_steps > 0 and (step_num == 1 or step_num % eval_every_steps == 0 or step_num == config.steps):
                 val_ce = _compute_eval_ce()
                 eval_loss_history.append({"step": step_num, "val_ce": round(val_ce, 6)})
+                if step_num % eval_every_steps == 0 and os.getenv("DUPLEX_SAVE_VALIDATION_CANDIDATES") == "1":
+                    _save_bundle_file(out_dir / f"candidate_{step_num:04d}.pt", step_num)
                 improved = val_ce < best_eval_loss
                 if improved:
                     best_eval_loss = val_ce
@@ -2342,13 +3153,18 @@ def run_torch_stage2_duplex_lora_loop(
                 )
             if is_main and save_every_steps > 0 and step_num % save_every_steps == 0 and step_num < config.steps:
                 _save_snapshot(step_num, [])
+            if use_dist:
+                dist.barrier()
 
+        _projector_drift(projector, initial_projector, freeze_projector)
         receipt: dict = {}
         if is_main:
             # Evaluate held-out generations from the best-val-CE checkpoint to avoid late memorization.
             if best_bundle_path.is_file():
                 best_ckpt = torch.load(best_bundle_path, map_location=device, weights_only=True)
                 projector.load_state_dict(best_ckpt["projector_state_dict"])
+                embed_layer.restore(best_ckpt["action_rows"]["embed_tokens"])
+                output_layer.restore(best_ckpt["action_rows"]["lm_head"])
                 best_lora = best_ckpt.get("lora_state_dict") or {}
                 for n, p in core.named_parameters():
                     if n in best_lora:
@@ -2363,14 +3179,13 @@ def run_torch_stage2_duplex_lora_loop(
                     wav_16k = _causal_crop_and_resample(rec, echo_augmentation=False)
                     audio_embeds = projector(encode_wave_16k(wav_16k, downsample_k=k)).to(torch.bfloat16)
                     hist_audio = rec.get("history_audio_turns")
-                    hist = rec.get("history")
                     if hist_audio:
                         prompt_embeds = _assemble_audio_history_prompt_embeds(
-                            tokenizer, embed_layer, SYSTEM_NATURAL, hist_audio,
+                            tokenizer, embed_layer, SYSTEM_TRACK_B_AUDIO_NATIVE, hist_audio,
                             audio_embeds, encode_wave_16k, projector, k, device,
                         )
                     else:
-                        ep_emb, es_emb = _make_prompt_embs(SYSTEM_NATURAL, history=hist) if hist else (prefix_emb, suffix_emb)
+                        ep_emb, es_emb = _make_prompt_embs(SYSTEM_TRACK_B_AUDIO_NATIVE)
                         prompt_embeds = torch.cat([ep_emb, audio_embeds, es_emb], dim=1)
                     attn_mask = torch.ones((1, prompt_embeds.shape[1]), dtype=torch.long, device=device)
                     gen_ids = core.generate(
@@ -2561,6 +3376,9 @@ def apply_stage2_lora_bundle(core, bundle: dict, device, *, alpha: float = 1.0) 
     """Attach LoRALinear modules matching a saved Stage 2 bundle onto frozen Qwen3.6 core."""
     import torch.nn as nn
 
+    if "action_rows" in bundle:
+        copy_action_rows(core.get_input_embeddings().weight, bundle["action_rows"]["embed_tokens"])
+        copy_action_rows(core.lm_head.weight, bundle["action_rows"]["lm_head"])
     lora_state = bundle.get("lora_state_dict") or {}
     wrapped = set(bundle.get("wrapped_modules") or [])
     rank = int(bundle.get("lora_rank", 16))
@@ -2603,7 +3421,7 @@ def run_audio_grounding_screen(
     encoder_path: Path,
     thinker_path: Path,
     out_dir: Path,
-    system_prompt: str = "Transcribe accurately in natural British English.",
+    system_prompt: str = GROUNDING_TRANSCRIPTION,
     stage2_bundle: Path | None = None,
 ) -> dict:
     """Fast automated minimal-pair audio-grounding screen (Gold text, Clean audio, Swapped, Silence)."""
@@ -2632,6 +3450,8 @@ def run_audio_grounding_screen(
     _, encode_wave_16k = _load_portable_ear(config.encoder_id, encoder_path, device)
     core, tokenizer, core_meta = _load_frozen_qwen_text_core(thinker_path, device)
     if stage2_bundle is not None:
+        if "action_rows" in ckpt:
+            ensure_track_b_action_tokens(tokenizer, core.get_input_embeddings().weight.size(0))
         apply_stage2_lora_bundle(core, ckpt, device, alpha=1.0)
     embed_layer = core.get_input_embeddings()
     prefix_text, suffix_text = _apply_chat_prefix_suffix(tokenizer, system_prompt)
@@ -2651,7 +3471,7 @@ def run_audio_grounding_screen(
             lp = F.log_softmax(pos, dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
             return float(lp.sum().item())
 
-    def greedy_gen(prompt_emb) -> str:
+    def greedy_gen(prompt_emb) -> tuple[str, str]:
         attn_mask = torch.ones((1, prompt_emb.shape[1]), dtype=torch.long, device=device)
         with torch.no_grad():
             gen_ids = core.generate(
@@ -2661,7 +3481,8 @@ def run_audio_grounding_screen(
                 do_sample=False,
                 eos_token_id=core_meta["eos_token_ids"],
             )
-        return tokenizer.decode(gen_ids[0], skip_special_tokens=True).strip()
+        return (tokenizer.decode(gen_ids[0], skip_special_tokens=True).strip(),
+                tokenizer.decode(gen_ids[0], skip_special_tokens=False).strip())
 
     def _has_entity(gen: str, entity: str) -> bool:
         if not entity:
@@ -2691,9 +3512,9 @@ def run_audio_grounding_screen(
         da = seq_logprob(p_a, ans_a) - seq_logprob(p_a, ans_b)
         db = seq_logprob(p_b, ans_a) - seq_logprob(p_b, ans_b)
         ds = seq_logprob(p_s, ans_a) - seq_logprob(p_s, ans_b)
-        gen_a = greedy_gen(p_a)
-        gen_b = greedy_gen(p_b)
-        gen_s = greedy_gen(p_s)
+        gen_a, raw_a = greedy_gen(p_a)
+        gen_b, raw_b = greedy_gen(p_b)
+        gen_s, raw_s = greedy_gen(p_s)
         g_pass = dg_a > 0 and dg_b < 0
         a_pass = da > 0 and db < 0
         ent_a_ok = _has_entity(gen_a, ent_a) and not _has_entity(gen_a, ent_b)
@@ -2713,6 +3534,7 @@ def run_audio_grounding_screen(
             "gen_a": gen_a,
             "gen_b": gen_b,
             "gen_s": gen_s,
+            "raw_decoded": {"a": raw_a, "b": raw_b, "s": raw_s},
             "ent_a_ok": ent_a_ok,
             "ent_b_ok": ent_b_ok,
             "gold_pass": g_pass,
@@ -2998,27 +3820,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", type=Path, required=True, help="Directory for Stage 1 receipts and checkpoints.")
     parser.add_argument("--manifest", type=Path, help="Path to Phase 2 dataset manifest.json.")
     parser.add_argument("--dry-run-synthetic", action="store_true", help="Run CPU-only synthetic verification.")
-    parser.add_argument("--steps", type=int, default=20, help="Number of alignment steps.")
+    parser.add_argument("--steps", type=int, help="Number of alignment steps.")
     parser.add_argument("--batch-size", type=int, default=4, help="Training batch size.")
-    parser.add_argument("--lr", type=float, default=1e-4, help="AdamW learning rate.")
+    parser.add_argument("--lr", type=float, help="AdamW learning rate.")
     parser.add_argument("--encoder-path", type=Path, help="Local HF Whisper encoder directory.")
     parser.add_argument("--thinker-path", type=Path, help="Local HF Qwen thinker directory.")
     parser.add_argument("--image-path", type=Path, default=Path("/projects/containers/omni-v032-arm64-cpu.sif"))
     parser.add_argument("--partition", default="workq")
-    parser.add_argument("--stage", choices=("1", "align", "stage15-distill", "spoken-qa-eval", "duplex-lora", "talker-bridge", "grounding-screen", "llm-ce"), default="1", help="Track B stage.")
+    parser.add_argument("--stage", choices=("1", "align", "stage15-distill", "spoken-qa-eval", "duplex-lora", "duplex-grpo", "talker-bridge", "grounding-screen", "llm-ce"), default="1", help="Track B stage.")
     parser.add_argument("--talker-path", type=Path, help="Local HF Qwen3-TTS-12Hz-1.7B-Base directory for --stage talker-bridge.")
     parser.add_argument("--speaker-embed-path", type=Path, help="Optional cached speaker embedding tensor (.pt) for --stage talker-bridge.")
     parser.add_argument("--encoder-id", default="whisper-large-v3-turbo", help="Portable encoder ID from ENCODER_CATALOG.")
     parser.add_argument("--downsample-factor", type=int, default=8, help="Temporal frame stacking factor (1/2 for Nemotron 12.5 Hz, 4/8 for Whisper 50 Hz).")
-    parser.add_argument("--kl-weight", type=float, default=0.1, help="Weight on per-token top-K text-teacher KL distillation in --stage align.")
+    parser.add_argument("--kl-weight", type=float, help="Weight on per-token top-K text-teacher KL distillation in --stage align.")
     parser.add_argument("--eval-manifest", type=Path, help="Optional held-out manifest.json for unseen-speaker eval in --stage align.")
     parser.add_argument("--eval-samples", type=int, default=16, help="Number of held-out eval utterances in --stage align.")
     parser.add_argument("--save-every", type=int, default=250, help="Save intermediate checkpoint every N steps in --stage align.")
-    parser.add_argument("--system-prompt", default="Transcribe accurately in natural British English.", help="System prompt for --stage align and --stage grounding-screen.")
+    parser.add_argument("--system-prompt", help="Override the stage-specific system prompt.")
     parser.add_argument("--lookahead", type=int, default=0, help="Nemotron FastConformer lookahead tokens (0, 3, 6, 13).")
     parser.add_argument("--grad-accum", type=int, default=4, help="Gradient accumulation steps.")
     parser.add_argument("--lora-rank", type=int, default=32, help="LoRA rank for --stage duplex-lora.")
     parser.add_argument("--lora-dropout", type=float, default=0.05, help="Dropout inside LoRALinear for --stage duplex-lora.")
+    projector_mode = parser.add_mutually_exclusive_group()
+    projector_mode.add_argument("--freeze-projector", dest="freeze_projector", action="store_true")
+    projector_mode.add_argument("--unfreeze-projector", dest="freeze_projector", action="store_false")
+    parser.set_defaults(freeze_projector=True)
     parser.add_argument("--eval-every", type=int, default=25, help="Run unseen-val CE check every N steps in --stage duplex-lora.")
     parser.add_argument("--replay-manifest", type=Path, help="Optional Stage 1 open-speech manifest for anti-forgetting replay in --stage duplex-lora.")
     parser.add_argument("--replay-ratio", type=float, default=0.25, help="Fraction of Stage 2 micro-batches sampled from --replay-manifest.")
@@ -3027,11 +3853,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage2-bundle", type=Path, help="Optional Stage 2 bundle (.pt) with projector + 40-layer LoRA for --stage grounding-screen.")
     parser.add_argument("--render-slurm", type=Path, help="Write Isambard sbatch script to this path and exit.")
     parser.add_argument("--render-gcp", type=Path, help="Write GCP launch command to this path and exit.")
+    parser.add_argument("--lora-targets", choices=("full_attn", "all"), help="Defaults to full_attn for SFT and the bundle scope for GRPO.")
+    parser.add_argument("--grpo-group-size", type=int, default=6)
+    parser.add_argument("--grpo-temp", type=float, default=0.7)
+    parser.add_argument("--grpo-candidate-every", type=int, default=40)
+    parser.add_argument("--warmup-steps", type=int, default=10)
     args = parser.parse_args(argv)
+    grpo = args.stage == "duplex-grpo"
+    if args.steps is None:
+        args.steps = 120 if grpo else 20
+    if args.lr is None:
+        args.lr = 5e-6 if grpo else 1e-4
+    if args.kl_weight is None:
+        args.kl_weight = 0.05 if grpo else 0.1
     cfg = TrackBStage1Config(
         encoder_id=args.encoder_id,
         downsample_factor=args.downsample_factor,
         steps=args.steps,
+        warmup_steps=args.warmup_steps,
         batch_size=args.batch_size,
         learning_rate=args.lr,
     )
@@ -3066,7 +3905,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote GCP command to {args.render_gcp}")
         return 0
 
-    if args.stage in {"align", "stage15-distill", "spoken-qa-eval", "duplex-lora", "talker-bridge", "grounding-screen", "llm-ce"}:
+    if args.stage in {"align", "stage15-distill", "spoken-qa-eval", "duplex-lora", "duplex-grpo", "talker-bridge", "grounding-screen", "llm-ce"}:
         if args.stage == "spoken-qa-eval":
             ckpt_arg = args.stage1_checkpoint or args.stage2_bundle
             if not (args.eval_manifest and ckpt_arg and args.encoder_path and args.thinker_path):
@@ -3084,7 +3923,7 @@ def main(argv: list[str] | None = None) -> int:
                 encoder_path=args.encoder_path,
                 thinker_path=args.thinker_path,
                 out_dir=args.out_dir,
-                system_prompt=args.system_prompt,
+                system_prompt=args.system_prompt or SYSTEM_TRACK_B_AUDIO_NATIVE,
                 stage2_bundle=args.stage2_bundle,
             )
             print(json.dumps({k: v for k, v in receipt.items() if k != "rows"}, indent=2))
@@ -3101,7 +3940,7 @@ def main(argv: list[str] | None = None) -> int:
                 encoder_path=args.encoder_path,
                 thinker_path=args.thinker_path,
                 out_dir=args.out_dir,
-                system_prompt=args.system_prompt,
+                system_prompt=args.system_prompt or GROUNDING_TRANSCRIPTION,
                 stage2_bundle=args.stage2_bundle,
             )
             print(json.dumps(receipt, indent=2))
@@ -3162,7 +4001,7 @@ def main(argv: list[str] | None = None) -> int:
                 lookahead=args.lookahead,
                 eval_samples=args.eval_samples,
                 save_every_steps=args.save_every,
-                system_prompt=args.system_prompt,
+                system_prompt=args.system_prompt or "Transcribe accurately in natural British English.",
             )
         elif args.stage == "talker-bridge":
             if not (args.stage1_checkpoint and args.talker_path):
@@ -3177,6 +4016,16 @@ def main(argv: list[str] | None = None) -> int:
                 talker_path=args.talker_path,
                 grad_accum=args.grad_accum,
                 speaker_embed_path=args.speaker_embed_path,
+            )
+        elif args.stage == "duplex-grpo":
+            if not args.stage2_bundle or not args.stage1_checkpoint or not args.freeze_projector:
+                parser.error("GRPO requires --stage2-bundle, --stage1-checkpoint and a frozen projector")
+            receipt = run_torch_stage2_duplex_grpo_loop(
+                cfg, records, stage1_checkpoint=args.stage1_checkpoint, stage2_bundle=args.stage2_bundle,
+                encoder_path=args.encoder_path, thinker_path=args.thinker_path, out_dir=args.out_dir,
+                group_size=args.grpo_group_size, temperature=args.grpo_temp, kl_weight=args.kl_weight,
+                candidate_every=args.grpo_candidate_every,
+                freeze_projector=args.freeze_projector, lora_targets=args.lora_targets,
             )
         elif args.stage == "duplex-lora":
             eval_recs = None
@@ -3201,12 +4050,15 @@ def main(argv: list[str] | None = None) -> int:
                 eval_records=eval_recs,
                 replay_records=replay_recs,
                 replay_ratio=args.replay_ratio,
+                init_stage2_bundle=args.stage2_bundle,
                 stage1_checkpoint=args.stage1_checkpoint,
                 out_dir=args.out_dir,
                 encoder_path=args.encoder_path,
                 thinker_path=args.thinker_path,
+                lora_targets=args.lora_targets or "full_attn",
                 lora_rank=args.lora_rank,
                 lora_dropout=args.lora_dropout,
+                freeze_projector=args.freeze_projector,
                 grad_accum=args.grad_accum,
                 save_every_steps=args.save_every,
                 eval_every_steps=args.eval_every,

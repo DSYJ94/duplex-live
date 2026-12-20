@@ -37,7 +37,11 @@ def _clean_spoken_worker_reply(text):
         line = re.sub(r'`([^`]+)`', r'\1', line)
         if line:
             lines.append(line)
-    return re.sub(r'\s+', ' ', ' '.join(lines)).strip()
+    spoken = re.sub(r'\s+', ' ', ' '.join(lines)).strip()
+    return re.sub(
+        r"^(?:(?:I(?:['’]ll| will) (?:handle it myself|hand this off)|Handing this off|Delegating)"
+        r"[:.]\s*)+(?=\S)", "", spoken, flags=re.I,
+    )
 
 
 def foreground_prompt(text):
@@ -292,11 +296,12 @@ class LocalVLLM(BackgroundModelProvider):
         if self.reasoning_budget is not None:
             payload = self._payload(question)
             payload['messages'][0]['content'] = (
-                'Complete only the delegated goal using the supplied dialogue. Check calculations. '
-                'Reply in 1 to 3 natural spoken British English sentences (under 160 words) with no markdown, '
-                'headings, or bullet lists. Say when a fact is unavailable.'
-                ' For a requested exact final integer, call the appropriate calculation function with all operands.'
-                ' The call supplies your final answer.'
+                'Solve only the delegated task accurately using the supplied facts. Reply directly with the '
+                'final answer in 1 or 2 concise natural spoken British English sentences (under 50 words) '
+                'with no markdown, headings, or bullet lists. Never say you are delegating, handing off, '
+                'or handling it yourself. Say explicitly if a needed fact is unavailable. For a requested '
+                'exact final integer when tools are provided, call the appropriate calculation function '
+                'with all operands.'
             )
             payload.update(stream=False, max_tokens=self.reasoning_budget + 256,
                            thinking_token_budget=self.reasoning_budget, include_reasoning=False,

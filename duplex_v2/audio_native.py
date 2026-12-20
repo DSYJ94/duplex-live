@@ -15,7 +15,8 @@ _FREEZE_EXPERT_RE = re.compile(r"(?:^|\.)mlp\.experts\.")
 _ENCODER_LORA_RE = re.compile(r"^audio_encoder\..*lora_(?:A|B)\.")
 _STAGE1_ALLOWED_RE = re.compile(r"^audio_projector\.")
 _STAGE2_ALLOWED_RE = re.compile(
-    r"^(?:audio_projector\.|.*lora_(?:A|B)(?:\.|$)|lm_head\.|neural_talker\.)"
+    r"^(?!.*(?:^|\.)experts\.)(?:audio_projector\.|.*lora_(?:A|B)(?:\.|$)|"
+    r"(?:model\.)?(?:embed_tokens|lm_head)\.action_delta$|neural_talker\.)"
 )
 
 

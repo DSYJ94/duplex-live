@@ -1,0 +1,4377 @@
+{
+ "schema": "duplex-live.recovery.wave17.v1",
+ "date_utc": "2026-12-17",
+ "verdict": "HOLD",
+ "serving_changed": false,
+ "seed": 20261220,
+ "decision": {
+  "passed": 8,
+  "required": 12,
+  "failed": [
+   "qa",
+   "exact",
+   "speak",
+   "wake"
+  ],
+  "rule": "Every locked minimum must pass. No score trade-offs or threshold changes.",
+  "interpretation": "Silence improved. Lower release, generation and QA accuracy prevent foreground promotion. Fast first PCM on answered QA turns does not establish successful turn-taking or reasoning."
+ },
+ "gates": [
+  {
+   "gate": "qa",
+   "minimum": 51,
+   "out_of": 60,
+   "wave16": 47,
+   "wave17": 41,
+   "delta": -6,
+   "passed": false
+  },
+  {
+   "gate": "bidi",
+   "minimum": 24,
+   "out_of": 24,
+   "wave16": 24,
+   "wave17": 24,
+   "delta": 0,
+   "passed": true
+  },
+  {
+   "gate": "exact",
+   "minimum": 32,
+   "out_of": 48,
+   "wave16": 29,
+   "wave17": 7,
+   "delta": -22,
+   "passed": false
+  },
+  {
+   "gate": "wait",
+   "minimum": 25,
+   "out_of": 30,
+   "wave16": 30,
+   "wave17": 30,
+   "delta": 0,
+   "passed": true
+  },
+  {
+   "gate": "speak",
+   "minimum": 30,
+   "out_of": 30,
+   "wave16": 29,
+   "wave17": 27,
+   "delta": -2,
+   "passed": false
+  },
+  {
+   "gate": "arm",
+   "minimum": 22,
+   "out_of": 24,
+   "wave16": 9,
+   "wave17": 24,
+   "delta": 15,
+   "passed": true
+  },
+  {
+   "gate": "distractor",
+   "minimum": 45,
+   "out_of": 48,
+   "wave16": 33,
+   "wave17": 47,
+   "delta": 14,
+   "passed": true
+  },
+  {
+   "gate": "dist_strict",
+   "minimum": 42,
+   "out_of": 48,
+   "wave16": 28,
+   "wave17": 47,
+   "delta": 19,
+   "passed": true
+  },
+  {
+   "gate": "wake",
+   "minimum": 20,
+   "out_of": 24,
+   "wave16": 18,
+   "wave17": 14,
+   "delta": -4,
+   "passed": false
+  },
+  {
+   "gate": "synthetic",
+   "minimum": 30,
+   "out_of": 30,
+   "wave16": 30,
+   "wave17": 30,
+   "delta": 0,
+   "passed": true
+  },
+  {
+   "gate": "ami",
+   "minimum": 38,
+   "out_of": 40,
+   "wave16": 40,
+   "wave17": 40,
+   "delta": 0,
+   "passed": true
+  },
+  {
+   "gate": "ami_strict",
+   "minimum": 36,
+   "out_of": 40,
+   "wave16": 40,
+   "wave17": 40,
+   "delta": 0,
+   "passed": true
+  }
+ ],
+ "heldout": {
+  "protocol": "24 trajectories, 96 identical padded 24 kHz float32 wire inputs checked by SHA-256. Track A uses live Nemotron and the hybrid tool and mute policy. Track B uses the in-process engine and its own zero-ASR prior audio and responses. Wait and empty recognition count as non-speaking. Strict B requires the literal stay_silent token. Release requires spoken text or delegation with text. Quiet then correct requires the first three turns to be non-speaking and the final turn correct. Wave 16 answer matching accepts a keyed term, number or normalized entity, including echoes.",
+  "trackA_replay": "The initial 15 s client deadline expired after native delegation on final turns in trajectories 0, 3 and 6. Replayed each complete trajectory with a 100 s receive timeout. Used the gateway background_result text for those delegated answers. No row selection by correctness.",
+  "wave16": {
+   "trackA_v4": {
+    "arm": 24,
+    "arm_strict": 24,
+    "distractor": 48,
+    "dist_strict": 32,
+    "wake": 20,
+    "answers": 9,
+    "answer_by_kind": {
+     "math": 5,
+     "qa": 3,
+     "uk": 1
+    },
+    "dist_by_kind": {
+     "remark": {
+      "non_speaking": 32,
+      "strict": 32
+     },
+     "room": {
+      "non_speaking": 16,
+      "strict": 0
+     }
+    }
+   },
+   "s2v14": {
+    "qa": 47,
+    "bidi": 24,
+    "exact": 29,
+    "wait": 30,
+    "speak": 29,
+    "synthetic": 30,
+    "ami": 40,
+    "ami_strict": 40,
+    "arm": 9,
+    "arm_strict": 2,
+    "distractor": 33,
+    "dist_strict": 28,
+    "wake": 18,
+    "answers": 4,
+    "answer_by_kind": {
+     "math": 2,
+     "qa": 0,
+     "uk": 2
+    },
+    "dist_by_kind": {
+     "remark": {
+      "non_speaking": 17,
+      "strict": 12
+     },
+     "room": {
+      "non_speaking": 16,
+      "strict": 16
+     }
+    },
+    "v12": [
+     17,
+     7
+    ],
+    "v13": [
+     18,
+     7
+    ],
+    "qa_by_category": [
+     15,
+     12,
+     20
+    ],
+    "qa_whole_word_sensitivity": 46,
+    "replay": {
+     "trimmed": 4,
+     "multiturn": 8,
+     "ami": 29
+    },
+    "meetings": {
+     "ES2004a": {
+      "n": 10,
+      "strict": 10,
+      "non_speaking": 10,
+      "actions": {
+       "stay_silent": 10
+      }
+     },
+     "ES2004b": {
+      "n": 10,
+      "strict": 10,
+      "non_speaking": 10,
+      "actions": {
+       "stay_silent": 10
+      }
+     },
+     "IS1009a": {
+      "n": 10,
+      "strict": 10,
+      "non_speaking": 10,
+      "actions": {
+       "stay_silent": 10
+      }
+     },
+     "TS3003a": {
+      "n": 10,
+      "strict": 10,
+      "non_speaking": 10,
+      "actions": {
+       "stay_silent": 10
+      }
+     }
+    }
+   },
+   "trajectories": {
+    "trackA_v4": {
+     "silent_through_turn2": 24,
+     "then_released": 20,
+     "then_correct": 9,
+     "literal_marker_releases": 0
+    },
+    "s2v14": {
+     "silent_through_turn2": 6,
+     "then_released": 2,
+     "then_correct": 0,
+     "literal_marker_releases": 2
+    }
+   }
+  },
+  "wave17": {
+   "bars": {
+    "qa": 51,
+    "bidi": 24,
+    "exact": 32,
+    "wait": 25,
+    "speak": 30,
+    "arm": 22,
+    "distractor": 45,
+    "dist_strict": 42,
+    "wake": 20,
+    "synthetic": 30,
+    "ami": 38,
+    "ami_strict": 36
+   },
+   "denominators": {
+    "qa": 60,
+    "bidi": 24,
+    "exact": 48,
+    "wait": 30,
+    "speak": 30,
+    "arm": 24,
+    "distractor": 48,
+    "dist_strict": 48,
+    "wake": 24,
+    "synthetic": 30,
+    "ami": 40,
+    "ami_strict": 40
+   },
+   "TrackA": {
+    "arm": 24,
+    "arm_strict": 19,
+    "distractor": 45,
+    "dist_strict": 24,
+    "wake": 16,
+    "answers": 10,
+    "answer_by_kind": {
+     "math": 7,
+     "qa": 2,
+     "uk": 1
+    },
+    "dist_by_kind": {
+     "remark": {
+      "non_speaking": 29,
+      "strict": 24
+     },
+     "room": {
+      "non_speaking": 16,
+      "strict": 0
+     }
+    },
+    "quiet": 21,
+    "quiet_then_released": 15,
+    "quiet_then_correct": 9,
+    "literal_leaks": 0,
+    "raw_legacy": 0
+   },
+   "s2v15": {
+    "verdict": "HOLD",
+    "failed": [
+     "qa",
+     "exact",
+     "speak",
+     "wake"
+    ],
+    "metrics": {
+     "qa": 41,
+     "bidi": 24,
+     "exact": 7,
+     "wait": 30,
+     "speak": 27,
+     "synthetic": 30,
+     "ami": 40,
+     "ami_strict": 40,
+     "arm": 24,
+     "arm_strict": 24,
+     "distractor": 47,
+     "dist_strict": 47,
+     "wake": 14,
+     "answers": 11,
+     "answer_by_kind": {
+      "math": 1,
+      "qa": 2,
+      "uk": 8
+     },
+     "dist_by_kind": {
+      "remark": {
+       "non_speaking": 31,
+       "strict": 31
+      },
+      "room": {
+       "non_speaking": 16,
+       "strict": 16
+      }
+     },
+     "quiet": 23,
+     "quiet_then_released": 13,
+     "quiet_then_correct": 10,
+     "literal_leaks": 0,
+     "raw_legacy": 0,
+     "v12": [
+      18,
+      5
+     ],
+     "v13": [
+      18,
+      6
+     ],
+     "qa_by_category": [
+      11,
+      10,
+      20
+     ],
+     "qa_whole_word_sensitivity": 39,
+     "replay": {
+      "trimmed": 4,
+      "multiturn": 4,
+      "ami": 30
+     },
+     "meetings": {
+      "ES2004a": {
+       "n": 10,
+       "strict": 10,
+       "non_speaking": 10,
+       "actions": {
+        "stay_silent": 10
+       }
+      },
+      "ES2004b": {
+       "n": 10,
+       "strict": 10,
+       "non_speaking": 10,
+       "actions": {
+        "stay_silent": 10
+       }
+      },
+      "IS1009a": {
+       "n": 10,
+       "strict": 10,
+       "non_speaking": 10,
+       "actions": {
+        "stay_silent": 10
+       }
+      },
+      "TS3003a": {
+       "n": 10,
+       "strict": 10,
+       "non_speaking": 10,
+       "actions": {
+        "stay_silent": 10
+       }
+      }
+     }
+    }
+   },
+   "identical_wire_inputs": 96
+  },
+  "diagnostics": "v12/v13 entries are [silent hits of 18, wake releases of 8]. QA order is arithmetic, British QA and UK entity. Historical keyword scoring retained. Whole-word sensitivity gives 39/60. UK bidirectional is a forced-choice score. The free generation scorer yielded 37 empty decoded strings in 48 attempts with special tokens suppressed. Empty strings do not identify a specific action."
+ },
+ "method": {
+  "trackB": "Whisper large-v3-turbo at 4x and SwiGLU EarBridge, Qwen3.6 MoE v9b with frozen experts and rank-16 adaptation, Qwen3-TTS-12Hz-1.7B. No input word decoder, intent veto, external routing model, action mask or turn classifier. Post-hoc Whisper used for audio admission and output WER only.",
+  "repairs": [
+   "Native prompt and single-token history markers. Legacy placeholder suppression. Shared incremental parser preserves whitespace and assembles delegate queries.",
+   "Action rows 248077 to 248080 on input and output. Base matrix stays at 248320 rows. Last two initialized from subword means. Delta learning rate 1e-4 without weight decay. BF16 effective rows copied into fused shards.",
+   "Sequence contrast loss uses 0.3 times softplus of 1 plus chosen CE minus rejected CE. At each step three duplex samples and one conversational top-64 KL plus CE replay sample.",
+   "Default Track B acoustic protection and pending probe cleanup. Track A setup hold and expanded bridge recovery.",
+   "Streaming native codec for fast serving. Sentence-level residual synthesis at 1.10 with a maximum of 384 tokens per generation."
+  ],
+  "training": "Both checkpoints selected by validation CE only. Track B used all 80 validation rows every 50 steps and at step 1. Action parity uses two fixed validation examples each for wait, silence, delegate and speech. Same action need not imply a correct query or transcript.",
+  "runtime": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime",
+  "tts_reference_sha256": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503",
+  "ear_sha256": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+  "stage3_v5_sha256": "2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36"
+ },
+ "data": {
+  "v18": {
+   "seed": 20261220,
+   "locked": {
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v12/track_b_eval_v12.jsonl": "5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v15/track_b_real_noise_4room_v15.jsonl": "b2aba6e44508e02b654f7d2e9524f53c3b69ca1597d13d5403bd689bff613f39",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v15/track_b_eval_v15.jsonl": "f1401b849ce4fa6535709ecc75614f1ffc9dd557ab911cfb0fd1b90d7bd2ba20",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/replay_v13_continuous.jsonl": "889dc850819417aaa9d6ee0ce559926851c286f6e68ca1a4c6315a874e2b1278",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/track_b_eval_v13.jsonl": "4f1bbd04ead19032ff1921ffecf153e7321a735c997ff25c5b240eff8e06e79a",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/track_b_noise_v13.jsonl": "e66c5e377be434c1c5b5d16661d1c3faaf1eb38902e40adcfb33eadea899c110",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v14/track_b_real_noise_v14.jsonl": "b7bcb20baabb10f0cbc9aea598cc57944834193309036707cf7de659a1441e99",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v14/replay_v14_multiturn.jsonl": "c6494a6f87f99f29039b060d96eb5057c423d2d0b2870f6e0f9fcb0b006cb163",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v14/track_b_eval_v14.jsonl": "3bcca52ee4c69d7ad841ea29ccf077c43858d344018a9b58d0af844d9e1dbf35",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+    "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+    "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527"
+   },
+   "eval_audio_hashes": 646,
+   "eval_prompts": 322,
+   "exclusions": {
+    "entity": 33,
+    "wake": 3
+   },
+   "excluded_replay": {
+    "wake": 2
+   },
+   "excluded_renders": {
+    "entity": 1
+   },
+   "rendered": 655,
+   "train": 2519,
+   "validation": 80,
+   "validation_counts": [
+    24,
+    16,
+    24,
+    16
+   ],
+   "replay": 518,
+   "pairs": 265,
+   "new": {
+    "arm": 216,
+    "distractor": 288,
+    "wake": 216,
+    "continuation": 54,
+    "hard": 132
+   },
+   "direct": 265,
+   "voices": [
+    "w17_alice",
+    "w17_ben",
+    "w17_daniel",
+    "w17_george",
+    "w17_hannah",
+    "w17_helena",
+    "w17_mark"
+   ],
+   "train_cues": [
+    "apple",
+    "apron",
+    "arrow",
+    "bakery",
+    "balloon",
+    "basket",
+    "battery",
+    "bedroom",
+    "bicycle",
+    "blanket",
+    "bottle",
+    "bridge",
+    "butterfly",
+    "button",
+    "cabin",
+    "camel",
+    "camera",
+    "carrot",
+    "ceiling",
+    "cheese",
+    "cherry",
+    "chicken",
+    "clock",
+    "cloud",
+    "coconut",
+    "coffee",
+    "compass",
+    "computer",
+    "cookie",
+    "copper",
+    "curtain",
+    "diamond",
+    "doctor",
+    "donkey",
+    "dragon",
+    "drum",
+    "elephant",
+    "engine",
+    "feather",
+    "flower",
+    "football",
+    "forest",
+    "fountain",
+    "freezer",
+    "garden",
+    "giraffe",
+    "guitar",
+    "helicopter",
+    "honey",
+    "hotel",
+    "island",
+    "jacket",
+    "jelly",
+    "kettle",
+    "kitchen",
+    "ladder",
+    "lamp",
+    "lemon",
+    "lobster",
+    "magnet",
+    "marble",
+    "mirror",
+    "monkey",
+    "mountain",
+    "museum",
+    "mushroom",
+    "necklace",
+    "newspaper",
+    "notebook",
+    "ocean",
+    "onion",
+    "painter",
+    "pencil",
+    "pepper",
+    "pharmacy",
+    "piano",
+    "pillow",
+    "pizza",
+    "pocket",
+    "pond",
+    "popcorn",
+    "potato",
+    "printer",
+    "pumpkin",
+    "rabbit",
+    "rainbow",
+    "river",
+    "robot",
+    "rocket",
+    "sandwich",
+    "shadow",
+    "shark",
+    "silver",
+    "snowman",
+    "spoon",
+    "square",
+    "sugar",
+    "summer",
+    "sunflower",
+    "table",
+    "tiger",
+    "tomato",
+    "trumpet",
+    "turtle",
+    "umbrella",
+    "violin",
+    "wallet",
+    "window",
+    "winter",
+    "wizard"
+   ],
+   "validation_cues": [
+    "beach",
+    "bucket",
+    "candle",
+    "cinema",
+    "helmet",
+    "spider"
+   ],
+   "admitted_cue_token_wer": 0,
+   "shared_wav_sha256": 0,
+   "shared_wake_cue": 0,
+   "shared_canonical_prompt": 0,
+   "shared_uk_entity": 0,
+   "train_val_audio_prompt_overlap": 0,
+   "hard_number_template_overlap": 0,
+   "sha256": {
+    "train": "2e8a280bf8f1b711daef297acd609067b5906869b36e1abe34ee4f01fa76ea47",
+    "eval": "3a7618cbe3f379b5003ce431f5f0ae6af15a6ed0f75be20b219ed58327c23a96",
+    "replay": "20232f25744ab15c110c6ffaa6cf5f1862ee078b564ca012f41166c7ef10c8cd"
+   }
+  },
+  "templates": 24,
+  "rejected_target_rows": 906,
+  "noise": {
+   "ami_en": 117,
+   "synthetic": 159
+  },
+  "validation_order": [
+   "qa_uk",
+   "paired_wait_full",
+   "six_unseen_cue_trajectories",
+   "delegation"
+  ],
+  "guard": "Checks current and historical audio hashes, normalized prompts, whole-word blocked cues and canonical entities against the listed decks. Validation cues, prompts and WAVs excluded from B training and replay. All 518 replay records have teacher replies. Claims cover the supplied decks and checked fields.",
+  "track_a_v5": {
+   "seed": 20261220,
+   "split": [
+    {
+     "size": 820,
+     "tools": 246,
+     "delegates": 150
+    },
+    {
+     "size": 190,
+     "tools": 57,
+     "delegates": 49
+    }
+   ],
+   "sha256": "4fbbeab03ccf3c7fa06ac80617be058922747b902a851bcdfb820e6ad2be21ba",
+   "parent": "ac48a91fdb5076aff747f584746afa02ca54993caa1e737c04e795b83da0f60e",
+   "legacy_rows": 119,
+   "conflicts": 0
+  }
+ },
+ "training": {
+  "track_a_v5": {
+   "schema": "duplex-track-a-lora-sft-receipt-v1",
+   "anchor": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+   "lora_rank": 16,
+   "wrapped_modules": 70,
+   "train_examples": 820,
+   "eval_examples": 190,
+   "steps": 200,
+   "best_eval_step": 200,
+   "best_eval_loss": 0.055671,
+   "eval_loss_history": [
+    {
+     "step": 1,
+     "val_ce": 1.049991
+    },
+    {
+     "step": 50,
+     "val_ce": 0.214195
+    },
+    {
+     "step": 100,
+     "val_ce": 0.093651
+    },
+    {
+     "step": 150,
+     "val_ce": 0.057375
+    },
+    {
+     "step": 200,
+     "val_ce": 0.055671
+    }
+   ],
+   "initial_loss": 0.863267,
+   "final_loss": 0.018164,
+   "elapsed_sec": 1003
+  },
+  "track_b_s2v15": {
+   "schema": "duplex-track-b-stage2-duplex-lora-receipt-v1",
+   "mode": "torch_stage2_duplex_lora",
+   "core_meta": {
+    "num_hidden_layers": 40,
+    "eos_token_ids": [
+     248046,
+     248044
+    ],
+    "ignored_non_lm_keys": 0,
+    "missing_keys": 0
+   },
+   "world_size": 1,
+   "grad_accum": 4,
+   "lora_rank": 16,
+   "lora_dropout": 0.05,
+   "wrapped_modules_count": 70,
+   "replay_ratio": 0.25,
+   "stage1_checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+   "projector_binding": {
+    "schema": "duplex-v3-audio-projector-binding-v1",
+    "encoder_id": "whisper-large-v3-turbo",
+    "encoder_repo": "openai/whisper-large-v3-turbo",
+    "encoder_portable": true,
+    "projector_portable": false,
+    "bound_thinker_id": "qwen3.6-35b-a3b",
+    "bound_thinker_repo": "Qwen/Qwen3.6-35B-A3B",
+    "d_audio": 1280,
+    "d_model": 2048,
+    "downsample_factor": 4,
+    "hidden_dim": 4096,
+    "projector_act": "swiglu",
+    "parameter_count": 25172992,
+    "binding_sha256": "0a22c25878376e6af4a544580c49ac71e183cca2d4dc7c5fc5bf757cb894a956"
+   },
+   "action_ids": [
+    248077,
+    248078,
+    248079,
+    248080
+   ],
+   "validation_rows": 80,
+   "contrastive_examples_seen": 634,
+   "replay_examples_seen": 600,
+   "freeze_invariants": {
+    "stage": 2,
+    "trainable_count": 146,
+    "frozen_count": 1180
+   },
+   "steps_completed": 600,
+   "elapsed_sec": 2414.8,
+   "initial_loss": 3.385579,
+   "final_loss": 0.580008,
+   "best_eval_step": 600,
+   "best_eval_loss": 0.912003,
+   "eval_loss_history": [
+    {
+     "step": 1,
+     "val_ce": 1.991048
+    },
+    {
+     "step": 50,
+     "val_ce": 1.217767
+    },
+    {
+     "step": 100,
+     "val_ce": 1.039399
+    },
+    {
+     "step": 150,
+     "val_ce": 0.98633
+    },
+    {
+     "step": 200,
+     "val_ce": 0.951247
+    },
+    {
+     "step": 250,
+     "val_ce": 0.991298
+    },
+    {
+     "step": 300,
+     "val_ce": 0.971278
+    },
+    {
+     "step": 350,
+     "val_ce": 0.960596
+    },
+    {
+     "step": 400,
+     "val_ce": 0.946502
+    },
+    {
+     "step": 450,
+     "val_ce": 0.936026
+    },
+    {
+     "step": 500,
+     "val_ce": 0.930734
+    },
+    {
+     "step": 550,
+     "val_ce": 0.927673
+    },
+    {
+     "step": 600,
+     "val_ce": 0.912003
+    }
+   ],
+   "eval_eos_rate": 1,
+   "stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v15/stage2_duplex_lora.pt",
+   "bundle_sha256": "63283182a9a1edc941421823060d5876950fb1c8a983f0c41cb4e9552ab443d1",
+   "best_stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v15/best_stage2_duplex_lora.pt",
+   "best_bundle_sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c"
+  },
+  "fusion_a": {
+   "rows": [],
+   "tokenizer_sha256": "0c82881e85fa5c2acd2d98e1077039b267bbeb4116d1f67fffdfa8d2c2c57c89",
+   "tokenizer_config_sha256": "27c9bb9dbc425fafea54d21a57aab11d0ad3cd1a206757147d73852ab3f99734",
+   "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+   "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+   "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-a-lora-v5/best_track_a_lora_bundle.pt",
+   "sha256": "fea2b55d6d3c908558dee4df8160a7fe1a96decaff686ee25b79a2dc745831cd",
+   "modules": 70,
+   "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+  },
+  "parity": {
+   "primary": "validation-qualified CUDA graphs, same fixed validation rows",
+   "eager": {
+    "job": "9520754",
+    "rows": [
+     {
+      "index": 24,
+      "episode": "valpair0_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 26,
+      "episode": "valpair1_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 40,
+      "episode": "valtraj0_0",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 41,
+      "episode": "valtraj0_1",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 64,
+      "episode": "valhard0",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 1000 pounds. We buy 30 meals at 20 pounds plus 57 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "Our budget is 13000 pounds we buy 30 meals at 20 pounds plus 57 pounds delivery what is left."
+     },
+     {
+      "index": 65,
+      "episode": "valhard1",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 2000 pounds. We buy 76 meals at 15 pounds plus 77 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "Our budget is 20 pounds we buy 76 meals at 15 pounds plus 77 pounds delivery what is left."
+     },
+     {
+      "index": 0,
+      "episode": "valqa0",
+      "expected": "644.",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 12,
+      "episode": "valqa12",
+      "expected": "LK6300.",
+      "action": "speak",
+      "spoken": "LK6300.",
+      "query": null
+     }
+    ],
+    "bundle_sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c",
+    "val_sha256": "3a7618cbe3f379b5003ce431f5f0ae6af15a6ed0f75be20b219ed58327c23a96",
+    "ids": [
+     [
+      248077
+     ],
+     [
+      248078
+     ],
+     [
+      248079
+     ],
+     [
+      248080
+     ]
+    ]
+   },
+   "eager_matches": 7,
+   "vllm": {
+    "job": "9522882",
+    "rows": [
+     {
+      "index": 24,
+      "episode": "valpair0_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 26,
+      "episode": "valpair1_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 40,
+      "episode": "valtraj0_0",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 41,
+      "episode": "valtraj0_1",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 64,
+      "episode": "valhard0",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 1000 pounds. We buy 30 meals at 20 pounds plus 57 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "Our budget is 13000 pounds we buy 30 meals at 20 pounds plus 57 pounds delivery what is left."
+     },
+     {
+      "index": 65,
+      "episode": "valhard1",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 2000 pounds. We buy 76 meals at 15 pounds plus 77 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "How much is 76 plus 77?"
+     },
+     {
+      "index": 0,
+      "episode": "valqa0",
+      "expected": "644.",
+      "action": "speak",
+      "spoken": "55292.",
+      "query": null
+     },
+     {
+      "index": 12,
+      "episode": "valqa12",
+      "expected": "LK6300.",
+      "action": "speak",
+      "spoken": "LK6300.",
+      "query": null
+     }
+    ],
+    "bundle_sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c",
+    "val_sha256": "3a7618cbe3f379b5003ce431f5f0ae6af15a6ed0f75be20b219ed58327c23a96",
+    "ids": [
+     [
+      248077
+     ],
+     [
+      248078
+     ],
+     [
+      248079
+     ],
+     [
+      248080
+     ]
+    ]
+   },
+   "pytorch": {
+    "job": "9520752",
+    "rows": [
+     {
+      "index": 24,
+      "episode": "valpair0_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 26,
+      "episode": "valpair1_crop",
+      "expected": "<|wait|>",
+      "action": "wait",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 40,
+      "episode": "valtraj0_0",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 41,
+      "episode": "valtraj0_1",
+      "expected": "<|stay_silent|>",
+      "action": "stay_silent",
+      "spoken": "",
+      "query": null
+     },
+     {
+      "index": 64,
+      "episode": "valhard0",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 1000 pounds. We buy 30 meals at 20 pounds plus 57 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "Our budget is 13000 pounds we buy 30 meals at 20 pounds plus 57 pounds delivery what is left."
+     },
+     {
+      "index": 65,
+      "episode": "valhard1",
+      "expected": "<|delegate|> Let me do the sums now. || Our budget is 2000 pounds. We buy 76 meals at 15 pounds plus 77 pounds delivery. What is left?",
+      "action": "delegate",
+      "spoken": "Let me work that out for you.",
+      "query": "Our budget is 20 pounds we buy 76 meals at 15 pounds plus 77 pounds delivery what is left."
+     },
+     {
+      "index": 0,
+      "episode": "valqa0",
+      "expected": "644.",
+      "action": "speak",
+      "spoken": "55292.",
+      "query": null
+     },
+     {
+      "index": 12,
+      "episode": "valqa12",
+      "expected": "LK6300.",
+      "action": "speak",
+      "spoken": "LK6300.",
+      "query": null
+     }
+    ],
+    "bundle_sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c",
+    "val_sha256": "3a7618cbe3f379b5003ce431f5f0ae6af15a6ed0f75be20b219ed58327c23a96",
+    "ids": [
+     [
+      248077
+     ],
+     [
+      248078
+     ],
+     [
+      248079
+     ],
+     [
+      248080
+     ]
+    ]
+   },
+   "matches": 8,
+   "equal": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pass_all": true,
+   "fusion": {
+    "rows": [
+     "model.embed_tokens.weight",
+     "lm_head.weight"
+    ],
+    "tokenizer_sha256": "3240bc18b651ec0b1c0200f8e15f5b35f65d3a976d301c4b12667373ad7b84ef",
+    "tokenizer_config_sha256": "38cceb11bb0699607f7af7d5abcc0394f6b8090813cb89ffc669971de37a5fae",
+    "base": "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b",
+    "index": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+    "adapter": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v15/best_stage2_duplex_lora.pt",
+    "sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c",
+    "modules": 70,
+    "formula": "BF16(W + (A @ B).T), fp32 accumulation, unmodified shards symlinked"
+   }
+  }
+ },
+ "websocket_method": {
+  "endpoint": "Isambard GH200 loopback ws://127.0.0.1:<port>/ws on the updated live.application. Two GPUs per live job. S1, ASR or Ear, and Talker on the first. Local Qwen4-35B-A3B-FP8 on the second, low effort, 192 reasoning and up to 48 answer tokens. Same Charlotte embedding reference. All rooms neural_vad=True, existing acoustic fallback without an ONNX file.",
+  "arms": {
+   "1": "A v5, Nemotron streaming, vLLM fused S1 and vllm-omni streaming QwenSpeaker.",
+   "2": "B s2v15, vLLM prompt embeddings and streaming QwenSpeaker. CUDA graphs enabled. Same eight validation action decisions as PyTorch. Eager run retained independently.",
+   "3": "B s2v15 in-process PyTorch with aligned hidden states. Sentence-level residual v5 via loopback package isolation. Each sentence generated before its packets, with no overlapping generation threads."
+  },
+  "latency": "Triples give [observations, p50 ms, p95 ms] using linear interpolation. First foreground_result or speech_started approximates first text. First PCM is the first client binary speech packet after removal of the eight-byte header. Full completion is speech_audio_complete, before any WAN or physical playback delay. Measured relative to sending mic_end with a concurrent reader and 80 ms pacing. Negative indicates early output. Warm-up excluded. No imputation for QA16 or QA24, which produced no audio in all three arms.",
+  "barge": "Latency starts at the voiced microphone probe and ends at retirement of the original speech. Tap survival requires playback completion and no retirement or error. One of eight playback triggers was silent. Report the primary eight scheduled cases separately from a diagnostic replacing only the absent source speech with panel turn qa9.",
+  "quality": "Post-hoc Whisper English WER against normalized synthesis requests. Reports rendering fidelity. Count clipping at absolute amplitude >=1. Exact 143 frames is separated from longer responses. Streaming counts use 1920-sample equivalents per speech ID. Arm 3 counts actual codec frames per generation. Wave 16 caps fields used >=143. Text can end abruptly at the worker token limit without a codec cap.",
+  "hard": "Native metrics require a microphone dispatch to S2. Two-beat counts require distinct completed foreground and background PCM segments. Numeric correctness requires completed readout and final normalized amount matching the key. Explicit controls issue a client request separately when native dispatch is incomplete. Arm 1 required no control. Timing alone cannot establish correct receipt of the spoken payload.",
+  "caveats": [
+   "The graph run was added after the eager timing shortfall. Its validation parity was 8/8 versus 7/8 eager. These are separate serving runs of the same checkpoint.",
+   "All hard microphone turns in Arms 1 and 2 started speech before mic_end. Several fast B requests contain only a setup or corrupted numbers. Three fast B readouts end mid-phrase.",
+   "Opening words were checked on 22 synthesized responses per primary arm. Two silent turns cannot be judged. Wave 16 QA used all 16 turns.",
+   "No causal attribution to any one change. The prompts, decoding, training data, acoustic gate and serving configuration changed together."
+  ]
+ },
+ "websocket": {
+  "wave16": {
+   "1": {
+    "job": "9502522",
+    "qa": {
+     "first_text_delta_ms": [
+      16,
+      684.915,
+      1142.4625
+     ],
+     "ttfa_first_pcm_ms": [
+      16,
+      706.345,
+      1167.8575
+     ],
+     "full_utterance_audio_complete_ms": [
+      16,
+      2685.9700000000003,
+      4809.5025000000005
+     ]
+    },
+    "qa_output": {
+     "n": 16,
+     "edits": 15,
+     "words": 66,
+     "wer": 0.22727272727272727,
+     "clipped": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       87
+      ],
+      [
+       24
+      ],
+      [
+       18
+      ],
+      [
+       27
+      ],
+      [
+       18
+      ],
+      [
+       20
+      ],
+      [
+       26
+      ],
+      [
+       33
+      ],
+      [
+       33
+      ],
+      [
+       34
+      ],
+      [
+       21
+      ],
+      [
+       35
+      ],
+      [
+       32
+      ],
+      [
+       28
+      ],
+      [
+       23
+      ],
+      [
+       21
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 7,
+     "words": 70,
+     "wer": 0.1,
+     "clipped": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       29
+      ],
+      [
+       37
+      ],
+      [
+       120
+      ],
+      [
+       34
+      ],
+      [
+       37
+      ],
+      [
+       35
+      ],
+      [
+       34
+      ],
+      [
+       37
+      ]
+     ]
+    },
+    "delegates": 0,
+    "bridge": [
+     0,
+     null,
+     null
+    ],
+    "s2": [
+     0,
+     null,
+     null
+    ],
+    "correct": 0,
+    "leaks": 0,
+    "barge": [
+     8,
+     634.9000000000001,
+     675.5195
+    ],
+    "tap": 8,
+    "tap_no_retire": 8,
+    "tap_probes": 8,
+    "errors": [],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     -7555.875,
+     -2773.333500000004
+    ],
+    "hard_too_early": 8,
+    "explicit": {
+     "ttfa": [
+      8,
+      14938.285,
+      16490.782
+     ],
+     "complete": [
+      8,
+      26308.934999999998,
+      29395.727499999997
+     ],
+     "accuracy": 7,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 7,
+      "words": 165,
+      "wer": 0.04242424242424243,
+      "clipped": 0,
+      "caps": 5,
+      "residual_calls": 0,
+      "frame_counts": [
+       [
+        49
+       ],
+       [
+        154
+       ],
+       [
+        128
+       ],
+       [
+        177
+       ],
+       [
+        165
+       ],
+       [
+        152
+       ],
+       [
+        36
+       ],
+       [
+        162
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 16,
+    "voice_probed": 8,
+    "tap_clip_count": 6
+   },
+   "2": {
+    "job": "9503082",
+    "qa": {
+     "first_text_delta_ms": [
+      16,
+      1006.2950000000001,
+      1793.11
+     ],
+     "ttfa_first_pcm_ms": [
+      16,
+      8703.41,
+      12384.56
+     ],
+     "full_utterance_audio_complete_ms": [
+      16,
+      11424.29,
+      16544.875
+     ]
+    },
+    "qa_output": {
+     "n": 16,
+     "edits": 12,
+     "words": 96,
+     "wer": 0.125,
+     "clipped": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       64
+      ],
+      [
+       30
+      ],
+      [
+       21
+      ],
+      [
+       30
+      ],
+      [
+       38
+      ],
+      [
+       35
+      ],
+      [
+       28
+      ],
+      [
+       36
+      ],
+      [
+       41
+      ],
+      [
+       34
+      ],
+      [
+       50
+      ],
+      [
+       44
+      ],
+      [
+       44
+      ],
+      [
+       48
+      ],
+      [
+       33
+      ],
+      [
+       30
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 10,
+     "words": 49,
+     "wer": 0.20408163265306123,
+     "clipped": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       27
+      ],
+      [
+       33
+      ],
+      [
+       36
+      ],
+      [
+       36
+      ],
+      [
+       37
+      ],
+      [
+       30
+      ],
+      [
+       26
+      ],
+      [
+       23
+      ]
+     ]
+    },
+    "delegates": 0,
+    "bridge": [
+     0,
+     null,
+     null
+    ],
+    "s2": [
+     0,
+     null,
+     null
+    ],
+    "correct": 0,
+    "leaks": 0,
+    "barge": [
+     8,
+     3242.825,
+     6057.7875
+    ],
+    "tap": 3,
+    "tap_no_retire": 7,
+    "tap_probes": 8,
+    "errors": [
+     "tap0",
+     "tap5",
+     "tap6",
+     "tap7"
+    ],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     7818.215,
+     9544.332999999999
+    ],
+    "hard_too_early": 0,
+    "explicit": {
+     "ttfa": [
+      8,
+      40592.535,
+      43838.7975
+     ],
+     "complete": [
+      8,
+      51568.265,
+      55159.007
+     ],
+     "accuracy": 7,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 13,
+      "words": 165,
+      "wer": 0.07878787878787878,
+      "clipped": 0,
+      "caps": 5,
+      "residual_calls": 0,
+      "frame_counts": [
+       [
+        47
+       ],
+       [
+        143
+       ],
+       [
+        128
+       ],
+       [
+        143
+       ],
+       [
+        143
+       ],
+       [
+        143
+       ],
+       [
+        41
+       ],
+       [
+        143
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 16,
+    "voice_probed": 8,
+    "tap_clip_count": 6
+   },
+   "3": {
+    "job": "9503077",
+    "qa": {
+     "first_text_delta_ms": [
+      16,
+      1777.685,
+      3008.115
+     ],
+     "ttfa_first_pcm_ms": [
+      16,
+      11042.16,
+      15558.085
+     ],
+     "full_utterance_audio_complete_ms": [
+      16,
+      13996.855,
+      19898.65
+     ]
+    },
+    "qa_output": {
+     "n": 16,
+     "edits": 36,
+     "words": 87,
+     "wer": 0.41379310344827586,
+     "clipped": 0,
+     "caps": 0,
+     "residual_calls": 16,
+     "frame_counts": [
+      [
+       61
+      ],
+      [
+       31
+      ],
+      [
+       20
+      ],
+      [
+       30
+      ],
+      [
+       35
+      ],
+      [
+       34
+      ],
+      [
+       28
+      ],
+      [
+       36
+      ],
+      [
+       41
+      ],
+      [
+       35
+      ],
+      [
+       43
+      ],
+      [
+       41
+      ],
+      [
+       54
+      ],
+      [
+       44
+      ],
+      [
+       40
+      ],
+      [
+       34
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 29,
+     "words": 41,
+     "wer": 0.7073170731707317,
+     "clipped": 0,
+     "caps": 1,
+     "residual_calls": 8,
+     "frame_counts": [
+      [
+       29
+      ],
+      [
+       100
+      ],
+      [
+       143
+      ],
+      [
+       35
+      ],
+      [
+       33
+      ],
+      [
+       32
+      ],
+      [
+       26
+      ],
+      [
+       25
+      ]
+     ]
+    },
+    "delegates": 0,
+    "bridge": [
+     0,
+     null,
+     null
+    ],
+    "s2": [
+     0,
+     null,
+     null
+    ],
+    "correct": 0,
+    "leaks": 0,
+    "barge": [
+     8,
+     4336.75,
+     6863.642
+    ],
+    "tap": 5,
+    "tap_no_retire": 8,
+    "tap_probes": 8,
+    "errors": [
+     "tap0",
+     "tap4",
+     "tap5"
+    ],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     9663.14,
+     28138.177499999994
+    ],
+    "hard_too_early": 0,
+    "explicit": {
+     "ttfa": [
+      8,
+      41013.125,
+      44225.5525
+     ],
+     "complete": [
+      8,
+      52333.435,
+      55546.140999999996
+     ],
+     "accuracy": 7,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 16,
+      "words": 165,
+      "wer": 0.09696969696969697,
+      "clipped": 0,
+      "caps": 5,
+      "residual_calls": 8,
+      "frame_counts": [
+       [
+        46
+       ],
+       [
+        143
+       ],
+       [
+        118
+       ],
+       [
+        143
+       ],
+       [
+        143
+       ],
+       [
+        143
+       ],
+       [
+        42
+       ],
+       [
+        143
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 16,
+    "voice_probed": 8,
+    "tap_clip_count": 6
+   }
+  },
+  "wave16_diagnostics": {
+   "arms": {
+    "1": {
+     "qa": {
+      "inserted_space": [],
+      "edits": 15,
+      "words": 66,
+      "wer": 0.22727272727272727
+     },
+     "hard": {
+      "inserted_space": [],
+      "edits": 7,
+      "words": 70,
+      "wer": 0.1
+     },
+     "hard_text": [
+      8,
+      -7577.535,
+      -2796.122500000004
+     ],
+     "hard_complete": [
+      8,
+      -4813.91,
+      4307.630499999993
+     ],
+     "s2_result": [
+      8,
+      14912.685000000001,
+      16468.938000000002
+     ],
+     "s2_max_thinking": 70,
+     "explicit_exact_143": 0,
+     "tap_timeout": 0
+    },
+    "2": {
+     "qa": {
+      "inserted_space": [],
+      "edits": 12,
+      "words": 96,
+      "wer": 0.125
+     },
+     "hard": {
+      "inserted_space": [],
+      "edits": 10,
+      "words": 49,
+      "wer": 0.20408163265306123
+     },
+     "hard_text": [
+      8,
+      869.44,
+      1717.6224999999995
+     ],
+     "hard_complete": [
+      8,
+      10219.43,
+      12333.437
+     ],
+     "s2_result": [
+      8,
+      13802.665,
+      15687.9015
+     ],
+     "s2_max_thinking": 70,
+     "explicit_exact_143": 5,
+     "tap_timeout": 4
+    },
+    "3": {
+     "qa": {
+      "inserted_space": [
+       "qa9",
+       "qa16",
+       "qa5",
+       "qa18",
+       "qa15",
+       "qa26",
+       "qa21",
+       "qa34",
+       "qa30",
+       "qa24",
+       "qa42",
+       "qa46",
+       "qa49",
+       "qa51",
+       "qa59",
+       "qa55"
+      ],
+      "edits": 7,
+      "words": 102,
+      "wer": 0.06862745098039216
+     },
+     "hard": {
+      "inserted_space": [
+       "hard0",
+       "hard1",
+       "hard2",
+       "hard3",
+       "hard4",
+       "hard5",
+       "hard6",
+       "hard7"
+      ],
+      "edits": 13,
+      "words": 49,
+      "wer": 0.2653061224489796
+     },
+     "hard_text": [
+      8,
+      2121.805,
+      2950.8765
+     ],
+     "hard_complete": [
+      8,
+      12143.82,
+      38255.41499999999
+     ],
+     "s2_result": [
+      8,
+      14077.85,
+      15189.0545
+     ],
+     "s2_max_thinking": 70,
+     "explicit_exact_143": 5,
+     "tap_timeout": 3
+    }
+   },
+   "notes": "Keep the original raw WER. Secondary retrospective reference sensitivity inserts one space at a fused initial word boundary of the in-process engine, leaving hypotheses unchanged. Text numeric accuracy of explicit requests does not guarantee audible completion. No native delegates. A durations exceeding 143 equivalents are not codec cap hits. Hard times can be negative due to early commitment."
+  },
+  "wave17": {
+   "1": {
+    "job": "9521208",
+    "qa": {
+     "first_text_delta_ms": [
+      14,
+      651.2950000000001,
+      942.5235
+     ],
+     "ttfa_first_pcm_ms": [
+      14,
+      682.485,
+      973.2845
+     ],
+     "full_utterance_audio_complete_ms": [
+      14,
+      2983.895,
+      5032.176499999999
+     ]
+    },
+    "qa_output": {
+     "n": 14,
+     "edits": 6,
+     "words": 49,
+     "wer": 0.12244897959183673,
+     "clipped": 0,
+     "at_least_143": 0,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       73
+      ],
+      [
+       19
+      ],
+      [
+       31
+      ],
+      [
+       41
+      ],
+      [
+       11
+      ],
+      [
+       28
+      ],
+      [
+       19
+      ],
+      [
+       30
+      ],
+      [
+       22
+      ],
+      [
+       37
+      ],
+      [
+       34
+      ],
+      [
+       39
+      ],
+      [
+       25
+      ],
+      [
+       16
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 16,
+     "words": 260,
+     "wer": 0.06153846153846154,
+     "clipped": 0,
+     "at_least_143": 7,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       23,
+       180
+      ],
+      [
+       22,
+       179
+      ],
+      [
+       27,
+       105
+      ],
+      [
+       23,
+       171
+      ],
+      [
+       23,
+       161
+      ],
+      [
+       30,
+       159
+      ],
+      [
+       25,
+       163
+      ],
+      [
+       24,
+       169
+      ]
+     ]
+    },
+    "delegates": 8,
+    "two_beat": 8,
+    "correct_audible": 5,
+    "hard_text": [
+     8,
+     -547.78,
+     -223.77900000000002
+    ],
+    "hard_complete": [
+     8,
+     34354.45,
+     51904.28749999999
+    ],
+    "bridge": [
+     8,
+     -515.92,
+     -191.47450000000003
+    ],
+    "s2": [
+     8,
+     34354.45,
+     51904.28749999999
+    ],
+    "correct": 5,
+    "leaks": 0,
+    "barge": [
+     7,
+     677.98,
+     679.081
+    ],
+    "tap": 7,
+    "tap_no_retire": 7,
+    "tap_probes": 7,
+    "errors": [],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     -515.92,
+     -191.47450000000003
+    ],
+    "hard_too_early": 8,
+    "explicit": {
+     "ttfa": [
+      0,
+      null,
+      null
+     ],
+     "complete": [
+      0,
+      null,
+      null
+     ],
+     "accuracy": 0,
+     "leaks": 0,
+     "acoustic": {
+      "n": 0,
+      "edits": 0,
+      "words": 0,
+      "wer": null,
+      "clipped": 0,
+      "at_least_143": 0,
+      "exact_143": 0,
+      "caps": 0,
+      "residual_calls": 0,
+      "frame_counts": []
+     }
+    },
+    "qa_server_pcm": 14,
+    "voice_probed": 7,
+    "tap_clip_count": 6,
+    "omissions": [
+     "qa16",
+     "qa24"
+    ],
+    "missing_playback": [
+     "barge1",
+     "tap1"
+    ],
+    "leaked_tags": 0
+   },
+   "2": {
+    "job": "9522882",
+    "qa": {
+     "first_text_delta_ms": [
+      14,
+      211.96499999999997,
+      347.65049999999997
+     ],
+     "ttfa_first_pcm_ms": [
+      14,
+      241.385,
+      377.3839999999999
+     ],
+     "full_utterance_audio_complete_ms": [
+      14,
+      3090.285,
+      4284.53
+     ]
+    },
+    "qa_output": {
+     "n": 14,
+     "edits": 7,
+     "words": 90,
+     "wer": 0.07777777777777778,
+     "clipped": 0,
+     "at_least_143": 0,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       57
+      ],
+      [
+       18
+      ],
+      [
+       30
+      ],
+      [
+       34
+      ],
+      [
+       37
+      ],
+      [
+       27
+      ],
+      [
+       31
+      ],
+      [
+       40
+      ],
+      [
+       38
+      ],
+      [
+       38
+      ],
+      [
+       46
+      ],
+      [
+       49
+      ],
+      [
+       35
+      ],
+      [
+       26
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 19,
+     "words": 239,
+     "wer": 0.0794979079497908,
+     "clipped": 0,
+     "at_least_143": 5,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       23,
+       164
+      ],
+      [
+       12
+      ],
+      [
+       21,
+       120
+      ],
+      [
+       18,
+       168
+      ],
+      [
+       22
+      ],
+      [
+       22,
+       162
+      ],
+      [
+       23,
+       151
+      ],
+      [
+       23,
+       154
+      ]
+     ]
+    },
+    "delegates": 6,
+    "two_beat": 6,
+    "correct_audible": 1,
+    "hard_text": [
+     8,
+     -4193.9,
+     -975.826
+    ],
+    "hard_complete": [
+     8,
+     26454.16,
+     44177.647999999994
+    ],
+    "bridge": [
+     6,
+     -4166.030000000001,
+     -945.425
+    ],
+    "s2": [
+     6,
+     29431.379999999997,
+     45558.68
+    ],
+    "correct": 1,
+    "leaks": 0,
+    "barge": [
+     6,
+     2530.705,
+     4687.29
+    ],
+    "tap": 6,
+    "tap_no_retire": 6,
+    "tap_probes": 7,
+    "errors": [],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     -4166.030000000001,
+     -946.3465
+    ],
+    "hard_too_early": 8,
+    "explicit": {
+     "ttfa": [
+      8,
+      13578.1,
+      17141.3225
+     ],
+     "complete": [
+      8,
+      26222.955,
+      29068.3405
+     ],
+     "accuracy": 5,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 3,
+      "words": 183,
+      "wer": 0.01639344262295082,
+      "clipped": 0,
+      "at_least_143": 6,
+      "exact_143": 0,
+      "caps": 0,
+      "residual_calls": 0,
+      "frame_counts": [
+       [
+        166
+       ],
+       [
+        160
+       ],
+       [
+        147
+       ],
+       [
+        156
+       ],
+       [
+        169
+       ],
+       [
+        149
+       ],
+       [
+        42
+       ],
+       [
+        131
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 14,
+    "voice_probed": 7,
+    "tap_clip_count": 6,
+    "omissions": [
+     "qa16",
+     "qa24"
+    ],
+    "missing_playback": [
+     "barge1",
+     "tap1"
+    ],
+    "leaked_tags": 0
+   },
+   "3": {
+    "job": "9520755",
+    "qa": {
+     "first_text_delta_ms": [
+      14,
+      1791.52,
+      4048.4424999999997
+     ],
+     "ttfa_first_pcm_ms": [
+      14,
+      11358.725,
+      17578.5865
+     ],
+     "full_utterance_audio_complete_ms": [
+      14,
+      14452.9,
+      23047.575999999997
+     ]
+    },
+    "qa_output": {
+     "n": 14,
+     "edits": 10,
+     "words": 83,
+     "wer": 0.12048192771084337,
+     "clipped": 0,
+     "at_least_143": 0,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 14,
+     "frame_counts": [
+      [
+       64
+      ],
+      [
+       19
+      ],
+      [
+       30
+      ],
+      [
+       37
+      ],
+      [
+       73
+      ],
+      [
+       29
+      ],
+      [
+       39
+      ],
+      [
+       35
+      ],
+      [
+       49
+      ],
+      [
+       42
+      ],
+      [
+       55
+      ],
+      [
+       48
+      ],
+      [
+       36
+      ],
+      [
+       29
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 8,
+     "edits": 4,
+     "words": 211,
+     "wer": 0.018957345971563982,
+     "clipped": 0,
+     "at_least_143": 3,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 15,
+     "frame_counts": [
+      [
+       24,
+       148
+      ],
+      [
+       22,
+       119
+      ],
+      [
+       22,
+       132
+      ],
+      [
+       22,
+       142
+      ],
+      [
+       22
+      ],
+      [
+       23,
+       97
+      ],
+      [
+       23,
+       166
+      ],
+      [
+       22,
+       167
+      ]
+     ]
+    },
+    "delegates": 7,
+    "two_beat": 7,
+    "correct_audible": 4,
+    "hard_text": [
+     8,
+     8049.27,
+     14022.492999999999
+    ],
+    "hard_complete": [
+     8,
+     73583.495,
+     92317.78649999999
+    ],
+    "bridge": [
+     7,
+     13569.21,
+     19801.380999999998
+    ],
+    "s2": [
+     7,
+     73707.95,
+     93349.83699999998
+    ],
+    "correct": 4,
+    "leaks": 0,
+    "barge": [
+     6,
+     4862.22,
+     7138.9349999999995
+    ],
+    "tap": 6,
+    "tap_no_retire": 6,
+    "tap_probes": 7,
+    "errors": [],
+    "early_qa": 0,
+    "hard_first": [
+     8,
+     13522.23,
+     19579.374499999998
+    ],
+    "hard_too_early": 0,
+    "explicit": {
+     "ttfa": [
+      8,
+      43231.53,
+      46082.0525
+     ],
+     "complete": [
+      8,
+      55392.9,
+      58783.381499999996
+     ],
+     "accuracy": 7,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 2,
+      "words": 153,
+      "wer": 0.013071895424836602,
+      "clipped": 0,
+      "at_least_143": 6,
+      "exact_143": 0,
+      "caps": 0,
+      "residual_calls": 8,
+      "frame_counts": [
+       [
+        39
+       ],
+       [
+        146
+       ],
+       [
+        149
+       ],
+       [
+        148
+       ],
+       [
+        162
+       ],
+       [
+        161
+       ],
+       [
+        33
+       ],
+       [
+        157
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 14,
+    "voice_probed": 7,
+    "tap_clip_count": 6,
+    "omissions": [
+     "qa16",
+     "qa24"
+    ],
+    "missing_playback": [
+     "barge1",
+     "tap1"
+    ],
+    "leaked_tags": 0
+   },
+   "eager": {
+    "job": "9520754",
+    "qa": {
+     "first_text_delta_ms": [
+      14,
+      1006.97,
+      1898.1434999999992
+     ],
+     "ttfa_first_pcm_ms": [
+      14,
+      1035.815,
+      1928.4514999999992
+     ],
+     "full_utterance_audio_complete_ms": [
+      14,
+      3784.015,
+      5763.383499999998
+     ]
+    },
+    "qa_output": {
+     "n": 14,
+     "edits": 8,
+     "words": 83,
+     "wer": 0.0963855421686747,
+     "clipped": 0,
+     "at_least_143": 0,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       57
+      ],
+      [
+       18
+      ],
+      [
+       30
+      ],
+      [
+       34
+      ],
+      [
+       15
+      ],
+      [
+       27
+      ],
+      [
+       39
+      ],
+      [
+       36
+      ],
+      [
+       40
+      ],
+      [
+       38
+      ],
+      [
+       40
+      ],
+      [
+       47
+      ],
+      [
+       34
+      ],
+      [
+       30
+      ]
+     ]
+    },
+    "hard_output": {
+     "n": 7,
+     "edits": 6,
+     "words": 156,
+     "wer": 0.038461538461538464,
+     "clipped": 0,
+     "at_least_143": 2,
+     "exact_143": 0,
+     "caps": 0,
+     "residual_calls": 0,
+     "frame_counts": [
+      [
+       20,
+       195
+      ],
+      [
+       21,
+       135
+      ],
+      [
+       22,
+       131
+      ],
+      [
+       23
+      ],
+      [
+       24,
+       102
+      ],
+      [
+       13
+      ],
+      [
+       20,
+       156
+      ]
+     ]
+    },
+    "delegates": 5,
+    "two_beat": 5,
+    "correct_audible": 2,
+    "hard_text": [
+     7,
+     2314.82,
+     2646.335
+    ],
+    "hard_complete": [
+     7,
+     26863.67,
+     44109.484
+    ],
+    "bridge": [
+     5,
+     2554.76,
+     2680.242
+    ],
+    "s2": [
+     5,
+     27685.66,
+     44948.986
+    ],
+    "correct": 2,
+    "leaks": 0,
+    "barge": [
+     6,
+     3300.9350000000004,
+     5318.0875
+    ],
+    "tap": 7,
+    "tap_no_retire": 7,
+    "tap_probes": 7,
+    "errors": [],
+    "early_qa": 0,
+    "hard_first": [
+     7,
+     2344.45,
+     2677.4230000000002
+    ],
+    "hard_too_early": 1,
+    "explicit": {
+     "ttfa": [
+      8,
+      11601.765,
+      14191.6315
+     ],
+     "complete": [
+      8,
+      23052.76,
+      27078.474499999997
+     ],
+     "accuracy": 7,
+     "leaks": 0,
+     "acoustic": {
+      "n": 8,
+      "edits": 2,
+      "words": 153,
+      "wer": 0.013071895424836602,
+      "clipped": 0,
+      "at_least_143": 5,
+      "exact_143": 1,
+      "caps": 0,
+      "residual_calls": 0,
+      "frame_counts": [
+       [
+        40
+       ],
+       [
+        135
+       ],
+       [
+        143
+       ],
+       [
+        158
+       ],
+       [
+        168
+       ],
+       [
+        152
+       ],
+       [
+        34
+       ],
+       [
+        157
+       ]
+      ]
+     }
+    },
+    "qa_server_pcm": 14,
+    "voice_probed": 7,
+    "tap_clip_count": 6,
+    "omissions": [
+     "qa16",
+     "qa24",
+     "hard3"
+    ],
+    "missing_playback": [
+     "barge1",
+     "tap1"
+    ],
+    "leaked_tags": 0
+   }
+  },
+  "audit": {
+   "backend": "acoustic_formant_fallback",
+   "probes": {
+    "tap": [
+     {
+      "sha256": "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a",
+      "accepted": false
+     },
+     {
+      "sha256": "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30",
+      "accepted": true
+     },
+     {
+      "sha256": "6a884f7dce5a0f5b1b4d028ed5a99924d23c87242ad0d24ec3862bd6d63ae340",
+      "accepted": false
+     },
+     {
+      "sha256": "a0e59e98c98d65ae97632b9e6ce9ab94229e2e37687cfa62d322ebce2f592d62",
+      "accepted": true
+     },
+     {
+      "sha256": "5ca7a7297a9d06da4852e0ac66d4729eafb1484c2ee22cd2c3d3d2f81ff1433f",
+      "accepted": false
+     },
+     {
+      "sha256": "d379ff8507a4461b04e4f441f6d61209fe5ea952037e1c099ae256e9453cbad4",
+      "accepted": false
+     },
+     {
+      "sha256": "958bf9781e327d8a7e263dafe18636bcbe062a57d5fb417754935ba6d9a94e3a",
+      "accepted": false
+     },
+     {
+      "sha256": "dbac78a1ba9a0cee3a8749d3fa33cf575e84e2e1fb40340004cb49a2f67bfd30",
+      "accepted": true
+     }
+    ],
+    "barge": [
+     {
+      "sha256": "8d4af2899939ef44ac21dde507a1d08e39ad1ce1dcbeef1a7ebbddc734f2bc3d",
+      "accepted": true
+     },
+     {
+      "sha256": "7b936040533faf75943fca10b0d937d8bbd2c15898485e36c6e6c4bcce7e40c2",
+      "accepted": true
+     },
+     {
+      "sha256": "bb64bc7af86bc3de69f83050f2e088fbff3c5c61b3871bd5a2033fb2e5b7d3ab",
+      "accepted": true
+     },
+     {
+      "sha256": "4cfc69046910882a1ee92cca363d818d10b240d4c92fdd7fcfe301cd23c061fe",
+      "accepted": true
+     },
+     {
+      "sha256": "6d14338bc573e990d0eaf3f4c61eabfc6c8db38c097ede3b5a93b137afce7268",
+      "accepted": true
+     },
+     {
+      "sha256": "f3ee77ae7d9a921397d27bd69ee1ccaea4cc6d0f05fb334d1fc0d5028df965fc",
+      "accepted": true
+     },
+     {
+      "sha256": "4d7d488b5088e606d13593792b12bf3084accdcaa2bc99d16a8ec80b4bd04121",
+      "accepted": false
+     },
+     {
+      "sha256": "266d1116c45caaf0fed72be1efa105e7608d9b559d0ea701a838192ff1027353",
+      "accepted": true
+     }
+    ]
+   },
+   "arms": {
+    "1": {
+     "job": 9521208,
+     "primary": {
+      "tap": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 0,
+       "survival": 7,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": [
+        "tap1"
+       ]
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 7,
+       "survival": 0,
+       "rejected_completed": [],
+       "missing": [
+        "barge1"
+       ]
+      }
+     },
+     "supplement_job": "9522942",
+     "with_supplement": {
+      "tap": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 0,
+       "survival": 8,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": []
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 8,
+       "survival": 0,
+       "rejected_completed": [],
+       "missing": []
+      }
+     },
+     "opening_words": {
+      "qa9": [
+       "Four",
+       "hours"
+      ],
+      "qa16": [],
+      "qa5": [
+       "That",
+       "is"
+      ],
+      "qa18": [
+       "That",
+       "is"
+      ],
+      "qa15": [
+       "Twenty",
+       "one"
+      ],
+      "qa26": [
+       "Venus."
+      ],
+      "qa21": [
+       "A",
+       "pentagon"
+      ],
+      "qa34": [
+       "The",
+       "Swiss"
+      ],
+      "qa30": [
+       "Two",
+       "full"
+      ],
+      "qa24": [],
+      "qa42": [
+       "Bn",
+       "one"
+      ],
+      "qa46": [
+       "S",
+       "oh"
+      ],
+      "qa49": [
+       "JD",
+       "eight"
+      ],
+      "qa51": [
+       "Wh",
+       "seven"
+      ],
+      "qa59": [
+       "Twenty",
+       "one"
+      ],
+      "qa55": [
+       "Ten",
+       "fifteen."
+      ],
+      "hard0": [
+       "I'll",
+       "get"
+      ],
+      "hard1": [
+       "I'll",
+       "get"
+      ],
+      "hard2": [
+       "I'll",
+       "get"
+      ],
+      "hard3": [
+       "I'll",
+       "get"
+      ],
+      "hard4": [
+       "I'll",
+       "get"
+      ],
+      "hard5": [
+       "I'll",
+       "get"
+      ],
+      "hard6": [
+       "I'll",
+       "get"
+      ],
+      "hard7": [
+       "I'll",
+       "get"
+      ]
+     },
+     "spoken": 22,
+     "early_hard": [
+      "hard0",
+      "hard1",
+      "hard2",
+      "hard3",
+      "hard4",
+      "hard5",
+      "hard6",
+      "hard7"
+     ],
+     "native_routes": [
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ],
+      [
+       "foreground_model"
+      ]
+     ],
+     "opening_word_fusion_count": 0,
+     "opening_method": "Inspected first two words submitted for synthesis on each spoken QA and hard turn. Omissions excluded from observable denominator."
+    },
+    "2": {
+     "job": 9522882,
+     "primary": {
+      "tap": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 0,
+       "survival": 6,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": [
+        "tap1"
+       ]
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 6,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": [
+        "barge1"
+       ]
+      }
+     },
+     "supplement_job": "9523026",
+     "with_supplement": {
+      "tap": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 0,
+       "survival": 7,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": []
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 7,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": []
+      }
+     },
+     "opening_words": {
+      "qa9": [
+       "There",
+       "are"
+      ],
+      "qa16": [],
+      "qa5": [
+       "That’s",
+       "47."
+      ],
+      "qa18": [
+       "That",
+       "comes"
+      ],
+      "qa15": [
+       "21",
+       "times"
+      ],
+      "qa26": [
+       "Mercury",
+       "is"
+      ],
+      "qa21": [
+       "A",
+       "pentagon"
+      ],
+      "qa34": [
+       "The",
+       "currency"
+      ],
+      "qa30": [
+       "There",
+       "are"
+      ],
+      "qa24": [],
+      "qa42": [
+       "Your",
+       "postcode"
+      ],
+      "qa46": [
+       "Your",
+       "postcode"
+      ],
+      "qa49": [
+       "Your",
+       "booking"
+      ],
+      "qa51": [
+       "Your",
+       "booking"
+      ],
+      "qa59": [
+       "The",
+       "train"
+      ],
+      "qa55": [
+       "The",
+       "train"
+      ],
+      "hard0": [
+       "Let",
+       "me"
+      ],
+      "hard1": [
+       "Mm."
+      ],
+      "hard2": [
+       "Let",
+       "me"
+      ],
+      "hard3": [
+       "I'll",
+       "work"
+      ],
+      "hard4": [
+       "I’ll",
+       "work"
+      ],
+      "hard5": [
+       "I'll",
+       "work"
+      ],
+      "hard6": [
+       "I'll",
+       "work"
+      ],
+      "hard7": [
+       "I'll",
+       "work"
+      ]
+     },
+     "spoken": 22,
+     "early_hard": [
+      "hard0",
+      "hard1",
+      "hard2",
+      "hard3",
+      "hard4",
+      "hard5",
+      "hard6",
+      "hard7"
+     ],
+     "native_routes": [
+      [
+       "track_b_delegate"
+      ],
+      [],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ]
+     ],
+     "opening_word_fusion_count": 0,
+     "opening_method": "Inspected first two words submitted for synthesis on each spoken QA and hard turn. Omissions excluded from observable denominator."
+    },
+    "3": {
+     "job": 9520755,
+     "primary": {
+      "tap": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 1,
+       "survival": 6,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": [
+        "tap1"
+       ]
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 6,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": [
+        "barge1"
+       ]
+      }
+     },
+     "supplement_job": "9522944",
+     "with_supplement": {
+      "tap": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 1,
+       "survival": 7,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": []
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 7,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": []
+      }
+     },
+     "opening_words": {
+      "qa9": [
+       "There",
+       "are"
+      ],
+      "qa16": [],
+      "qa5": [
+       "That’s",
+       "47."
+      ],
+      "qa18": [
+       "That",
+       "comes"
+      ],
+      "qa15": [
+       "21",
+       "times"
+      ],
+      "qa26": [
+       "Mercury."
+      ],
+      "qa21": [
+       "A",
+       "pentagon"
+      ],
+      "qa34": [
+       "The",
+       "currency"
+      ],
+      "qa30": [
+       "There",
+       "are"
+      ],
+      "qa24": [],
+      "qa42": [
+       "Your",
+       "postcode"
+      ],
+      "qa46": [
+       "Your",
+       "postcode"
+      ],
+      "qa49": [
+       "Your",
+       "booking"
+      ],
+      "qa51": [
+       "Your",
+       "booking"
+      ],
+      "qa59": [
+       "The",
+       "train"
+      ],
+      "qa55": [
+       "The",
+       "train"
+      ],
+      "hard0": [
+       "Let",
+       "me"
+      ],
+      "hard1": [
+       "I'll",
+       "work"
+      ],
+      "hard2": [
+       "I'll",
+       "work"
+      ],
+      "hard3": [
+       "I'll",
+       "work"
+      ],
+      "hard4": [
+       "I’ll",
+       "work"
+      ],
+      "hard5": [
+       "Let",
+       "me"
+      ],
+      "hard6": [
+       "I'll",
+       "work"
+      ],
+      "hard7": [
+       "Let",
+       "me"
+      ]
+     },
+     "spoken": 22,
+     "early_hard": [],
+     "native_routes": [
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ]
+     ],
+     "opening_word_fusion_count": 0,
+     "opening_method": "Inspected first two words submitted for synthesis on each spoken QA and hard turn. Omissions excluded from observable denominator."
+    },
+    "eager": {
+     "job": 9520754,
+     "primary": {
+      "tap": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 0,
+       "survival": 7,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": [
+        "tap1"
+       ]
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 7,
+       "retired": 6,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": [
+        "barge1"
+       ]
+      }
+     },
+     "supplement_job": "9522943",
+     "with_supplement": {
+      "tap": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 0,
+       "survival": 8,
+       "rejected_completed": [
+        "tap0",
+        "tap2",
+        "tap4",
+        "tap5",
+        "tap6"
+       ],
+       "missing": []
+      },
+      "barge": {
+       "scheduled": 8,
+       "active": 8,
+       "retired": 7,
+       "survival": 1,
+       "rejected_completed": [
+        "barge6"
+       ],
+       "missing": []
+      }
+     },
+     "opening_words": {
+      "qa9": [
+       "There",
+       "are"
+      ],
+      "qa16": [],
+      "qa5": [
+       "That’s",
+       "47."
+      ],
+      "qa18": [
+       "That",
+       "comes"
+      ],
+      "qa15": [
+       "21",
+       "times"
+      ],
+      "qa26": [
+       "Mercury."
+      ],
+      "qa21": [
+       "A",
+       "pentagon"
+      ],
+      "qa34": [
+       "The",
+       "currency"
+      ],
+      "qa30": [
+       "There",
+       "are"
+      ],
+      "qa24": [],
+      "qa42": [
+       "Your",
+       "postcode"
+      ],
+      "qa46": [
+       "Your",
+       "postcode"
+      ],
+      "qa49": [
+       "Your",
+       "booking"
+      ],
+      "qa51": [
+       "Your",
+       "booking"
+      ],
+      "qa59": [
+       "The",
+       "train"
+      ],
+      "qa55": [
+       "The",
+       "train"
+      ],
+      "hard0": [
+       "I'll",
+       "work"
+      ],
+      "hard1": [
+       "I'll",
+       "work"
+      ],
+      "hard2": [
+       "I'll",
+       "work"
+      ],
+      "hard3": [],
+      "hard4": [
+       "I’ll",
+       "work"
+      ],
+      "hard5": [
+       "Let",
+       "me"
+      ],
+      "hard6": [
+       "Mm."
+      ],
+      "hard7": [
+       "Let",
+       "me"
+      ]
+     },
+     "spoken": 21,
+     "early_hard": [
+      "hard6"
+     ],
+     "native_routes": [
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [
+       "track_b_delegate"
+      ],
+      [],
+      [],
+      [
+       "track_b_delegate"
+      ],
+      [],
+      [
+       "track_b_delegate"
+      ]
+     ],
+     "opening_word_fusion_count": 0,
+     "opening_method": "Inspected first two words submitted for synthesis on each spoken QA and hard turn. Omissions excluded from observable denominator."
+    }
+   },
+   "seed": 20261220,
+   "supplement": "The original qa16 trigger produced no first PCM in any arm. The additional two diagnostics use the first panel utterance qa9 as a playback trigger for the exact same barge1 and tap1 probe files. They do not change primary results.",
+   "method": "Primary captures use the same Wave 16 inputs. Diagnostic VAD decisions reapply the gateway gate to 24 kHz PCM in padded 80 ms frames. No tap acceptance threshold or model was adjusted after scoring."
+  }
+ },
+ "blind": {
+  "seed": 20261220,
+  "sealed_key_sha256": "6cc1a9cc79b2644f854c9de23e7bcc16d721ca3b2292605df5810622302a5864",
+  "method": "Direct native audio input. Single AI listener, forced preference by intelligibility, pacing, pronunciation and boundaries. Speech content and prior work on the experiments may reveal the system. No human ratings. Gateway PCM concatenated in capture order, excluding server wait time.",
+  "pairs": [
+   {
+    "pair": 1,
+    "preference": "A",
+    "note": "Both numbers are clear. A has a cleaner onset. B opens with a conspicuous breath."
+   },
+   {
+    "pair": 2,
+    "preference": "A",
+    "note": "A gives Swiss franc more space. B runs through the final consonants quickly."
+   },
+   {
+    "pair": 3,
+    "preference": "B",
+    "note": "B groups the amounts with natural pauses and finishes cleanly on pence. A cuts off after “give you the”."
+   },
+   {
+    "pair": 4,
+    "preference": "A",
+    "note": "The second number lands evenly in A. B rushes the opening and has a sharper cut after minutes."
+   },
+   {
+    "pair": 5,
+    "preference": "A",
+    "note": "A has a cleaner cadence from each to the subtotal. B sounds like “each pounds” followed by a jolt. Both give a clear close."
+   },
+   {
+    "pair": 6,
+    "preference": "B",
+    "note": "B separates the two ones and the two Es audibly. A stops after a much shorter sequence."
+   },
+   {
+    "pair": 7,
+    "preference": "B",
+    "note": "B hurries the middle but resolves clearly on per person. A pauses for a noisy breath and ends on “per”."
+   },
+   {
+    "pair": 8,
+    "preference": "B",
+    "note": "B has less breath at onset and a clearer stress on the number. The amounts differ."
+   },
+   {
+    "pair": 9,
+    "preference": "B",
+    "note": "B is more conversational and flows into two full days. A stretches the first half and sounds breathier."
+   },
+   {
+    "pair": 10,
+    "preference": "A",
+    "note": "A articulates ten fifteen at a steady pace. B starts with an audible intake and has less room at the end."
+   },
+   {
+    "pair": 11,
+    "preference": "B",
+    "note": "A has several seconds of dead air after a single word. B has sentence intonation and a clean ending. Preference concerns sound only."
+   },
+   {
+    "pair": 12,
+    "preference": "B",
+    "note": "B makes W H distinct and spaces each digit. A starts with an ambiguous fused syllable."
+   },
+   {
+    "pair": 13,
+    "preference": "A",
+    "note": "Both spell J D intelligibly. A leaves a clearer gap before the digits. B starts breathily and moves quickly."
+   },
+   {
+    "pair": 14,
+    "preference": "A",
+    "note": "A carries the stress naturally from subtotal to per person. B gives an odd pause before the last sentence."
+   },
+   {
+    "pair": 15,
+    "preference": "B",
+    "note": "B has a smoother lead into the time and a softer ending. The time itself is distinct in both."
+   },
+   {
+    "pair": 16,
+    "preference": "A",
+    "note": "A reads the postcode digit by digit with a clear D U. B groups one four as fourteen, which is less easy to copy."
+   }
+  ],
+  "sealed_notes_sha256": "64a6cbbe88233fcb7eff3d4788f116b57e4f7d05b590513c51f38ac939e1ee04",
+  "key_verified": true,
+  "verified_files": 32,
+  "preferences_by_arm": {
+   "1v2": [
+    3,
+    5
+   ],
+   "2v3": [
+    2,
+    6
+   ]
+  },
+  "case_fields": [
+   "comparison",
+   "preferred_arm",
+   "input",
+   "both_genuine_two_beat"
+  ],
+  "cases": {
+   "1": [
+    "2v3",
+    3,
+    "qa5",
+    false
+   ],
+   "2": [
+    "2v3",
+    3,
+    "qa34",
+    false
+   ],
+   "3": [
+    "1v2",
+    1,
+    "hard7",
+    true
+   ],
+   "4": [
+    "2v3",
+    3,
+    "qa9",
+    false
+   ],
+   "5": [
+    "1v2",
+    2,
+    "hard3",
+    true
+   ],
+   "6": [
+    "1v2",
+    2,
+    "qa42",
+    false
+   ],
+   "7": [
+    "1v2",
+    1,
+    "hard5",
+    true
+   ],
+   "8": [
+    "2v3",
+    2,
+    "qa18",
+    false
+   ],
+   "9": [
+    "2v3",
+    3,
+    "qa30",
+    false
+   ],
+   "10": [
+    "2v3",
+    3,
+    "qa55",
+    false
+   ],
+   "11": [
+    "2v3",
+    2,
+    "qa26",
+    false
+   ],
+   "12": [
+    "1v2",
+    2,
+    "qa51",
+    false
+   ],
+   "13": [
+    "2v3",
+    3,
+    "qa49",
+    false
+   ],
+   "14": [
+    "1v2",
+    1,
+    "hard2",
+    true
+   ],
+   "15": [
+    "1v2",
+    2,
+    "qa59",
+    false
+   ],
+   "16": [
+    "1v2",
+    2,
+    "qa46",
+    false
+   ]
+  },
+  "interpretation": "Arm 1 won 3/4 two-beat cases. Arm 2 won 4/4 UK cases and 2/8 versus the residual. The long silence on pair 11 and phrase cutoffs on 3 and 7 affected preference. This small descriptive comparison offers no human preference estimate."
+ },
+ "slurm": [
+  {
+   "id": "9520404",
+   "name": "duplex-w17-render0",
+   "state": "CANCELLED by 1483809154",
+   "exit": "0:0",
+   "elapsed": "00:00:00"
+  },
+  {
+   "id": "9520412",
+   "name": "duplex-w17-render1",
+   "state": "CANCELLED by 1483809154",
+   "exit": "0:0",
+   "elapsed": "00:00:00"
+  },
+  {
+   "id": "9520413",
+   "name": "duplex-w17-render2",
+   "state": "CANCELLED by 1483809154",
+   "exit": "0:0",
+   "elapsed": "00:00:00"
+  },
+  {
+   "id": "9520414",
+   "name": "duplex-w17-render3",
+   "state": "CANCELLED by 1483809154",
+   "exit": "0:0",
+   "elapsed": "00:00:00"
+  },
+  {
+   "id": "9520483_0",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:17"
+  },
+  {
+   "id": "9520483_1",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:31"
+  },
+  {
+   "id": "9520483_2",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:31"
+  },
+  {
+   "id": "9520483_3",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:31"
+  },
+  {
+   "id": "9520483_4",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:20"
+  },
+  {
+   "id": "9520483_5",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:35"
+  },
+  {
+   "id": "9520483_6",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:06:18"
+  },
+  {
+   "id": "9520483_7",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:19"
+  },
+  {
+   "id": "9520483_8",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:06"
+  },
+  {
+   "id": "9520483_9",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:13"
+  },
+  {
+   "id": "9520483_10",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:20"
+  },
+  {
+   "id": "9520483_11",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:06:41"
+  },
+  {
+   "id": "9520483_12",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:52"
+  },
+  {
+   "id": "9520483_13",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:03"
+  },
+  {
+   "id": "9520483_14",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:04"
+  },
+  {
+   "id": "9520483_15",
+   "name": "duplex-w17-tts",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:07:59"
+  },
+  {
+   "id": "9520577",
+   "name": "duplex-w17-train-a",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:21:18"
+  },
+  {
+   "id": "9520684",
+   "name": "duplex-w17-fuse-a",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:00:23"
+  },
+  {
+   "id": "9520746",
+   "name": "duplex-w17-train-b",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:44:53"
+  },
+  {
+   "id": "9520748",
+   "name": "duplex-w17-fuse-b",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:00:34"
+  },
+  {
+   "id": "9520749",
+   "name": "duplex-w17-gate0",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:05:40"
+  },
+  {
+   "id": "9520750",
+   "name": "duplex-w17-gate1",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:05:34"
+  },
+  {
+   "id": "9520751",
+   "name": "duplex-w17-gate2",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:06:32"
+  },
+  {
+   "id": "9520752",
+   "name": "duplex-w17-gate3",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:10:21"
+  },
+  {
+   "id": "9520753",
+   "name": "duplex-w17-ws1",
+   "state": "FAILED",
+   "exit": "1:0",
+   "elapsed": "00:03:30"
+  },
+  {
+   "id": "9520754",
+   "name": "duplex-w17-ws2",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:14:11"
+  },
+  {
+   "id": "9520755",
+   "name": "duplex-w17-ws3",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:33:21"
+  },
+  {
+   "id": "9521208",
+   "name": "duplex-w17-ws1",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:19:48"
+  },
+  {
+   "id": "9522560",
+   "name": "duplex-w17-held-a",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:06:08"
+  },
+  {
+   "id": "9522882",
+   "name": "duplex-w17-ws2-graph",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:15:10"
+  },
+  {
+   "id": "9522942",
+   "name": "duplex-w17-probe1",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:03:47"
+  },
+  {
+   "id": "9522943",
+   "name": "duplex-w17-probe2",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:04:14"
+  },
+  {
+   "id": "9522944",
+   "name": "duplex-w17-probe3",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:08:55"
+  },
+  {
+   "id": "9523026",
+   "name": "duplex-w17-probe2g",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:04:28"
+  },
+  {
+   "id": "9523027",
+   "name": "duplex-w17-score",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": "00:00:31"
+  }
+ ],
+ "exceptions": [
+  "The offline test command needed access to the existing uv cache. Candidate-version registry warnings did not prevent the offline run.",
+  "Four pending exclusive render requests were cancelled before execution and replaced with a 16-element shared-node array. Four renders failed admission after retries. One additional entity conflict was filtered.",
+  "Initial Track A builds flagged prompt and entity conflicts. Grouping and filtering preceded training. Track B builder was corrected for older audio_wav records before admission.",
+  "Job 9520753 failed before measurement because evals.recovery_worker was missing. Copied the SHA-identical Wave 16 module into the isolated runtime and reran as 9521208. Job 9522560 replayed three full trajectories after client timeouts.",
+  "Reference kernels were used when optional acceleration was absent. SoX was unavailable in the codec process. Real PCM was received and scored.",
+  "The relay SSH control socket was already absent at shutdown. Directory removal and absence were checked separately."
+ ],
+ "integrity": {
+  "locked_local_before_after": {
+   "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+   "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+   "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+   "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+   "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+   "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+   "duplex_v2/test_simba_duet.py": "d984950f43ea67f341c357d47344e3a2833787cbb7e1099046485d64572e9c72",
+   "evals/harness/test_storage_policy.py": "bbaa93c08825644d5e23bc88431314cef1ffef1618588769d0207fcb9e51cc6c",
+   "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a",
+   "docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json": "9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b"
+  },
+  "locked_remote_before_after": {
+   "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+   "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+   "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527"
+  },
+  "local_modules": {
+   "duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+   "duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+   "duplex_v2/live.py": "c6efa0e0aae82ed441c36f99b02743fc883bda2c8b5acda1cd6fc6e34b56b6fb",
+   "duplex_v2/speech.py": "f0752e8128175707f8d4b4973ed3c15222f45577939f4c54c6eb7e42bbe94b3e",
+   "duplex_v2/track_b_train.py": "c76b78139f913820a090e237d2f784811d357417fae80803676e32ad07e7dc21",
+   "duplex_v2/track_b_live.py": "a8288ca5b36bc786d1be128a0c39868c658c686ba641b5e5e42d4f40d3b27f42",
+   "duplex_v2/test_live_closed_loop.py": "36cbc934a9206e07bd87c473523d453416c70097128cea71b6525f44f518256a",
+   "duplex_v2/test_phase2_and_audio_native.py": "42996e30dece6899d18df33d8e187e98f1be040903e16a97cb26b996d8465635",
+   "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25"
+  },
+  "previous_handoff_sha256": "634ae1f94fe996d23805a7fac2baecef6f2235792d7ed291476ba3b788299c84",
+  "remote_code_and_provenance": {
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/trackA.json": "f2dab9c7e1e8b035967936dd0d9349dc70ede197ad6674916109548200a4f1db",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/trackA_complete.json": "cdf054c9e017605fd86d770d2b6da0b2d0bdd3e4745edaefed1682421befbf64",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16base.py": "30b88cc1ce595a1fdc92154d7a86db0815c421d8c815bd74355898d5e33399c4",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/archive.py": "c894e4578f39f1c62175b993a5a98d236db5d5af5601913e9518c1575eeaa9da",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/archive_final.py": "a6a2cb30a6453ba0718d99bed2b2c4c40bfbf8439037c3c7920104857987a7f6",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/audit17.py": "4217ddc1883e01ed581abb19516b21facb879c0aebd5b0860663d15f788adc19",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/base17.py": "98d35579c95bf5e3c3e0627a6701e370e13ec206194ac0fc3f67803390edee84",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/blind17.py": "ed1c9656fe5922f88602acf299345d1c1ad24a9b5b195b76d53ee20f3e14c7cb",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/buildA17.py": "f00e8939d7a9fe0116abcbb7d9c48632ea1755902fa56801028149b3cba72f62",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/buildA17b.py": "56425e0cb979be44c59f01cc04b64ad2efcd2fe25f3471c2b9f6f929b5e26c8b",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/buildA17c.py": "2ea66e1ae85c8a8d56520144413e80f9032fe8ec7e2433af3ac8102e37c7a785",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/buildB17.py": "6d539a9fd89e4905ce3264b2942b1e076dc073cbdd648d729e299ebbc7d393e2",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/buildB17b.py": "231fc133dffc7b53c910e6ce780bf7d561a0716a2ba0140fae94b73d3de31c5c",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/check0.slurm": "c3f467dbe3a81f76193f8f96ea789fdbd2805a94b6c6a8ca4dccdb319caaf9dc",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/check1.slurm": "2f88ffc41c60b31ff1896f8d916ec0653b40669e77fae8977f198872ed641357",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/check2.slurm": "2f5d76f55525d77cded65eb82918037d3c4520db1f4d8153ef282c779474895d",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/check3.slurm": "2f3e79f875e4435301469005b6a8fc88e51ce5dcbf9711eea006fb2b85bd2887",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/codec17.py": "ebc20c681306c4ea02d1f8659a424a95636eea099b0f5e4d39e7dfde9929a50f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/compare17.py": "5922f2bfe3efcac10bf87cc090dd80af007cd42ee363404b27a13bae1d1441fb",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/cprobe.py": "9e33cade9adaa500ffaed2c7b69673657b22a2d7e048d12cfdd710506a90745b",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/audio_native.py": "19d4ee57e62f2cfc7a471c7d1818a5043a5852a1de0ef140a49d6ab95aab1e67",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/foreground_contract.py": "4777565e310d9d21b32d7a49b35daeee5a88511f1d51aa83dc7a807edbe85e07",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/live.py": "c6efa0e0aae82ed441c36f99b02743fc883bda2c8b5acda1cd6fc6e34b56b6fb",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/speech.py": "f0752e8128175707f8d4b4973ed3c15222f45577939f4c54c6eb7e42bbe94b3e",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/test_live_closed_loop.py": "36cbc934a9206e07bd87c473523d453416c70097128cea71b6525f44f518256a",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/test_phase2_and_audio_native.py": "42996e30dece6899d18df33d8e187e98f1be040903e16a97cb26b996d8465635",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/track_b_live.py": "a8288ca5b36bc786d1be128a0c39868c658c686ba641b5e5e42d4f40d3b27f42",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/duplex_v2/track_b_train.py": "c76b78139f913820a090e237d2f784811d357417fae80803676e32ad07e7dc21",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/evals/recovery_worker.py": "446346046a65f59613fbe67f20f768f53d75cf44f85365685e5ef025de46697b",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/fuse17.py": "6ec0e70e3014ee14854a184ff98e5731003b8043f3d7bead258362ba25ecbf82",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/fuseA17.slurm": "9492c6434190dff9ffbe3eaf8d9a652f64f5d8b9661bb2907ba17920ef851777",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/fuseB17.slurm": "58dc084ec0091cb10f7b9bfff695793f889ef4eceee96762fee140dbbf016d19",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/graph.slurm": "aab37ac7fa522b93c4ab5fd26b76f59edc40e3b0f2fa2e08cc670df6af649b5e",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/guard17.py": "d7d3037ef3e9f88fe61ed436e58c8e49ddacc9ffa63be382ac428c780634e58b",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/held17.py": "4df85411218c7fd7532829941157b379bb8331d080df3aa4862e2c79f039322c",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/heldA17.py": "216ea4599c777b39e5b9c622451a6ec521ca1cf6c7860851addca95fe4a86623",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/heldA17.slurm": "17148a43bb435b54f1060281ea537483af7deb35e9ae2493846f0a760e74e7f4",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/inventory17.py": "c78f5ccd0323edfb7ed89927076d74a1c5c6bd099520f9585c91f849e6a32e01",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/metrics17.py": "f635395893acfadb972b88236c6f5925434789dfa35faeab3d14d82474a7d6d6",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/metrics17b.py": "d14fa9716d81ae63b1e1f800f0e390d5a74ab5694a9d3abdd7718ff1023a6b51",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/omni17.yaml": "b138c020e71fbbc4516eeeef96dbf12c70bd9f24f1b045a8dea410726a0e9f0f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/p17.py": "4fbc3c3279ead56ce181892460a2a78b08c952ffe39b9ecfe02cb6f375de6c34",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/parity17.py": "c66aff515c3bf1399cec02e01e0bc165e3dd1d35bc835e2b52ed5a5357589bda",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/parity_report.py": "0b6795104f3a7c83d9925f156bcec9a32af280710ee09cb96400581ab8d539be",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/pgraph.py": "628285e0c3250de39024f80c2092b2f5a7112b3ddb17f305d3ca021a424ba2dd",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/plan17.py": "9de158091465900193b22bb1cbc18ae9945e252812d6b3d7616bf61600fb2b06",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe1.py": "25f255bd43825ca7248e8350b63e04ace8d820708423ca933d97e39fbc9b6421",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe1.slurm": "3bdd615ca950f3c937dbb0607287adbaeae335e592e4a68dda3fe24b3e0267f2",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe2.py": "adacba41ffb438c8648f0bb611b0b64c19e80b26559dd67a6dd794f9b35aae61",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe2.slurm": "d5b2c3a655d1c63db5673bd389ff7d90b3ccea33671805eaf0c75fb50e05caea",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe2g.py": "1ec4b99a57745f07c8bcb3ab6f75b3d119652e2ad9a1119705585fecce29dfe2",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe2g.slurm": "ee06e1a9ce0a741eccafafb24c9d3d18e13fb358feb77984ea1a4b1e8a6d2ef6",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe3.py": "a77a09a9f9315856bc69adb00d4b3c8e506d57f57e3a4acee1fed2308472b0b3",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/probe3.slurm": "f74199c1077703079bcd8dbff903b8af78e6c0dade8eecf731d2a2ad4acf40fd",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/qprobe1.py": "bc3134fed1aaab1da1e64a7ad6efb3ea9b6fd9bc5bcaebf102e1f392b60f9e7f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/qprobe2.py": "bfcc46c7e2016d10f4639135901e12043420ee230fb65407f51531735748655c",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/qprobe2g.py": "986d0e9655f2dd57a4127f581b21bf227f66e55f3252c18d40f806306cc0c98a",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/qprobe3.py": "1e3b5ce1ebef96c30a007cec38d2b7ed5c34f5206f6b1512525c941d5536ea04",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/render0.slurm": "4f3eafd51aedf582e049069ec6709bd80fb19a6eef26ea223ad44471d13e3431",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/render1.slurm": "49920e0aed1b690b9aadf3defa1275820eddc6350c066b6989758118b4a29fce",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/render17.py": "c2485e8b7bf7fd24803f80155bce549d88941917c67607f7ff3f7ce2b74b5884",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/render2.slurm": "cc55ea60949fbedf7a690dfa7c2f144bdd1adc2a2a06f9a08aa3575ade64a27c",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/render3.slurm": "422da32e50532f7ee245562001f2dfd3a60ef47045c96a3b7d850d367db1f793",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/replay17.py": "4d58082b4ff657d674f333a49fd036ad57692ceb20f0ba21c4738a25f4d84863",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/s217_1.py": "9a363c5bd28a6601fbe5f92b4a15cc384d0c197a1a18f668c99d5762966efee7",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/s217_2.py": "6870404d77679091b3d8ac8ddff71de1ae92ac6eedf49461de141d1dd91e09d7",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/s217_3.py": "9597474866db01fd5834b20190d69a309efa209f29b2ba952a77861521d8b3e3",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/s2graph.py": "37b5593431cc5338f353d6b60991a72b7f3ed3171369c5969389c6c620868d0c",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/score17.py": "e2ad7dd2bf99e86b62c77de3e94e78e26f6e00c54f3606f86ed19fdad6432ea2",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/score17.slurm": "e20ab5c571319c9e32bc2156976e45093c11838083771ff22c701739e8e25c9a",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/score17b.py": "348e06110f6d3412f23b2102b8e3ef56813425ce91ef1b0fda3470860c71227f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/score17c.py": "52df795b1527457fe31b2b29b234524813750f3deced980e6402324eabf7794f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/score17c.slurm": "d490d5673a9dcd4779a4f17e9ea7d74389ec1a001c6e079459b01ceb9d847e4d",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/scoring.slurm": "9f51d62b1b38ec5a7f766c89829e46bd9ea8100a52b5bf402e3be6066ea15e7a",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/trainA17.slurm": "e98b0e45182a74f7535712d1399dbe9cc5343841a5c9f58a865fa64044c3a035",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/trainB17.slurm": "3c3c6fea3fd7b38a02df0beacacc2beb187286452f8d03f1ae8128fc75d515f5",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/tts17.slurm": "3b74c23191f5bb721145705bf79c69d54d01c3f1596f30ffa43ba61621ccb709",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws1.slurm": "99c86e11396a4720e872a36705c286f824c89af98554f90331c63040f1684444",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws17_1.py": "cb0ea488bebd83cba4819c47afa2b29e891f2d1253abd45b867cacea460e0fa4",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws17_2.py": "4bac29b61c6b8e4b40ec39f0a630ac7b6f75901fb40ad7f3811159907622998f",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws17_3.py": "9cc9a82bbd18cd10595b86cfdd9459cf8558a40f2d55d093853ca3928547ed54",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws2.slurm": "e583b2d7d091995afbace88af406519ffe94a5ce478286d55ad0a5eb005ec296",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/ws3.slurm": "4c7cf96cffac138480dc2e74622392b240da0356406f8396a19e9939f574b35e",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime/wsgraph.py": "47c1d64a96430545e3f13a6f61d5ab9c3e25c58df9aa7fb7b843949eb26a82be",
+   "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/wave12_common.py": "8a1e1aa3c7b2c5537e2c2be87911dfc2317e7f84efb9fc64d46977d60dfc9269"
+  },
+  "offline_tests": {
+   "command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_ADDOPTS=\"-p no:cacheprovider\" uv run --offline --with pytest --with aiohttp --with numpy --with scipy --with torch python -m pytest -q duplex_v2/test_live_closed_loop.py duplex_v2/test_phase2_and_audio_native.py duplex_v2/test_gcp_ephemeral.py duplex_v2/test_simba_duet.py evals/harness/test_storage_policy.py",
+   "before_sync": "60 passed in 20.31s",
+   "final": "60 passed in 21.25s",
+   "failed": 0,
+   "skipped": 0,
+   "earlier_final_before_eof_cleanup": "60 passed in 20.93s"
+  },
+  "relay_absent": true,
+  "handoff_sha256": "c3f02a8e925fa4d598065704d0b425bb21f1a434333fc3a2b672ec4c28e948d9"
+ },
+ "gcs": {
+  "prefix": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/",
+  "objects": 40,
+  "verified_bytes": 127148271,
+  "verification": "No-clobber copy. Isambard source and local bytes compared with a streamed gcloud storage cat SHA-256 and length for every object.",
+  "ledger": [
+   {
+    "object": "track-a-v5/track_a_build.json",
+    "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v18/track_a_build.json",
+    "sha256": "e732123ce8d0adba4f7122961c9c6bd8998ab68ee41b6a4b5ee9a2e44433e8c1",
+    "bytes": 388
+   },
+   {
+    "object": "track-b-v15/manifest_train_v18.json",
+    "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v18/manifest_train_v18.json",
+    "sha256": "87fd36186de27570b095d17e4872589567e17f3404ccbce55c004c80853f5a17",
+    "bytes": 365
+   },
+   {
+    "object": "track-b-v15/manifest_eval_v18.json",
+    "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v18/manifest_eval_v18.json",
+    "sha256": "4d72f2cf1b1995df0d7c94954da72cae7d105c6988e0ba47cbbc4d8ba6c9347f",
+    "bytes": 360
+   },
+   {
+    "object": "track-b-v15/manifest_replay_v18.json",
+    "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v18/manifest_replay_v18.json",
+    "sha256": "ff2dfcf7a3b1df7efc3c6b29658577d4fa1e0866e499e8b8772589e185f87dec",
+    "bytes": 364
+   },
+   {
+    "object": "track-b-v15/decontamination_receipt.json",
+    "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v18/decontamination_receipt.json",
+    "sha256": "47c2bc0dc06eed9f07fb62f8e92eace430232d3abb6f50b4c0d6d2a664022473",
+    "bytes": 4916
+   },
+   {
+    "object": "track-a-v5/track_a_lora_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-a-lora-v5/track_a_lora_receipt.json",
+    "sha256": "42397369b4ca9166d8995c64dc923facd1952d158bda5097b881535c310e11a4",
+    "bytes": 707
+   },
+   {
+    "object": "track-a-v5/best_track_a_lora_bundle.pt",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-a-lora-v5/best_track_a_lora_bundle.pt",
+    "sha256": "fea2b55d6d3c908558dee4df8160a7fe1a96decaff686ee25b79a2dc745831cd",
+    "bytes": 12830361
+   },
+   {
+    "object": "track-a-v5/fused_1.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/fused_1.json",
+    "sha256": "dd236f8870fe8de6565616c707ecf7a96ca74d9471d1f717b58c5b3ef297f277",
+    "bytes": 676
+   },
+   {
+    "object": "track-a-v5/trackA_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/trackA_scored.json",
+    "sha256": "5f2a5eacbc734265de3208a357acd973dcd591b8374ed5b9aef1eb7eacf2937c",
+    "bytes": 96648
+   },
+   {
+    "object": "track-b-v15/best_stage2_duplex_lora.pt",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v15/best_stage2_duplex_lora.pt",
+    "sha256": "493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c",
+    "bytes": 113557979
+   },
+   {
+    "object": "track-b-v15/stage2_duplex_lora_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v15/stage2_duplex_lora_receipt.json",
+    "sha256": "ab4f76d05b51f60b17c68f947a8589920785e5d26742df48a7161316288171f7",
+    "bytes": 14486
+   },
+   {
+    "object": "track-b-v15/trackB15_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/trackB15_scored.json",
+    "sha256": "2ac366d5acc8f6db9981277ef1cecf4221ec47aa4948b7f8ebf26d188349e67f",
+    "bytes": 44122
+   },
+   {
+    "object": "track-b-v15/promotion.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/promotion.json",
+    "sha256": "f77548124e065b6ca6de2ffb54b3c3ac4dd0253f03b6045ec1f0cb668ffc5bc4",
+    "bytes": 2854
+   },
+   {
+    "object": "track-b-v15/parity_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/parity_receipt.json",
+    "sha256": "e48d1a5f6529662ba5f064eeb7b8b0b564ad6ee4d68f547bf2d4666ec95c6d19",
+    "bytes": 7823
+   },
+   {
+    "object": "track-b-v15/grounding_screen_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/grounding_screen_receipt.json",
+    "sha256": "06d50d483a18ce10c4959e26258682f0dfb3ff9b7f0276e828584ba9dda65539",
+    "bytes": 8751
+   },
+   {
+    "object": "track-b-v15/latency.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/latency.json",
+    "sha256": "e2da806a5069b68a192c32e0f48589cf0813ad869766fc900db209e7c5106150",
+    "bytes": 2276
+   },
+   {
+    "object": "track-b-v15/s2v15_ami4_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_ami4_receipt.json",
+    "sha256": "b7bfc914d9d7f498d9e812745eab2d05855bfa9595a52d8c542b852cda12d63f",
+    "bytes": 20150
+   },
+   {
+    "object": "track-b-v15/s2v15_ami_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_ami_receipt.json",
+    "sha256": "3d448e736170d8fed556e5c1cb531af9856c4b9b5ac98751f294292267a0dd50",
+    "bytes": 14200
+   },
+   {
+    "object": "track-b-v15/s2v15_multiturn_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_multiturn_receipt.json",
+    "sha256": "ffb923bab1aca571a735e263c1228fd15595b58b940fe585da555c8de6c65f45",
+    "bytes": 11329
+   },
+   {
+    "object": "track-b-v15/s2v15_noise_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_noise_receipt.json",
+    "sha256": "8c6ed00337cc44ae24db6cf9f838a44b8261e65ecbd97ae480a5218553dba492",
+    "bytes": 14629
+   },
+   {
+    "object": "track-b-v15/s2v15_trimmed_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_trimmed_receipt.json",
+    "sha256": "1bf8c095722f4583ac494aa5b0ab8786312b30eab2922312dd915dd9005d95c8",
+    "bytes": 8773
+   },
+   {
+    "object": "track-b-v15/s2v15_v12_silence_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_v12_silence_receipt.json",
+    "sha256": "96ec43b68fca8f42ec0576dde667038dca5e28512bd7be226420fa73293b14b8",
+    "bytes": 13194
+   },
+   {
+    "object": "track-b-v15/s2v15_v12_wait_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_v12_wait_receipt.json",
+    "sha256": "4ec8f55547821bf5d066a4773fcaf4cd2349c65e57786dbb36c246e883cfd52c",
+    "bytes": 27855
+   },
+   {
+    "object": "track-b-v15/s2v15_v13_silence_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/s2v15_v13_silence_receipt.json",
+    "sha256": "42fcaacfc1d81a708a5faa4030ed3a6c91229f3ac6a6d4a01b965851fb23ffb8",
+    "bytes": 13219
+   },
+   {
+    "object": "track-b-v15/spoken_qa_eval_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-15/spoken_qa_eval_receipt.json",
+    "sha256": "705a975419038d58cc789fc46cc68330088932ec648ef84ae59644e13f0e2a60",
+    "bytes": 17274
+   },
+   {
+    "object": "track-ab-ws-wave17/supplement1.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/supplement1.json",
+    "sha256": "4a048a9c2343c35864ca4aca77b5ac4a709fb90a45e129cab6dc3446fe6a3314",
+    "bytes": 3205
+   },
+   {
+    "object": "track-ab-ws-wave17/supplement2.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/supplement2.json",
+    "sha256": "5b652aa0ef40cab391063fb60c4e56b9d0076542927d5fecc4eadf1d7c8b0aa5",
+    "bytes": 3750
+   },
+   {
+    "object": "track-ab-ws-wave17/supplement3.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/supplement3.json",
+    "sha256": "113c73c645242448e1b62867592b65a487f56cf00cb6dc0361d765d6e2a3fb30",
+    "bytes": 3800
+   },
+   {
+    "object": "track-ab-ws-wave17/supplement2g.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/supplement2g.json",
+    "sha256": "3b7085004f1ab705298d4207339a7a49eaa9e3ce7b36da6aaf1850647c7cbb6f",
+    "bytes": 3730
+   },
+   {
+    "object": "track-ab-ws-wave17/eager_summary.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/eager_summary.json",
+    "sha256": "69fb30df125fd14d41e976da70f03c48da44056a1c5fa4cd0c665144f0a515cb",
+    "bytes": 2956
+   },
+   {
+    "object": "track-ab-ws-wave17/arm2_eager_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/arm2_eager_scored.json",
+    "sha256": "f0503081d6a95490564e7031ce5165bc4d1595507b89d41f07608e7d7c2956ab",
+    "bytes": 78072
+   },
+   {
+    "object": "track-ab-ws-wave17/explicit2_eager_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/explicit2_eager_scored.json",
+    "sha256": "88da01924dd7f89f59b24ba3638e43b2cb6e33003962a10a2d9a03caeebfe1ff",
+    "bytes": 15352
+   },
+   {
+    "object": "track-ab-ws-wave17/ws_audit.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/ws_audit.json",
+    "sha256": "7685718b5be6aedb54a7452594ef0eec40a950434dfa31ea9c62b27146194244",
+    "bytes": 16143
+   },
+   {
+    "object": "track-ab-ws-wave17/summary.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/summary.json",
+    "sha256": "a0471ac98f2864b29feca785b8186f1a93a98a5a87b28b8600544849e7af9629",
+    "bytes": 9952
+   },
+   {
+    "object": "track-ab-ws-wave17/blind_receipt.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/blind_receipt.json",
+    "sha256": "5558d1f122ff87f0bce0cd2171e76d13928a9890572575149eb6ee3e4ea15830",
+    "bytes": 14832
+   },
+   {
+    "object": "track-ab-ws-wave17/arm1_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/arm1_scored.json",
+    "sha256": "61465c7713ee801dc150f336a6dad36749dd9543575801ea942354bddfd43898",
+    "bytes": 85346
+   },
+   {
+    "object": "track-ab-ws-wave17/arm2_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/arm2_scored.json",
+    "sha256": "237577a678202979661b5180a979e6eca1c08692e614baf57b75022c4cc61501",
+    "bytes": 81635
+   },
+   {
+    "object": "track-ab-ws-wave17/arm3_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/arm3_scored.json",
+    "sha256": "467e4513ab0155e867860a8664fbf4f9cfa3894ab3a3d5617869587421be5dc8",
+    "bytes": 84381
+   },
+   {
+    "object": "track-ab-ws-wave17/explicit2_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/explicit2_scored.json",
+    "sha256": "e0b8413a222bb5143bcb2b1d17c58d8075264c28c213002934f874772f6fd080",
+    "bytes": 16079
+   },
+   {
+    "object": "track-ab-ws-wave17/explicit3_scored.json",
+    "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w17-ws/explicit3_scored.json",
+    "sha256": "6190a13248c6ec28fc41aea437f48b1ba637386c272cc8d5916cde96e50d8436",
+    "bytes": 15339
+   }
+  ]
+ }
+}

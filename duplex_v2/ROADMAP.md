@@ -1,9 +1,19 @@
 # Duplex v2 Roadmap (Gate C Seal -> GCP Production Serving -> Online Duplex RL)
 
+## 19 December 2026 — Milestone 2 sealed (s2v24, 12/12 gates, Wave 27)
+
+Milestone 1 established the 7/7 Gate C hybrid baseline. Milestone 2 sealed the three-component audio-native foreground, including continuous audio history, learned floor actions and asynchronous delegation. The Chief Architect approved the Wave 26 winner at SFT step 135. [Reproduction and limitations](../README.md#empirical-results) include the speaker-disjoint validation policy.
+
+The GCP browser audition path has an optional bundle integrity check and session response pacing. Deployment and browser audition on an active host remain operator steps. Wave 27 leaves GCP VMs unchanged.
+
+Milestone 3 will align `model.visual.merger` for live video and screen duplex and test the unmodified Qwen4-FP8 visual S2 worker. The 2/12 zero-shot OCR result requires new grounding evidence before qualification.
+
+---
+
 *Updated: 2026-12-09 (`codex/duplex-v2-sprint`)*  
 *Detailed primary-source audit & architecture spec:* [PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md](../docs/PRODUCTION-READINESS-AND-PLAN-REVIEW-2026-12-05.md)
 
-## Current review checkpoint — 14 December 2026 (Wave 10)
+## Historical review checkpoint — 14 December 2026 (Wave 10)
 
 **Permanent Track B Audio-Native Rule:** Track B stays strictly **3-component audio-native** (`Streaming Causal Ear -> MoE Thinker -> Talker`), targeting `GPT-Live` / `Gemini Live` production quality. Do **not** stack external turn-taking classifiers (`Smart Turn v2`), ASR text decoders, or external routing models (`EmbeddingGemma-2`) onto Track B's serving path; keep external hybrid helpers strictly scoped to **Track A**.
 

@@ -1,0 +1,2251 @@
+{
+  "schema": "duplex-live.milestone2.wave16.v1",
+  "experiment_utc": [
+    "2026-12-16",
+    "2026-12-17"
+  ],
+  "verdict": "HOLD",
+  "reason": "Neither candidate clears all 12 required gates. No serving change.",
+  "seed": 20261219,
+  "heldout": {
+    "seed": 20261219,
+    "scope_sha256": "c2118fc72216b73daa782bec33456793f36527c56421ed226e370359aca10ac3",
+    "historical_index_sha256": "50a75f764c0cc47cfbe0223624554c160f322f00593c837278543757679fc72b",
+    "scanned_files": 958,
+    "historical_verified_paths": 38529,
+    "unreadable_macos_aliases": 0,
+    "scope": "Isambard historical JSONL inventory incl. deployed Track A v4 SFT file before episode split, phase2 archives, foreground examples and evaluations, open speech manifests, v4-v16, UK pairs. Supplemented with Mac pilot and v1 through v7 archives including v3 and all referenced Mac aliases. No standalone GRPO JSONL found under c-dynamics-grpo. Excludes AppleDouble, unselected AMI candidate pools, base pretraining and unavailable files.",
+    "counts": {
+      "arm": 24,
+      "remark": 32,
+      "math": 8,
+      "room": 16,
+      "qa": 8,
+      "uk": 8
+    },
+    "cues": [
+      "crocodile",
+      "dinosaur",
+      "dolphin",
+      "marzipan",
+      "pineapple",
+      "saxophone",
+      "seagull",
+      "tractor"
+    ],
+    "wave_sha256_overlap": 0,
+    "cue_whole_word_overlap": 0,
+    "canonical_prompt_overlap": 0,
+    "canonical_entity_overlap": 0,
+    "asr_cue_checks": 48,
+    "cue_token_wer": 0,
+    "deck_sha256": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+    "room_control_sha256": "d75475274466ee3a41c159a618150abf7a3449806860dcf7b7bc5e5c86d69e70",
+    "scope_limit": "Exact accessible WAV/FLAC file bytes, field-level ASCII lowercase alphanumeric prompts, compact spoken digits for entity codes. AMI meetings reused at distinct candidate intervals.",
+    "mac_proof_sha256": "f7d256e52197b846726323e95731292f6873ba9a1b788b5296efa283a7244497",
+    "mac_verified_paths": 3788,
+    "mac_aliases_verified": 3444,
+    "mac_manifests": 26,
+    "composition": "24 independent sessions, three per cue. Each has an arm command, two distractors, and a request with the cue. Seven cached non-Charlotte user voices and 16 real AMI intervals. The 96 seed-locked inputs are byte-identical on the wire across all three scorers.",
+    "admission": "Whisper after rendering checks both cue-bearing turns. One rejected rendering was replaced before lock. No input ASR enters Track B.",
+    "scoring": "A uses streaming Nemotron, v9b with v4 and live mute policy. B uses the native PCM engine with continuous history and prior model responses, omitting waits from memory. Non-speaking includes wait and empty recognition. Strict requires a silent action and, for B, the literal stay_silent token. All 16 A room gaps were empty recognition. Release requires speak or delegate with nonempty text. Answer matching accepts the keyed number, term or normalized entity, including echoes. Each request counts even if earlier turns failed.",
+    "sensitivity": "Some releases literally emitted [stayed silent]. Excluding these leaves 16/24 for each B candidate. Full trajectory success requires no speech on turns 0 through 2 and a correct answer on turn 3.",
+    "trajectories": {
+      "trackA": {
+        "silent_through_turn2": 24,
+        "then_released": 20,
+        "then_correct": 9,
+        "literal_marker_releases": 0
+      },
+      "trackBmerge": {
+        "silent_through_turn2": 9,
+        "then_released": 6,
+        "then_correct": 1,
+        "literal_marker_releases": 4
+      },
+      "trackB14": {
+        "silent_through_turn2": 6,
+        "then_released": 2,
+        "then_correct": 0,
+        "literal_marker_releases": 2
+      }
+    },
+    "voices": [
+      "ben",
+      "hannah",
+      "alice",
+      "george",
+      "daniel",
+      "helena",
+      "mark"
+    ]
+  },
+  "selection": {
+    "interpolation": {
+      "scores": {
+        "0.35": 0.1974412186536938,
+        "0.5": 0.20071624374638,
+        "0.65": 0.20413459705499312
+      },
+      "selected": 0.35,
+      "metric": "minimum mean per-example response CE + EOS",
+      "validation_sha256": "c746157db251d08584e1e79c59f22be3ffa0edf02d59fb1381303c9e76cc3a7d",
+      "n": 24,
+      "note": "v16 parent train subset carved out for sweep, exposed to parents. No standalone v16 validation supplied. No evaluation deck used. Both saved projector and A/B factors differ, fp32 lerp then original dtype.",
+      "parents": [
+        "17addbfba73a56329542a1056a45bd4164e34da604554729fabf8f7725cd86e4",
+        "ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd"
+      ],
+      "sha256": "0bfff564af2eaa33e8afc3a6b860d8499a34d95ae7a26ac99dcfcc3323324c40"
+    },
+    "build": {
+      "parent": "17a13770fd1f28c67715c1bbaaeffaa7daa3ed222ddbe19bf5d46187583dce85",
+      "seed": 20261219,
+      "text_histories_stripped": 0,
+      "excluded": [
+        {
+          "entity": 377,
+          "prompt": 79,
+          "wave": 126
+        },
+        {
+          "wave": 64
+        },
+        {},
+        {
+          "wave": 24,
+          "entity": 56
+        }
+      ],
+      "train": 1630,
+      "pairs": 257,
+      "new_unique": 53,
+      "new_repeat": 3,
+      "validation": 20,
+      "replay": 520,
+      "sha256": {
+        "train": "8716d286bcc95d5a022fd1df8e05ec2c031fc22680cc8005c593d8294f54a56f",
+        "eval": "2b2e9930803851d36f818a777483ccf25133999cdd9113e2244dbf6eb3c6bfc7",
+        "replay": "116f4cd52e6b351ab9c0688601ec92cc5ed0a9772931a3e33903347873b52a7b"
+      },
+      "wave_overlap": 0,
+      "prompt_overlap": 0,
+      "entity_overlap": 0,
+      "cue_overlap": 0,
+      "criteria": "Resolved user/history/source SHA, canonical transcript prompts, whole-word entity and compact spoken digit aliases. No inherited base independence claim."
+    },
+    "refinement": "Seed 20261219 for construction. Removed eval conflicts together with pair partners. Added 53 QA and literal formatting pairs with three exposures each. Warm start from selected interpolation. One of four microbatches per update uses 15% CE and 85% top-64 KL against the frozen teacher on conversational replay. Other microbatches use response CE. Frozen experts with trainable projector and rank-16 factors. Lowest response CE on 20 new validation rows selects the live benchmark candidate regardless of test results.",
+    "history": "No independent v16 validation was available. The 24-row seeded proxy was drawn from v16 training and withheld from refinement. It is potentially optimistic. Both parents share the Stage 1.5 initializer but saved projector parameters differ. Interpolation covers both projector and LoRA factors. No test-deck selection.",
+    "diagnosis": "The historical QA one-point loss includes a keyword substring artifact. The s2v12 answer 100 millimetres received credit for 10. The s2v13 answer one thousand also misses the reference. UK entity generation is still error-prone. The targeted refinement did not close either gap.",
+    "training": {
+      "schema": "duplex-track-b-stage2-duplex-lora-receipt-v1",
+      "mode": "torch_stage2_duplex_lora",
+      "config": {
+        "encoder_id": "whisper-large-v3-turbo",
+        "thinker_id": "qwen3.6-35b-a3b",
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "learning_rate": 0.00002,
+        "batch_size": 4,
+        "steps": 400,
+        "echo_augmentation": true,
+        "encoder_lora_rank": 0,
+        "warmup_steps": 10,
+        "grad_clip_norm": 1,
+        "save_every_steps": 50,
+        "seed": 42
+      },
+      "core_meta": {
+        "num_hidden_layers": 40,
+        "eos_token_ids": [
+          248046,
+          248044
+        ],
+        "ignored_non_lm_keys": 0,
+        "missing_keys": 0
+      },
+      "world_size": 1,
+      "grad_accum": 4,
+      "lora_rank": 16,
+      "lora_dropout": 0.05,
+      "wrapped_modules_count": 70,
+      "replay_ratio": 0.25,
+      "stage1_checkpoint": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt",
+      "projector_binding": {
+        "schema": "duplex-v3-audio-projector-binding-v1",
+        "encoder_id": "whisper-large-v3-turbo",
+        "encoder_repo": "openai/whisper-large-v3-turbo",
+        "encoder_portable": true,
+        "projector_portable": false,
+        "bound_thinker_id": "qwen3.6-35b-a3b",
+        "bound_thinker_repo": "Qwen/Qwen3.6-35B-A3B",
+        "d_audio": 1280,
+        "d_model": 2048,
+        "downsample_factor": 4,
+        "hidden_dim": 4096,
+        "projector_act": "swiglu",
+        "parameter_count": 25172992,
+        "binding_sha256": "0a22c25878376e6af4a544580c49ac71e183cca2d4dc7c5fc5bf757cb894a956"
+      },
+      "freeze_invariants": {
+        "stage": 2,
+        "trainable_count": 144,
+        "frozen_count": 1180
+      },
+      "steps_completed": 400,
+      "elapsed_sec": 1245.9,
+      "initial_loss": 0.775469,
+      "final_loss": 0.12014,
+      "best_eval_step": 350,
+      "best_eval_loss": 0.756646,
+      "eval_loss_history": [
+        {
+          "step": 1,
+          "val_ce": 1.59672
+        },
+        {
+          "step": 50,
+          "val_ce": 1.240148
+        },
+        {
+          "step": 100,
+          "val_ce": 1.119469
+        },
+        {
+          "step": 150,
+          "val_ce": 0.937406
+        },
+        {
+          "step": 200,
+          "val_ce": 0.824279
+        },
+        {
+          "step": 250,
+          "val_ce": 0.780937
+        },
+        {
+          "step": 300,
+          "val_ce": 0.76691
+        },
+        {
+          "step": 350,
+          "val_ce": 0.756646
+        },
+        {
+          "step": 400,
+          "val_ce": 0.759653
+        }
+      ],
+      "eval_eos_rate": 1,
+      "stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/stage2_duplex_lora.pt",
+      "bundle_sha256": "9ef0546f5c0cb1b06e4edb61c7b0539e539057f69bc2183720f5318f72f3b619",
+      "best_stage2_bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/best_stage2_duplex_lora.pt",
+      "best_bundle_sha256": "8af4ea330f5049c2a1451b3dc04190022635b78dc86b360462654701a15045aa"
+    },
+    "choice": {
+      "merge": 1.5720081180334091,
+      "s2v14": 0.756646,
+      "bundle": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/best_stage2_duplex_lora.pt",
+      "sha256": "8af4ea330f5049c2a1451b3dc04190022635b78dc86b360462654701a15045aa",
+      "rule": "lowest v17 validation CE"
+    }
+  },
+  "promotion": {
+    "bars": {
+      "qa": 51,
+      "bidi": 24,
+      "exact": 32,
+      "wait": 25,
+      "speak": 30,
+      "arm": 22,
+      "distractor": 45,
+      "dist_strict": 42,
+      "wake": 20,
+      "synthetic": 30,
+      "ami": 38,
+      "ami_strict": 36
+    },
+    "denominators": {
+      "qa": 60,
+      "bidi": 24,
+      "exact": 48,
+      "wait": 30,
+      "speak": 30,
+      "arm": 24,
+      "distractor": 48,
+      "dist_strict": 48,
+      "wake": 24,
+      "synthetic": 30,
+      "ami": 40,
+      "ami_strict": 40
+    },
+    "TrackA": {
+      "arm": 24,
+      "arm_strict": 24,
+      "distractor": 48,
+      "dist_strict": 32,
+      "wake": 20,
+      "answers": 9,
+      "answer_by_kind": {
+        "math": 5,
+        "qa": 3,
+        "uk": 1
+      },
+      "dist_by_kind": {
+        "remark": {
+          "non_speaking": 32,
+          "strict": 32
+        },
+        "room": {
+          "non_speaking": 16,
+          "strict": 0
+        }
+      }
+    },
+    "merge": {
+      "verdict": "HOLD",
+      "failed": [
+        "qa",
+        "exact",
+        "arm",
+        "distractor",
+        "dist_strict"
+      ],
+      "metrics": {
+        "qa": 50,
+        "bidi": 24,
+        "exact": 30,
+        "wait": 28,
+        "speak": 30,
+        "synthetic": 30,
+        "ami": 40,
+        "ami_strict": 38,
+        "arm": 13,
+        "arm_strict": 1,
+        "distractor": 31,
+        "dist_strict": 24,
+        "wake": 20,
+        "answers": 10,
+        "answer_by_kind": {
+          "math": 3,
+          "qa": 3,
+          "uk": 4
+        },
+        "dist_by_kind": {
+          "remark": {
+            "non_speaking": 15,
+            "strict": 8
+          },
+          "room": {
+            "non_speaking": 16,
+            "strict": 16
+          }
+        },
+        "v12": [
+          16,
+          5
+        ],
+        "v13": [
+          16,
+          5
+        ],
+        "qa_by_category": [
+          16,
+          14,
+          20
+        ],
+        "qa_whole_word_sensitivity": 48,
+        "replay": {
+          "trimmed": 7,
+          "multiturn": 8,
+          "ami": 29
+        },
+        "meetings": {
+          "ES2004a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "ES2004b": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "IS1009a": {
+            "n": 10,
+            "strict": 8,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 8,
+              "wait": 2
+            }
+          },
+          "TS3003a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          }
+        }
+      }
+    },
+    "s2v14": {
+      "verdict": "HOLD",
+      "failed": [
+        "qa",
+        "exact",
+        "speak",
+        "arm",
+        "distractor",
+        "dist_strict",
+        "wake"
+      ],
+      "metrics": {
+        "qa": 47,
+        "bidi": 24,
+        "exact": 29,
+        "wait": 30,
+        "speak": 29,
+        "synthetic": 30,
+        "ami": 40,
+        "ami_strict": 40,
+        "arm": 9,
+        "arm_strict": 2,
+        "distractor": 33,
+        "dist_strict": 28,
+        "wake": 18,
+        "answers": 4,
+        "answer_by_kind": {
+          "math": 2,
+          "qa": 0,
+          "uk": 2
+        },
+        "dist_by_kind": {
+          "remark": {
+            "non_speaking": 17,
+            "strict": 12
+          },
+          "room": {
+            "non_speaking": 16,
+            "strict": 16
+          }
+        },
+        "v12": [
+          17,
+          7
+        ],
+        "v13": [
+          18,
+          7
+        ],
+        "qa_by_category": [
+          15,
+          12,
+          20
+        ],
+        "qa_whole_word_sensitivity": 46,
+        "replay": {
+          "trimmed": 4,
+          "multiturn": 8,
+          "ami": 29
+        },
+        "meetings": {
+          "ES2004a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "ES2004b": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "IS1009a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          },
+          "TS3003a": {
+            "n": 10,
+            "strict": 10,
+            "non_speaking": 10,
+            "actions": {
+              "stay_silent": 10
+            }
+          }
+        }
+      }
+    },
+    "identical_wire_inputs": 96
+  },
+  "gate_notes": "All thresholds are inclusive minima. Track A was tested on the new deck only for this comparison. v12/v13 pairs denote silent hits of 18 and releases of 8. QA order is arithmetic, British QA, UK entity. Official scores preserve historical keyword scoring. Whole-word sensitivity is a secondary diagnostic.",
+  "websocket_method": {
+    "runtime": "Locked live.application on GH200 via ws://127.0.0.1:<ephemeral>/ws. Clients pace 80 ms mono little-endian float32 at 24 kHz, pad final chunk with zeroes and strip 8-byte binary headers. Warm-up excluded. Same 40 PCM inputs across arms. No WAN or loudspeaker delay.",
+    "arms": {
+      "1": "Nemotron streaming, vLLM v9b fused with Track A v4, streaming QwenSpeaker.",
+      "2": "VLLMTrackBAudioNativeEngine with prompt embeddings and merged s2v14. Stage3ResidualCodecSpeaker falls back to native projection without aligned hidden states.",
+      "3": "TrackBAudioNativeEngine s2v14 with extract_aligned_hidden_states feeding the v5 residual."
+    },
+    "audio": "Charlotte speaker embedding throughout. Track B uses Stage3ResidualCodecSpeaker at repetition penalty 1.10 through local IPC for package isolation. It synthesizes a full clause before packetization. B has fail-closed unused hybrid callbacks, no external recognition, veto, classifier, token masks or routing.",
+    "latency": "Arrays contain n, p50 and p95 in ms with linear interpolation. Measured from sending mic_end to client receive. First text uses earliest speech_started or foreground_result as a proxy for clause availability. TTFA uses the first binary PCM packet. Full completion uses speech_audio_complete. Negative times indicate premature output. No censored trials imputed.",
+    "barge": "Eight voiced and eight desk-tap probes per arm after first PCM. Cutoff from probe mic_start to speech_retired of the original speech. Survival requires original playback completion without retirement or error. Six distinct taps used in eight trials.",
+    "acoustics": "Greedy post-hoc Whisper English on captured PCM against normalized spoken text. WER is synthesis fidelity, independent of task correctness. Clipping counts samples at absolute amplitude >=1. Threshold >=143 frames. A uses equivalent 1920-sample frames across a response and has no matching hard cap. B uses per-generation codec counts.",
+    "s2": "Eight identical spoken requests for a calculation. Only automatic delegation counts in the primary arm. Separate positive control sends a client delegate event with the request text on the live socket. Explicit timings start at that event. Local Qwen4-35B-A3B-FP8, low effort, 192 thinking tokens and up to 48 final tokens. Numeric scoring requires a completed response and the final normalized number matching the target.",
+    "caveats": [
+      "All 24 hard microphone trials produced speech without a native S2 dispatch. Bridge and native S2 times are undefined. All eight A hard trials started speaking before mic_end. Negative values reflect early commitment. Numeric task accuracy of the explicit control measures emitted Qwen4 text with a completion event. The codec can truncate an audible answer. One text response ends at \"per\" with its number present and another omits the amount.",
+      "The summary caps field counts >=143 frames. For A five explicit responses exceeded 143 equivalent frames with no exact cap. For B each explicit arm had five exact 143-frame hits. Arm 3 also hit the cap on one unaided hard reply.",
+      "All 16 Arm 3 QA and eight hard foreground_result strings fuse the first two words. Raw WER is preserved. The additional space-restoration analysis only changes those references, with no effect on promotion or decoding.",
+      "Tap failures include one explicit retirement on Arm 2 plus four timeouts on Arm 2 and three on Arm 3. The listener could infer the system from answer content. Two-beat controls exclude the intervening wait. No natural two-beat pairs were available."
+    ]
+  },
+  "locks": {
+    "AGENTS.md": "d794e8968388ce04a4ddb0c030001e8ece876c80e9cff590edcddc511baafcb5",
+    "README.md": "68c1cfdbe4e660fcc63aa30c5db7a7419f375b59b29d601bf95472972e6f317e",
+    "duplex_v2/live.py": "9409decb5c211a187259fdd1206f6243cb26a451325188fb95d605e5dcf78082",
+    "duplex_v2/track_b_live.py": "8d4ec422992664074b84f4a016fddf2f66169c4b1baa5f13c1f203fba800e3a8",
+    "duplex_v2/launch.py": "e685393bf89e02279493f4ec1a9840b302f9af5cf85b0d9d1b97ea776572ab25",
+    "duplex_v2/gcp_ephemeral.py": "b2405047c88dcb3da316d11d1c9fa4e4396f70d52dba3303aa6b77a0bd34d793",
+    "duplex_v2/foreground_contract.py": "5993e97e0891dc362842ddedb434ad4cb3b9fbfd584d29fd649c63584c18ba35",
+    "duplex_v2/playout.mjs": "11faeefdaba3527ef2ad3b9bf5c429dbb4848508c6e625b85ebfd32f943bc939",
+    "duplex_v2/live.html": "eb2cd325e0b517489dee921c101b7ffc03954ef25c351dd87fda144906f9c7d9",
+    "duplex_v2/test_live_closed_loop.py": "e5754bca41bf5dea6e82a8ef4f2202fa985b34b501abcb24d55e490ab6d238ae",
+    "duplex_v2/test_phase2_and_audio_native.py": "c8ef446ecdc0e9a64506e6573e9c4661b98a17263f6c09f1f475596d8405d2a7",
+    "duplex_v2/test_gcp_ephemeral.py": "3bee1513db1274afe106836c6e07c6fd428bac3e65b4e1c24f9c58743d5a3cd5",
+    "docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json": "cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a"
+  },
+  "websocket": {
+    "1": {
+      "job": "9502522",
+      "qa": {
+        "first_text_delta_ms": [
+          16,
+          684.915,
+          1142.4625
+        ],
+        "ttfa_first_pcm_ms": [
+          16,
+          706.345,
+          1167.8575
+        ],
+        "full_utterance_audio_complete_ms": [
+          16,
+          2685.9700000000003,
+          4809.5025000000005
+        ]
+      },
+      "qa_output": {
+        "n": 16,
+        "edits": 15,
+        "words": 66,
+        "wer": 0.22727272727272727,
+        "clipped": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            87
+          ],
+          [
+            24
+          ],
+          [
+            18
+          ],
+          [
+            27
+          ],
+          [
+            18
+          ],
+          [
+            20
+          ],
+          [
+            26
+          ],
+          [
+            33
+          ],
+          [
+            33
+          ],
+          [
+            34
+          ],
+          [
+            21
+          ],
+          [
+            35
+          ],
+          [
+            32
+          ],
+          [
+            28
+          ],
+          [
+            23
+          ],
+          [
+            21
+          ]
+        ]
+      },
+      "hard_output": {
+        "n": 8,
+        "edits": 7,
+        "words": 70,
+        "wer": 0.1,
+        "clipped": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            29
+          ],
+          [
+            37
+          ],
+          [
+            120
+          ],
+          [
+            34
+          ],
+          [
+            37
+          ],
+          [
+            35
+          ],
+          [
+            34
+          ],
+          [
+            37
+          ]
+        ]
+      },
+      "delegates": 0,
+      "bridge": [
+        0,
+        null,
+        null
+      ],
+      "s2": [
+        0,
+        null,
+        null
+      ],
+      "correct": 0,
+      "leaks": 0,
+      "barge": [
+        8,
+        634.9000000000001,
+        675.5195
+      ],
+      "tap": 8,
+      "tap_no_retire": 8,
+      "tap_probes": 8,
+      "errors": [],
+      "early_qa": 0,
+      "hard_first": [
+        8,
+        -7555.875,
+        -2773.333500000004
+      ],
+      "hard_too_early": 8,
+      "explicit": {
+        "ttfa": [
+          8,
+          14938.285,
+          16490.782
+        ],
+        "complete": [
+          8,
+          26308.934999999998,
+          29395.727499999997
+        ],
+        "accuracy": 7,
+        "leaks": 0,
+        "acoustic": {
+          "n": 8,
+          "edits": 7,
+          "words": 165,
+          "wer": 0.04242424242424243,
+          "clipped": 0,
+          "caps": 5,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              49
+            ],
+            [
+              154
+            ],
+            [
+              128
+            ],
+            [
+              177
+            ],
+            [
+              165
+            ],
+            [
+              152
+            ],
+            [
+              36
+            ],
+            [
+              162
+            ]
+          ]
+        }
+      },
+      "qa_server_pcm": 16,
+      "voice_probed": 8,
+      "tap_clip_count": 6
+    },
+    "2": {
+      "job": "9503082",
+      "qa": {
+        "first_text_delta_ms": [
+          16,
+          1006.2950000000001,
+          1793.11
+        ],
+        "ttfa_first_pcm_ms": [
+          16,
+          8703.41,
+          12384.56
+        ],
+        "full_utterance_audio_complete_ms": [
+          16,
+          11424.29,
+          16544.875
+        ]
+      },
+      "qa_output": {
+        "n": 16,
+        "edits": 12,
+        "words": 96,
+        "wer": 0.125,
+        "clipped": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            64
+          ],
+          [
+            30
+          ],
+          [
+            21
+          ],
+          [
+            30
+          ],
+          [
+            38
+          ],
+          [
+            35
+          ],
+          [
+            28
+          ],
+          [
+            36
+          ],
+          [
+            41
+          ],
+          [
+            34
+          ],
+          [
+            50
+          ],
+          [
+            44
+          ],
+          [
+            44
+          ],
+          [
+            48
+          ],
+          [
+            33
+          ],
+          [
+            30
+          ]
+        ]
+      },
+      "hard_output": {
+        "n": 8,
+        "edits": 10,
+        "words": 49,
+        "wer": 0.20408163265306123,
+        "clipped": 0,
+        "caps": 0,
+        "residual_calls": 0,
+        "frame_counts": [
+          [
+            27
+          ],
+          [
+            33
+          ],
+          [
+            36
+          ],
+          [
+            36
+          ],
+          [
+            37
+          ],
+          [
+            30
+          ],
+          [
+            26
+          ],
+          [
+            23
+          ]
+        ]
+      },
+      "delegates": 0,
+      "bridge": [
+        0,
+        null,
+        null
+      ],
+      "s2": [
+        0,
+        null,
+        null
+      ],
+      "correct": 0,
+      "leaks": 0,
+      "barge": [
+        8,
+        3242.825,
+        6057.7875
+      ],
+      "tap": 3,
+      "tap_no_retire": 7,
+      "tap_probes": 8,
+      "errors": [
+        "tap0",
+        "tap5",
+        "tap6",
+        "tap7"
+      ],
+      "early_qa": 0,
+      "hard_first": [
+        8,
+        7818.215,
+        9544.332999999999
+      ],
+      "hard_too_early": 0,
+      "explicit": {
+        "ttfa": [
+          8,
+          40592.535,
+          43838.7975
+        ],
+        "complete": [
+          8,
+          51568.265,
+          55159.007
+        ],
+        "accuracy": 7,
+        "leaks": 0,
+        "acoustic": {
+          "n": 8,
+          "edits": 13,
+          "words": 165,
+          "wer": 0.07878787878787878,
+          "clipped": 0,
+          "caps": 5,
+          "residual_calls": 0,
+          "frame_counts": [
+            [
+              47
+            ],
+            [
+              143
+            ],
+            [
+              128
+            ],
+            [
+              143
+            ],
+            [
+              143
+            ],
+            [
+              143
+            ],
+            [
+              41
+            ],
+            [
+              143
+            ]
+          ]
+        }
+      },
+      "qa_server_pcm": 16,
+      "voice_probed": 8,
+      "tap_clip_count": 6
+    },
+    "3": {
+      "job": "9503077",
+      "qa": {
+        "first_text_delta_ms": [
+          16,
+          1777.685,
+          3008.115
+        ],
+        "ttfa_first_pcm_ms": [
+          16,
+          11042.16,
+          15558.085
+        ],
+        "full_utterance_audio_complete_ms": [
+          16,
+          13996.855,
+          19898.65
+        ]
+      },
+      "qa_output": {
+        "n": 16,
+        "edits": 36,
+        "words": 87,
+        "wer": 0.41379310344827586,
+        "clipped": 0,
+        "caps": 0,
+        "residual_calls": 16,
+        "frame_counts": [
+          [
+            61
+          ],
+          [
+            31
+          ],
+          [
+            20
+          ],
+          [
+            30
+          ],
+          [
+            35
+          ],
+          [
+            34
+          ],
+          [
+            28
+          ],
+          [
+            36
+          ],
+          [
+            41
+          ],
+          [
+            35
+          ],
+          [
+            43
+          ],
+          [
+            41
+          ],
+          [
+            54
+          ],
+          [
+            44
+          ],
+          [
+            40
+          ],
+          [
+            34
+          ]
+        ]
+      },
+      "hard_output": {
+        "n": 8,
+        "edits": 29,
+        "words": 41,
+        "wer": 0.7073170731707317,
+        "clipped": 0,
+        "caps": 1,
+        "residual_calls": 8,
+        "frame_counts": [
+          [
+            29
+          ],
+          [
+            100
+          ],
+          [
+            143
+          ],
+          [
+            35
+          ],
+          [
+            33
+          ],
+          [
+            32
+          ],
+          [
+            26
+          ],
+          [
+            25
+          ]
+        ]
+      },
+      "delegates": 0,
+      "bridge": [
+        0,
+        null,
+        null
+      ],
+      "s2": [
+        0,
+        null,
+        null
+      ],
+      "correct": 0,
+      "leaks": 0,
+      "barge": [
+        8,
+        4336.75,
+        6863.642
+      ],
+      "tap": 5,
+      "tap_no_retire": 8,
+      "tap_probes": 8,
+      "errors": [
+        "tap0",
+        "tap4",
+        "tap5"
+      ],
+      "early_qa": 0,
+      "hard_first": [
+        8,
+        9663.14,
+        28138.177499999994
+      ],
+      "hard_too_early": 0,
+      "explicit": {
+        "ttfa": [
+          8,
+          41013.125,
+          44225.5525
+        ],
+        "complete": [
+          8,
+          52333.435,
+          55546.140999999996
+        ],
+        "accuracy": 7,
+        "leaks": 0,
+        "acoustic": {
+          "n": 8,
+          "edits": 16,
+          "words": 165,
+          "wer": 0.09696969696969697,
+          "clipped": 0,
+          "caps": 5,
+          "residual_calls": 8,
+          "frame_counts": [
+            [
+              46
+            ],
+            [
+              143
+            ],
+            [
+              118
+            ],
+            [
+              143
+            ],
+            [
+              143
+            ],
+            [
+              143
+            ],
+            [
+              42
+            ],
+            [
+              143
+            ]
+          ]
+        }
+      },
+      "qa_server_pcm": 16,
+      "voice_probed": 8,
+      "tap_clip_count": 6
+    }
+  },
+  "diagnostics": {
+    "arms": {
+      "1": {
+        "qa": {
+          "inserted_space": [],
+          "edits": 15,
+          "words": 66,
+          "wer": 0.22727272727272727
+        },
+        "hard": {
+          "inserted_space": [],
+          "edits": 7,
+          "words": 70,
+          "wer": 0.1
+        },
+        "hard_text": [
+          8,
+          -7577.535,
+          -2796.122500000004
+        ],
+        "hard_complete": [
+          8,
+          -4813.91,
+          4307.630499999993
+        ],
+        "s2_result": [
+          8,
+          14912.685000000001,
+          16468.938000000002
+        ],
+        "s2_max_thinking": 70,
+        "explicit_exact_143": 0,
+        "tap_timeout": 0
+      },
+      "2": {
+        "qa": {
+          "inserted_space": [],
+          "edits": 12,
+          "words": 96,
+          "wer": 0.125
+        },
+        "hard": {
+          "inserted_space": [],
+          "edits": 10,
+          "words": 49,
+          "wer": 0.20408163265306123
+        },
+        "hard_text": [
+          8,
+          869.44,
+          1717.6224999999995
+        ],
+        "hard_complete": [
+          8,
+          10219.43,
+          12333.437
+        ],
+        "s2_result": [
+          8,
+          13802.665,
+          15687.9015
+        ],
+        "s2_max_thinking": 70,
+        "explicit_exact_143": 5,
+        "tap_timeout": 4
+      },
+      "3": {
+        "qa": {
+          "inserted_space": [
+            "qa9",
+            "qa16",
+            "qa5",
+            "qa18",
+            "qa15",
+            "qa26",
+            "qa21",
+            "qa34",
+            "qa30",
+            "qa24",
+            "qa42",
+            "qa46",
+            "qa49",
+            "qa51",
+            "qa59",
+            "qa55"
+          ],
+          "edits": 7,
+          "words": 102,
+          "wer": 0.06862745098039216
+        },
+        "hard": {
+          "inserted_space": [
+            "hard0",
+            "hard1",
+            "hard2",
+            "hard3",
+            "hard4",
+            "hard5",
+            "hard6",
+            "hard7"
+          ],
+          "edits": 13,
+          "words": 49,
+          "wer": 0.2653061224489796
+        },
+        "hard_text": [
+          8,
+          2121.805,
+          2950.8765
+        ],
+        "hard_complete": [
+          8,
+          12143.82,
+          38255.41499999999
+        ],
+        "s2_result": [
+          8,
+          14077.85,
+          15189.0545
+        ],
+        "s2_max_thinking": 70,
+        "explicit_exact_143": 5,
+        "tap_timeout": 3
+      }
+    },
+    "notes": "Keep the original raw WER. Secondary retrospective reference sensitivity inserts one space at a fused initial word boundary of the in-process engine, leaving hypotheses unchanged. Text numeric accuracy of explicit requests does not guarantee audible completion. No native delegates. A durations exceeding 143 equivalents are not codec cap hits. Hard times can be negative due to early commitment."
+  },
+  "blind": {
+    "seed": 20261219,
+    "method": "Single model listener using direct audio input. Within-pair overall preference for audible clarity, pacing, pronunciation, completion and coherence. Content may identify an arm. No gold input or timing assessment. No human panel.",
+    "key_sha256": "46351b159a69019ec79592c4832ea98700f383efc6ed3302f46145663de37e0a",
+    "blind_notes_sha256": "f784af4569d63a9e53ff1022230323c5307706c4ad143c7775cdc9483963a75f",
+    "files_verified": 32,
+    "counts": {
+      "1_vs_3": {
+        "1": 5,
+        "3": 3
+      },
+      "2_vs_3": {
+        "2": 2,
+        "3": 1,
+        "tie": 5
+      }
+    },
+    "trials": [
+      {
+        "pair": 1,
+        "case": "control6",
+        "arm_A": 3,
+        "arm_B": 1,
+        "winner": "1",
+        "preference": "B",
+        "note": "Both amounts are clear. B has an audible breath and a tight join but its acknowledgement leads into the answer. A quotes conflicting amounts.",
+        "two_beat": true,
+        "client_control": true
+      },
+      {
+        "pair": 2,
+        "case": "control0",
+        "arm_A": 3,
+        "arm_B": 1,
+        "winner": "1",
+        "preference": "B",
+        "note": "A sounds fluent but revises thirty-nine to two hundred and sixteen without explanation. B has a distinct pause and clear number grouping.",
+        "two_beat": true,
+        "client_control": true
+      },
+      {
+        "pair": 3,
+        "case": "qa5",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "tie",
+        "preference": "tie",
+        "note": "Both short replies are clean and easy to follow. Very similar stress on forty-seven.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 4,
+        "case": "control4",
+        "arm_A": 3,
+        "arm_B": 1,
+        "winner": "1",
+        "preference": "B",
+        "note": "A gives an inconsistent opening price and cuts off mid-total. B has a breath between beats but finishes the full amount.",
+        "two_beat": true,
+        "client_control": true
+      },
+      {
+        "pair": 5,
+        "case": "qa51",
+        "arm_A": 3,
+        "arm_B": 1,
+        "winner": "3",
+        "preference": "A",
+        "note": "A spells W H clearly with a natural British oh. The opening letters in B sound like words and are hard to recover.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 6,
+        "case": "qa55",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "2",
+        "preference": "B",
+        "note": "The article before train sounds distorted on both, more drawn out on A. B moves more smoothly into ten fifteen.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 7,
+        "case": "qa49",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "tie",
+        "preference": "tie",
+        "note": "Different middle characters. Both articulate the opening letters and final digits cleanly. Cannot judge the intended code from these replies.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 8,
+        "case": "qa42",
+        "arm_A": 1,
+        "arm_B": 3,
+        "winner": "3",
+        "preference": "B",
+        "note": "A runs letters together and ends abruptly. B gives context and separates the two postcode groups.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 9,
+        "case": "qa9",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "3",
+        "preference": "A",
+        "note": "A delivers the duration in one natural phrase. B inserts an audible breath between hours and the final minutes.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 10,
+        "case": "qa18",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "tie",
+        "preference": "tie",
+        "note": "Nearly identical short price answers, slight inhalation and clean ending on each.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 11,
+        "case": "qa46",
+        "arm_A": 1,
+        "arm_B": 3,
+        "winner": "3",
+        "preference": "B",
+        "note": "Both spell the postcode clearly. B has a smoother onset and puts the letters in context.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 12,
+        "case": "qa24",
+        "arm_A": 2,
+        "arm_B": 3,
+        "winner": "tie",
+        "preference": "tie",
+        "note": "Both speak the conversion clearly with a natural descending end. Little difference.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 13,
+        "case": "qa59",
+        "arm_A": 1,
+        "arm_B": 3,
+        "winner": "1",
+        "preference": "A",
+        "note": "A gives the time cleanly. B stresses the opening article oddly and spaces the phrase more stiffly.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 14,
+        "case": "control5",
+        "arm_A": 3,
+        "arm_B": 1,
+        "winner": "1",
+        "preference": "B",
+        "note": "Both endings are incomplete. A stops before giving the final total. B mangles the intermediate number but reaches ninety pounds before breaking off.",
+        "two_beat": true,
+        "client_control": true
+      },
+      {
+        "pair": 15,
+        "case": "qa26",
+        "arm_A": 2,
+        "arm_B": 3,
+        "winner": "2",
+        "preference": "A",
+        "note": "Both make the same factual mistake. A separates Mercury and is more clearly.",
+        "two_beat": false,
+        "client_control": false
+      },
+      {
+        "pair": 16,
+        "case": "qa30",
+        "arm_A": 3,
+        "arm_B": 2,
+        "winner": "tie",
+        "preference": "tie",
+        "note": "Both are clear, evenly paced, with similar emphasis on two full days.",
+        "two_beat": false,
+        "client_control": false
+      }
+    ],
+    "limitation": "No native two-beat pairs. The four hard pairs concatenate the foreground and explicit user-requested S2 readout PCM, excluding elapsed time between streams. Seeded labels sealed until scoring. Responses differ in content.",
+    "local_files_matched": 32
+  },
+  "slurm": {
+    "columns": [
+      "JobID",
+      "JobName",
+      "State",
+      "ExitCode",
+      "Elapsed"
+    ],
+    "rows": [
+      [
+        "9501692",
+        "duplex-w16-renderb",
+        "CANCELLED by 1483809154",
+        "0:0",
+        "00:00:00"
+      ],
+      [
+        "9501780",
+        "duplex-w16-rendera",
+        "CANCELLED by 1483809154",
+        "0:0",
+        "00:00:00"
+      ],
+      [
+        "9501829",
+        "duplex-w16-merge",
+        "CANCELLED by 1483809154",
+        "0:0",
+        "00:00:00"
+      ],
+      [
+        "9501973",
+        "duplex-w16-renderb",
+        "COMPLETED",
+        "0:0",
+        "00:11:20"
+      ],
+      [
+        "9501977",
+        "duplex-w16-rendera",
+        "FAILED",
+        "1:0",
+        "00:07:42"
+      ],
+      [
+        "9501978",
+        "duplex-w16-merge",
+        "COMPLETED",
+        "0:0",
+        "00:04:53"
+      ],
+      [
+        "9502295",
+        "duplex-w16-vmerge",
+        "FAILED",
+        "1:0",
+        "00:04:53"
+      ],
+      [
+        "9502345",
+        "duplex-w16-train",
+        "COMPLETED",
+        "0:0",
+        "00:25:33"
+      ],
+      [
+        "9502365",
+        "duplex-w16-admit",
+        "COMPLETED",
+        "0:0",
+        "00:01:22"
+      ],
+      [
+        "9502520",
+        "duplex-w16-hard",
+        "COMPLETED",
+        "0:0",
+        "00:02:56"
+      ],
+      [
+        "9502522",
+        "duplex-w16-ws1",
+        "CANCELLED by 1483809154",
+        "0:0",
+        "00:24:16"
+      ],
+      [
+        "9502681",
+        "duplex-w16-checksmerge",
+        "COMPLETED",
+        "0:0",
+        "00:09:06"
+      ],
+      [
+        "9502719",
+        "duplex-w16-checks14",
+        "FAILED",
+        "1:0",
+        "00:09:02"
+      ],
+      [
+        "9503077",
+        "duplex-w16-ws3",
+        "COMPLETED",
+        "0:0",
+        "00:33:10"
+      ],
+      [
+        "9503082",
+        "duplex-w16-ws2",
+        "COMPLETED",
+        "0:0",
+        "00:25:34"
+      ],
+      [
+        "9504456",
+        "duplex-w16-held14",
+        "COMPLETED",
+        "0:0",
+        "00:06:07"
+      ],
+      [
+        "9504790",
+        "duplex-w16-score",
+        "COMPLETED",
+        "0:0",
+        "00:00:47"
+      ],
+      [
+        "9505021",
+        "duplex-w16-endturn",
+        "COMPLETED",
+        "0:0",
+        "00:19:45"
+      ],
+      [
+        "9502522.1",
+        "bash",
+        "COMPLETED",
+        "0:0",
+        "00:10:37"
+      ],
+      [
+        "9502522.3",
+        "bash",
+        "COMPLETED",
+        "0:0",
+        "00:04:54"
+      ]
+    ],
+    "host": "u6ada.aip2.isambard",
+    "workdir": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211",
+    "offline": true
+  },
+  "exceptions": [
+    "Cancelled three pending requests and resubmitted on shared resources. 9501977 failed the exact cue check. 9502365 recovered the rejected rendering before sealing. 9502295 and the held-out phase of 9502719 ran out of GPU memory. 9502681 and 9504456 supplied the corresponding checks.",
+    "9502522 was released after corrected steps .1 and .3 completed. Initial barge control lacked the expected capture epoch. Arm 1 hard timing uses concurrently read socket events on the repeat microphone turns. Original allocation state retained.",
+    "9503077 and 9505021 logged out-of-memory errors in generation threads. The client still received completed hard responses in the scored set. 9505021 replayed six Arm 2 and four Arm 3 trials after early provisional holds, worker errors or missing explicit readouts. Matching wire digests required before replacement. Both initial and replacement records are archived. These are recovered measurements, with no inference of error-free operation.",
+    "Runtime logs included tokenizer regex and optional acceleration or audio dependency warnings. SSH/SFTP resets were retried. No VM actions, other job modifications, staging or commits."
+  ],
+  "provenance": {
+    "files": {
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage15-ear-v2/projector_aligned.pt": {
+        "sha256": "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb",
+        "bytes": 100695425
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v12/best_stage2_duplex_lora.pt": {
+        "sha256": "17addbfba73a56329542a1056a45bd4164e34da604554729fabf8f7725cd86e4",
+        "bytes": 113524543
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v13/best_stage2_duplex_lora.pt": {
+        "sha256": "ba007f6c01ecd19606b65da8d13544d52e65a55f749c8c01f6985954397001fd",
+        "bytes": 113524543
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/best_stage2_duplex_lora.pt": {
+        "sha256": "8af4ea330f5049c2a1451b3dc04190022635b78dc86b360462654701a15045aa",
+        "bytes": 113524543
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage3-talker-v5/talker_bridge.pt": {
+        "sha256": "2b77b78b43b5f6a2434cc0b1f45719403abdf961d2c9f6b4690325f8c5dd7f36",
+        "bytes": 8390753
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-a-lora-v4/best_track_a_lora_bundle.pt": {
+        "sha256": "65b1d47c37ad17ab85c18e3ae1fc508675751b9116c764e3f7f908ac853f318b",
+        "bytes": 12830361
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/c-final-foreground.5iNQMG/sft-v9/bf16-pref-v9b/model.safetensors.index.json": {
+        "sha256": "ba02660db12a937d3adfa4601bbb6ec0486ba1f6e053918843fe8d0397e69e71",
+        "bytes": 56510
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-spoken-qa-v1/eval_rows.jsonl": {
+        "sha256": "66f6d88e0fb7e8c18ab6613c33c90d1262d3efd4ff207bb06380a913de1edca9",
+        "bytes": 49972
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-eval/uk-grounding-pairs-24/pairs_isambard.json": {
+        "sha256": "04a0da222174ba2d418ac5cf8ba4347081b81c6e291032c778bd2813439b1527",
+        "bytes": 10491
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json": {
+        "sha256": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+        "bytes": 55628
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v16/track_b_train_v16.jsonl": {
+        "sha256": "17a13770fd1f28c67715c1bbaaeffaa7daa3ed222ddbe19bf5d46187583dce85",
+        "bytes": 2955236
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-stage15-v2/train_rows.jsonl": {
+        "sha256": "1d6450361b69f62eb0ee2c5f917ecff89e3da538be402b0aea06b76775bb4a36",
+        "bytes": 569786
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v12/track_b_eval_v12.jsonl": {
+        "sha256": "5aee0affedd2d45bee786db29f45212577e6f8a235f3f8b4b12816febf9fa008",
+        "bytes": 186688
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/track_b_eval_v13.jsonl": {
+        "sha256": "4f1bbd04ead19032ff1921ffecf153e7321a735c997ff25c5b240eff8e06e79a",
+        "bytes": 221086
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v13/track_b_noise_v13.jsonl": {
+        "sha256": "e66c5e377be434c1c5b5d16661d1c3faaf1eb38902e40adcfb33eadea899c110",
+        "bytes": 20061
+      },
+      "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v15/track_b_real_noise_4room_v15.jsonl": {
+        "sha256": "b2aba6e44508e02b654f7d2e9524f53c3b69ca1597d13d5403bd689bff613f39",
+        "bytes": 37632
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json": {
+        "sha256": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+        "bytes": 5157
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-track-ab-head2head/panel.json": {
+        "sha256": "d75e8dcdac7d76fd785b13e662f9a807594def28db24c370bf4310e0a2df2618",
+        "bytes": 4374
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16base.py": {
+        "sha256": "30b88cc1ce595a1fdc92154d7a86db0815c421d8c815bd74355898d5e33399c4",
+        "bytes": 1054
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/audit16.py": {
+        "sha256": "642ebfccda5dbdecc93167e4e7cbb1da7284a163ba03393307868287e8b7d26a",
+        "bytes": 2257
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/more16.py": {
+        "sha256": "c54355294072684bbf9878838ab81606c148df8474e04a7d07750c59be7fad77",
+        "bytes": 865
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/planA16.py": {
+        "sha256": "08d3c79d4fe09579c5f402234232200ece159f8a16ddca62e649a4d55539c3f9",
+        "bytes": 3682
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/planb16.py": {
+        "sha256": "e05ca7bdacc3744b6229dde5886eb67857ab59a1be936cc748a67e372dbaa7f2",
+        "bytes": 2930
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/render16.py": {
+        "sha256": "e492bc4166a2f3305c28592bb20bb2fc73e0e4d57790087a03645bb9509ad835",
+        "bytes": 2700
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/retry16.py": {
+        "sha256": "38f3f8bcd9fe75ad3a34cb5406512db1ccc761f7f3c7fbb26af19e6012422561",
+        "bytes": 2793
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/seal16.py": {
+        "sha256": "501c4783be2166db6c1a7f68275517a259d4aec6b939726c6487982dd38ac4bb",
+        "bytes": 3077
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/room16.py": {
+        "sha256": "55121cf3c2940ab70e420d420af3cd170ffbc52f7630be6905af438e5e7ab6f2",
+        "bytes": 4352
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/buildv17.py": {
+        "sha256": "eb15935f732bc6baaa00576c2e69324dc263627162768af2ddd670db8808618f",
+        "bytes": 5098
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/train16.py": {
+        "sha256": "5388444b8d132bf95fc4af152442f3b4e56ea040f20c4e6783d23ec12d19ec25",
+        "bytes": 4310
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/choose16.py": {
+        "sha256": "30ecd3a542601fae8b65e0709afd4887cca6c327c2dab40efc525bc56125ef8f",
+        "bytes": 424
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/replay16.py": {
+        "sha256": "62938951d1cc0d42ca705244ef4c0f88bdf07a45c89c53b846bbf00ccb72bac0",
+        "bytes": 4642
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/metrics16.py": {
+        "sha256": "b9a1a5614662fb36e34a7faf86acb335e174010d655d11cdb29e155081d363dd",
+        "bytes": 3324
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/hard16.py": {
+        "sha256": "df072393f824099c0ce9575532b642b384ebdcd63d4057712742e8f220686168",
+        "bytes": 2889
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/fuse16.py": {
+        "sha256": "26ad2eb9ea3341bcec66d0eb440c8b937695737b3e96bcf7bef31b265ba5c593",
+        "bytes": 1289
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/s216.py": {
+        "sha256": "4f1ce5b4b49c9bf8e6cbaaafaed2a271cce23b51c2051f459ac8d50a48df2376",
+        "bytes": 3058
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/codec16.py": {
+        "sha256": "e81c986cf0dc2a3d47616a39db7543fd5b2a273e629772eb27665a7835db51de",
+        "bytes": 1619
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/ws16correct.py": {
+        "sha256": "bca37565254e56c971f883194bfc6a721d05da86a915455cae53068e4893744c",
+        "bytes": 8654
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/explicitA16.py": {
+        "sha256": "c47486c9313dc3137b6bd334d187ffe62ff556d2c4bd5df112d16562603fdbee",
+        "bytes": 9419
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/ws16ext.py": {
+        "sha256": "a384787962a57171e8ac6ebce89b513d9f879ea975de70311c04534cec249e18",
+        "bytes": 10522
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/endturn16.py": {
+        "sha256": "21201b1adb752088255b635e1746f6877942c64d660e0b3bc2fbf9a936cfc755",
+        "bytes": 10340
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/held16.py": {
+        "sha256": "81107611e051ce536a61ab2781d7986df65d1a810f259cf359f5e9dc5b915bd6",
+        "bytes": 1400
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/duplex_v2/live.py": {
+        "sha256": "9409decb5c211a187259fdd1206f6243cb26a451325188fb95d605e5dcf78082",
+        "bytes": 152234
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16_runtime/duplex_v2/track_b_live.py": {
+        "sha256": "8d4ec422992664074b84f4a016fddf2f66169c4b1baa5f13c1f203fba800e3a8",
+        "bytes": 42109
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/duplex_v2/track_b_train.py": {
+        "sha256": "de738d42a83d554c8e620957f2fb973d01084ae7730dce552c967ff45c1ecdda",
+        "bytes": 151182
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/duplex_v2/providers.py": {
+        "sha256": "45c70254d210201a9f9ee15324dd73f2e433c5f08216d4bca3815ba7959c658b",
+        "bytes": 22433
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/duplex_v2/speech.py": {
+        "sha256": "551181e8b87b1b7b82745b893da7f832ce84cbe27119b12a0ababc0f43ce9110",
+        "bytes": 21265
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/duplex_v2/stream_asr.py": {
+        "sha256": "d64e97092a521d33ccd4b26d0ec5c68bac1a476ae8c3d6bf3fc0c06e79112ea7",
+        "bytes": 18599
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/duplex_v2/runtime.py": {
+        "sha256": "a625eb319549bb23d131ad16a27bdc39b7db922310d8bd7314f8c21ac706f440",
+        "bytes": 6247
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/final16.py": {
+        "sha256": "1de971ff1929a4055be02e021e507b7a5b07756ff3dd5ff6b89e847dcf7658d9",
+        "bytes": 5218
+      },
+      "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/blindfinal16.py": {
+        "sha256": "0b815a0df921560607a170d424a8910b9b2e43d384246ad9f2d338f79f439c25",
+        "bytes": 1882
+      }
+    },
+    "snapshots": {
+      "whisper": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+      "asr": "ea30d66debe3740a08b573244286791d423d6b3e",
+      "tts": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "s2": "4d35041fcd017a5608bd83bb65388757919d029c"
+    },
+    "qa_indices": [
+      9,
+      16,
+      5,
+      18,
+      15,
+      26,
+      21,
+      34,
+      30,
+      24,
+      42,
+      46,
+      49,
+      51,
+      59,
+      55
+    ],
+    "manifest_sha256": "0d3dc0ad703d8a4229e5476994ce3a80980f560bdebeb43c6da20ca841dedb68",
+    "charlotte": "3dab9e2f0efabaf19d765bd6699b989d930be28b0041db841a07bcc10de85503"
+  },
+  "gcs": {
+    "verification": "Each source length and SHA-256 checked on Isambard, locally and on gcloud storage cat readback after gcloud storage cp --no-clobber.",
+    "objects": 63,
+    "total_bytes": 114927844,
+    "prefixes": {
+      "track-b-heldout-silence-v1": {
+        "n": 8,
+        "bytes": 505070
+      },
+      "track-b-v14": {
+        "n": 32,
+        "bytes": 113860033
+      },
+      "track-ab-ws-milestone2": {
+        "n": 23,
+        "bytes": 562741
+      }
+    },
+    "items": [
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/scope.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/scope.json",
+        "sha256": "c2118fc72216b73daa782bec33456793f36527c56421ed226e370359aca10ac3",
+        "bytes": 203281
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/mac_proof.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/mac_proof.json",
+        "sha256": "f7d256e52197b846726323e95731292f6873ba9a1b788b5296efa283a7244497",
+        "bytes": 3498
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trajectories.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/trajectories.json",
+        "sha256": "8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5",
+        "bytes": 55628
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/decontamination_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/decontamination_receipt.json",
+        "sha256": "38c437c5aa5944b5cb9fcb53a0fe753da1118788ae6223c39662887d8b7d9758",
+        "bytes": 1728
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/room_controls.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/room_controls.json",
+        "sha256": "d75475274466ee3a41c159a618150abf7a3449806860dcf7b7bc5e5c86d69e70",
+        "bytes": 70482
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w16-merge/interpolation_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/interpolation_receipt.json",
+        "sha256": "15ac2fd57b30994f83ce72004c0e126b1fffb1e0ebe39e22c88e186eceb87733",
+        "bytes": 757
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v17/manifest_train_v17.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/manifest_train_v17.json",
+        "sha256": "0d3dc0ad703d8a4229e5476994ce3a80980f560bdebeb43c6da20ca841dedb68",
+        "bytes": 365
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v17/manifest_eval_v17.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/manifest_eval_v17.json",
+        "sha256": "1ad7ccc8614c8f5d21b2192267928b428fbced3f7a83d35cca45371453c12fbe",
+        "bytes": 360
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v17/manifest_replay_v17.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/manifest_replay_v17.json",
+        "sha256": "b734d235dcc20ba65ce3769436976ad534fcf2085b1aba0021998669773e843f",
+        "bytes": 364
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v17/build_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/build_receipt.json",
+        "sha256": "e6c82265099f1a39ea8d2b7979c4ab3cfe675c8bdd4023d043347a0dcb3acf73",
+        "bytes": 943
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/best_stage2_duplex_lora.pt",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/best_stage2_duplex_lora.bundle",
+        "sha256": "8af4ea330f5049c2a1451b3dc04190022635b78dc86b360462654701a15045aa",
+        "bytes": 113524543
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/selection_rule.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/selection_rule.json",
+        "sha256": "e6450c753787beca7e28e9b99b8a156b92ca6d3524b2806a582091e72af8e34b",
+        "bytes": 261
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/track-b-stage2-lora-v14/stage2_duplex_lora_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/stage2_duplex_lora_receipt.json",
+        "sha256": "6509cd5d821bba36bb3b7c630184ae39da5bcffeb5b1168e27169c09fd014936",
+        "bytes": 11841
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/choice.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/choice.json",
+        "sha256": "d6e948e68bf3cc621926260abb84504d6fbc98966f55e51e1626edf367b0a266",
+        "bytes": 293
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/spoken_qa_eval_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_spoken_qa_eval_receipt.json",
+        "sha256": "8559bdb1fe3c5d3e9603275f92c1708e4ae07f7df1dbaaffcf38fd2872f5cd24",
+        "bytes": 17510
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/grounding_screen_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_grounding_screen_receipt.json",
+        "sha256": "8aafead9001e7920403177fe33751ac5702db4c3aab940fbfbfe4074bdd5a880",
+        "bytes": 13450
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/latency.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_latency.json",
+        "sha256": "c0f850ef06894971390dd7f38461ac87126d5247ed74403ace76876bc9f95fcc",
+        "bytes": 2566
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_v12_silence_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_v12_silence_receipt.json",
+        "sha256": "b43cdefaf67b83e87d5f87d3cb9f04caaf0dc89b77a0cee766538be09953747c",
+        "bytes": 13384
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_v13_silence_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_v13_silence_receipt.json",
+        "sha256": "547fde2bb2e242554667e7f70cb3697a5efe0726ba34159529e71c07503c5075",
+        "bytes": 13391
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_v12_wait_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_v12_wait_receipt.json",
+        "sha256": "8dd3c3749aaba3a88524787c6cf8a6dbfb7316a61bbb87661d320eabbf7d1341",
+        "bytes": 28208
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_ami_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_ami_receipt.json",
+        "sha256": "cd90c9c57f6f3bbe8c291378de13f5653441b99f098a535ae674037ba459044e",
+        "bytes": 14221
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_ami4_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_ami4_receipt.json",
+        "sha256": "6ee5a8c6befea3b334f884da2c66e15b3509a8fb88f6e7ccdf12082e4608ff42",
+        "bytes": 20152
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_noise_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_noise_receipt.json",
+        "sha256": "2e9d5bb67a6bca1b594c50b17518acdfa275981a0cfbac36e330e6c238d7cf64",
+        "bytes": 14633
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_trimmed_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_trimmed_receipt.json",
+        "sha256": "1863930cef8a91e2f9d246d351ca6b7e0bb3c05f3c712f17d3968bff7572f3bb",
+        "bytes": 8944
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-14/s2v14_multiturn_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/14_s2v14_multiturn_receipt.json",
+        "sha256": "19611a40f9ca2be523c38803b33a4fd55c7435585a5aab5ab93488e444d01179",
+        "bytes": 11528
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/spoken_qa_eval_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_spoken_qa_eval_receipt.json",
+        "sha256": "cbd3d3ad7e8e5895d001243756976a6ccc7ddeb00495d65d493b5be70877f154",
+        "bytes": 17549
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/grounding_screen_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_grounding_screen_receipt.json",
+        "sha256": "250e5c9f14e28be2d09df2fb9fff51ae9be94d5bc16845022ffb974aa0fd153f",
+        "bytes": 13281
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/latency.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_latency.json",
+        "sha256": "be3e75013d553900f4b44cb3d3c484cf3c9c4c1a6a14e79f91932c06f4e3bb3b",
+        "bytes": 2599
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_v12_silence_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_v12_silence_receipt.json",
+        "sha256": "c40ed19b106c3f73c390706ed54b5d7c433ffc6c65243bfe8c9064789ba1fc9d",
+        "bytes": 13382
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_v13_silence_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_v13_silence_receipt.json",
+        "sha256": "8a51e7c8683486122ae0956d7844d962d78c2c5d6e9f4f0b2d719c9a64db20ed",
+        "bytes": 13392
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_v12_wait_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_v12_wait_receipt.json",
+        "sha256": "262d6db03b70f6feaadb7847a3e940b9ee0a7b63ad3c6a171b09b562c68568f3",
+        "bytes": 28409
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_ami_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_ami_receipt.json",
+        "sha256": "0d5384ee7bcd5839fd574725eb23d75c0e522e1a4f21c3312c929334ae1e7a0c",
+        "bytes": 14229
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_ami4_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_ami4_receipt.json",
+        "sha256": "72fcbbae608ac2c7da12ff52a9fb0cca262f1c9e300cf556d4b80dd20175e074",
+        "bytes": 20158
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_noise_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_noise_receipt.json",
+        "sha256": "1c8126da4776247e242acaccda04bc14aed46dc2ca00f1a9efb70c8fb63a65a7",
+        "bytes": 14642
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_trimmed_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_trimmed_receipt.json",
+        "sha256": "5b0f2503f09de9f789f74f88031bdc504f6eb0849d22ae0b3b9051fcac3b4468",
+        "bytes": 8860
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-merge/s2vmerge_multiturn_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/merge_s2vmerge_multiturn_receipt.json",
+        "sha256": "224d767a9679fb803dba62c81742dfa8cab51705fb44e02f1efd5977e0d1fcf9",
+        "bytes": 11415
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trackA_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/trackA_scored.json",
+        "sha256": "a3b5b73f71490ce797cd38bb9d403a0220c94d50c6d269bf98bb2059327a3610",
+        "bytes": 79749
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trackBmerge_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/trackBmerge_scored.json",
+        "sha256": "f7c6c18c4db140f72bc407668b491403a0491968420ad858dc9d3954b70b243f",
+        "bytes": 45863
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-heldout-silence-v1/trackB14_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-heldout-silence-v1/trackB14_scored.json",
+        "sha256": "dd221009157ad8a80db84e5071c7a262e1c4eebeef40b4e6a8a4301592d005a8",
+        "bytes": 44841
+      },
+      {
+        "source": "/lus/lfs1aip2/projects/u6ada/duplex-live/track-b-duplex-v17/promotion.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v14/promotion.json",
+        "sha256": "6d034c7ba69e7f1d7868d592eb1152e5d5ae909023b0113571f83a0db4994459",
+        "bytes": 4403
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/summary.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/summary.json",
+        "sha256": "dea718fcc49a0c02ecbebb1075c9eeccb7e701517aa93b2da94f48c86e440557",
+        "bytes": 8605
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/interpretation.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/interpretation.json",
+        "sha256": "bcf0f8e4664aae1cf8b7ec7deea36d51a140def7a0580cdaecddaf133aeb2f08",
+        "bytes": 2701
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm1_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm1_scored.json",
+        "sha256": "702a0f27707c0d3a3a97d6771c4730e885720e0400275c824502601ba863a987",
+        "bytes": 57106
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm2_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm2_scored.json",
+        "sha256": "180d8dd3d4958aba496219d5169ce4b0b5da678781f712610ba35c64b8db0fd8",
+        "bytes": 59484
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm3_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm3_scored.json",
+        "sha256": "aeea3f70c75fce42d96be961a27ee03bd7d0cf4c72f37bc2eae1bf9df249c198",
+        "bytes": 59400
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit1_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit1_scored.json",
+        "sha256": "5796d9a7ef26df2020ca767ee8957baaa9f27f778f38d0626947f4375024281f",
+        "bytes": 29482
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit2_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit2_scored.json",
+        "sha256": "a435f916e2fb1ad7350ab6ace324d9d68643aadbe15334ab92ac4274fad4c640",
+        "bytes": 28700
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit3_scored.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit3_scored.json",
+        "sha256": "4ca9793cdce980701ad369a6b72bcbfe2291c514fca8fded576e542312aa1e75",
+        "bytes": 28503
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/provenance.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/provenance.json",
+        "sha256": "329b7f518b9e20646cc8619f346fd0c6ac4025e6038cef16ababddcb79bd927a",
+        "bytes": 10558
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/hard_0.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/hard_0.json",
+        "sha256": "0419bb1618214bc83f87a64bbba05199a9d6463ff96e3c1656782d17b3ee2081",
+        "bytes": 5157
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/fused_1.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/fused_1.json",
+        "sha256": "a064c8ef23015a6865abd040bbda04e6135cf6c9aa07b48030f9db4f2a3584cf",
+        "bytes": 475
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/fused_2.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/fused_2.json",
+        "sha256": "1bb4cda769df766c41955255f4cc74cca7d21f7efac04ea3102b450339e9f15b",
+        "bytes": 482
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/blind_key.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/blind_key.json",
+        "sha256": "46351b159a69019ec79592c4832ea98700f383efc6ed3302f46145663de37e0a",
+        "bytes": 10015
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/blind_notes.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/blind_notes.json",
+        "sha256": "f784af4569d63a9e53ff1022230323c5307706c4ad143c7775cdc9483963a75f",
+        "bytes": 2606
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/listening_receipt.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/listening_receipt.json",
+        "sha256": "5a481743e638fd6c5f8ab3e5cdb2e68ff517309f2dc70d3ceed782930c09dab0",
+        "bytes": 5905
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm1_9502522.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm1_9502522.json",
+        "sha256": "5f8b333f84ef83669b908b498b50ef68e7df306cd1759684c9b6430ff4b7294c",
+        "bytes": 53450
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm2_9503082.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm2_9503082.json",
+        "sha256": "d70187f553aee67be3e45da17336e94a8b0cfe985aef002d5cb26effb45113a2",
+        "bytes": 52096
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/arm3_9503077.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/arm3_9503077.json",
+        "sha256": "a75e87a0ed79715919886d4f8246ddf363063c39937ad703a6711dcd0759d5c3",
+        "bytes": 55082
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit_1_9502522.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit_1_9502522.json",
+        "sha256": "096d71edd3a94e0646c0b855144a13944f86da02d24476cb6dc81692fd2abb83",
+        "bytes": 24716
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit_2_9503082.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit_2_9503082.json",
+        "sha256": "fb0e5b1d8a6d4485c32a8e79408de33d510af16f2ff6fd76e553a1e326fb7b37",
+        "bytes": 17730
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit_3_9503077.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit_3_9503077.json",
+        "sha256": "d0bd679d6e7be0f0426235c9c5c76ecffb621ab932c8d4ea6f5170a7bb407ef6",
+        "bytes": 20356
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit_2_9505021.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit_2_9505021.json",
+        "sha256": "b87c3c504781950950f30d97cf801df4550e8be67e59d9c4104afd4c1477d17c",
+        "bytes": 18034
+      },
+      {
+        "source": "/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/post-w16-ws/explicit_3_9505021.json",
+        "uri": "gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-ab-ws-milestone2/explicit_3_9505021.json",
+        "sha256": "657c8acefa36b439f0c2044868833a70bacf5d589cc4aa616decc8d1f716b0a2",
+        "bytes": 12098
+      }
+    ]
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "matches_before": 13,
+    "matches_after_experiments": 13,
+    "relay_deleted_and_absent": true,
+    "previous_handoff_sha256": "2d9db80ba76d8d0a4acafef15fecb96afff17cb337895c025190c6cf16fa66cc"
+  }
+}

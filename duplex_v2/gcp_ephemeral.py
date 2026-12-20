@@ -40,6 +40,11 @@ class EphemeralGcpConfig:
     speech_disk_gb: int = 100
     milestone_bucket: str = "gs://aurium-duplex-live-20261024-milestones/duplex-v2"
     gateway_port: int = 8876
+    enable_track_b_v5: bool = False
+    enable_qwen4_s2: bool = False
+    track_b_milestone: str = "track-b-v13"
+    talker_bridge_milestone: str = "track-b-s3v5-promo"
+    audio_router_milestone: str = "track-a-audio-router"
 
     def __post_init__(self):
         if not self.project or not isinstance(self.project, str):
@@ -307,6 +312,31 @@ OnUnitActiveSec=60s
 [Install]
 WantedBy=timers.target
 """
+    gateway_flags = [
+        f"--local-services --daemon --port {config.gateway_port}",
+        "--model-turns --asr-partials",
+        "--gemini-api-key-env GEMINI_API_KEY",
+    ]
+    if config.enable_track_b_v5:
+        gateway_flags.extend([
+            "--natural-persona --neural-vad",
+            "--track-b-bundle /var/lib/duplex-live/milestone/track-b/best_stage2_duplex_lora.pt",
+            "--track-b-encoder-path /var/lib/duplex-live/models/whisper-large-v3-turbo",
+            "--track-b-thinker-path /var/lib/duplex-live/restored/export",
+            "--track-b-talker-bridge /var/lib/duplex-live/milestone/talker/talker_bridge.pt",
+            "--track-b-residual-tts-model /var/lib/duplex-live/models/Qwen3-TTS-12Hz-1.7B-Base",
+            "--audio-router-head /var/lib/duplex-live/milestone/router/audio_router_head.json",
+        ])
+    if config.enable_qwen4_s2:
+        gateway_flags.extend([
+            "--s2-model-label Qwen4-35B-A3B-FP8",
+            "--s2-served-model duplex-v2-qwen4-s2",
+            "--s2-reasoning-effort low",
+            "--s2-reasoning-budget 192",
+        ])
+    gateway_flags.append("--out /var/lib/duplex-live/gateway")
+    gateway_exec = "/usr/bin/python3 -m duplex_v2.launch Mac-switch " + " ".join(gateway_flags)
+
     gateway_service = f"""[Unit]
 Description=Duplex Live Gateway Daemon
 After=network-online.target
@@ -315,14 +345,15 @@ After=network-online.target
 Type=simple
 WorkingDirectory=/opt/duplex-live
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 -m duplex_v2.launch Mac-switch --local-services --daemon --port {config.gateway_port} --model-turns --asr-partials --gemini-api-key-env GEMINI_API_KEY --out /var/lib/duplex-live/gateway
+ExecStart={gateway_exec}
 Restart=on-failure
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 """
-    s1_service = """[Unit]
+    s1_extra = " --enable-prompt-embeds" if config.enable_track_b_v5 else ""
+    s1_service = f"""[Unit]
 Description=Duplex Live Foreground S1 vLLM Daemon
 After=network-online.target
 
@@ -330,12 +361,20 @@ After=network-online.target
 Type=simple
 WorkingDirectory=/opt/duplex-live
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 -m duplex_v2.launch C-foreground --local-services --daemon --model /var/lib/duplex-live/restored/export --out /var/lib/duplex-live/s1
+ExecStart=/usr/bin/python3 -m duplex_v2.launch C-foreground --local-services --daemon{s1_extra} --model /var/lib/duplex-live/restored/export --out /var/lib/duplex-live/s1
 Restart=on-failure
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
+"""
+    extra_restore = ""
+    if config.enable_track_b_v5:
+        extra_restore = f"""
+mkdir -p "${{STAGE_DIR}}/track-b" "${{STAGE_DIR}}/talker" "${{STAGE_DIR}}/router"
+gcloud storage cp "{config.milestone_bucket}/{config.track_b_milestone}/best_stage2_duplex_lora.pt" "${{STAGE_DIR}}/track-b/best_stage2_duplex_lora.pt"
+gcloud storage cp "{config.milestone_bucket}/{config.talker_bridge_milestone}/talker_bridge.pt" "${{STAGE_DIR}}/talker/talker_bridge.pt"
+gcloud storage cp "{config.milestone_bucket}/{config.audio_router_milestone}/audio_router_head.json" "${{STAGE_DIR}}/router/audio_router_head.json"
 """
     restore_script = f"""#!/usr/bin/env bash
 set -euo pipefail
@@ -346,15 +385,32 @@ RESTORE_DIR="/var/lib/duplex-live/restored"
 
 mkdir -p "${{STAGE_DIR}}"
 gcloud storage cp -r "{config.milestone_bucket}/${{MILESTONE_NAME}}/*" "${{STAGE_DIR}}/"
-python3 -m duplex_v2.adapter_milestone restore "${{STAGE_DIR}}" "${{BASE_DIR}}" "${{RESTORE_DIR}}"
-"""
-    return {
+python3 -m duplex_v2.adapter_milestone restore "${{STAGE_DIR}}" "${{BASE_DIR}}" "${{RESTORE_DIR}}"{extra_restore}"""
+    units = {
         "duplex-idle-watchdog.service": watchdog_service,
         "duplex-idle-watchdog.timer": watchdog_timer,
         "duplex-gateway.service": gateway_service,
         "duplex-s1.service": s1_service,
         "restore-milestone.sh": restore_script,
     }
+    if config.enable_qwen4_s2:
+        units["duplex-s2-qwen4.service"] = """[Unit]
+Description=Duplex Live Async S2 Qwen4-35B-A3B-FP8 Worker Daemon
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/duplex-live
+Environment=PYTHONUNBUFFERED=1
+Environment=CUDA_VISIBLE_DEVICES=1
+ExecStart=/usr/local/bin/vllm serve /var/lib/duplex-live/models/Qwen4-35B-A3B-FP8 --host 127.0.0.1 --port 18126 --served-model-name duplex-v2-qwen4-s2 --reasoning-parser qwen3 --max-model-len 16384 --gpu-memory-utilization 0.85
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+"""
+    return units
 
 
 def render_bundle(config: EphemeralGcpConfig, out_dir: Path) -> dict:
@@ -412,6 +468,8 @@ def _build_config(args) -> EphemeralGcpConfig:
         profile=args.profile,
         spot=not args.on_demand,
         idle_timeout_minutes=args.idle_minutes,
+        enable_track_b_v5=args.enable_track_b_v5,
+        enable_qwen4_s2=args.enable_qwen4_s2,
     )
 
 
@@ -425,6 +483,8 @@ def main(argv=None) -> int:
     parser.add_argument("--profile", default="split", choices=sorted(_PROFILES))
     parser.add_argument("--on-demand", action="store_true")
     parser.add_argument("--idle-minutes", type=int, default=15)
+    parser.add_argument("--enable-track-b-v5", action="store_true")
+    parser.add_argument("--enable-qwen4-s2", action="store_true")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
 

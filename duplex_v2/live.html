@@ -36,6 +36,12 @@ button[type=submit] { padding: .5rem .95rem; color: #fff; background: var(--acce
 <p class="subtitle">Choose a delegation model and press Talk. Use headphones to avoid speaker echo.</p>
 <label for="provider">Delegation model</label>
 <select id="provider" disabled></select>
+<label for="eagerness" id="eagerness-label" hidden>Response pacing</label>
+<select id="eagerness" hidden>
+<option value="low">Patient (Low)</option>
+<option value="medium" selected>Balanced (Medium)</option>
+<option value="high">Snappy (High)</option>
+</select>
 <label for="track" id="track-label" hidden>Voice stack</label>
 <select id="track" hidden>
 <option value="track_b">Track B (Audio-Native)</option>
@@ -504,7 +510,13 @@ ws.onmessage = ({data}) => {
     return;
   }
   switch (message.kind) {
+    case 'eagerness_selected':
+      el('eagerness').value = message.eagerness;
+      break;
     case 'ready':
+      el('eagerness-label').hidden = el('eagerness').hidden = !message.eagerness_options;
+      el('eagerness').value = message.speech_eagerness || 'medium';
+      el('eagerness').onchange = () => send({kind:'set_eagerness', eagerness:el('eagerness').value});
       modelTurns = message.model_turns === true;
       naturalPersona = message.natural_persona === true;
       activeTrack = message.active_track || 'track_a';

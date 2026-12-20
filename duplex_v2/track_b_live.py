@@ -3,20 +3,26 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 import time
 
 import numpy as np
 
 from duplex_v2.audio_native import ProjectorConfig, build_torch_audio_projector
-from duplex_v2.foreground_contract import SYSTEM_NATURAL
+from duplex_v2.foreground_contract import (
+    DELEGATE_TOKEN, SYSTEM_TRACK_B_AUDIO_NATIVE, TRACK_B_ACTIONS,
+    ensure_track_b_action_tokens, track_b_history_reply,
+)
 from duplex_v2.track_b_train import (
     _apply_chat_prefix_suffix,
     _causal_crop_and_resample,
+    _grpo_numbers,
     _load_frozen_qwen_text_core,
     _load_portable_ear,
     apply_stage2_lora_bundle,
     build_hidden_state_talker_bridge,
+    copy_action_rows,
     validate_stage1_manifest,
 )
 
@@ -31,28 +37,199 @@ def _clean_track_b_decoded_text(text: str) -> str:
     return out
 
 
-def parse_track_b_action_detail(text: str) -> tuple[str, str, str | None]:
+_DELEGATE_META = re.compile(
+    r"^(?:please\s+)?(?:delegate(?:\s+this(?:\s+(?:task|calculation|question|request))?)?"
+    r"|hand\s+this\s+off(?:\s+to\s+the\s+background\s+(?:model|worker))?"
+    r"|pass\s+this\s+to\s+the\s+background\s+(?:model|worker)"
+    r"|use\s+the\s+background\s+(?:model|worker)\s+to)\b[\s:.,;-]*", re.I
+)
+
+
+def _strip_delegate_meta_prefix(query: str) -> str:
+    original = query.strip()
+    cleaned = _DELEGATE_META.sub("", original, count=1)
+    if not cleaned or cleaned == original or _grpo_numbers(cleaned) != _grpo_numbers(original):
+        return original
+    return cleaned[:1].upper() + cleaned[1:]
+
+
+def _delegate_parts(body: str):
+    bridge, query = _split_delegate(body)
+    return bridge, _strip_delegate_meta_prefix(query) if query else None
+
+
+def _split_delegate(body: str):
+    # Keep segment boundaries until after extracting the first bridge.
+    segments = body.split(DELEGATE_TOKEN)
+    for token in TRACK_B_ACTIONS:
+        segments = [s.replace(token, " ") for s in segments]
+    clean = " ".join(s.strip() for s in segments if s.strip())
+    if "||" not in clean:
+        return "Let me check that for you now.", clean or None
+    left, _, query = clean.rpartition("||")
+    fallback = "I'll work that out for you."
+    if not query.strip():
+        return fallback, left.split("||")[-1].strip() or None
+    bridge = next((s.partition("||")[0].strip() for s in segments if s.strip()), "")
+    if len(segments) > 1:
+        bridge = re.split(r"(?<=[.!?])\s+", bridge, maxsplit=1)[0]
+    if not bridge or _grpo_numbers(bridge) or "|" in bridge or "<" in bridge:
+        bridge = fallback
+    return bridge, query.strip()
+
+
+def parse_track_b_action_detail(text: str, *, preserve_trailing_space=False) -> tuple[str, str, str | None]:
     """Classify Track B Thinker output into (floor_action, spoken_text, delegate_query)."""
-    raw = (text or "").strip()
-    if not raw or raw == "<|stay_silent|>" or raw.startswith("<|stay_silent|>"):
+    clean = str.lstrip if preserve_trailing_space else str.strip
+    raw = clean(text or "")
+    if not raw or raw.startswith(("<|stay_silent|>", "[stayed silent]")):
         return "stay_silent", "", None
     if raw == "<|wait|>" or raw.startswith("<|wait|>"):
         return "wait", "", None
     if raw.startswith("<|backchannel|>"):
-        return "backchannel", raw[len("<|backchannel|>") :].strip(), None
+        return "backchannel", clean(_spoken_fragment(raw[len("<|backchannel|>"):])), None
     if raw.startswith("<|delegate|>"):
-        body = raw[len("<|delegate|>") :].strip()
-        if "||" in body:
-            bridge, query = body.split("||", 1)
-            return "delegate", bridge.strip(), (query.strip() or None)
-        return "delegate", "Let me check that for you now.", (body or None)
-    return "speak", raw, None
+        return "delegate", *_delegate_parts(raw[len(DELEGATE_TOKEN):])
+    return "speak", clean(_spoken_fragment(raw)), None
+
+
+def _spoken_fragment(text):
+    # Speech ends at the first protocol delimiter, even across token boundaries.
+    return re.split(r"[<|]", text, maxsplit=1)[0]
+
+
+def _clean_stream_pieces(pieces):
+    """Hold only incomplete chat boundaries, including EOS split across deltas."""
+    pending = ""
+    for chunk in pieces:
+        piece = _clean_track_b_decoded_text(pending + chunk)
+        pending = ""
+        start = piece.rfind("<")
+        if start >= 0 and any(t.startswith(piece[start:]) for t in _CHAT_BOUNDARY_TOKENS):
+            pending, piece = piece[start:], piece[:start]
+        if piece:
+            yield piece
+    if pending:
+        yield pending
+
+
+def _stream_actions(pieces):
+    """Parse either backend at arbitrary token boundaries, including a split ||."""
+    prefix = ""
+    action = None
+    for piece in _clean_stream_pieces(pieces):
+        if action == "delegate":
+            prefix += piece
+        elif action is not None:
+            spoken = _spoken_fragment(piece)
+            if spoken:
+                yield "text_delta", spoken
+            if spoken != piece:
+                return
+        else:
+            prefix = (prefix + piece).lstrip()
+            if not prefix or any(t.startswith(prefix) and t != prefix
+                                 for t in (*TRACK_B_ACTIONS, "[stayed silent]")):
+                continue
+            # A separator alone can still end the turn. In that case its left
+            # side is the task and must never have been queued for playback.
+            if prefix.startswith(DELEGATE_TOKEN):
+                tail = prefix.rpartition("||")[2].lstrip()
+                if "||" not in prefix or not tail or tail.startswith(("<", "|")):
+                    continue
+            action, spoken, _ = parse_track_b_action_detail(prefix, preserve_trailing_space=True)
+            yield "floor_action", action
+            if action in ("stay_silent", "wait"):
+                return
+            if spoken:
+                yield "text_delta", spoken
+            if action in ("speak", "backchannel"):
+                body = prefix if action == "speak" else prefix[len("<|backchannel|>"):]
+                if body != _spoken_fragment(body):
+                    return
+    if action is None:
+        action, spoken, query = parse_track_b_action_detail(prefix)
+        yield "floor_action", action
+        if spoken:
+            yield "text_delta", spoken
+    if action == "delegate":
+        _, _, query = parse_track_b_action_detail(prefix)
+        if query:
+            yield "delegate_query", query
 
 
 def parse_track_b_floor_action(text: str) -> tuple[str, str]:
     """Classify Track B Thinker output into (floor_action, spoken_text)."""
     action, spoken, _ = parse_track_b_action_detail(text)
     return action, spoken
+
+
+def build_stage3_residual_talker_bridge(
+    d_thinker: int = 2048,
+    bottleneck_dim: int = 512,
+    d_talker: int = 2048,
+    *,
+    max_ratio: float = 0.30,
+):
+    """Build Stage 3 v4/v5 Qwen3-Omni-style bounded zero-init residual Thinker->Talker bridge."""
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+
+    if max_ratio <= 0.0 or max_ratio > 1.0:
+        raise ValueError(f"Expected max_ratio in (0, 1], got {max_ratio}")
+
+    class Stage3ResidualTalkerBridge(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.d_thinker = int(d_thinker)
+            self.bottleneck_dim = int(bottleneck_dim)
+            self.d_talker = int(d_talker)
+            self.max_ratio = float(max_ratio)
+            self.down = nn.Linear(self.d_thinker, self.bottleneck_dim, bias=False)
+            self.out_proj = nn.Linear(self.bottleneck_dim, self.d_talker, bias=False)
+            nn.init.zeros_(self.out_proj.weight)
+            self.gate = nn.Parameter(torch.zeros(()))
+
+        def forward(self, thinker_hidden, native_text_proj):
+            x = F.layer_norm(
+                F.silu(self.down(F.layer_norm(thinker_hidden.float(), (self.d_thinker,)))),
+                (self.bottleneck_dim,),
+            )
+            z = self.out_proj(x)
+            unit = z / (1.0 + z.square().mean(dim=-1, keepdim=True)).sqrt()
+            ref = native_text_proj.float()
+            ref_rms = ref.square().mean(dim=-1, keepdim=True).sqrt()
+            out = ref + self.max_ratio * self.gate.tanh() * ref_rms * unit
+            return out.to(dtype=native_text_proj.dtype)
+
+    return Stage3ResidualTalkerBridge()
+
+
+def load_talker_bridge_checkpoint(checkpoint_path: Path, device) -> tuple[object, str]:
+    """Load either a Stage 3 v4/v5 residual bridge or legacy Stage 3 v1/v2 bridge."""
+    import torch
+
+    tb = torch.load(Path(checkpoint_path), map_location=device, weights_only=True)
+    state_dict = tb["state_dict"]
+    if "gate" in state_dict and "out_proj.weight" in state_dict:
+        bridge = build_stage3_residual_talker_bridge(
+            d_thinker=int(tb.get("d_thinker", 2048)),
+            bottleneck_dim=int(tb.get("bottleneck_dim", 512)),
+            d_talker=int(tb.get("d_talker", 2048)),
+            max_ratio=float(tb.get("max_ratio", 0.30)),
+        ).to(device)
+        bridge.load_state_dict(state_dict)
+        bridge.eval()
+        return bridge, "residual_v5"
+    bridge = build_hidden_state_talker_bridge(
+        d_thinker=int(tb.get("d_thinker", 2048)),
+        bottleneck_dim=int(tb.get("bottleneck_dim", 256)),
+        d_talker=int(tb.get("d_talker", 2048)),
+    ).to(device)
+    bridge.load_state_dict(state_dict)
+    bridge.eval()
+    return bridge, "legacy_v2"
 
 
 class TrackBAudioNativeEngine:
@@ -69,14 +246,18 @@ class TrackBAudioNativeEngine:
         downsample_factor: int = 4,
         hidden_dim: int = 4096,
         projector_act: str = "swiglu",
-        system_prompt: str = SYSTEM_NATURAL,
+        system_prompt: str = SYSTEM_TRACK_B_AUDIO_NATIVE,
         device: str | None = None,
     ) -> None:
         import torch
 
         self.device = torch.device(device) if device else torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.downsample_factor = downsample_factor
+        from threading import Lock
+
         self.torch = torch
+        # Superseded microphone probes may still be unwinding their generation threads.
+        self._forward_lock = Lock()
 
         proj_cfg = ProjectorConfig(
             encoder_id=encoder_id,
@@ -92,6 +273,8 @@ class TrackBAudioNativeEngine:
 
         _, self.encode_wave_16k = _load_portable_ear(encoder_id, Path(encoder_path), self.device)
         self.core, self.tokenizer, self.core_meta = _load_frozen_qwen_text_core(Path(thinker_path), self.device)
+        if "action_rows" in bundle:
+            ensure_track_b_action_tokens(self.tokenizer, self.core.get_input_embeddings().weight.shape[0])
         self.wrapped_lora_count = apply_stage2_lora_bundle(self.core, bundle, self.device, alpha=1.0)
         self.core.eval()
 
@@ -132,17 +315,32 @@ class TrackBAudioNativeEngine:
             ).to(torch.bfloat16)
 
         self.talker_bridge = None
+        self.talker_bridge_kind = None
         if talker_bridge_checkpoint is not None and Path(talker_bridge_checkpoint).is_file():
-            tb = torch.load(talker_bridge_checkpoint, map_location=self.device, weights_only=True)
-            self.talker_bridge = build_hidden_state_talker_bridge(
-                d_thinker=int(tb.get("d_thinker", 2048)),
-                bottleneck_dim=int(tb.get("bottleneck_dim", 256)),
-                d_talker=int(tb.get("d_talker", 2048)),
-            ).to(self.device)
-            self.talker_bridge.load_state_dict(tb["state_dict"])
-            self.talker_bridge.eval()
+            self.talker_bridge, self.talker_bridge_kind = load_talker_bridge_checkpoint(
+                Path(talker_bridge_checkpoint), self.device
+            )
 
+        self.last_prompt_embeds = None
         self.eos_set = set(self.core_meta["eos_token_ids"])
+
+    def extract_aligned_hidden_states(self, spoken_text: str, *, prompt_embeds=None):
+        """Run one teacher-forced Thinker forward to extract token-aligned final hidden states [1, T, D]."""
+        torch = self.torch
+        p_emb = prompt_embeds if prompt_embeds is not None else self.last_prompt_embeds
+        txt = (spoken_text or "").strip()
+        if p_emb is None or not txt:
+            return None, []
+        ids_list = self.tokenizer.encode(txt, add_special_tokens=False)
+        if not ids_list:
+            return None, []
+        ids = torch.tensor([ids_list], dtype=torch.long, device=self.device)
+        with self._forward_lock, torch.no_grad():
+            full_in = torch.cat([p_emb.to(device=self.device, dtype=torch.bfloat16), self.embed_layer(ids).to(torch.bfloat16)], dim=1)
+            out = self.core(inputs_embeds=full_in, output_hidden_states=True, logits_to_keep=1, use_cache=False)
+            hidden = out.hidden_states[-1][:, -ids.shape[1] :, :].detach()
+        pieces = self.tokenizer.convert_ids_to_tokens(ids_list)
+        return hidden, pieces
 
     def _prefix_suffix_embeds(self, history: list[dict] | tuple[dict, ...] | None = None):
         if not history:
@@ -167,7 +365,7 @@ class TrackBAudioNativeEngine:
             for prev_audio_emb, prev_asst_text in audio_history:
                 segs.append(self._u_open_emb)
                 segs.append(prev_audio_emb.to(device=self.device, dtype=torch.bfloat16))
-                asst_seg_txt = f"{self._u_to_a_txt}{str(prev_asst_text or '[stayed silent]')}{self._a_close_txt}"
+                asst_seg_txt = f"{self._u_to_a_txt}{track_b_history_reply(prev_asst_text)}{self._a_close_txt}"
                 a_ids = torch.tensor(self.tokenizer.encode(asst_seg_txt, add_special_tokens=False), dtype=torch.long, device=self.device).unsqueeze(0)
                 segs.append(self.embed_layer(a_ids).to(torch.bfloat16))
             segs.append(self._u_open_emb)
@@ -211,6 +409,7 @@ class TrackBAudioNativeEngine:
             prompt_embeds = self._assemble_prompt_embeds(
                 audio_embeds, history=history, audio_history=audio_history
             )
+            self.last_prompt_embeds = prompt_embeds.detach()
             attn_mask = torch.ones((1, prompt_embeds.shape[1]), dtype=torch.long, device=self.device)
             gen_ids = self.core.generate(
                 inputs_embeds=prompt_embeds,
@@ -276,6 +475,7 @@ class TrackBAudioNativeEngine:
             prompt_embeds = self._assemble_prompt_embeds(
                 audio_embeds, history=history, audio_history=audio_history
             )
+            self.last_prompt_embeds = prompt_embeds.detach()
             attn_mask = torch.ones((1, prompt_embeds.shape[1]), dtype=torch.long, device=self.device)
         if self.device.type == "cuda":
             torch.cuda.synchronize()
@@ -290,47 +490,26 @@ class TrackBAudioNativeEngine:
             eos_token_id=self.core_meta["eos_token_ids"],
             streamer=streamer,
         )
-        worker = Thread(target=lambda: self.core.generate(**gen_kwargs), daemon=True)
-        worker.start()
+        errors = []
 
-        prefix_buf = ""
-        action_emitted = None
+        def generate():
+            try:
+                with self._forward_lock:
+                    self.core.generate(**gen_kwargs)
+            except Exception as exc:
+                errors.append(exc)
+                streamer.end()  # Unblock the consumer on a generation worker error.
+
+        worker = Thread(target=generate, daemon=True)
+        worker.start()
         ttft_ms = None
-        for piece in streamer:
-            piece = _clean_track_b_decoded_text(piece)
-            if not piece:
-                continue
+        for event in _stream_actions(streamer):
             if ttft_ms is None:
                 ttft_ms = round((time.monotonic() - t0) * 1000.0, 1)
-            if action_emitted is None:
-                prefix_buf += piece
-                if prefix_buf.startswith("<") and ">" not in prefix_buf and len(prefix_buf) < 20:
-                    continue
-                action_emitted, spoken, dq = parse_track_b_action_detail(prefix_buf)
-                yield ("floor_action", action_emitted)
-                if action_emitted in ("stay_silent", "wait"):
-                    break
-                if action_emitted == "delegate":
-                    if spoken:
-                        yield ("text_delta", spoken)
-                    if dq:
-                        yield ("delegate_query", dq)
-                    continue
-                if spoken:
-                    yield ("text_delta", spoken)
-            elif action_emitted == "delegate":
-                continue
-            else:
-                yield ("text_delta", piece)
-
+            yield event
         worker.join(timeout=5.0)
-        if action_emitted is None:
-            action_emitted, spoken, dq = parse_track_b_action_detail(prefix_buf)
-            yield ("floor_action", action_emitted)
-            if spoken and action_emitted not in ("stay_silent", "wait"):
-                yield ("text_delta", spoken)
-            if action_emitted == "delegate" and dq:
-                yield ("delegate_query", dq)
+        if errors:
+            raise errors[0]
         yield (
             "meta",
             {
@@ -399,7 +578,7 @@ class VLLMTrackBAudioNativeEngine:
         downsample_factor: int = 4,
         hidden_dim: int = 4096,
         projector_act: str = "swiglu",
-        system_prompt: str = SYSTEM_NATURAL,
+        system_prompt: str = SYSTEM_TRACK_B_AUDIO_NATIVE,
         device: str | None = None,
         http_stream_fn=None,
     ) -> None:
@@ -427,8 +606,13 @@ class VLLMTrackBAudioNativeEngine:
         self.projector.eval()
 
         _, self.encode_wave_16k = _load_portable_ear(encoder_id, Path(encoder_path), self.device)
-        self.tokenizer = AutoTokenizer.from_pretrained(str(thinker_path), local_files_only=True)
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            str(thinker_path), local_files_only=True, fix_mistral_regex=True
+        )
         self._embed_weight = _load_embed_tokens_weight(Path(thinker_path), self.device)
+        if "action_rows" in ckpt:
+            ensure_track_b_action_tokens(self.tokenizer, self._embed_weight.shape[0])
+            copy_action_rows(self._embed_weight, ckpt["action_rows"]["embed_tokens"])
 
         prefix_text, suffix_text = _apply_chat_prefix_suffix(self.tokenizer, system_prompt)
         with torch.no_grad():
@@ -457,7 +641,7 @@ class VLLMTrackBAudioNativeEngine:
             for prev_audio_emb, prev_asst_text in audio_history:
                 segs.append(self._u_open_emb)
                 segs.append(prev_audio_emb.to(device=self.device, dtype=torch.bfloat16))
-                asst_seg = f"{self._u_to_a_txt}{str(prev_asst_text or '[stayed silent]')}{self._a_close_txt}"
+                asst_seg = f"{self._u_to_a_txt}{track_b_history_reply(prev_asst_text)}{self._a_close_txt}"
                 segs.append(self._embed_text(asst_seg))
             segs.append(self._u_open_emb)
             segs.append(audio_embeds)
@@ -531,47 +715,11 @@ class VLLMTrackBAudioNativeEngine:
             "skip_special_tokens": False,
             "stop": ["<|im_end|>", "<|endoftext|>"],
         }
-        prefix_buf = ""
-        action_emitted = None
-        delegate_buf = ""
         ttft_ms = None
-        for piece in self._iter_sse_deltas(payload):
-            piece = _clean_track_b_decoded_text(piece)
-            if not piece:
-                continue
+        for event in _stream_actions(self._iter_sse_deltas(payload)):
             if ttft_ms is None:
                 ttft_ms = round((time.monotonic() - t0) * 1000.0, 1)
-            if action_emitted is None:
-                prefix_buf += piece
-                if prefix_buf.startswith("<") and ">" not in prefix_buf and len(prefix_buf) < 20:
-                    continue
-                if prefix_buf.startswith("<|delegate|>") and "||" not in prefix_buf and len(prefix_buf) < 160:
-                    continue
-                action_emitted, spoken, dq = parse_track_b_action_detail(prefix_buf)
-                yield ("floor_action", action_emitted)
-                if action_emitted in ("stay_silent", "wait"):
-                    break
-                if action_emitted == "delegate":
-                    if spoken:
-                        yield ("text_delta", spoken)
-                    delegate_buf = dq or ""
-                    continue
-                if spoken:
-                    yield ("text_delta", spoken)
-            elif action_emitted == "delegate":
-                delegate_buf += piece
-            else:
-                yield ("text_delta", piece)
-
-        if action_emitted is None:
-            action_emitted, spoken, dq = parse_track_b_action_detail(prefix_buf)
-            yield ("floor_action", action_emitted)
-            if spoken and action_emitted not in ("stay_silent", "wait"):
-                yield ("text_delta", spoken)
-            if action_emitted == "delegate":
-                delegate_buf = dq or ""
-        if action_emitted == "delegate" and delegate_buf.strip():
-            yield ("delegate_query", delegate_buf.strip())
+            yield event
 
         yield (
             "meta",
@@ -582,6 +730,138 @@ class VLLMTrackBAudioNativeEngine:
                 "audio_embeds": audio_embeds.detach(),
             },
         )
+
+
+class Stage3ResidualCodecSpeaker:
+    """Live Track B Neural Codec Talker coupling Qwen3-TTS with Stage 3 v5 Thinker hidden-state residual.
+
+    Streams 24 kHz float32 (<f4) PCM packets (480-sample startup packet, then 1920-sample 80 ms packets)
+    using asyncio.to_thread so GPU synthesis never blocks the WebSocket barge-in event loop.
+    """
+
+    def __init__(
+        self,
+        *,
+        tts_model_path: Path | None = None,
+        talker_bridge_checkpoint: Path,
+        track_b_engine: TrackBAudioNativeEngine | None = None,
+        reference_wav: Path | None = None,
+        repetition_penalty: float = 1.10,
+        max_new_tokens: int = 384,
+        device: str | None = None,
+        tts_backend=None,
+    ) -> None:
+        import torch
+
+        self.torch = torch
+        self.device = torch.device(device) if device else torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.track_b_engine = track_b_engine
+        self.repetition_penalty = float(repetition_penalty)
+        self.max_new_tokens = int(max_new_tokens)
+        self.bridge, self.bridge_kind = load_talker_bridge_checkpoint(Path(talker_bridge_checkpoint), self.device)
+        if self.bridge_kind != "residual_v5":
+            raise ValueError(f"Stage3ResidualCodecSpeaker requires a Stage 3 v4/v5 residual checkpoint, got {self.bridge_kind}")
+
+        if tts_backend is not None:
+            self.qwen_tts = tts_backend
+        else:
+            if tts_model_path is None:
+                raise ValueError("tts_model_path is required when tts_backend is not supplied")
+            from qwen_tts import Qwen3TTSModel
+
+            self.qwen_tts = Qwen3TTSModel.from_pretrained(
+                str(tts_model_path),
+                device_map=str(self.device),
+                dtype=torch.bfloat16 if self.device.type == "cuda" else torch.float32,
+                attn_implementation="sdpa",
+                local_files_only=True,
+            )
+            self.qwen_tts.model.eval().requires_grad_(False)
+
+        self.voice_clone_prompt = None
+        if reference_wav is not None and Path(reference_wav).is_file() and hasattr(self.qwen_tts, "create_voice_clone_prompt"):
+            self.voice_clone_prompt = self.qwen_tts.create_voice_clone_prompt(
+                ref_audio=str(reference_wav),
+                x_vector_only_mode=True,
+            )
+            if isinstance(self.voice_clone_prompt, list):
+                self.voice_clone_prompt = self.qwen_tts._prompt_items_to_voice_clone_prompt(self.voice_clone_prompt)
+
+    def synthesize_pcm_sync(self, text: str, *, thinker_hidden=None, thinker_pieces: list[str] | None = None) -> np.ndarray:
+        """Synthesize 24 kHz mono float32 PCM waveform with bounded residual hidden-state conditioning."""
+        torch = self.torch
+        clean = (text or "").strip()
+        if not clean:
+            return np.zeros(480, dtype=np.float32)
+
+        if thinker_hidden is None and self.track_b_engine is not None and hasattr(self.track_b_engine, "extract_aligned_hidden_states"):
+            thinker_hidden, thinker_pieces = self.track_b_engine.extract_aligned_hidden_states(clean)
+
+        q = self.qwen_tts
+        m = q.model
+        talk = m.talker
+        ids = q._tokenize_texts([q._build_assistant_text(clean)])
+        content = ids[0][:, 3:-5]
+        tts_pieces = q.processor.tokenizer.convert_ids_to_tokens(content[0].tolist())
+
+        hook = None
+        try:
+            with torch.no_grad():
+                embedded = talk.get_text_embeddings()(content)
+                native = talk.text_projection(embedded)
+                if (
+                    thinker_hidden is not None
+                    and thinker_hidden.shape == native.shape
+                    and (not thinker_pieces or tts_pieces == list(thinker_pieces))
+                ):
+                    cond = self.bridge(thinker_hidden.to(self.device), native)
+
+                    def _replace(_module, args, result):
+                        if args and args[0].shape == embedded.shape and torch.equal(args[0], embedded):
+                            return cond.to(dtype=result.dtype, device=result.device)
+                        return result
+
+                    hook = talk.text_projection.register_forward_hook(_replace)
+
+                gen_kwargs = dict(
+                    input_ids=ids,
+                    languages=["English"],
+                    non_streaming_mode=True,
+                    do_sample=False,
+                    subtalker_dosample=False,
+                    repetition_penalty=self.repetition_penalty,
+                    max_new_tokens=self.max_new_tokens,
+                )
+                if self.voice_clone_prompt is not None:
+                    gen_kwargs["voice_clone_prompt"] = self.voice_clone_prompt
+                    gen_kwargs["ref_ids"] = [None]  # x-vector-only prompt has no reference transcript.
+                codes, _ = m.generate(**gen_kwargs)
+                waves, sr = m.speech_tokenizer.decode([{"audio_codes": codes[0]}])
+        finally:
+            if hook is not None:
+                hook.remove()
+
+        if int(sr) != 24_000:
+            raise ValueError(f"Expected 24000 Hz output from Qwen3-TTS speech_tokenizer, got {sr}")
+        wav = np.asarray(waves[0], dtype=np.float32).reshape(-1)
+        if wav.size == 0:
+            return np.zeros(480, dtype=np.float32)
+        return np.clip(wav, -1.0, 1.0).astype("<f4", copy=False)
+
+    async def frames(self, text: str):
+        """Yield 20 ms startup packet (480 samples) then 80 ms packets (1920 samples) as <f4 bytes."""
+        import asyncio
+
+        from duplex_v2.speech import split_complete_sentences
+
+        sentences, tail = split_complete_sentences(text)
+        for sentence in (*sentences, tail.strip()):
+            if not sentence:
+                continue
+            wav = await asyncio.to_thread(self.synthesize_pcm_sync, sentence)
+            yield wav[:480].astype("<f4", copy=False).tobytes()
+            for offset in range(480, wav.size, 1920):
+                yield wav[offset:offset + 1920].astype("<f4", copy=False).tobytes()
 
 
 def main(argv: list[str] | None = None) -> int:

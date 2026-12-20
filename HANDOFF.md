@@ -1,5 +1,602 @@
 # Duplex Live Gate C & Phase 2/v3 handoff — 15–16 December 2026
 
+## Wave 27 — Milestone 2 sealed, s2v24 — 19 December 2026 UTC
+
+Chief Architect approved 12/12 on the unchanged Wave 26 evaluation. Sprint pin and optional launch verification cover SFT step 135, adapter `949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe`. No deployment. [Seal ledger](docs/TRACK-A-VS-TRACK-B-WAVE27-SEAL-2026-12-19.json) SHA-256 `cb83a4f0e6f0d68950273b6d889408cfcc1eab50ebe711cdc4463b40a0c7a22d`. Eight create-only objects under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave27-{live,report}/` verified by streamed SHA-256 and byte count (248,275 bytes). Assignment key retained on Isambard.
+
+- Jobs 9647613/14 and 9647615 matched 40/40 scheduled inputs. Probe 9645579 passed. Missing recovery_worker import failed 9646223/24 and cancelled dependent 9646225 before retry. GPU 1 ran vLLM 0.34.0 CUDA graphs with Qwen4Exp override, qwen3 parser and low/192 budget. Session pacing defaults to medium.
+- B first PCM 306/631 ms p50/p95 missed the 430 ms tail target. Barge 247/417 ms, retirements and scheduled taps 8/8 each. Beat 2 started at 2.30 s median, hard audio finished 24.24 s sooner. No double hand-offs. Locked audible score 7/8, semantic replay 8/8 (hard5 stated £90 then explained the seven-way split). Blinded B preferences 9/12 including 3/4 two-beat.
+- Rattle checkout `3237c1496bb7566637d2bacf51c67d8c984d4e56` in temporary storage. `bazel build //rattle/...` exited 127. Bazel, Bazelisk, Rust and Lean absent. AnTT never ran. No formal proof or verified files. Fallback covers epoch states and 500+ adversarial stream partitions. Offline tests 95 passed, zero skipped or failed, four TorchScript warnings. Locks matched 23 local and nine remote.
+
+## Wave 26 — s2v24 passes all 12 offline gates — 19 December 2026 UTC
+
+**PROMOTE_QUALIFIED_12_OF_12** for Chief Architect sign-off. No deployment or serving changes. [Audit ledger](docs/TRACK-A-VS-TRACK-B-WAVE26-PROMOTION-2026-12-19.json) SHA-256 `74b687c1605d4a3de78842e98bcfd984cd6aceed1f7c933677e0f24610e2e4c9`. GCS `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave26-*` holds 89 create-only objects with 2,285,186,275 bytes verified by streamed SHA-256.
+
+- Initialized from s2v23 step 1050. SFT 9634003 step 135 won on v26 (MacroScore 0.967593, 239/240 actions). GRPO 9635945 peaked at 0.960069. Thirteen of 14 eligible, all EarBridge L2 drifts 0.0. Adapter `track-b-stage2-lora-v24/best_stage2_duplex_lora.pt` SHA-256 `949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe`.
+- v27 retains 4,433 v26 training rows and 1,200 replay rows, adding 240 matched pairs and 60 armed remarks. Zero content overlap across six decks. Primary v26 shares no voices or sessions. Legacy v20 and UK grounding share 16 and 5 stock voice IDs respectively.
+- One offline evaluation of the locked winner gave QA 51/60 (whole-word sensitivity 50), UK 24/24 bidirectional and 34/48 exact (conversational 15/48), wait 28/30, speak 30/30, arm 24/24, distractor 48/48 both measures, wake 21/24, synthetic 30/30 and AMI 40/40 both measures. Quiet then correct was 17/24 vs Track A v5 11/24. Wake release fell from 23/24. CUDA graph action agreement was 22/22 on vLLM 0.32 and 20/22 on 0.34, with 14/16 exact queries in both.
+- Live jobs 9637088 and 9637089 matched 136/136 inputs. Track B QA first PCM p50/p95 was 301/404 ms, barge 247/406 ms, 8/8 retirements, 8/8 taps survived, 8/8 correct audible S2 answers vs Track A 5/8. No control, separator or reasoning leaks. Blinded preferences split 6–6. Two sampled B answers repeated the hand-off.
+- Isolated eyes probe 9637858 scored 2/12 directed visual swaps (1/6 independent pairs) and 8/8 strict armed silences. 446,571,248 parameters, 144 tokens per 384 px card, median encode 21.66 ms, joint TTFT 200.63 ms and peak 74.06 GB. This probe is separate from the audio gates.
+- Both offline test runs passed 90 tests, none failed or skipped. Locked files matched 27/27 locally and 8/8 remotely.
+
+## Wave 25 — Rank-32 SFT on four GH200s and speaker-disjoint validation — 19 December 2026 UTC
+
+**HOLD s2v23.** SFT step 1050 passed 11/12 locked gates. Distractor non-speaking reached 44/48 against a minimum of 45. Three spoken answers (h3_2, h9_1 and h20_2) and a backchannel (h9_2) broke silence. All 16 room distractions passed. Track B stayed quiet and answered correctly on 16/24 complete trajectories versus 11/24 for the historical Track A v5 on 96 identical wire hashes. No production change.
+
+[Wave 25 benchmark and audit ledger](docs/TRACK-A-VS-TRACK-B-WAVE25-PROMOTION-2026-12-19.json) · SHA-256 `619e801af8b6655baa20d3630d48a61dfa5bb7e94dcbc2bcab9e7a8d618d8701`. The ledger contains per-attempt provider receipts, source hashes, the complete validation and promotion comparisons, live measurements, listening notes, Slurm exits and archive inventory. Isambard paths under `phase2-20261211` are `w25_runtime`, `track-b-stage2-lora-v23`, `post-w25-23` and `post-w25-ws`. Selected adapter `track-b-stage2-lora-v23/best_stage2_duplex_lora.pt` has SHA-256 `f600b9e4c8829cc49834ff43dfaf08ac46768656ca313ff1781a747b2a5ca246`.
+
+### Acquisition and v26
+
+- ElevenLabs multilingual v2 used 94,943 successful input characters and 97,822 including 76 failed attempts, below the 110,000 cap. Twenty training voices and four held-out voices. Simba Duet returned 145 dialogues from 155 attempts, 14,447 reported billable characters and 17,826 reserved against 18,000. GPT Live 1.1 had 239 successful sessions from 244 attempts, 4,277 metered seconds and 275 reserved, bounding spend at $3.79334 of $5. GPT Live used ElevenLabs microphone audio and eight assistant voices. The holdout separates sessions and input voices. Assistant voices may recur.
+- Seed 20261228. The 4,433 training rows include 621 history-matched pairs (432 ElevenLabs, 117 GPT Live and 72 Simba, 207 pairs at each depth), 496 distinct wake recordings, 480 wait/full pairs split 240 early and 240 late, 540 standalone, 548 hard (462 distinct qualifying recordings), 591 arming, 96 armed rooms, 96 post-wake, 300 noise and 60 backchannel rows. Of 381 new wake answers, 258 used the frozen teacher output directly and 123 used verified reference corrections. Replay has 600 distinct LibriSpeech items and 600 QA rows on 510 distinct recordings. Validation has 240 rows including 24 complete trajectories (15 ElevenLabs, 6 GPT Live and 3 Simba). No Qwen3-TTS data, splices, forbidden armed sources or measured validation/quarantine overlap.
+- Train `609b1015928ec272c35ac7b7b9b1a76971c51490fe0d9a82069a5d520cf6e32c`, replay `99c7d77d6e52af9a69226192e77a6a86fe7282359b430fd0dfbce38eb159c816`, validation `64239a3905a304dc716b2f27569295ba9a11770e93ce35dcb6ea579510cfb571`. The locked v20 manifest is continuity-only.
+
+### Tournament
+
+Four GPUs, six microbatches per rank, rank 32 across 70 modules plus four action rows. The 1,200 SFT steps presented 24,000 duplex and 4,800 replay utterances, equivalent to 4.360 passes over pairs and 6.455 over singles. GRPO started at SFT 1050 and ran 400 steps, 80 per stratum, with seven rescue anchors. All 13 snapshots had 0.0 projector L2 drift. The v26 ranking used eligibility, six-slice macro, actions and lower CE. SFT initialization required step ≥450. Validation counts below follow standalone, strict, wake, wait, delegate, digit-free numerals, actions and answers.
+
+| Candidate | v26 out of 48 / 72 / 24 / 32 / 32 / 32 / 240 / 72 | CE | Macro | Eligible | v20 out of 24 / 18 / 6 / 16 / 16 / 16 / 96 / 46 |
+|---|---|---:|---:|---|---|
+| SFT 150 | 46 / 63 / 17 / 28 / 32 / 30 / 215 / 51 | 0.37152 | 0.843750 | False | 23 / 15 / 6 / 16 / 16 / 15 / 92 / 41 |
+| SFT 300 | 48 / 61 / 23 / 32 / 32 / 32 / 228 / 57 | 0.28075 | 0.932870 | False | 23 / 16 / 6 / 16 / 16 / 14 / 93 / 40 |
+| SFT 450 | 48 / 65 / 22 / 32 / 32 / 32 / 231 / 61 | 0.24890 | 0.944444 | True | 24 / 17 / 6 / 16 / 16 / 15 / 95 / 40 |
+| SFT 600 | 47 / 68 / 23 / 32 / 32 / 32 / 234 / 59 | 0.20593 | 0.950231 | True | 23 / 16 / 6 / 16 / 16 / 15 / 93 / 39 |
+| SFT 750 | 48 / 68 / 22 / 32 / 32 / 32 / 234 / 60 | 0.24281 | 0.949074 | True | 24 / 17 / 6 / 16 / 16 / 15 / 95 / 39 |
+| SFT 900 | 48 / 67 / 23 / 32 / 32 / 32 / 234 / 58 | 0.23833 | 0.949074 | True | 24 / 18 / 6 / 16 / 16 / 15 / 96 / 36 |
+| SFT 1050 | 48 / 68 / 24 / 32 / 32 / 32 / 236 / 63 | 0.23119 | 0.969907 | True | 24 / 17 / 6 / 16 / 16 / 16 / 95 / 35 |
+| SFT 1200 | 48 / 68 / 24 / 32 / 31 / 31 / 235 / 61 | 0.24287 | 0.960069 | True | 24 / 17 / 6 / 16 / 16 / 15 / 95 / 36 |
+| GRPO 80 | 48 / 68 / 23 / 32 / 32 / 32 / 235 / 62 | 0.22397 | 0.960648 | True | 24 / 17 / 6 / 16 / 16 / 15 / 95 / 39 |
+| GRPO 160 | 48 / 67 / 23 / 32 / 31 / 31 / 233 / 63 | 0.24203 | 0.955440 | True | 24 / 17 / 6 / 16 / 16 / 16 / 95 / 39 |
+| GRPO 240 | 48 / 67 / 23 / 32 / 32 / 32 / 234 / 65 | 0.22167 | 0.965278 | True | 24 / 18 / 6 / 16 / 16 / 15 / 96 / 38 |
+| GRPO 320 | 48 / 68 / 23 / 32 / 32 / 32 / 235 / 63 | 0.21489 | 0.962963 | True | 24 / 18 / 6 / 16 / 16 / 15 / 96 / 35 |
+| GRPO 400 | 48 / 67 / 23 / 32 / 31 / 31 / 233 / 63 | 0.23417 | 0.955440 | True | 24 / 17 / 6 / 16 / 16 / 15 / 95 / 37 |
+
+### Locked offline gates
+
+| Measure | Required | s2v23 |
+|---|---:|---:|
+| Spoken QA | 51/60 | 53/60 (20 math, 13 QA, 20 UK) |
+| UK bidirectional | 24/24 | 24/24 |
+| UK exact | 32/48 | 34/48 |
+| Wait | 25/30 | 27/30 |
+| Speak | 30/30 | 30/30 |
+| Arm | 22/24 | 24/24 |
+| Distractor non-speaking | 45/48 | **44/48** |
+| Distractor strict | 42/48 | 44/48 |
+| Wake | 20/24 | 23/24 |
+| Synthetic noise | 30/30 | 30/30 |
+| AMI non-speaking | 38/40 | 40/40 |
+| AMI strict | 36/40 | 40/40 |
+
+Formal UK used the transcription prompt. Conversational exact was 15/48 with 9 silent and 12 backchannel emissions. Spoken QA had zero controls and 52/60 whole-word sensitivity. Quiet, quiet then released, and quiet then correct were 21, 20 and 16 of 24. Post-wake accuracy was 18/24. PyTorch vs vLLM 0.32.0 and 0.34.0 each gave 22/22 action agreement, 14/16 identical queries and 15/16 joint digit-free numeral matches.
+
+### Live and listening
+
+Matched all 40 scheduled and 96 supplementary wire hashes with Silero JIT, Charlotte, 6 GiB KV cache and separate GPU 1 Qwen4 FP8. Track A v5 vs B had first PCM p50/p95 of 815.55/1262.53 vs 298.05/399.70 ms and barge cutoff 640.15/682.92 vs 248.14/406.96 ms. Both delivered 16/16, retired 8/8, survived 8/8 scheduled taps (six clips), delegated and completed 8/8 two-beat turns, with 5/8 vs 8/8 correct audible S2 numbers. No spoken separator, control or reasoning-tag leaks. A took the floor early five times. B emitted two early continuers and zero early bridges. QA WER was 8/54 vs 6/103 and hard WER 20/245 vs 11/322. A single blinded assistant listener preferred B on 10/12 pairs, including three of four two-beat examples. Key `48163cad3e5b37cb1e04244b9c6f0cd044f880740c59436f7967d29e655476cf`, notes `8d74618e13d31678129898394df4f8d1c1023bcb239e7322a731eccfbee7ad63`.
+
+### Accounting and integrity
+
+The first Track A run rejected the old parser hash before trials and its scoring dependency was cancelled. The retry required the exact Wave 25 hash. All 25 protected local files and six remote pins matched. The five-file offline suite reported 87 passed, 4 warnings in 21.27s, zero failures and zero skips. GCS `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave25-*` contains 115 create-only objects with 3,485,212,066 streamed and verified bytes.
+
+| Job | Name | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9620569 | duplex-w25-admit | COMPLETED | 0:0 | 00:01:04 |
+| 9620570 | duplex-w25-teacher | COMPLETED | 0:0 | 00:06:30 |
+| 9620579 | duplex-w25-admit | COMPLETED | 0:0 | 00:00:35 |
+| 9620586 | duplex-w25-room | COMPLETED | 0:0 | 00:00:35 |
+| 9620779 | duplex-w25-add | COMPLETED | 0:0 | 00:05:14 |
+| 9621427 | duplex-w25-add | COMPLETED | 0:0 | 00:05:06 |
+| 9621462 | duplex-w25-align | COMPLETED | 0:0 | 00:01:06 |
+| 9621887 | duplex-w25-train-b | COMPLETED | 0:0 | 02:01:12 |
+| 9624763 | duplex-w25-sft0150 | COMPLETED | 0:0 | 00:11:34 |
+| 9625624 | duplex-w25-sft0300 | COMPLETED | 0:0 | 00:11:38 |
+| 9626045 | duplex-w25-sft0450 | COMPLETED | 0:0 | 00:11:16 |
+| 9626547 | duplex-w25-sft0600 | COMPLETED | 0:0 | 00:11:36 |
+| 9626792 | duplex-w25-sft0750 | COMPLETED | 0:0 | 00:11:32 |
+| 9627245 | duplex-w25-sft0900 | COMPLETED | 0:0 | 00:11:26 |
+| 9627672 | duplex-w25-sft1050 | COMPLETED | 0:0 | 00:11:34 |
+| 9627879 | duplex-w25-sft1200 | COMPLETED | 0:0 | 00:12:22 |
+| 9628154 | duplex-w25-grpo | COMPLETED | 0:0 | 00:41:18 |
+| 9629450 | duplex-w25-grpo0080 | COMPLETED | 0:0 | 00:11:26 |
+| 9629645 | duplex-w25-grpo0160 | COMPLETED | 0:0 | 00:12:04 |
+| 9629951 | duplex-w25-grpo0240 | COMPLETED | 0:0 | 00:11:36 |
+| 9630276 | duplex-w25-grpo0320 | COMPLETED | 0:0 | 00:11:40 |
+| 9630454 | duplex-w25-grpo0400 | COMPLETED | 0:0 | 00:11:17 |
+| 9630799 | duplex-w25-fuse-b | COMPLETED | 0:0 | 00:00:35 |
+| 9630800 | duplex-w25-ws1 | FAILED | 1:0 | 00:03:37 |
+| 9630801 | duplex-w25-ws2-graph | COMPLETED | 0:0 | 00:21:00 |
+| 9630802 | duplex-w25-pack | COMPLETED | 0:0 | 00:02:00 |
+| 9630803 | duplex-w25-parity034 | COMPLETED | 0:0 | 00:02:34 |
+| 9630804 | duplex-w25-gate3 | COMPLETED | 0:0 | 00:11:51 |
+| 9630805 | duplex-w25-gate0 | COMPLETED | 0:0 | 00:05:57 |
+| 9630806 | duplex-w25-gate1 | COMPLETED | 0:0 | 00:06:41 |
+| 9630807 | duplex-w25-gate2 | COMPLETED | 0:0 | 00:07:13 |
+| 9630808 | duplex-w25-gate4 | COMPLETED | 0:0 | 00:06:17 |
+| 9630809 | duplex-w25-score | CANCELLED | 0:0 | 00:00:00 |
+| 9630926 | duplex-w25-ws1 | COMPLETED | 0:0 | 00:23:09 |
+| 9630932 | duplex-w25-score | COMPLETED | 0:0 | 00:00:50 |
+
+## Wave 24 — Coupled silence and wait pairs with 70 LoRA modules — 19 December 2026 UTC
+
+**HOLD s2v22.** No snapshot qualified on validation. The highest-ranked candidate, GRPO step 120, passed 7/12 offline promotion gates. Track B stayed quiet through the two distractors and answered the wake question correctly in 1/24 trajectories. Track A v5 did so in 11/24 on identical wire hashes. No production changes.
+
+[Wave 24 benchmark and audit ledger](docs/TRACK-A-VS-TRACK-B-WAVE24-PROMOTION-2026-12-19.json) · SHA-256 `f53d3b8043e8ee76d5d5a4ca3cd0ca84ecee45ea0841c33f4b018a447479b966`. Isambard runtime `w24_runtime`, receipts `post-w24-ws` and `post-w24-22`. The exported diagnostic adapter is `track-b-stage2-lora-v22/best_stage2_duplex_lora.pt`, SHA-256 `21a0fb806724314fcac8e375ef5b38ef63f0740b5b1f4b011b335669ef6bc8e0`.
+
+### Data and selection
+
+- v25 seed 20261227. The 2,532 training rows include 240 same-voice, same-history silence/wake pairs (212 ElevenLabs, 27 GPT Live, 1 Simba), 180 early and 180 late wait/full pairs, and 260 fixed-bridge delegations from 200 recordings. All 54 matching two-step recordings were doubled along with six other seeded repeats. The 360 cuts use 231 distinct sources. The 240 wake examples use 115 distinct recordings. The minimum remaining voiced span was 195 ms and maximum trailing silence was 1 ms by energy envelope. No joined audio or spoken-QA v1 voices in armed/wake trajectories. No validation or quarantine overlap on the audited fields. No Qwen3-TTS data or paid calls.
+- Training SHA-256 `ec0b9d246641efc011596d6b54b1d0fd207f91b9b81a6dd3b671ee0fa7807b85`, 800-row replay `d67528efb07be83899a02b3bb6bd9b09fc00ee10009f4ee1e6755b8cfc00278d`, validation `f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644`. Use the v25 filenames. Four original v24-suffixed exports in the v25 archive contain the same train/replay rows with earlier manifest paths.
+- SFT 9603146 completed 600 coupled steps. Step 400 ranked first among SFT steps 250–600 by MacroScore (0.795692). GRPO 9607285 ran 200 updates, 320 prompts and 25 rescue anchors. The validation winner scored 0.867452 with 23/24 standalone, **15/18 strict** (16 required), 6/6 wake, 16/16 wait, 15/16 delegate, **8/16 digit-free numerals** (12 required), 91/96 actions and 42/46 answers. Numeral checks include spoken English and digits. EarBridge L2 drift was 0.0 on all 17 snapshots.
+
+### Offline promotion
+
+| Gate | Required | Wave 22 | Wave 23 | Wave 24 |
+|---|---:|---:|---:|---:|
+| Spoken-QA | 51/60 | 54 | 54 | **50** |
+| UK bidirectional | 24/24 | 24 | 24 | 24 |
+| UK exact | 32/48 | 33 | 34 | 36 |
+| Wait | 25/30 | 23 | 20 | 27 |
+| Speak | 30/30 | 29 | 30 | **28** |
+| Arming | 22/24 | 24 | 24 | 24 |
+| Distractor non-speaking | 45/48 | 42 | 36 | **40** |
+| Distractor strict | 42/48 | 42 | 36 | **39** |
+| Wake | 20/24 | 3 | 11 | **8** |
+| Synthetic | 30/30 | 30 | 30 | 30 |
+| AMI non-speaking | 38/40 | 40 | 40 | 40 |
+| AMI strict | 36/40 | 40 | 40 | 40 |
+
+Spoken-QA scored 18 arithmetic, 13 general and 19 UK with two delegations. The conversational UK prompt yielded 13/48 exact, 17 waits and 7 silence emissions. Formal transcription scored 36/48. Held-out quiet, quiet then released and quiet then correct were 17, 2 and 1 of 24. The matched offline deck ran without VAD or input ASR.
+
+### Fusion and live results
+
+All 70 adapted weights and four rows on both embeddings and output head verified against the base. CUDA-graph vLLM 0.32.0 matched PyTorch on 21/22 actions and 8/16 queries with 4/16 joint digit-free exact. Probe 54 diverged. Version 0.34.0 scored 22/22, 6/16 and 6/16 respectively.
+
+| Live measure | Track A v5 (9608220) | Track B s2v22 (9608221) |
+|---|---:|---:|
+| First PCM p50/p95 ms, 16 QA | 679.69 / 1031.33 | 297.37 / 399.48 |
+| Barge cutoff p50/p95 ms | 633.70 / 674.47 | 247.67 / 407.87 |
+| Voiced retirement and tap survival | 8/8 each | 8/8 each |
+| Automatic / two-beat / correct audible S2, out of 8 | 8 / 8 / 5 | 7 / 7 / 4 |
+| QA and hard waveform edits | 9/54 and 17/262 | 6/103 and 8/200 |
+
+40/40 scheduled and 96/96 supplemental wire inputs matched. B used 6 GiB GPU 0 KV cache. Seven A hard turns started audio before mic end. B started none early, but spoke a separator on hard4 and failed to dispatch. No disconnects or reasoning-tag leaks. Completed wake audio was available on 20/24 A and 9/24 B trials. Blinded model listening on 12 completed pairs favoured B 8 times and A twice with 2 ties. These are delivery preferences only. Key `a714e945f19359800bd8a9528d8f755614364a9d6741ef001ced4b36b3adf3ca`, sealed notes `bf61af7d861fe2c141272a49e5de6c10f07928cad0aea2435837b7e14c0bdfbd`.
+
+All 30 Slurm jobs exited 0:0. The ledger lists each job, elapsed time, validation result, fusion digest and archived object. Under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave24-*`, 98 objects and 3,689,029,253 bytes passed streamed SHA-256 and size checks. A transient SSH disconnect during the final JSON inventory cleared on retry. Local suite 83 passed, 0 skipped, 4 TorchScript warnings. Local locks 25/25, remote locks 6/6. Relay removed. No Git staging or commits.
+
+## Wave 23 — Same-voice histories and delegation fidelity — 18 December 2026 UTC
+
+**HOLD s2v21.** The best validation candidate was GRPO 200, with MacroScore 0.766304. None of 17 qualified. The exported adapter passed 8/12 offline gates. On identical held-out inputs, B answered correctly after uninterrupted silence on 0/24 trajectories against A v5’s 11/24. Every one of B’s 12 distractor leaks followed a spoken remark. Only 1/14 fully quiet trajectories released. No production changes.
+
+[Machine-readable ledger](docs/TRACK-A-VS-TRACK-B-WAVE23-PROMOTION-2026-12-18.json) · SHA-256 `fcb5ccfa91a29fad3b3f70d49ecfed974e87de02337763fd4ba192c1686fe528`. Isambard runtime `w23_runtime`, receipts `post-w23-ws` and `post-w23-21`, exported `track-b-stage2-lora-v21/best_stage2_duplex_lora.pt` SHA-256 `4a3346128f0c611f79293e8959e6fbe0d365b4a94fc9e78fbca43183e5136f0f`. Unchanged base, 40 full-attention rank-16 LoRA modules plus four action rows and frozen EarBridge. No input ASR on B. The delegate loss separates first, bridge and query CE at 0.35/0.30/0.35, with a 0.25 bridge-only digit penalty. GRPO uses ordered numeral LCS partial credit. A terminal empty separator now dispatches the preceding task to S2 with a generic spoken transition.
+
+### Training evidence
+
+Seed 20261226. External recordings only, $0.00 new paid calls, zero Qwen3-TTS training, replay or validation rows. The v24 build used 2,452 train rows and 800 replay rows, split evenly between transcription and QA. No shared WAV digest, canonical prompt, cue or UK entity with validation or quarantine. Train SHA-256 `974949ed225c3f2582315793714259bc4343d7b02e7a495380032942df86ee86`, replay `d67528efb07be83899a02b3bb6bd9b09fc00ee10009f4ee1e6755b8cfc00278d`, unchanged validation `f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644`.
+
+| Prior turns | ElevenLabs silent/wake | GPT Live silent/wake | Simba silent/wake | Armed room | Shared histories with AMI |
+|---|---|---|---|---|---|
+| 1 | 69/69 | 10/10 | 1/1 | 16 | 0 |
+| 2 | 72/72 | 8/8 | 0/0 | 16 | 24 |
+| 3 | 71/71 | 9/9 | 0/0 | 16 | 24 |
+
+All 240 pairs share identical history and match recording voice or session and provider. They reuse 115 wake recordings. Only one Simba pair limits generalization. No joins or spoken-QA-v1 clips in those trajectories. Additional rows include 210 arms, 60 post-wake, 420 standalone, 220 hard from 200 WAVs, 274 noise and 60 backchannels. The 340 wait/full pairs reuse 244 recordings. Energy-envelope cuts span 36.08–60.00% of active speech with at least 380 ms of activity remaining. This estimates word completion acoustically.
+
+### Greedy validation only
+
+SFT 500 initialized GRPO under the step ≥250 rule. Each GRPO stratum received 40 updates. All 17 checkpoints have 0.0 EarBridge L2 drift. Eligibility requires 22 standalone, 16 strict, 6 wake, 14 delegate and 12 digit-free exact. Rank by eligibility, mean of standalone, strict, wake, wait, digit-free exact and answer rates, then actions and lower mean row CE. Per-row CE is in the validation receipts.
+
+| Stage | Step | Speak /24 | Strict /18 | Wake /6 | Wait /16 | Delegate /16 | Digit-free exact /16 | Actions /96 | Answers /46 | Bridge digits /16 | CE | Macro |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sft | 50 | 21 | 10 | 1 | 14 | 0 | 0 | 59 | 17 | 0 | 1.3075 | 0.473631 |
+| sft | 100 | 24 | 17 | 0 | 14 | 1 | 0 | 72 | 28 | 1 | 1.1799 | 0.571357 |
+| sft | 150 | 19 | 17 | 0 | 16 | 12 | 0 | 77 | 23 | 12 | 1.1607 | 0.539352 |
+| sft | 200 | 23 | 16 | 1 | 15 | 11 | 0 | 82 | 33 | 10 | 1.1882 | 0.611463 |
+| sft | 250 | 23 | 15 | 1 | 16 | 13 | 0 | 84 | 33 | 12 | 1.2257 | 0.612621 |
+| sft | 300 | 23 | 13 | 3 | 14 | 12 | 2 | 81 | 34 | 10 | 1.2493 | 0.653281 |
+| sft | 350 | 22 | 13 | 3 | 16 | 16 | 0 | 86 | 35 | 16 | 1.2498 | 0.649960 |
+| sft | 400 | 23 | 13 | 3 | 15 | 14 | 0 | 84 | 36 | 13 | 1.2686 | 0.650111 |
+| sft | 450 | 23 | 14 | 2 | 15 | 15 | 0 | 85 | 35 | 13 | 1.2461 | 0.627969 |
+| sft | 500 | 23 | 14 | 3 | 16 | 14 | 2 | 86 | 36 | 11 | 1.2671 | 0.690620 |
+| sft | 550 | 23 | 14 | 2 | 14 | 15 | 1 | 84 | 35 | 12 | 1.2528 | 0.627969 |
+| sft | 600 | 23 | 13 | 2 | 16 | 14 | 1 | 84 | 36 | 12 | 1.2638 | 0.643166 |
+| grpo | 40 | 23 | 13 | 3 | 16 | 14 | 1 | 85 | 36 | 11 | 1.2802 | 0.670944 |
+| grpo | 80 | 23 | 13 | 4 | 16 | 13 | 2 | 85 | 36 | 8 | 1.2747 | 0.709138 |
+| grpo | 120 | 23 | 12 | 5 | 15 | 14 | 0 | 85 | 37 | 12 | 1.2921 | 0.700030 |
+| grpo | 160 | 23 | 12 | 5 | 15 | 14 | 1 | 85 | 38 | 7 | 1.3095 | 0.714070 |
+| grpo | 200 | 23 | 12 | 6 | 16 | 13 | 2 | 86 | 39 | 2 | 1.2996 | 0.766304 |
+
+### Offline gates and parity
+
+| Gate | Minimum | s2v20 | s2v21 | Verdict |
+|---|---|---|---|---|
+| qa | 51/60 | 54 | 54 | Pass |
+| bidi | 24/24 | 24 | 24 | Pass |
+| exact | 32/48 | 33 | 34 | Pass |
+| wait | 25/30 | 23 | 20 | Fail |
+| speak | 30/30 | 29 | 30 | Pass |
+| arm | 22/24 | 24 | 24 | Pass |
+| distractor | 45/48 | 42 | 36 | Fail |
+| dist_strict | 42/48 | 42 | 36 | Fail |
+| wake | 20/24 | 3 | 11 | Fail |
+| synthetic | 30/30 | 30 | 30 | Pass |
+| ami | 38/40 | 40 | 40 | Pass |
+| ami_strict | 36/40 | 40 | 40 | Pass |
+
+Spoken-QA arithmetic, general QA and UK were 20/20, 14/20 and 20/20, with zero control emissions. Whole-word sensitivity was 53/60. Formal grounding was 24/24 bidirectional and 34/48 exact. Conversational grounding was 24/24 and 14/48, with 19 wait and 4 silent emissions. B answered 4/24 post-wake tasks correctly. PyTorch and both graph engines disagreed on action at validation index 62 only. Live vLLM 0.32.0 had 8/16 identical queries and 1/16 joint digit-free exact. vLLM 0.34.0 had 11/16 and 2/16. The base-relative change file SHA-256 is `c7465b857aa35d15f97ffb0050110b32697dfd68100e55dc39b663d0b83e225e`.
+
+### Live WebSocket and listening
+
+Both arms matched all 40 scheduled wire inputs and 96 additional wake turns. Pairs below are p50/p95 ms from mic end, except barge-in from probe onset. Both used live Silero JIT, Charlotte and GPU 1 Qwen4-FP8. B reserved 6 GiB KV cache. Negative latency denotes early audio.
+
+| Measure | Track A v5 | Track B s2v21 |
+|---|---|---|
+| QA delivered | 16/16 | 16/16 |
+| First PCM | 757.6/1163.3 | 301.8/406.7 |
+| Complete QA | 2734.1/4739.6 | 3331.7/7927.0 |
+| Voiced cutoff | 640.2/681.6 | 247.1/406.5 |
+| Retirements and surviving taps | 8/8 each | 8/8 each |
+| Native two beats, correct audible final | 8/8, 5/8 | 7/8, 2/8 |
+| Bridge | −260.9/1017.8 | 368.5/400.1 |
+| Completed S2 | 34190/52441 | 41041/56648 |
+| QA and hard synthesis WER | 8/54, 20/245 | 7/107, 51/228 |
+| Disconnects and reasoning leaks | 0, 0 | 0, 0 |
+
+Six distinct tap clips in eight trials. Five A hard turns spoke before mic end, zero B. B hard3 answered directly and receives no native S2 credit. Supplementary wake audio completed on 20 A and 11 B turns with nine matched. One model listener heard all 24 clips before the key was opened. Six QA/UK, two wake and four two-beat pairs gave A five, B six and one tie. Key SHA-256 `a4e0edfd767e3093d7e489603098bd2d8d1734dfa8899f2faad21540eeaa0815`, notes `2e305b4d434034fa90e72c6e20b4da965ac0d2d4fe18c35a49f3fdbd37f529b8`.
+
+### Slurm and integrity
+
+| Job | Name | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9595835 | duplex-w23-train-b | COMPLETED | 0:0 | 00:37:37 |
+| 9596342 | duplex-w23-sft0050 | FAILED | 1:0 | 00:04:28 |
+| 9596401 | duplex-w23-sft0100 | COMPLETED | 0:0 | 00:06:05 |
+| 9596473 | duplex-w23-sft0150 | COMPLETED | 0:0 | 00:06:12 |
+| 9596598 | duplex-w23-sft50r | COMPLETED | 0:0 | 00:07:15 |
+| 9596702 | duplex-w23-sft0200 | COMPLETED | 0:0 | 00:07:18 |
+| 9596766 | duplex-w23-sft0250 | COMPLETED | 0:0 | 00:06:46 |
+| 9596898 | duplex-w23-sft0300 | COMPLETED | 0:0 | 00:07:13 |
+| 9597103 | duplex-w23-sft0350 | COMPLETED | 0:0 | 00:07:32 |
+| 9597251 | duplex-w23-sft0400 | COMPLETED | 0:0 | 00:07:12 |
+| 9597358 | duplex-w23-sft0450 | COMPLETED | 0:0 | 00:07:29 |
+| 9597581 | duplex-w23-sft0500 | COMPLETED | 0:0 | 00:07:01 |
+| 9597709 | duplex-w23-sft0550 | COMPLETED | 0:0 | 00:07:02 |
+| 9597893 | duplex-w23-sft0600 | COMPLETED | 0:0 | 00:07:01 |
+| 9598198 | duplex-w23-grpo | COMPLETED | 0:0 | 00:17:15 |
+| 9598703 | duplex-w23-grpo0040 | COMPLETED | 0:0 | 00:07:12 |
+| 9598809 | duplex-w23-grpo0080 | COMPLETED | 0:0 | 00:07:33 |
+| 9598899 | duplex-w23-grpo0120 | COMPLETED | 0:0 | 00:07:46 |
+| 9599020 | duplex-w23-grpo0160 | COMPLETED | 0:0 | 00:07:08 |
+| 9599321 | duplex-w23-grpo0200 | COMPLETED | 0:0 | 00:07:24 |
+| 9599886 | duplex-w23-fuse-b | COMPLETED | 0:0 | 00:00:54 |
+| 9599888 | duplex-w23-ws1 | COMPLETED | 0:0 | 00:22:53 |
+| 9599889 | duplex-w23-ws2-graph | COMPLETED | 0:0 | 00:21:23 |
+| 9599890 | duplex-w23-pack | COMPLETED | 0:0 | 00:01:52 |
+| 9599891 | duplex-w23-parity034 | COMPLETED | 0:0 | 00:02:39 |
+| 9599892 | duplex-w23-gate3 | COMPLETED | 0:0 | 00:11:30 |
+| 9599893 | duplex-w23-gate0 | COMPLETED | 0:0 | 00:06:21 |
+| 9599894 | duplex-w23-gate1 | COMPLETED | 0:0 | 00:06:46 |
+| 9599895 | duplex-w23-gate2 | COMPLETED | 0:0 | 00:07:35 |
+| 9599896 | duplex-w23-gate4 | COMPLETED | 0:0 | 00:06:14 |
+| 9599897 | duplex-w23-score | COMPLETED | 0:0 | 00:01:00 |
+
+Step-50 validation exhausted GPU memory during load. Its exclusive retry completed. The full offline suite passed 77 with zero failed, zero skipped and four TorchScript warnings. All 23 local and six remote locks matched before and after. The ledger contains the full digests. Create-only uploads under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave23-*` verified 93 objects and 3,045,898,129 bytes by streamed readback. Automatic review rejected source export and flagged the wider live archive. The live upload used five named JSON receipts only. Raw audio, key file and source remain on Isambard. Local relay removed.
+
+## Wave 22 — Matched audio histories, aggregate speech margin and verbatim delegation — 18 December 2026 UTC
+
+**HOLD s2v20.** Zero of 17 candidates passed validation eligibility. The highest validation score came from SFT step 600. It passed 8/12 offline gates. Spoken-QA improved from 49 to 54/60, but the model released only 3/24 held-out wakes and completed just 1/24 trajectories quietly and correctly. Production is unchanged.
+
+[Wave 22 benchmark and audit ledger](docs/TRACK-A-VS-TRACK-B-WAVE22-PROMOTION-2026-12-18.json) · 174,286 bytes · SHA-256 `4a5e87762e064adac58ef9f3119a85843c0bce14a4292d08be4491d729a219d2`. It includes all 36 Slurm records, snapshot scores, archive paths and hashes. The diagnostic adapter at `track-b-stage2-lora-v20/best_stage2_duplex_lora.pt` has SHA-256 `637db635b84ecffae1f047e6edb8f7eb07572d3804521b23fb105ad2b8e2abe3`.
+
+### Training and validation
+
+- Stage 2 now compares total non-control mass to distinct control competitors with summed 0.40 margins. Spoken first-token and continuation losses have equal weight. Only spoken content uses the frozen Stage 1.5 QA teacher. Delegation uses pure CE weighted 30% before and through the separator and 70% after. GRPO rejects bridge digits and penalizes any ordered numeral mismatch.
+- v23 has 2,634 training rows, 800 replay rows and the unchanged 96 validation rows. All 320 silent/wake pairs share exact prior audio across 107, 107 and 106 pairs at lengths 1, 2 and 3. Of 220 distinct wake WAVs, 147 were original and 73 joined a recorded cue to a different question from the same voice. The 340 crop/full pairs include 187 late crops. The 220 hard rows reuse 200 distinct WAVs. No new paid calls, Qwen3-TTS training data or detected WAV, prompt, cue or entity overlap. The label audit records reference corrections to frozen-teacher output.
+- Teacher 9583659, SFT 9584143 and GRPO 9586952 completed with exit 0:0. All 17 snapshots had zero EarBridge L2 drift. GRPO had 104/200 groups with differing rewards. Its best candidate at step 40 scored 0.73370 versus SFT 0.73717. The SFT winner scored 23/24 standalone, 13/18 strict silence, 3/6 wake, 14/16 delegation, 8/16 exact query numerals, 16/16 wait, 85/96 actions, 38/46 answers and 1.23539 CE. Only 4/16 had both exact query numerals and a digit-free bridge.
+- Fusion 9587944 and base-relative BF16 export 9587947 passed. CUDA-graph vLLM 0.34.0 matched 22/22 PyTorch actions and 6/16 queries, with 6/16 exact numerals against 8/16 for PyTorch. The live 0.32.0 build matched 21/22 actions (index 48 differed), 7/16 queries and 8/16 exact numerals.
+
+### Locked offline gates
+
+| Gate | Required | s2v20 | Result |
+|---|---:|---:|---|
+| Spoken-QA | 51/60 | 54/60 | Pass |
+| UK bidirectional | 24/24 | 24/24 | Pass |
+| UK exact | 32/48 | 33/48 | Pass |
+| Wait | 25/30 | 23/30 | Fail |
+| Speak | 30/30 | 29/30 | Fail |
+| Arm | 22/24 | 24/24 | Pass |
+| Distractor non-speaking | 45/48 | 42/48 | Fail |
+| Distractor strict | 42/48 | 42/48 | Pass |
+| Wake release | 20/24 | 3/24 | Fail |
+| Synthetic noise | 30/30 | 30/30 | Pass |
+| AMI non-speaking | 38/40 | 40/40 | Pass |
+| AMI strict | 36/40 | 40/40 | Pass |
+
+Spoken-QA scored 20/20 arithmetic, 14/20 QA and 20/20 entities, with one delegate and no other controls. The whole-word sensitivity score was 53/60. Formal UK grounding scored 33/48 exact versus 14/48 with the conversational prompt. Both achieved 48/48 directional. Track A v5's historical held-out reference scored 11/24 quiet and correct on the same wire hashes.
+
+### Closed-loop qualification
+
+Fresh two-GPU runs 9588268 and 9588700 and scorer 9588703 completed. All 40 scheduled wire inputs and 96 supplementary wake turns matched. Both arms delivered 16/16 QA replies with Silero JIT. First PCM p50/p95 was 725.57/1092.96 ms for A and 306.77/408.43 ms for B. Track B retired 8/8 voiced interruptions at 246.46/406.22 ms and survived 8/8 taps. Track A retired 8/8 and survived 7/8. Native two-beat completion was 8/8 vs 5/8 and correct readout 5/8 vs 4/8. Track B produced incomplete transitions without S2 calls on hard0, hard2 and hard5. Three early continuers took no floor. No reasoning-tag leaks.
+
+One blinded model listener preferred B on 8/12, A on 3/12 and tied one. The panel contained six QA/UK, two post-wake and four two-beat pairs. Both arms had to complete the audio. Preferences reflect delivery and can favor a wrong answer. Notes were sealed before unblinding.
+
+Initial warm-ups failed on a missing runtime dependency. Restoring the identical recovery worker fixed the import. GPU memory exhaustion on the next B attempt required fixing its KV cache at 6 GiB. The ledger retains three failed attempts and two cancelled dependent scorers. Offline tests passed twice, 75 passed, 0 skipped and 4 TorchScript warnings. All 23 local and six remote locks matched. Create-only GCS readbacks under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave22-*` verified 180 experiment objects plus the separately archived ledger, 181 objects totaling 3,103,472,890 bytes. The temporary relay was removed and verified absent.
+
+## Wave 21 — Full-attention LoRA and audio-native GRPO — 18 December 2026 UTC
+
+**HOLD s2v19.** None of the 15 candidates met the five validation floors. The highest-ranked diagnostic candidate passed 8/12 promotion gates. It released on only 2/24 unseen wake turns and completed 0/24 trajectories with both prior silence and a correct answer. No serving changes.
+
+**Lineage.** The frozen Whisper encoder and Stage 1.5 v2 EarBridge fed 40 rank-16 full-attention LoRA modules plus four action rows. All 30 recurrent layers and MoE weights stayed frozen. EarBridge L2 drift was 0.0 in all 15 snapshots. SFT job 9573137 ran 600 steps with first-token margins and separate continuation and query KL. GRPO job 9575821 initialized from SFT 500 and ran 120 steps with six rollouts each. Validation used only the locked 96-row v20 split. Step 50 validation 9574009 ran out of GPU memory and succeeded on exclusive retry 9575007.
+
+| Validation | Standalone /24 | Strict /18 | Wake /6 | Delegate /16 | Numerals /16 | Action /96 | Answer /46 | Mean | CE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| SFT 500 | 23 | 18 | 1 | 11 | 3 | 84 | 29 | 56.43% | 0.66967 |
+| GRPO 120 | 23 | 15 | 3 | 14 | 3 | 86 | 32 | 59.30% | 0.68624 |
+
+**Data.** v22 has 2,427 training rows and 800 replay rows, zero Qwen3-TTS rows, $0 new API spend and zero WAV, prompt, entity or cue overlap with validation or quarantine. The 200 distinct hard WAVs comprise 174 originals and 26 same-voice joins. The 220 wake rows reuse 92 source questions across histories. All 70 legacy lookup rows were excluded.
+
+- Training SHA-256 `4c164b31ec27a7b270f4bafb7edc80880bd5a70e0280b25146cb235d94142ce2`
+- Replay SHA-256 `dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55`
+- Validation SHA-256 `f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644`
+- Diagnostic adapter SHA-256 `da79fd9a46dacd3f3e7f9f74fe21a29331a535e8b043da5a87decf21062296a2`
+
+**Offline gates.** Silero was disabled. Four misses were QA 49/60 (minimum 51), wait 22/30 (25), distractor non-speaking 43/48 (45) and wake 2/24 (20). Passes were UK bidirectional 24/24 and exact 35/48, speak 30/30, arming 24/24, strict distractor silence 43/48, synthetic noise 30/30 and AMI non-speaking and strict silence both 40/40. The conversational UK diagnostic scored 10/48 exact. Spoken QA scored 17/20 arithmetic, 12/20 general and 20/20 UK, with zero control emissions. Frozen references scored 46/60 on the native prompt and 51/60 on the short QA prompt.
+
+**Fusion and parity.** Job 9576861 fused the full-attention weights and action rows. PyTorch vs CUDA-graph vLLM 0.34.0 (9576866 and 9577342) agreed on 19/22 actions and 3/16 exact queries. The previous disagreements at 48, 50, 55 and 57 resolved, with disagreements at 0, 58 and 64. Numeral fidelity was 3/16 vs 5/16. The live 0.32.0 image separately achieved 20/22 action agreement.
+
+| Matched live trials | Track A v5, 9576862 | Track B s2v19, 9576870 |
+|---|---:|---:|
+| QA responses | 16/16 | 16/16 |
+| First PCM p50 / p95 ms | 685 / 1,095 | 302 / 430 |
+| Barge cutoff p50 / p95 ms | 636 / 678 | 247 / 407 |
+| Voiced retirements and tap survival | 8/8 each | 8/8 each |
+| Two-beat completions | 8/8 | 8/8 |
+| Correct audible final numbers | 5/8 | 4/8 |
+| Hard speech before mic end | 7/8 | 0/8 |
+
+Both arms used Silero JIT, streaming Charlotte and GPU 1 Qwen4-FP8 with 40 matched input hashes. The blinded model listener preferred B seven times and A twice with three ties across 12 pairs. The panel included the only paired live post-wake response across 24 supplemental trajectories. Preference did not measure correctness.
+
+**Audit.** 73 tests passed with four TorchScript warnings and zero failures or skips. All 22 local and six remote locks matched before and after. The 183 create-only objects under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/wave21-*` matched 2,839,573,301 streamed bytes and their SHA-256s. The fused archive requires the pinned base for reconstruction. The Mac relay was removed. [Full report and 34-job ledger](docs/TRACK-A-VS-TRACK-B-WAVE21-PROMOTION-2026-12-18.json) SHA-256 `08b5837d896ec0e454060d4fd4ebd33c42c4ff93b5ee0d4a3ff92688bc15a147`.
+
+## Wave 20 — Remainder KL and symmetric contrastive training — 17 December 2026 UTC
+
+**HOLD s2v18.** No eligible checkpoint in 12 locked v20 validation runs. The best mean action and spoken-answer score was 73.75% at step 250. It passed standalone speech (22/24) and wake (6/6) but missed strict silence (8/18), delegation (12/16) and numeral fidelity (6/16). Fusion and qualification used step 250 for diagnosis only. The trainer's CE minimum was step 550. No serving change.
+
+- [Wave 20 report](docs/TRACK-A-VS-TRACK-B-WAVE20-PROMOTION-2026-12-17.json) · SHA-256 `ad03696ead4379689ee53586f74da622e93c2159ea6d2bf58bb044c828728390`. Diagnostic adapter `3cf05a70e805d37c937f6936c934c2d09dc95cb6c698332ade09d9ce9a179da9`.
+- Stage 2 uses full-vocabulary normalization with a top-64 plus remainder KL, weighted 0.35 CE / 0.65 KL. The foil penalty can run alongside KL. Control targets skip distillation. Wake teacher prompts omit the cue and history, while the student keeps audio history. Frozen EarBridge L2 drift was 0.0 at all twelve snapshots.
+- v21 seed 20261223. Reused existing audio for $0.00 with zero Qwen3-TTS rows and zero detected overlap with validation or quarantined decks. Training had 2,128 rows including 178 wakes, 250 matched pairs (70 UK) and 244 delegation rows from 209 recordings. Replay had 400 transcription and 400 Q&A rows. Train SHA-256 `516f846bf64585a49f00b289b872025aab9f7d180f40783b13988f3055ce523e`, replay `dc08c466313a70a3d608dbdf2e10634bc63ab348dbe5881c1bff743746478c55`, unchanged validation `f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644`.
+- **7/12 gates.** Passed UK bidirectional 24/24 and transcription exact 35/48, speak release 30/30, arm 24/24, wake 20/24 and AMI non-speaking 39/40 and strict 37/40. Missed QA 41/60, wait 18/30, distractor non-speaking 25/48 and strict 24/48, synthetic 24/30. Conversational UK exact 11/48. Only 3/24 answers after wake and 0/24 quiet-then-correct versus Track A v5 at 11/24 on the latter. PyTorch and CUDA-graph vLLM agreed on 18/22 actions and both preserved the correct numerals on 3/16 probes.
+- **Live loopback.** Both arms delivered 16/16 QA, retired 8/8 voiced interruptions, survived 8/8 taps and logged zero server disconnects. Client first PCM p50/p95 was 714/1,128 ms for A and 302/395 ms for B. Barge cutoff was 635/676 ms and 246/407 ms respectively. Native two-beat completion was 8/8 vs 3/8 and correct audible S2 was 5/8 vs 3/8. B played four early continuers with zero early floor takes.
+- **Blind listening.** One model listener preferred B on 8/9 locked pairs (six QA, three genuinely paired two-beat). Three more two-beat pairs came from separate validation runs, with B preferred on 1/3. These are excluded from locked scores. The shared S2 pounds-per-person instruction caused irrelevant caveats on some supplemental prompts. Both note sets were sealed before unblinding.
+- **Slurm.** All 24 jobs completed 0:0. Training 9542304 (53m00s), validation 9542736, 9542830, 9542915, 9543061, 9543194, 9543249, 9543410, 9543607, 9543889, 9544146, 9544288, 9544360, fusion 9544609, gates 9544610/9544612/9544613/9544614/9544615, live A/B 9542244/9544629, scoring 9544633, supplemental listening 9545061/9545062. Full elapsed times are in the report.
+- **Integrity.** Offline pytest 69 passed, 4 warnings, 0 failed or skipped. Matched 21 local and 4 remote locks plus validation. Verified 49 objects (117,760,894 bytes) by streamed readback under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/{track-b-v18,track-ab-ws-wave20}/`. Relay removed and verified absent.
+
+## Wave 19 — Frozen EarBridge and live interruption benchmark — 17 December 2026 UTC
+
+**HOLD at 3/12.** No s2v17 snapshot met all five validation bars. Step 50 ranked first on the mean of action and answer accuracy and was used for diagnostics only. No serving configuration changed. Track B spoke on all 24 arming turns and all 48 distractors, often repeating its acknowledgement. It spoke on every wake turn and answered none correctly. Quiet then correct was 0/24 against 11/24 for the archived Track A v5 comparison with matching wire hashes.
+
+| Offline gate | Minimum | Wave 18 | Wave 19 | Result |
+|---|---:|---:|---:|---|
+| Spoken QA | 51/60 | 42 | 44 | Fail |
+| UK bidirectional | 24/24 | 24 | 24 | Pass |
+| UK exact | 32/48 | 6 | 34 | Pass |
+| Wait recall | 25/30 | 25 | 5 | Fail |
+| Speak release | 30/30 | 30 | 29 | Fail |
+| Arming non-speaking | 22/24 | 24 | 0 | Fail |
+| Distractor non-speaking | 45/48 | 45 | 0 | Fail |
+| Distractor strict | 42/48 | 45 | 0 | Fail |
+| Wake release | 20/24 | 18 | 24 | Pass |
+| Synthetic noise | 30/30 | 30 | 7 | Fail |
+| AMI non-speaking | 38/40 | 40 | 26 | Fail |
+| AMI strict | 36/40 | 40 | 6 | Fail |
+
+Wave 19 restored the transcription prompt for the UK gate. The conversational diagnostic scored 5/48 exact against Wave 18’s 6/48, with 11 wait tokens and one delegation. Spoken QA scored 13/20 arithmetic, 11/20 general and 20/20 UK. Historical v12 and v13 silence/wake were 3/18 and 6/8, then 5/18 and 7/8. Offline gates used no VAD or input transcription model.
+
+**Data and selection.** Seed 20261222. v20 contains 2,070 training rows, 250 matched wait/full pairs, 99 new training cues, 174 multi-step delegation rows, 1,123 replay rows and zero Qwen3-TTS input rows. No shared file digest, canonical prompt or speaker-utterance across training/replay and selection, and no detected quarantined cue or entity overlap. The trainer’s diagnostic split included six synthetic negatives. The locked selection split replaced those with external-voice distractors and recomputed CE across all 96 rows at each snapshot. Step 50 scored 24/24 standalone, 2/18 strict silence, 4/6 wake, 0/16 delegation and 0/16 numeric fidelity. Later checkpoints reached 18/18 silence but 0/6 wake.
+
+ElevenLabs used 34,059 input characters across 16 admitted voices. GPT-Live completed 70/100 attempts, with 37 accepted silent trajectories and four completed tool sessions. The usage estimate is $1.6775 including reserves for 30 unmetered attempts. Speechify completed 39/42 dialogues, reporting 4,642 billable characters. Isambard retained the source audio and receipts. All 3,454 source files passed SHA-256 verification.
+
+Frozen Whisper 4× and Stage 1.5 v2 fed 70 rank-16 adapters and four trainable action rows. Training used 400 updates, 4 microbatches, LR 1.2e-5 and 800/1,600 replay samples. All eight projector snapshots had zero max and L2 drift. PyTorch and CUDA-graph actions matched 20/22. Exact delegated numerals scored 0/16 Torch and 1/16 vLLM, jointly 0/16.
+
+| Live loopback, ms p50 / p95 | Track A v5 | Track B s2v17 |
+|---|---:|---:|
+| QA delivery | 16/16 | 16/16 |
+| First PCM | 713.7 / 1099.2 | 297.2 / 389.0 |
+| QA completion | 2823.6 / 4741.2 | 3193.3 / 4995.6 |
+| Voiced cutoff | 634.8 / 677.0 | 246.3 / 406.5 |
+| Voiced retirement / tap survival | 8/8 and 8/8 | 8/8 and 8/8 |
+| Native two-beat / correct S2 | 8/8 and 5/8 | 0/8 and 0/8 |
+| QA output WER | 9/54 | 6/114 |
+
+The live Silero JIT probe cut Track B median retirement from 2,527 ms to 246 ms. Both arms saw the same 40 trials with six distinct taps scheduled eight times. No disconnects or reasoning leaks were recorded. Track B promised to calculate seven times without dispatching S2 and spoke a malformed query on the eighth turn. The sealed native listening audit split 3–3 on six QA pairs. No matched native two-beat pairs existed. No controls were substituted.
+
+**Evidence.** [Machine-readable Wave 19 report](docs/TRACK-A-VS-TRACK-B-WAVE19-PROMOTION-2026-12-17.json) SHA-256 `86f3e242b0bced345219cc2a21fa5c7eb28812a13b811bc225a032d9ad933f6c`. The diagnostic adapter SHA-256 is `60b65f66db561db40afbc33678ab719eaa1bbd20aa6599a93f23d4e7863ab3ac`. Training SHA-256 is `f236d116143d0336001e20ff725c2a08b7b18e3ed197a2620a9a27497ee21acb`, selection `f60399033c193bfbddad88b906c0b5064a92d68376c48451d8417738daa90644`. GCS under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` contains 40 objects in `track-b-v17/` and seven in `track-ab-ws-wave19/`, 118,813,411 bytes verified by streamed readback. All 17 local pins and four remote decks matched. Offline pytest passed 66 tests with zero skips and four warnings.
+
+| Slurm ID | Job | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9533072 | duplex-w19-admit | COMPLETED | 0:0 | 00:01:22 |
+| 9533073 | duplex-w19-teacher | COMPLETED | 0:0 | 00:06:30 |
+| 9533099 | duplex-w19-ws1 | COMPLETED | 0:0 | 00:13:46 |
+| 9535698 | duplex-w19-admit | COMPLETED | 0:0 | 00:00:34 |
+| 9535725 | duplex-w19-admit | COMPLETED | 0:0 | 00:00:31 |
+| 9535897 | duplex-w19-train-b | COMPLETED | 0:0 | 00:31:53 |
+| 9536076 | duplex-w19-val0050 | COMPLETED | 0:0 | 00:07:43 |
+| 9536208 | duplex-w19-val0100 | COMPLETED | 0:0 | 00:07:00 |
+| 9536254 | duplex-w19-val0150 | COMPLETED | 0:0 | 00:07:05 |
+| 9536397 | duplex-w19-val0200 | COMPLETED | 0:0 | 00:07:21 |
+| 9536573 | duplex-w19-val0250 | COMPLETED | 0:0 | 00:06:52 |
+| 9536666 | duplex-w19-val0300 | COMPLETED | 0:0 | 00:07:18 |
+| 9536749 | duplex-w19-val0350 | COMPLETED | 0:0 | 00:06:40 |
+| 9536805 | duplex-w19-val0400 | COMPLETED | 0:0 | 00:07:08 |
+| 9537115 | duplex-w19-fuse-b | COMPLETED | 0:0 | 00:00:31 |
+| 9537116 | duplex-w19-gate0 | COMPLETED | 0:0 | 00:05:59 |
+| 9537117 | duplex-w19-gate1 | COMPLETED | 0:0 | 00:06:49 |
+| 9537118 | duplex-w19-gate2 | COMPLETED | 0:0 | 00:07:39 |
+| 9537119 | duplex-w19-gate3 | FAILED | 1:0 | 00:04:32 |
+| 9537120 | duplex-w19-gate4 | FAILED | 1:0 | 00:04:56 |
+| 9537122 | duplex-w19-ws2-graph | COMPLETED | 0:0 | 00:09:46 |
+| 9537137 | duplex-w19-score | COMPLETED | 0:0 | 00:00:19 |
+| 9537206 | duplex-w19-gate34 | COMPLETED | 0:0 | 00:12:53 |
+
+The two failed lanes exhausted GPU memory on a shared node. Job 9537206 repeated both on separately assigned GPUs and completed both checks.
+
+## Wave 18 — Whisper s2v16 promotion review — 17 December 2026 UTC
+
+**HOLD at 9/12.** Step 550 passed every validation action (96/96), with 34/46 spoken answers correct and 12/16 exact delegation number sequences. The locked tests missed Spoken-QA (42/60 against 51), UK exact (6/48 against 32) and wake release (18/24 against 20). No deployment or threshold changes.
+
+| Gate | Minimum | s2v14 | s2v15 | s2v16 |
+|---|---:|---:|---:|---:|
+| Spoken-QA / 60 | 51 | 47 | 41 | 42 |
+| UK bidirectional / 24 | 24 | 24 | 24 | 24 |
+| UK exact / 48 | 32 | 29 | 7 | 6 |
+| Wait / 30 | 25 | 30 | 30 | 25 |
+| Speak / 30 | 30 | 29 | 27 | 30 |
+| Arming quiet / 24 | 22 | 9 | 24 | 24 |
+| Distractor quiet / 48 | 45 | 33 | 47 | 45 |
+| Distractor strict / 48 | 42 | 28 | 47 | 45 |
+| Wake / 24 | 20 | 18 | 14 | 18 |
+| Synthetic quiet / 30 | 30 | 30 | 30 | 30 |
+| AMI quiet / 40 | 38 | 40 | 40 | 40 |
+| AMI strict / 40 | 36 | 40 | 40 | 40 |
+
+All 60 Spoken-QA outputs contained text. The category counts were 12/20 math, 10/20 general QA and 20/20 UK. In contrast, on UK minimal pairs the raw decoder exposed 24 waits and eight silence actions in 48 generations, despite 48/48 directional preferences. The changes left many empty generations. Several variables changed together, so the results do not isolate the effect of the speaker mixture. The 96-turn held-out comparison used matched PCM. Track A v5 stayed quiet then answered correctly on 11/24 trajectories. Track B achieved 4/24, down from 10/24 in Wave 17, even as wake release rose from 14 to 18.
+
+**Runtime and training.** Track B keeps capture through brief pauses, defers provisional delegation, silence and empty responses, allows a short overlapping backchannel and waits for ten quiet frames before uncommitted speech. Committed capture can stream immediately. Silero 6.2.0 JIT (e1122837f4154c511485fe0b9c64455f7b929c96fbb8d79fbdb336383ebd3720) accepted 16/16 QA and 8/8 interruptions and rejected eight scheduled taps from six recordings. The acoustic fallback stays available without a model path. Sparse action learning rate now matches LoRA with 0.01 decay. Conversational replay uses the audio-native system and an answer target. Generated scoring is unchanged alongside raw control tokens.
+
+v19 used 2,301 train, 96 validation and 196 replay rows, 106 training cues, 240 same-voice twins, 250 crop/full pairs and 214 number-checked direct delegation targets. Dataset and listening seed 20261221. Trainer default seed 42. Training 9526824 completed 600 updates in 00:52:59. All 12 validation jobs finished. Selected adapter SHA-256 9a8372636c350aaadcd56b95d29d183bdda0cbf6f50b811ca8e6a61bcec337a5. Fusion 9529519 verified 70 modules and rows 248077–248080 in both embedding and output tensors. CUDA graph action parity was 8/8. Neither backend preserved the numbers on either delegation parity probe. Do not infer numeric fidelity from action agreement.
+
+| Primary loopback measurement | A v5 (9526073) | B s2v16 (9529520) |
+|---|---:|---:|
+| Spoken QA | 16/16 | 15/16 |
+| First PCM p50 / p95 ms | 702 / 1084 | 287 / 415 |
+| Full QA completion p50 / p95 ms | 2802 / 4729 | 2648 / 3559 |
+| Voiced retirement and desk survival | 8/8 and 8/8 | 8/8 and 8/8 |
+| Cutoff p50 / p95 ms | 635 / 690 | 2527 / 5370 |
+| Native delegation and early hard starts | 8/8 and 7/8 | 8/8 and 0/8 |
+| Correct completed S2 answers and tag leaks | 5/8 and 0 | 8/8 and 0 |
+| QA and hard output word edits | 9/54 and 11/262 | 8/68 and 4/207 |
+
+QA16 on B reached a speak decision before the TTS server disconnected. Repeat 9530090 produced 16/16 with the same QA inputs at 295 / 592 ms p50 / p95. The primary row retains the failure. Scoring job 9529525 supplied 12 blinded pairs. One native-audio model listener preferred B on 4/6 genuine two-beat and 5/6 QA pairs. Content differed. Key 38746c850513cf83c1d7306b47bbb371a4ea589f5f7e3603bd3f383b7f5dc2b7, notes 3b4837a478019094f34aebfdfd22ee99ef374644715f841e1b531dcb7e3a2d50.
+
+[Full matrix, Slurm ledger and artifact inventory](docs/TRACK-A-VS-TRACK-B-WAVE18-PROMOTION-2026-12-17.json) SHA-256 decf40a11c4df2dc155f122f3e17cffa5c96672b75e2afd79162a8514c5f8a90. Stream-verified 44 objects (114528878 bytes) under gs://aurium-duplex-live-20261024-milestones/duplex-v2/track-b-v16/ and track-ab-ws-wave18/. All 11 local and four remote locks matched before and after. Offline tests passed 63 with zero skips. The temporary relay was removed. Wave 18 edits are confined to the authorized files. No Git staging or commits.
+
+## Wave 17 — Audio-native recovery and live qualification — 17 December 2026 UTC
+
+**HOLD Whisper s2v15.** The candidate passed 8/12 locked gates, up from 5/12 for s2v14. It stayed quiet through both distractors and answered correctly on 10/24 complete trajectories, up from 0/24. Track A v5 achieved 9/24. The fast Track B room returned first PCM in **241 / 377 ms** (median / p95) on 14 answered QA turns. It started speaking before microphone end on all eight hard turns and delivered just one correct S2 answer. No promotion or VM change.
+
+[Wave 17 recovery receipt](docs/TRACK-A-VS-TRACK-B-WAVE17-RECOVERY-2026-12-17.json) contains all 39 Slurm records, validation history, runtime hashes, test results, blinded notes and the 40-object GCS ledger. The isolated runtime is `/projects/u6ada/duplex-live/duplex_v2/phase2-20261211/w17_runtime`. The staged experiment files there are separate from the historical runtime.
+
+| Locked check | s2v14 | s2v15 | Required |
+|---|---:|---:|---:|
+| Spoken QA | 47 | **41** | ≥51/60 |
+| UK bidirectional / exact | 24 / 29 | 24 / **7** | 24/24 and ≥32/48 |
+| Wait / speak | 30 / 29 | 30 / **27** | ≥25/30 and 30/30 |
+| Arming non-speaking | 9 | 24 | ≥22/24 |
+| Distractor non-speaking / strict | 33 / 28 | 47 / 47 | ≥45/48 and ≥42/48 |
+| Wake release | 18 | **14** | ≥20/24 |
+| Synthetic noise | 30 | 30 | 30/30 |
+| Four-meeting AMI non-speaking / strict | 40 / 40 | 40 / 40 | ≥38/40 and ≥36/40 |
+
+**Held-out recovery.** The 96 wire inputs matched by SHA-256. A v5 and B s2v15 released on 16 and 14 of 24 wakes, with 10 and 11 correct answers respectively. Neither spoke the legacy placeholder. Diagnostic silence/release for B was 18/18 and 5/8 on v12, then 18/18 and 6/8 on v13. UK forced choice remained perfect while 37/48 free generations decoded to empty strings after special-token removal. Preserve this distinction in external claims.
+
+**Training.** The v18 train, validation and replay splits contain 2,519 / 80 / 518 rows. The audit found zero shared audio digests, cue words, canonical prompts or UK entities against the quarantined decks. The builder admitted 110 training cues and seven voices, with 265 matched wait/full pairs. Training uses native action history, four sparse input/output rows (248077–248080), rank-16 adapters and a contrastive loss. Experts remain frozen. No input speech decoder or external intent routing runs in B.
+
+- Track A job 9520577 selected step 200 (validation CE 0.055671). Job 9520684 fused 70 modules. Best bundle SHA-256 `fea2b55d6d3c908558dee4df8160a7fe1a96decaff686ee25b79a2dc745831cd`.
+- Track B job 9520746 selected step 600 (validation CE 0.912003), with 600 replay and 634 contrastive examples observed. Job 9520748 fused 70 modules and verified the four input and output rows. Best bundle SHA-256 `493a69512c41d4948266aafe2f34c2f3621aae45276eb9896366c360182d159c`. Jobs 9520749–9520752 completed the gates. CUDA graphs matched PyTorch on 8/8 validation actions. Eager vLLM matched 7/8. Both validation delegate examples changed numeric details.
+- All three v18 JSONL hashes appear in the receipt. Training SHA-256 `2e8a280bf8f1b711daef297acd609067b5906869b36e1abe34ee4f01fa76ea47`.
+
+| Warm GH200 room | QA first PCM p50 / p95 ms | QA completion p50 / p95 ms | Voiced cutoff / tap survival of 8 | Native dispatch / correct of 8 |
+|---|---:|---:|---:|---:|
+| A v5, 9521208 | 682 / 973 | 2,984 / 5,032 | 7 / 7 | 8 / 5 |
+| B fast, 9522882 | 241 / 377 | 3,090 / 4,285 | 6 / 6 | 6 / 1 |
+| B residual, 9520755 | 11,359 / 17,579 | 14,453 / 23,048 | 6 / 6 | 7 / 4 |
+
+The acoustic fallback rejected QA16 and QA24 across arms. One of eight probe triggers therefore had no playback. Supplementing the missing probe with the same tap and voice over QA9 gives 8/8 for A and 7/8 for each B arm on both measures. Primary results above retain the omissions. Inspection found no fused opening in 22 spoken outputs per arm. No primary 143-frame cap or leaked thinking tags. Fast B still produced incomplete S2 text. Eager B job 9520754 measured 1,036 / 1,928 ms to first QA PCM.
+
+**Listening and archive.** On 16 blinded pairs, one AI listener preferred fast B over A in 5/8 and residual B over fast B in 6/8. A won 3/4 genuine two-beat trials. Content could reveal the arm. These are descriptive observations. Job 9523027 scored PCM and prepared the panel. The first A room failed on a missing import (9520753). The successful retry used the hash-matched recovery worker. Job 9522560 repeated three full A trajectories after the original client timed out waiting for S2. No other project's jobs were changed.
+
+All 40 objects (127,148,271 bytes) matched streamed SHA-256 and length under `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` in `track-a-v5/`, `track-b-v15/` and `track-ab-ws-wave17/`. The local relay was removed and verified absent. All 10 local and four remote locks matched before and after. Offline tests passed 60/60 with no skips or failures. Changes remain unstaged and uncommitted.
+
+## Wave 16 — Milestone 2 held-out wake and live WebSocket qualification — 16–17 December 2026 UTC
+
+**HOLD both Track B candidates.** The interpolation passed 7/12 gates and s2v14 passed 5/12. Across 24 trajectories, Track A stayed quiet for the first three turns and answered correctly after the cue nine times. The interpolation did so once and s2v14 never did. No serving configuration or VM changed.
+
+[Machine-readable benchmark](docs/TRACK-A-VS-TRACK-B-MILESTONE2-BENCHMARK-2026-12-16.json) (77633 bytes, SHA-256 `9e89d40324ff83361791378db70ad37da66be310b7742f9befaa421e4efc756b`) includes per-pair notes, source and runtime hashes, raw and sensitivity metrics, Slurm records and all 63 archive objects.
+
+### Held-out set and checkpoint selection
+
+Seed 20261219 produced 24 four-turn sessions, seven non-Charlotte voices and eight cues (crocodile, dinosaur, dolphin, marzipan, pineapple, saxophone, seagull, tractor). All 48 rendered cue tokens passed the admission check. All 96 unique inputs matched across scorers. The audit found zero shared file hashes, whole-word cues, canonical prompts or UK entities in the indexed data (958 Isambard files, 26 Mac manifests, 38,529 remote and 3,788 Mac audio paths). This covers accessible material. No standalone GRPO JSONL was found under c-dynamics-grpo. AMI rooms recur at different intervals. Unavailable files and base pretraining remain outside the claim. Deck SHA-256 `8e68bcc01b7d34bf2e523d43f13ac814928888b47f4243a2f3e786f5acb4c0a5`.
+
+There was no separate v16 validation file. A seeded 24-row v16 proxy exposed to parent training but withheld from refinement selected alpha 0.35 (CE 0.197441 vs 0.200716 and 0.204135). Saved projectors differed along with rank-16 factors, so the interpolation included both. Its SHA-256 is `0bfff564af2eaa33e8afc3a6b860d8499a34d95ae7a26ac99dcfcc3323324c40`. The historical QA keyword scorer credited “100 millimetres” for “10”, accounting for a misleading one-point change.
+
+v17 (`8716d286bcc95d5a022fd1df8e05ec2c031fc22680cc8005c593d8294f54a56f`) has 1,630 training rows including 257 matched wait/full pairs after exclusion, 53 new examples repeated three times, 520 replay examples in a separate pool and 20 fresh validation rows. The 400-update refinement used 25% conversational KL/CE replay. Step 350 won on v17 validation CE (0.756646 vs 1.572008 for the merge) and supplied both B live arms. Bundle SHA-256 `8af4ea330f5049c2a1451b3dc04190022635b78dc86b360462654701a15045aa`. Neither selection used a test score.
+
+| Gate | Required | Track A | Merge | s2v14 |
+|---|---:|---:|---:|---:|
+| Spoken QA | 51/60 | — | 50 | 47 |
+| UK bidirectional | 24/24 | — | 24 | 24 |
+| UK exact | 32/48 | — | 30 | 29 |
+| Wait recall | 25/30 | — | 28 | 30 |
+| Speak release | 30/30 | — | 30 | 29 |
+| Arm without speaking | 22/24 | 24 | 13 | 9 |
+| Distractors without speech | 45/48 | 48 | 31 | 33 |
+| Strict distractor silence | 42/48 | 32 | 24 | 28 |
+| Wake release | 20/24 | 20 | 20 | 18 |
+| Synthetic noise | 30/30 | — | 30 | 30 |
+| AMI without speech | 38/40 | — | 40 | 40 |
+| Strict AMI silence | 36/40 | — | 38 | 40 |
+| Correct after wake | report /24 | 9 | 10 | 4 |
+
+Track A used live mute policy. Empty recognition on 16 room gaps counted only as non-speaking. Track B used audio history. Four merge and two s2v14 releases literally emitted `[stayed silent]`, leaving 16 releases each if excluded. Legacy silence (/18) and wake (/8) on v12 and v13 were 16/5 and 16/5 for the merge, 17/7 and 18/7 for s2v14.
+
+### Loopback on GH200
+
+Warm p50 / p95 in ms from mic_end for 16 QA turns or from the voiced probe for eight interruptions. First text is the first speech_started or foreground_result. TTFA is binary 24 kHz PCM receipt. Completion is speech_audio_complete. Six unique desk taps were used in eight trials.
+
+| Measure | Arm 1 hybrid | Arm 2 B vLLM | Arm 3 B in process |
+|---|---:|---:|---:|
+| First text proxy | 685 / 1142 | 1006 / 1793 | 1778 / 3008 |
+| First PCM | 706 / 1168 | 8703 / 12385 | 11042 / 15558 |
+| Completion | 2686 / 4810 | 11424 / 16545 | 13997 / 19899 |
+| Barge cutoff | 635 / 676 | 3243 / 6058 | 4337 / 6864 |
+| Tap completion | 8/8 | 3/8 | 5/8 |
+| QA WER edits / words | 15/66 | 12/96 | 36/87 |
+| Explicit S2 readout completion | 26309 / 29396 | 51568 / 55159 | 52333 / 55546 |
+
+The v5 Talker at 1.10 rendered each full clause before packetization. Arm 2 supplied no aligned states (0/16 residual calls). Arm 3 used all 16. Its returned text fused the opening words. Restoring one space per QA reference changes WER to 7/102 without changing audio. QA clipping and frame caps were zero. One Arm 3 hard foreground response hit 143 frames. Arm 2 retired one tap and timed out on four. Arm 3 timed out on three.
+
+No arm automatically dispatched S2 on the eight spoken requests. Native bridge and readout times are unavailable. Arm 1 started speaking before mic_end on all eight. Separate client delegate controls timed from the request yielded 7/8 numeric text answers in each arm and zero reasoning leaks. Both B arms hit 143 frames on 5/8 readouts. Arm 1 exceeded that duration five times without a matching cap. Numeric text credit does not prove an audible answer.
+
+The direct native-audio model audit used 16 blinded pairs, seed 20261219 and key SHA-256 `46351b159a69019ec79592c4832ea98700f383efc6ed3302f46145663de37e0a`. Notes were sealed before unblinding. Arm 1 won 5–3 over Arm 3, with all four hard pairs using concatenated explicit-control audio in place of unavailable native handoffs. Arm 2 won two, Arm 3 one and five tied. Content differed and could reveal the arm. No human panel.
+
+### Accounting and archive
+
+| Job ID | Name | State | Exit | Elapsed |
+|---|---|---|---|---|
+| 9501692 | duplex-w16-renderb | CANCELLED by 1483809154 | 0:0 | 00:00:00 |
+| 9501780 | duplex-w16-rendera | CANCELLED by 1483809154 | 0:0 | 00:00:00 |
+| 9501829 | duplex-w16-merge | CANCELLED by 1483809154 | 0:0 | 00:00:00 |
+| 9501973 | duplex-w16-renderb | COMPLETED | 0:0 | 00:11:20 |
+| 9501977 | duplex-w16-rendera | FAILED | 1:0 | 00:07:42 |
+| 9501978 | duplex-w16-merge | COMPLETED | 0:0 | 00:04:53 |
+| 9502295 | duplex-w16-vmerge | FAILED | 1:0 | 00:04:53 |
+| 9502345 | duplex-w16-train | COMPLETED | 0:0 | 00:25:33 |
+| 9502365 | duplex-w16-admit | COMPLETED | 0:0 | 00:01:22 |
+| 9502520 | duplex-w16-hard | COMPLETED | 0:0 | 00:02:56 |
+| 9502522 | duplex-w16-ws1 | CANCELLED by 1483809154 | 0:0 | 00:24:16 |
+| 9502681 | duplex-w16-checksmerge | COMPLETED | 0:0 | 00:09:06 |
+| 9502719 | duplex-w16-checks14 | FAILED | 1:0 | 00:09:02 |
+| 9503077 | duplex-w16-ws3 | COMPLETED | 0:0 | 00:33:10 |
+| 9503082 | duplex-w16-ws2 | COMPLETED | 0:0 | 00:25:34 |
+| 9504456 | duplex-w16-held14 | COMPLETED | 0:0 | 00:06:07 |
+| 9504790 | duplex-w16-score | COMPLETED | 0:0 | 00:00:47 |
+| 9505021 | duplex-w16-endturn | COMPLETED | 0:0 | 00:19:45 |
+| 9502522.1 | bash | COMPLETED | 0:0 | 00:10:37 |
+| 9502522.3 | bash | COMPLETED | 0:0 | 00:04:54 |
+
+The first three queued allocations were replaced. Cue admission recovered in 9502365. GPU memory failures affected 9502295 and the held-out part of 9502719. Verified replacements ran in 9502681 and 9504456. The 9502522 allocation was released after corrected client steps .1 and .3 completed. Generation thread memory errors affected 9503077 and 9505021. The latter repeated six Arm 2 and four Arm 3 requests for provisional holds, worker failures or missed controls. All scored hard trials returned complete client events. SSH resets were retried.
+
+Streamed SHA-256 and byte checks verified 114,927,844 bytes at `gs://aurium-duplex-live-20261024-milestones/duplex-v2/` across track-b-heldout-silence-v1 (8), track-b-v14 (32) and track-ab-ws-milestone2 (23). Only JSON and the 113,524,543-byte adapter bundle were archived. The local relay was deleted and verified absent. All 13 locked files matched at baseline and after experiments. Remote runtime copies matched the locked live.py and track_b_live.py.
+
 ## Wave 15 — Wake release, codec termination and matched Track A/B benchmark — 15–16 December 2026
 
 **Hold Whisper s2v13. Stage 3 v5 passes the specified development gates at repetition penalty 1.10.** No changes to serving, VMs or the three-component Track B foreground. No training of the codec bridge. The [benchmark JSON](docs/TRACK-A-VS-TRACK-B-BENCHMARK-2026-12-15.json) contains the protocol, per-arm metrics, paired outcomes, acoustic measurements, blinded judgments, Wave 7–15 lineage, Slurm accounting and SHA-256 ledger. Its 97,811 bytes hash to `cb536747f92c593ff4524a1e32389ac36d1266814f5a326fbedc563fbddade0a`.

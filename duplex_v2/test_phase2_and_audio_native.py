@@ -2,6 +2,7 @@ import asyncio
 from hashlib import sha256
 import json
 import math
+from pathlib import Path
 import struct
 import wave
 
@@ -1190,7 +1191,7 @@ def test_live_track_b_audio_native_room_bypasses_asr_and_honors_floor_actions():
     async def scenario():
         app = application(
             {"local": Worker()}, "local", Speaker(), Listener(),
-            track_b_engine=FakeTrackBEngine(),
+            track_b_engine=FakeTrackBEngine(), neural_vad=False,  # Single synthetic DC frame.
         )
         async with TestClient(TestServer(app, host="127.0.0.1")) as c:
             async with c.ws_connect("/ws", origin=str(c.make_url("/")).rstrip("/")) as ws:
@@ -1477,7 +1478,7 @@ def test_track_b_live_room_passes_audio_history_and_rejects_tap_with_neural_vad(
                 ev0 = await wait_for("foreground_silent")
                 assert ev0.get("reason") == "vad_non_speech"
 
-                # Turn 1: real speech -> Track B returns stay_silent and stores ("emb-0", "[stayed silent]").
+                # Turn 1: real speech -> Track B returns stay_silent and stores ("emb-0", "<|stay_silent|>").
                 await ws.send_json({"kind": "mic_start", "capture_epoch": 2})
                 await wait_for("microphone_listening")
                 await send_pcm(speech_bytes)
@@ -1496,7 +1497,7 @@ def test_track_b_live_room_passes_audio_history_and_rejects_tap_with_neural_vad(
 
     assert len(seen_histories) == 2
     assert seen_histories[0] == []
-    assert seen_histories[1] == [("emb-0", "[stayed silent]")]
+    assert seen_histories[1] == [("emb-0", "<|stay_silent|>")]
 
 
 def test_expanded_silence_cues_and_reason_extraction():
@@ -1658,6 +1659,70 @@ def test_ready_payload_includes_voice_catalog(tmp_path):
 
 
 
+def test_sparse_action_rows_roundtrip_and_contrast(tmp_path):
+    import torch
+    from duplex_v2.audio_native import verify_freeze_invariants
+    from duplex_v2.foreground_contract import TRACK_B_ACTIONS, ensure_track_b_action_tokens
+    from duplex_v2.track_b_train import (
+        install_action_rows, effective_action_rows, apply_stage2_lora_bundle, contrastive_target_loss,
+    )
+
+    class Tokenizer:
+        vocab = dict(zip(TRACK_B_ACTIONS[:2], (248077, 248078)))
+
+        def get_vocab(self):
+            return dict(self.vocab)
+
+        def add_tokens(self, tokens, special_tokens):
+            assert special_tokens
+            self.vocab[tokens[0]] = max(self.vocab.values()) + 1
+
+        def encode(self, s, **kw):
+            return [self.vocab[s]] if s in self.vocab else [2, 3]
+
+    class Core(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embed_tokens = torch.nn.Embedding(248320, 4)
+            self.lm_head = torch.nn.Linear(4, 248320, bias=False)
+
+        def get_input_embeddings(self):
+            return self.embed_tokens
+
+        def set_input_embeddings(self, layer):
+            self.embed_tokens = layer
+
+    core, tok = Core(), Tokenizer()
+    torch.manual_seed(7)
+    emb, head = install_action_rows(core, tok)
+    assert ensure_track_b_action_tokens(tok) == (248077, 248078, 248079, 248080)
+    assert torch.allclose(emb.effective()[2], emb.weight[2:4].mean(0), atol=1e-6)
+    assert verify_freeze_invariants([(n, p.requires_grad) for n, p in core.named_parameters()], stage=2)["trainable_count"] == 2
+    for key in ("lm_head.weight", "model.embed_tokens.weight", "model.layers.0.mlp.experts.0.action_delta"):
+        with pytest.raises(ValueError):
+            verify_freeze_invariants([(key, True)], stage=2)
+    ids = torch.tensor([248077])
+    opt = torch.optim.SGD([emb.action_delta, head.action_delta], lr=0.01)
+
+    def objective():
+        logp = head(emb(ids))[0].log_softmax(-1)
+        return contrastive_target_loss(-logp[248079], -logp[248078])
+
+    loss = objective()
+    loss.backward()
+    assert all(layer.action_delta.grad.abs().sum() > 0 for layer in (emb, head))
+    opt.step()
+    assert objective().item() < loss.item()
+    path = tmp_path / "adapter.pt"
+    torch.save({"action_rows": effective_action_rows(core)}, path)
+    other = Core()
+    old = other.lm_head.weight[10].clone()
+    apply_stage2_lora_bundle(other, torch.load(path, weights_only=True), "cpu")
+    assert torch.equal(other.lm_head.weight[10], old)
+    assert torch.equal(other.lm_head.weight[248077:248081], head.effective())
+    assert torch.equal(other.embed_tokens.weight[248077:248081], emb.effective())
+
+
 def test_track_b_delegate_action_and_spoken_qa_scorer():
     from duplex_v2.track_b_live import parse_track_b_action_detail, parse_track_b_floor_action
     from duplex_v2.track_b_train import score_spoken_qa_row
@@ -1790,3 +1855,865 @@ def test_wave15_track_a_vs_track_b_benchmark_integrity():
     assert len(metrics) == 32
     assert all(m["clip_samples"] == 0 and m["click_candidates"] == 0 for m in metrics.values())
 
+
+
+def test_stage2_replay_target_and_sparse_action_optimizer():
+    from duplex_v2.track_b_train import (
+        SYSTEM_TRACK_B_AUDIO_NATIVE, _stage2_replay_target, _stage2_action_group,
+    )
+
+    rec = {"transcript": "What is two plus six?", "system_prompt": "Transcribe this."}
+    for key in ("teacher_reply", "thinker_target"):
+        assert _stage2_replay_target({**rec, key: "Eight."}) == (SYSTEM_TRACK_B_AUDIO_NATIVE, "Eight.")
+    assert _stage2_replay_target(rec) == ("Transcribe accurately in natural British English.", rec["transcript"])
+    assert _stage2_action_group([], 2e-5) == {"params": [], "lr": 2e-5, "weight_decay": 0.01}
+
+
+def test_silero_torchscript_resets_each_probe(tmp_path, monkeypatch):
+    import numpy as np
+    import torch
+    from duplex_v2.vad import SpeechActivityGate
+
+    class TinyGate(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.score = torch.jit.trace(torch.nn.Identity(), torch.ones(1))
+            self.register_buffer("count", torch.zeros(1))
+
+        @torch.jit.export
+        def reset_states(self):
+            self.count.zero_()
+
+        def forward(self, chunk, rate: int):
+            assert rate == 16000 and chunk.size(1) == 512
+            self.count.add_(0.25)
+            return self.score(self.count.clone())
+
+    path = tmp_path / "silero_vad.jit"
+    scripted = torch.jit.script(TinyGate())
+    scripted.save(str(path))
+    monkeypatch.setenv("DUPLEX_SILERO_VAD_PATH", str(path))
+    gate = SpeechActivityGate()
+    assert gate.backend == "silero_vad_jit"
+    for _ in range(2):
+        assert gate.chunk_probabilities(np.ones(1536), sample_rate_hz=16000) == [0.25, 0.5, 0.75]
+
+
+def test_stage2_projector_freeze_and_grounding_contract():
+    import inspect
+    import pytest
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    projector = torch.nn.Linear(2, 3)
+    initial = {k: v.clone() for k, v in projector.state_dict().items()}
+    lora, action = [torch.nn.Parameter(torch.ones(2)) for _ in range(2)]
+    groups = t._stage2_groups(projector, [lora], [action], 0.01)
+    assert not projector.training and not any(p.requires_grad for p in projector.parameters())
+    assert len(groups) == 2 and groups[0]["params"][0] is lora and groups[1]["params"][0] is action
+    assert t._projector_drift(projector, initial, True)["l2"] == 0
+    assert len(t._stage2_groups(projector, [lora], [action], 0.01, False)) == 3
+    with torch.no_grad():
+        projector.weight.add_(1)
+    with pytest.raises(AssertionError):
+        t._projector_drift(projector, initial, True)
+    assert inspect.signature(t.run_audio_grounding_screen).parameters["system_prompt"].default == (
+        "Transcribe accurately in natural British English.")
+    t._check_stage2_foils([{"rejected_target": "<|wait|>"}])
+    for answer in ("42", "Paris.", "<|wait|> 42"):
+        with pytest.raises(ValueError):
+            t._check_stage2_foils([{"rejected_target": answer}])
+
+
+def test_stage2_teacher_only_text_history_and_adapter_restoration():
+    from types import SimpleNamespace
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    class Core(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embedding = torch.nn.Embedding(80, 4)
+            self.lm_head = torch.nn.Linear(4, 80)
+            self.embedding.enabled = self.lm_head.enabled = True
+            self.lm_head.scaling = 0.75
+
+        def get_input_embeddings(self):
+            return self.embedding
+
+        def forward(self, inputs_embeds, use_cache, logits_to_keep):
+            assert not self.training and not torch.is_grad_enabled()
+            assert not self.embedding.enabled and not self.lm_head.enabled and self.lm_head.scaling == 0
+            assert inputs_embeds.shape[1] == 4
+            return SimpleNamespace(logits=self.lm_head(inputs_embeds[:, -logits_to_keep:]))
+
+    class Tokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            assert messages[0]["content"] == t.STAGE15_QA_SYSTEM
+            assert t.STAGE15_QA_SYSTEM != t.SYSTEM_TRACK_B_AUDIO_NATIVE
+            assert len(messages) == 3 and messages[1]["content"] == "Earlier."
+            return "before__AUDIO__after"
+
+        def encode(self, text, **kwargs):
+            assert text == "beforeHello.after"
+            return [1, 2, 3]
+
+    core = Core()
+    row = dict(history=[("user", "Earlier."), ("assistant", "<|stay_silent|>")],
+               transcript="Lantern, hello.", teacher_transcript="Hello.", teacher_kl=True)
+    values, indices, rest = t._stage2_teacher_topk(core, ["lm_head"], Tokenizer(), row, torch.tensor([[7, 8]]))
+    assert rest.shape == (1, 2, 1) and (rest > 0).all()
+    assert values.shape == indices.shape == (1, 2, 64)
+    assert core.training and core.lm_head.scaling == 0.75 and core.embedding.enabled and core.lm_head.enabled
+
+
+def test_stage2_remainder_kl_suppresses_excess_non_topk_action_mass():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    # Keep substantial reference mass in the tail without summing 248k identical
+    # small probabilities in float32 in the independent reference calculation.
+    teacher = torch.full((1, 2, 248320), -30.0)
+    teacher[..., :64] = 9
+    teacher[..., 64:128] = 8
+    top, indices, rest = t._stage2_teacher_partition(teacher)
+    assert not (indices >= 248077).any()
+    assert (rest > 0.1).all()
+    student = teacher.clone()
+    student[..., 248077:248081] = 12
+    student.requires_grad_()
+    kl = t._stage2_remainder_kl(student, top, indices, rest)
+    teacher_probs = teacher.double().softmax(-1)
+    p = torch.cat([teacher_probs.gather(-1, indices), teacher_probs[..., 64:].sum(-1, keepdim=True)], -1)
+    q = student.double().softmax(-1)
+    q = torch.cat([q.gather(-1, indices), q[..., 64:].sum(-1, keepdim=True)], -1)
+    expected = (p * (p.log() - q.log())).sum(-1).mean()
+    torch.testing.assert_close(kl.double(), expected, atol=2e-6, rtol=1e-5)
+    kl.backward()
+    assert student.grad[0, 0, 248079] > 0
+    assert (student.grad[..., 248077:248081] > 0).all()
+    assert torch.isfinite(student.grad).all()
+    small = torch.randn(1, 3, 64)
+    assert t._stage2_remainder_kl(small, *t._stage2_teacher_partition(small)).abs() < 1e-6
+
+
+def test_stage2_joint_teacher_and_foil_preserves_ce_weight():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    rec = dict(teacher_kl=True, teacher_transcript="What is two plus two?",
+               rejected_target="<|delegate|>")
+    t._check_stage2_foils([rec])
+    assert t._stage2_use_teacher(rec, "Four.", use_replay=False, replay_system=None)
+    ce, kl, rejected = [torch.tensor(v, requires_grad=True) for v in (1.5, 0.6, 2.0)]
+    loss = t._stage2_loss(ce, kl=kl, rejected_ce=rejected)
+    expected = 0.35 * ce + 0.65 * kl + 0.3 * torch.nn.functional.softplus(1 + ce - rejected)
+    torch.testing.assert_close(loss, expected)
+    loss.backward()
+    torch.testing.assert_close(kl.grad, torch.tensor(0.65))
+    torch.testing.assert_close(ce.grad + rejected.grad, torch.tensor(0.35))
+    assert rejected.grad < 0
+    torch.testing.assert_close(t._stage2_loss(ce, rejected_ce=rejected),
+                               t.contrastive_target_loss(ce, rejected))
+    assert t._stage2_loss(ce) is ce
+
+
+def test_stage2_teacher_excludes_control_targets_and_private_history():
+    from duplex_v2 import track_b_train as t
+
+    row = {"transcript": "Hello", "teacher_kl": True, "history": [
+        ("user", "Hello"), ("assistant", "<|stay_silent|>"),
+        {"role": "assistant", "content": "<|delegate|> Checking. || Hello"},
+    ]}
+    for token in ("delegate", "stay_silent", "backchannel", "wait"):
+        assert not t._stage2_use_teacher(row, f"   <|{token}|> Hello",
+                                         use_replay=True, replay_system=t.SYSTEM_TRACK_B_AUDIO_NATIVE)
+    assert t._stage2_teacher_history(row) == [("user", "Hello")]
+    assert t._stage2_teacher_history(dict(row, regime="wake")) is None
+    assert len(row["history"]) == 3
+    for system, enabled in [(t.GROUNDING_TRANSCRIPTION, False), (t.SYSTEM_TRACK_B_AUDIO_NATIVE, True)]:
+        assert t._stage2_use_teacher({"transcript": "Hello"}, "Hello",
+                                     use_replay=True, replay_system=system) is enabled
+    assert not t._stage2_use_teacher(dict(row, transcript=" "), "Four.", use_replay=False,
+                                     replay_system=None)
+
+
+def test_wave21_lora_scope_full_attention_only():
+    import torch
+    from duplex_v2.track_b_train import _wrap_stage2_lora
+    model = torch.nn.ModuleList()
+    for i in range(40):
+        block = torch.nn.Module()
+        block.mlp = torch.nn.ModuleDict({"gate": torch.nn.Linear(2, 2)})
+        if i % 4 == 3:
+            block.self_attn = torch.nn.ModuleDict({k + "_proj": torch.nn.Linear(2, 2) for k in "qkvo"})
+        else:
+            block.linear_attn = torch.nn.ModuleDict({"out_proj": torch.nn.Linear(2, 2)})
+        model.append(block)
+    model.requires_grad_(False)
+    names = _wrap_stage2_lora(model, 2, 0)
+    assert len(names) == 40 and all(".self_attn." in n for n in names)
+    assert sum(p.requires_grad for p in model.parameters()) == 80
+    assert not any(p.requires_grad for n, p in model.named_parameters() if "linear_attn" in n or "mlp" in n)
+
+
+def test_wave21_first_margin_single_pass_and_foil_validation():
+    import torch
+    import pytest
+    from duplex_v2 import track_b_train as t
+    core = torch.nn.Linear(4, 8)
+    calls = []
+    core.register_forward_hook(lambda *a: calls.append(True))
+    z = core(torch.ones(1, 20, 4))
+    ids = torch.zeros(1, 20, dtype=torch.long)
+    expected = 0.35 * torch.nn.functional.softplus(2 + z[0, 0, 1:3] - z[0, 0, 0]).mean()
+    for n in (1, 2, 20):
+        logits = z[:, :n]
+        y = ids[:, :n]
+        target = "<|wait|>" if n <= 2 else "A complete sentence."
+        diff = t._position_loss(logits, y, target, [0, 1, 1, 2]) - t._position_loss(logits, y, target, [])
+        torch.testing.assert_close(t.first_token_margin_loss(logits[0, 0], 0, [0, 1, 1, 2]), expected)
+        assert diff.item() == 0  # No actions in this synthetic vocabulary.
+        assert t.first_token_margin_loss(logits[0, 0], 0, [0]).item() == 0
+    assert calls == [True]
+    with pytest.raises(ValueError):
+        t._check_stage2_foils([{"rejected_targets": ["Yes.", "42"]}])
+    assert len(t._stage2_foils({"rejected_target": "Yes.", "rejected_targets": ["<|wait|>"]})) == 2
+
+
+def test_group_margin_pools_all_words_without_diluting_other_controls(monkeypatch):
+    import torch
+    from torch.nn.functional import softplus
+    from duplex_v2 import track_b_train as t
+
+    monkeypatch.setattr(t, "TRACK_B_ACTION_TOKEN_IDS", (3, 4, 5, 6))
+    z = torch.tensor([1., -1., 4., .5, -.2, .7, 1.4, 3.], requires_grad=True)
+    spoken = z[[0, 1, 2, 7]].logsumexp(0)
+    for c in t.TRACK_B_ACTION_TOKEN_IDS:
+        loss = t.action_group_margin_loss(z, c, [0, 1, c, 0])
+        torch.testing.assert_close(loss, 0.4 * softplus(2 + spoken - z[c]))
+        grad, = torch.autograd.grad(loss, z)
+        assert grad[c] < 0 and (grad[[0, 1, 2, 7]] > 0).all()
+        other = 6 if c != 6 else 3
+        extra = t.action_group_margin_loss(z, c, [0, other, other])
+        torch.testing.assert_close(extra, loss + 0.4 * softplus(2 + z[other] - z[c]))
+    for word in (0, 1, 7):
+        loss = t.action_group_margin_loss(z, word, [3, 5, 5, 6])
+        torch.testing.assert_close(loss, 0.4 * softplus(2 + z[[3, 5, 6]] - spoken).sum())
+        grad, = torch.autograd.grad(loss, z)
+        assert (grad[[3, 5, 6]] > 0).all() and (grad[[0, 1, 2, 7]] < 0).all()
+    assert t.action_group_margin_loss(z, 0, [1, 2]).item() == 0
+
+
+def test_position_group_margin_only_uses_first_step():
+    import torch
+    from duplex_v2 import track_b_train as t
+    z = torch.zeros(1, 2, 248320, requires_grad=True)
+    y = torch.tensor([[248079, 42]])
+    for n in (1, 2):
+        args = z[:, :n], y[:, :n], "<|stay_silent|>"
+        delta = t._position_loss(*args, [9, 10]) - t._position_loss(*args, [])
+        torch.testing.assert_close(delta, t.action_group_margin_loss(z[0, 0], 248079, [9]))
+        grad, = torch.autograd.grad(delta, z)
+        assert grad[0, 0, 4000] > 0 and grad[0, 0, 248079] < 0 and not grad[:, 1].any()
+
+
+def test_verbatim_query_ce_and_spoken_continuation_kl():
+    import torch
+    import torch.nn.functional as F
+    from duplex_v2 import track_b_train as t
+    class Tokens:
+        def decode(self, ids, skip_special_tokens):
+            words = ["<|delegate|>", " Let me check", " |", "|", " 17", " kg", "<|im_end|>"]
+            return "".join(words[i] for i in ids if not skip_special_tokens or i not in (0, 6))
+    y = torch.arange(7).view(1, -1)
+    q = t._delegate_query_start(Tokens(), y)
+    assert q == 4
+    assert t._delegate_query_start(Tokens(), y[:, :4]) is None
+    z = torch.randn(1, 7, 110, requires_grad=True)
+    teacher = t._stage2_teacher_partition(torch.randn_like(z))
+    sliced = tuple(x[:, q:] for x in teacher)
+    loss = t._position_loss(z, y, "<|delegate|> Let me check || 17 kg", [], partition=sliced, query_start=q)
+    grad, = torch.autograd.grad(loss, z)
+    pure, = torch.autograd.grad(F.cross_entropy(z[0], y[0]), z)
+    torch.testing.assert_close(grad[:, :1], 0.25 * 7 * pure[:, :1])
+    torch.testing.assert_close(grad[:, 1:q], 0.25 * 7 / (q - 1) * pure[:, 1:q])
+    torch.testing.assert_close(grad[:, q:], 1.00 * 7 / (7 - q) * pure[:, q:])
+    assert not t._stage2_use_teacher(dict(teacher_kl=True, transcript="17 kg"), "<|delegate|> Ask || 17 kg",
+                                     use_replay=True, replay_system=t.SYSTEM_TRACK_B_AUDIO_NATIVE)
+    for target in ("<|stay_silent|>", "<|wait|>"):
+        value = t._position_loss(z, y, target, [], partition=teacher)
+        torch.testing.assert_close(value, 0.75 * F.cross_entropy(z[0,:1], y[0,:1]) + 0.25 * F.cross_entropy(z[0,1:], y[0,1:]))
+    spoken, = torch.autograd.grad(t._position_loss(z, y, "Yes", [], partition=teacher), z)
+    torch.testing.assert_close(spoken[:, 0], 0.50 * 7 * pure[:, 0])
+    cont = 0.15 * F.cross_entropy(z[0,1:], y[0,1:]) + 0.85 * t._stage2_remainder_kl(
+        z[:, 1:], *(p[:, 1:] for p in teacher))
+    torch.testing.assert_close(t._position_loss(z, y, "Yes", [], partition=teacher),
+                               0.5 * (F.cross_entropy(z[0,:1], y[0,:1]) + cont))
+
+
+def test_bridge_digit_penalty_is_local_to_bridge_and_separator():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    class Tokens:
+        all_special_ids = [5]
+
+        def get_vocab(self):
+            return {str(i): i for i in (0, 1, 2, 3, 4, 5, 8, 248077)}
+
+        def decode(self, ids):
+            return ["check", " £17", "||", "0", "三", "special9"][ids[0]]
+
+    digits = t._digit_token_ids(Tokens(), 6, "cpu")
+    assert digits.tolist() == [1, 3]
+    z = torch.zeros(1, 5, 6)
+    y = torch.tensor([[0, 0, 2, 1, 5]])
+    def loss(x, ids):
+        return t._position_loss(x, y, "<|delegate|> Check || £17", [],
+                                query_start=3, digit_token_ids=ids)
+    low = loss(z, digits)
+    z[0, 1:3, 1] = 2.0
+    z.requires_grad_()
+    assert loss(z, digits) > low
+    penalty = loss(z, digits) - loss(z, None)
+    torch.testing.assert_close(penalty, t.bridge_digit_unlikelihood(z[0, 1:3], digits))
+    grad, = torch.autograd.grad(penalty, z)
+    assert (grad[0, 1:3, digits] > 0).all()
+    assert not grad[0, 0].any() and not grad[0, 3:].any()
+
+
+def test_delegate_separator_recovery_and_normal_latency():
+    from duplex_v2.track_b_live import parse_track_b_action_detail, _stream_actions
+    task = "Divide 38 pounds by 3"
+    fallback = "I'll work that out for you."
+    for body in (task + " ||", "|| " + task):
+        raw = "<|delegate|> " + body
+        assert parse_track_b_action_detail(raw) == ("delegate", fallback, task)
+        wire = raw + "  <|im_end|>"
+        expected = [("floor_action", "delegate"), ("text_delta", fallback), ("delegate_query", task)]
+        assert list(_stream_actions(iter(wire))) == expected
+        for i in range(len(wire) + 1):
+            assert list(_stream_actions([wire[:i], wire[i:]])) == expected
+    seen = []
+    def pieces():
+        for s in ("<|delegate|> Checking. |", "| ", "D", task[1:]):
+            seen.append(s)
+            yield s
+    stream = _stream_actions(pieces())
+    assert next(stream) == ("floor_action", "delegate")
+    assert next(stream) == ("text_delta", "Checking.")
+    assert seen[-1] == "D"
+    assert list(stream) == [("delegate_query", task)]
+
+
+def test_wave21_grpo_rewards_and_clipping():
+    import torch
+    from duplex_v2 import track_b_train as t
+    wait = dict(thinker_target="<|wait|>")
+    assert t.grpo_reward(wait, "<|wait|>", ended=True) == 1.8
+    assert t.grpo_reward(wait, "<|wait|>", ended=False) == -0.6
+    assert t.grpo_reward(wait, "<|wait|> yes", ended=True) == -0.6
+    rec = dict(thinker_target="42", category="arithmetic", expected_answer="42")
+    assert t.grpo_reward(rec, "42.", ended=True) == 2
+    assert t.grpo_reward(rec, "<|delegate|>", ended=True) == -0.5
+    rec = dict(thinker_target="<|delegate|> Check || 2 x 2 plus 3", transcript="2 x 2 plus 3")
+    assert t.grpo_reward(rec, rec["thinker_target"], ended=True) == 2
+    def reward(query):
+        return t.grpo_reward(rec, "<|delegate|> Check || " + query, ended=True)
+    assert [reward(x) for x in ("", "4", "2", "2 + 3", "2 x 2 plus 3")] == [-0.5, -0.2, 0.6, 1.0, 2.0]
+    assert reward("2 x 2 plus 5") == reward("2 + 3 x 2") == 1.0
+    assert reward("2 x 2 plus 3 plus 1") == 1.1
+    for bad in ["<|delegate|> || 2 x 2 plus 3", "<|delegate|> Check 2 || 2 x 2 plus 3", "<|delegate|> A || B || C"]:
+        assert t.grpo_reward(rec, bad, ended=True) == -0.5
+    a = t.grpo_advantages(torch.tensor([-0.5, 1.5]))
+    torch.testing.assert_close(a, torch.tensor([-1., 1.]) / 1.0001)
+    assert not t.grpo_advantages(torch.ones(6)).any()
+    z = torch.zeros(2, 2, 4, requires_grad=True)
+    ids = torch.zeros(2, 2, dtype=torch.long)
+    mask = torch.tensor([[True, False], [True, False]])
+    loss, kl = t._grpo_objective(z, z.detach(), z.detach(), ids, mask, a, 1., 0.05)
+    loss.backward()
+    assert kl == 0 and z.grad[0,0,0] > 0 and z.grad[1,0,0] < 0
+    assert not z.grad[:, 1].any()
+
+
+def test_canonical_delegation_numbers_and_mutations():
+    from duplex_v2 import track_b_train as t
+
+    words = "twenty six tickets at £27 each minus eighty-one pounds shared by nine"
+    digits = "26 tickets at 27 pounds each minus 81 pounds shared by 9"
+    assert t._grpo_numbers(words) == t._grpo_numbers(digits) == ["26", "27", "81", "9"]
+    assert t._grpo_numbers("three hundred and forty two, one thousand, $14.5, 15%, zero") == [
+        "342", "1000", "14.5", "15", "0"]
+    assert t._grpo_numbers("£38 38 pounds thirty eight pounds") == ["38"] * 3
+    assert t._grpo_numbers("Twenty and six, fourteen point five, €1,000") == ["20", "6", "14.5", "1000"]
+    assert t._grpo_numbers("someone alone, fives and hundreds") == []
+    r = dict(thinker_target="<|delegate|> Check || 26 * 27", transcript="26 tickets at £27")
+    def score(text):
+        return t.grpo_reward(r, "<|delegate|> " + text, ended=True)
+    assert score("I'll check those five tickets. || 26 * 27") == -0.5
+    assert score("I'll work that out for you. || twenty six tickets at twenty seven pounds") == 2.0
+    assert score("Check || twenty seven times twenty-six") == 0.8
+    assert score("Check || 26 and 26 times 27") == 1.0
+    assert score("Check || twenty six tickets at twenty eight pounds") < 2.0
+    assert t.grpo_reward(dict(thinker_target="42", category="arithmetic", expected_answer="42"),
+                         "43.", ended=True) == 0.2
+    assert t._GRPO_MAX_NEW_TOKENS == 80
+
+
+def test_word_and_digit_bridge_mass_rejects_leaks_only():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    class Pieces:
+        all_special_ids = [6]
+        pieces = ["check", "5", " five", " TWENTY", "someone", "hundred", "special2", "thousand", "fives"]
+        def get_vocab(self):
+            return {v: i for i, v in enumerate(self.pieces)}
+        def decode(self, ids):
+            return self.pieces[ids[0]]
+    ids = t._digit_token_ids(Pieces(), 9, "cpu")
+    assert ids.tolist() == [1, 2, 3, 5, 7]
+    z = torch.zeros(2, 9, requires_grad=True)
+    base = t.bridge_digit_unlikelihood(z, ids)
+    grad, = torch.autograd.grad(base, z)
+    for idx in (1, 2):
+        mutant = z.detach().clone()
+        mutant[0, idx] = 3
+        assert t.bridge_digit_unlikelihood(mutant, ids) > base and grad[0, idx] > 0
+    assert grad[0, 4] < 0 and grad[0, 6] < 0
+
+
+@pytest.mark.parametrize("scope,n", [("all", 70), ("full_attn", 40)])
+def test_grpo_bundle_contract_rejects_wrong_topology(scope, n):
+    from duplex_v2 import track_b_train as t
+    names = [f"model.layers.{i}.self_attn.{k}_proj" for i in range(3, 40, 4) for k in "qkvo"]
+    if n == 70:
+        names.extend(f"model.layers.{i}.linear_attn.out_proj" for i in range(40) if i % 4 != 3)
+    def bundle(ns):
+        return dict(wrapped_modules=ns, lora_state_dict={f"{m}.lora_{x}": None for m in ns for x in "AB"})
+    r = bundle(names)
+    assert len(r["lora_state_dict"]) == 2 * n
+    assert t._grpo_scope(r, freeze_projector=True) == scope
+    assert t._grpo_scope(dict(r, lora_targets=scope), freeze_projector=True, requested=scope) == scope
+    for mutated in (bundle(names[:-1]), bundle(names[:-1] + [names[0]]),
+                    bundle(names[:-1] + ["model.layers.0.linear_attn.in_proj_qkv"]),
+                    bundle(names[:-1] + ["model.layers.0.mlp.gate"]), dict(r, lora_state_dict={})):
+        with pytest.raises(ValueError):
+            t._grpo_scope(mutated, freeze_projector=True)
+    with pytest.raises(ValueError):
+        t._grpo_scope(r, freeze_projector=False)
+    with pytest.raises(ValueError):
+        t._grpo_scope(r, freeze_projector=True, requested="all" if n == 40 else "full_attn")
+
+
+def test_coupled_steps_fail_closed_on_mutated_twins():
+    import random
+    from collections import Counter
+    from duplex_v2 import track_b_train as t
+
+    h = [dict(user_wav="arm.wav", assistant_text="<|stay_silent|>")]
+    a = dict(history_pair="h", history_audio_turns=h, voice_id="v", provider="p")
+    b = dict(pair_id="p", origin_episode="u", ch0_user_wav="x.wav")
+    rows = [dict(a, regime="armed_question", thinker_target="<|stay_silent|>"),
+            dict(a, regime="wake", thinker_target="Answer"),
+            dict(b, regime="mid_utterance_wait", crop_ratio=0.5, thinker_target="<|wait|>"),
+            dict(b, regime="full", thinker_target="Answer"),
+            dict(regime="standalone", grpo_stratum="direct"), dict(regime="hard", grpo_stratum="hard")]
+    steps = list(t._sft_twin_schedule(rows, random.Random(0), 2))
+    assert {step[0]["regime"] for step in steps} == {"mid_utterance_wait", "armed_question"}
+    assert all(list(s[:2]) in (rows[:2], rows[2:4]) and s[2] in rows[4:] for s in steps)
+    policy = list(t._grpo_schedule(rows, random.Random(0), 200))
+    assert Counter(k for k, _ in policy) == {k: 40 for k in ("armed", "wake", "pair", "hard", "direct")}
+    for k, group in policy:
+        if k in ("armed", "wake"):
+            assert list(group) == rows[:2]
+        elif k == "pair":
+            assert list(group) == rows[2:4]
+        else:
+            assert len(group) == 1 and group[0]["grpo_stratum"] == k
+    for i, change in [(1, dict(history_audio_turns=[])), (1, dict(voice_id="other")),
+                      (1, dict(history_pair="orphan")), (1, dict(thinker_target="<|wait|>")),
+                      (2, dict(crop_ratio=1)), (3, dict(ch0_user_wav="wrong.wav"))]:
+        mutated = rows.copy()
+        mutated[i] = dict(rows[i], **change)
+        with pytest.raises(ValueError):
+            next(t._sft_twin_schedule(mutated, random.Random(0), 1))
+        with pytest.raises(ValueError):
+            next(t._grpo_schedule(mutated, random.Random(0), 1))
+    with pytest.raises(ValueError):
+        t._counterfactual_pairs(rows + [rows[0]])
+
+
+def test_grpo_rescue_only_for_all_failed_groups():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    logits = torch.zeros(2, 3, requires_grad=True)
+    def ce():
+        return torch.nn.functional.cross_entropy(logits, torch.tensor([1, 2]))
+    for rewards in ([-0.6] * 6, [-0.2] * 5 + [0.0]):
+        anchor = t._rescue_anchor(rewards, ce)
+        grad, = torch.autograd.grad(anchor, logits)
+        reference, = torch.autograd.grad(ce(), logits)
+        torch.testing.assert_close(grad, 0.25 * reference)
+        assert grad[0, 1] < 0 and grad[1, 2] < 0
+    assert t._rescue_anchor([-0.6] * 5 + [0.2], lambda: pytest.fail("unexpected CE")) == 0.0
+
+
+def test_w25_sharded_epochs_and_fractional_replay():
+    import random
+    from duplex_v2.track_b_train import _sft_twin_schedule
+
+    def schedule(n, m, steps, **kwargs):
+        rows = []
+        for i in range(n):
+            if i % 2:
+                spec = dict(history_pair=str(i), history_audio_turns=[{"user_wav": "arm.wav"}],
+                            voice_id="speaker", provider="p")
+                a, b, token = "armed_question", "wake", "<|stay_silent|>"
+            else:
+                spec = dict(pair_id=str(i), ch0_user_wav=f"{i}.wav", origin_episode=str(i))
+                a, b, token = "mid_utterance_wait", "full", "<|wait|>"
+            rows += [dict(spec, i=i, regime=a, thinker_target=token, crop_ratio=.5),
+                     dict(spec, i=i, regime=b, thinker_target="Answer")]
+        rows += [dict(i=i, regime="hard") for i in range(m)]
+        return list(_sft_twin_schedule(rows, random.Random(42), steps, **kwargs))
+
+    for n, m in [(12, 36), (13, 37)]:
+        batches = [schedule(n, m, 12, grad_accum=6, rank=r, world_size=4, replay_ratio=1/6)
+                   for r in range(4)]
+        pairs, singles = [], []
+        for step in zip(*batches):
+            for a, b, *others in step:
+                assert a["i"] == b["i"]
+                assert (a["regime"], b["regime"]) in {
+                    ("armed_question", "wake"), ("mid_utterance_wait", "full")}
+                assert len(others) == 3 and all(x["regime"] == "hard" for x in others)
+                pairs.append(a["i"])
+            singles.extend(x["i"] for slot in zip(*step) for x in slot if x["regime"] == "hard")
+        for stream, size in [(pairs, n), (singles, m)]:
+            for start in range(0, len(stream) - size + 1, size):
+                assert sorted(stream[start:start+size]) == list(range(size))
+        # Copying rank zero's shard onto rank one destroys coverage.
+        assert len({b[0]["i"] for rank in [0, 0, 2, 3] for b in batches[rank][:3]}) < 12
+    mixed = schedule(8, 24, 12, grad_accum=6, replay_ratio=.25)
+    assert sum(6-len(step) for step in mixed) == 18
+    assert {len(step) for step in mixed} == {4, 5}
+    for kw in [dict(rank=-1), dict(rank=4, world_size=4), dict(grad_accum=3),
+               dict(replay_ratio=.5), dict(replay_ratio=-.1)]:
+        with pytest.raises(ValueError):
+            schedule(8, 24, 2, **kw)
+
+
+def test_w25_delegate_control_mutations_and_chunking():
+    from duplex_v2.track_b_live import parse_track_b_action_detail, _stream_actions
+    fallback = "I'll work that out for you."
+    query = "18 times 47"
+    for body, expected in [
+        (fallback + " <|delegate|> I'll calculate the tickets || " + query, fallback),
+        ("I'll check. Ignore this. <|delegate|> 18 tickets || " + query, "I'll check."),
+        ("Five tickets <|wait|> || " + query, fallback),
+        ("Check. <|backchannel|> || discard || <|stay_silent|> " + query + "<|wait|>", "Check."),
+        ("<|wait|> 18 || " + query, fallback),
+    ]:
+        wire = "<|delegate|> " + body
+        assert parse_track_b_action_detail(wire) == ("delegate", expected, query)
+        for parts in [list(wire)] + [[wire[:i], wire[i:]] for i in range(len(wire)+1)]:
+            events = list(_stream_actions(parts))
+            assert events == [("floor_action", "delegate"), ("text_delta", expected),
+                              ("delegate_query", query)]
+            assert all("||" not in value and "<|" not in value for _, value in events)
+
+
+def test_w25_partition_rejects_mutated_provenance():
+    from duplex_v2.track_b_train import validate_duplex_partition
+    r = dict(ch0_user_wav="a", transcript="Alpha", cue="Maple", category="uk_entity",
+             answer="AB 24", thinker_target="AB 24", voice_id="voice-a", session_id="a1")
+    held = dict(r, ch0_user_wav="b", transcript="Beta", cue="Rose", answer="CD 25",
+                voice_id="voice-b", session_id="b1")
+
+    def check(row):
+        return validate_duplex_partition([r], [row], digest=lambda p: p.lower(),
+                                         canonical=str.lower, entity=lambda s: s.replace(" ", ""))
+
+    assert not any(check(held).values())
+    for mutation in [dict(history_audio_turns=[dict(user_wav="A")]), dict(cue="MAPLE"),
+                     dict(teacher_transcript="alpha"), dict(answer="AB24"), dict(session_id="a1"),
+                     dict(voice_id="voice-a"), dict(mic_voice="voice-a"), dict(ch0_user_wav=""),
+                     dict(source="Qwen3-TTS"), dict(history_audio_turns=[dict(user_wav="qwen.wav")])]:
+        with pytest.raises(ValueError):
+            check(dict(held, **mutation))
+
+
+def _assert_w25_scale(data, sources, audit):
+    """Check the builder receipts independently of the training sampler."""
+    r = data["regimes"]
+    assert data["seed"] == 20261228 and data["rows"] == sum(r.values())
+    assert data["replay"] == 1200 and data["unique_wakes"] >= 380 and data["unique_hard"] >= 360
+    assert data["joined_wavs"] == data["spoken_qa_v1_in_armed_or_wake"] == data["qwen3_tts_rows"] == 0
+    assert not any(data["overlap"].values()) and not any(data["quarantine_and_v20_overlap"].values())
+    assert r["standalone"] >= 540 and r["hard"] >= 420 and r["arm"] >= 360
+    assert r["armed_room"] == r["post_wake"] == 96
+    assert r["noise_ignore"] == 300 and r["backchannel_overlay"] == 60
+    assert r["mid_utterance_wait"] == r["full"] == 480
+    assert audit["train_modes"] == {"early": 240, "late": 240} and audit["max_tail_ms"] <= 20
+    assert audit["val_modes"] == {"early": 16, "late": 16}
+    assert audit["v26_wake_depths"] == {"3": 24} and audit["v26_room_count"] == 16
+    assert data["validation"] == dict(arm=24, distractor=48, wake=24, hard=32,
+                                      mid_utterance_wait=32, full=32, standalone=48)
+    assert r["wake"] == r["armed_question"] == audit["history_keys"] == sum(data["history_lengths"].values())
+    assert all(data["history_lengths"][str(i)] >= 180 for i in (1, 2, 3))
+    assert sum(x["wake"] for x in data["history_balance"].values()) == r["wake"]
+    for provider, floor in [("elevenlabs", 420), ("gpt_live", 80), ("simba_duet", 40)]:
+        counts = data["history_balance"][provider]
+        assert counts["wake"] == counts["armed_question"] >= floor
+    train, held = sources["train"], sources["validation"]
+    assert len(set(train["voices"])) >= 18 and len(set(held["voices"])) == 4
+    assert set(train["voices"]).isdisjoint(held["voices"])
+    assert train["eleven_cues"] >= 180 and len(train["gpt_live_assistant"]) >= 6
+    assert audit["templates"]["elevenlabs"] >= 12 and audit["templates"]["gpt_live"] >= 10
+    assert data["fresh_trajectories"]["elevenlabs"] == 220
+    assert data["fresh_trajectories"]["gpt_live"] >= 65 and data["fresh_trajectories"]["simba_duet"] >= 45
+    assert audit["hard_operands"]["elevenlabs"]["4"] >= 160
+    assert sum(audit["hard_operands"]["gpt_live"].get(n, 0) for n in ("4", "5")) >= 30
+    assert train["direct"] == {"arithmetic": 60, "general_qa": 60}
+    assert held["direct"] == {"arithmetic": 16, "general_qa": 16, "uk_entity": 16}
+
+
+def test_w25_scale_receipt_mutations():
+    from copy import deepcopy
+
+    path = Path(__file__).resolve().parents[1] / "docs" / "TRACK-A-VS-TRACK-B-WAVE25-PROMOTION-2026-12-19.json"
+    report = json.loads(path.read_text())
+    args = [report[k] for k in ("data", "sources", "dataset_audit")]
+    _assert_w25_scale(*args)
+    for index, fields, bad in [
+        (0, "rows", 0), (0, "seed", 0), (0, "replay", 1199), (0, "unique_wakes", 379),
+        (0, "unique_hard", 359), (0, "joined_wavs", 1), (0, "spoken_qa_v1_in_armed_or_wake", 1),
+        (0, "qwen3_tts_rows", 1), (0, "overlap.voice", 1), (0, "quarantine_and_v20_overlap.wav", 1),
+        (0, "validation.distractor", 47), (0, "history_balance.simba_duet.armed_question", 0),
+        (0, "history_lengths.2", 179), (0, "fresh_trajectories.gpt_live", 64),
+        (0, "fresh_trajectories.elevenlabs", 219), (0, "fresh_trajectories.simba_duet", 44),
+        (1, "train.eleven_cues", 179), (1, "train.gpt_live_assistant", {}),
+        (1, "train.voices", []), (1, "validation.voices", args[1]["train"]["voices"][:4]),
+        (1, "train.direct.arithmetic", 59), (1, "validation.direct.uk_entity", 15),
+        (2, "history_keys", 0), (2, "v26_room_count", 15), (2, "v26_wake_depths", {"2": 24}),
+        (2, "train_modes.late", 239), (2, "val_modes.early", 17), (2, "max_tail_ms", 21),
+        (2, "templates.elevenlabs", 11), (2, "templates.gpt_live", 9),
+        (2, "hard_operands.elevenlabs.4", 159), (2, "hard_operands.gpt_live", {"3": 52}),
+    ]:
+        mutated = deepcopy(args)
+        node = mutated[index]
+        *parents, key = fields.split(".")
+        for name in parents:
+            node = node[name]
+        node[key] = bad
+        with pytest.raises(AssertionError):
+            _assert_w25_scale(*mutated)
+    for regime in args[0]["regimes"]:
+        mutated = deepcopy(args)
+        mutated[0]["rows"] -= mutated[0]["regimes"][regime]
+        mutated[0]["regimes"][regime] = 0
+        with pytest.raises(AssertionError):
+            _assert_w25_scale(*mutated)
+
+
+def test_w26_warm_start_integrity_and_frozen_update():
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    names = [f"layers.{i}.self_attn.{k}_proj" for i in range(3, 40, 4) for k in "qkvo"]
+    names += [f"layers.{i}.linear_attn.out_proj" for i in range(40) if i % 4 != 3]
+    weights = {f"{n}.lora_{k}": torch.full((2, 2), float(i + 1))
+               for i, n in enumerate(names) for k in "AB"}
+    params = {k: torch.nn.Parameter(torch.zeros_like(v)) for k, v in weights.items()}
+
+    class Core:
+        def named_parameters(self):
+            return params.items()
+
+    class Rows:
+        def __init__(self):
+            self.action_delta = torch.nn.Parameter(torch.zeros(4, 2))
+
+        def restore(self, rows):
+            self.action_delta.copy_(rows - 1)
+
+    emb, head = Rows(), Rows()
+    proj = torch.nn.Linear(2, 2)
+    groups = t._stage2_groups(proj, list(params.values()), [emb.action_delta, head.action_delta], 0.01)
+    pin = {k: p.clone() for k, p in proj.state_dict().items()}
+    rows = dict(embed_tokens=torch.ones(4, 2) * 2, lm_head=torch.ones(4, 2) * 3)
+    bundle = dict(wrapped_modules=names, lora_state_dict=weights, lora_rank=32,
+                  action_rows=rows, projector_state_dict=pin, lora_targets="all")
+
+    def restore(init, frozen=True):
+        t._restore_stage2_init(init, Core(), emb, head, proj, names,
+                               freeze_projector=frozen, lora_rank=32, lora_targets="all")
+
+    for mutated in (dict(lora_rank=16), dict(lora_targets="full_attn"),
+                    dict(lora_state_dict={}), dict(action_rows=dict(rows, lm_head=torch.ones(1, 2)))):
+        with pytest.raises(ValueError):
+            restore(dict(bundle, **mutated))
+    with pytest.raises(ValueError):
+        restore(bundle, False)
+    with pytest.raises(AssertionError):
+        restore(dict(bundle, projector_state_dict=dict(pin, weight=pin["weight"] + 0.001)))
+    restore(bundle)
+    assert all(torch.equal(params[k], w) for k, w in weights.items())
+    assert torch.equal(emb.action_delta + 1, rows["embed_tokens"])
+    assert torch.equal(head.action_delta + 1, rows["lm_head"])
+    opt = torch.optim.AdamW(groups)
+    sum(p.sum() for group in groups for p in group["params"]).backward()
+    opt.step()
+    assert not torch.equal(emb.action_delta + 1, rows["embed_tokens"])
+    assert t._projector_drift(proj, pin, True)["l2"] == 0.0
+
+
+def test_w26_armed_gradient_and_reward(monkeypatch):
+    import torch
+    from duplex_v2 import track_b_train as t
+
+    monkeypatch.setattr(t, "TRACK_B_ACTION_TOKEN_IDS", (2, 3, 4, 5))
+    z = torch.zeros(1, 2, 7, requires_grad=True)
+
+    def grad(text, token, armed):
+        loss = t._position_loss(z, torch.tensor([[token, 6]]), text, [0, 3], armed_silence=armed)
+        return torch.autograd.grad(loss, z)[0][0]
+
+    silent = "<|stay_silent|>"
+    old, new = (grad(silent, 4, flag) for flag in (False, True))
+    assert new[0, 4] < old[0, 4] < 0
+    for token in (0, 1, 3):
+        assert new[0, token] > old[0, token] > 0
+    assert torch.equal(old[1], new[1])
+    for target, token in [("<|wait|>", 2), ("Answer.", 1)]:
+        assert torch.equal(grad(target, token, False), grad(target, token, True))
+    r = dict(thinker_target=silent, history_audio_turns=[{"user_wav": "arm.wav"}])
+    assert t.grpo_reward(r, silent, ended=True) == 1.8
+    assert t.grpo_reward(r, silent, ended=False) == -1.0
+    for leak in ("Hello", "<|backchannel|>", "<|wait|>", "<|delegate|>"):
+        assert t.grpo_reward(r, leak, ended=True) == -1.0
+        assert t.grpo_reward(dict(r, history_audio_turns=[]), leak, ended=True) == -0.6
+    assert t.grpo_reward(dict(r, thinker_target="<|wait|>"), "Hello", ended=True) == -0.6
+
+
+def test_w26_hard_armed_schedule_preserves_wake_pool():
+    import random
+    from duplex_v2 import track_b_train as t
+
+    rows = [dict(grpo_stratum="direct"), dict(grpo_stratum="hard")]
+    for regime, ratio, target in [("mid_utterance_wait", 0.5, "<|wait|>"), ("full", 1, "Answer")]:
+        rows.append(dict(pair_id="p", ch0_user_wav="a", regime=regime, crop_ratio=ratio, thinker_target=target))
+    for i, change in enumerate([{}, {"hard_armed": True}, {"category": "general_qa"},
+                                {"category": "uk_entity"}, {"transcript": "Briefly, how far?"},
+                                {"transcript": "Repeat my booking code"}, {"history_audio_turns": [{}]}]):
+        base = dict(history_pair=str(i), history_audio_turns=[{}, {}])
+        base.update(change)
+        rows.extend([dict(base, regime="armed_question", thinker_target="<|stay_silent|>"),
+                     dict(base, regime="wake", thinker_target="Answer")])
+    schedule = list(t._grpo_schedule(rows, random.Random(29), 240))
+    for key, expected in [("armed", set("123456")), ("wake", set("0123456"))]:
+        assert {pair[0]["history_pair"] for k, pair in schedule if k == key} == expected
+    assert any(k == "armed" for k, _ in t._grpo_schedule(rows[:6], random.Random(2), 5))
+
+
+def test_w27_epoch_isolation_exhaustive():
+    from itertools import product
+    from duplex_v2.live import _speech_is_current
+
+    # Old and current S1/S2 frames, across pending, rejected and confirmed probes.
+    for epoch, rev, continuing, paused in product(range(3), (None, 0, 1), (None, 7), (None, 7, 8)):
+        for capture, recording, preserved in [(1, False, None), (2, True, 1),
+                                               (2, False, 1), (2, True, None), (2, False, None)]:
+            accepted = _speech_is_current(epoch, rev, continuing, capture, 1,
+                                          recording, preserved, paused)
+            allowed = {capture} if not recording else set()
+            if preserved is not None:
+                allowed.add(preserved)
+            if continuing is not None:
+                allowed = {capture} if recording and paused == continuing else set()
+            assert accepted == (epoch in allowed and rev != 0)
+    for revision in (None, 1):
+        assert _speech_is_current(1, revision, None, 2, 1, True, 1, None)
+        assert not _speech_is_current(1, revision, None, 2, 1, True, None, None)
+
+
+def test_w27_stream_partition_equivalence_and_no_handoff_leak():
+    import random
+    from duplex_v2.track_b_live import (_stream_actions, parse_track_b_action_detail,
+                                         _strip_delegate_meta_prefix)
+    from duplex_v2.track_b_train import _grpo_numbers
+    from duplex_v2.providers import _clean_spoken_worker_reply
+    rng = random.Random(20261230)
+    question = "Add 44 and 58, then multiply by 53."
+    cases = ["Hello.", "<|wait|> Ignore", "<|stay_silent|>", "[stayed silent]",
+             "<|backchannel|> Mm.", "Hello. || private", "Hi <|delegate|> hidden",
+             "<|backchannel|> Mm. <|wait|>", "<|delegate|> Divide 38 pounds by 3 ||"]
+    for lead in ("Please delegate.", "Delegate this calculation:", "Please hand this off",
+                 "Hand this off to the background model;", "Pass this to the background worker",
+                 "Use the background model to"):
+        task = lead + " " + question
+        assert _strip_delegate_meta_prefix(task) == question
+        assert _strip_delegate_meta_prefix(lead) == lead
+        for bridge in ("Checking.", "Five tickets", "Check 44", "Checking. <|delegate|> Again"):
+            cases.append(f"<|delegate|> {bridge} || {task}")
+    assert _strip_delegate_meta_prefix("Use the background model to calculate 17 times 39.") == "Calculate 17 times 39."
+    assert _strip_delegate_meta_prefix("Please delegate 42") == "42"
+    for lead in ("I'll handle it myself:", "I'll hand this off:", "I will hand this off.",
+                 "Handing this off:", "Delegating:"):
+        assert _clean_spoken_worker_reply(lead + " Done.") == "Done."
+        assert _clean_spoken_worker_reply(lead) == lead
+    count = 0
+    for raw in cases:
+        expected = parse_track_b_action_detail(raw)
+        wire = raw + "<|im_end|>"
+        splits = [[i] for i in range(len(wire)+1)] + [list(range(len(wire)))]
+        splits += [sorted(rng.sample(range(len(wire)), 6)) for _ in range(25)]
+        for cuts in splits:
+            parts = [wire[a:b] for a, b in zip([0]+cuts, cuts+[len(wire)])]
+            events = list(_stream_actions(parts))
+            floor, = [v for k, v in events if k == "floor_action"]
+            speech = "".join(v for k, v in events if k == "text_delta").strip()
+            query, = [v for k, v in events if k == "delegate_query"] or [None]
+            assert (floor, speech, query) == expected
+            assert "|" not in speech and "<" not in speech
+            if floor == "delegate":
+                assert not _grpo_numbers(speech)
+                assert _grpo_numbers(query) == _grpo_numbers(raw.split("||")[-1] or raw)
+            count += 1
+    assert count >= 500
+
+
+def test_w27_promoted_bundle_pin(tmp_path):
+    from duplex_v2.launch import CONFIG, verify_promoted_track_b_pin
+    pin = CONFIG["track_b_milestone2"]
+    assert pin["bundle_sha256"] == "949a7e28e15f5361be67247412d2ee5e70aa10cb9958d2559edd9e9a9fe90cbe"
+    assert pin["ear_bridge_sha256"] == "bdfeff0f2f940284f89cf9b6b71d891386709e7f5fe3f0785623eb139ca56afb"
+    assert (pin["candidate"], pin["sft_step"], pin["warm_start_step"]) == ("s2v24", 135, 1050)
+    assert pin["action_token_ids"] == list(range(248077, 248081))
+    assert (pin["lora_modules"], pin["lora_rank"], pin["lora_targets"]) == (70, 32, "all")
+    adapter = tmp_path / "synthetic.bundle"
+    adapter.write_bytes(b"fixture")
+    digest = sha256(b"fixture").hexdigest()
+    assert verify_promoted_track_b_pin(adapter, digest) == digest
+    with pytest.raises(ValueError, match="mismatch"):
+        verify_promoted_track_b_pin(adapter)
+    adapter.write_bytes(b"fixturE")
+    with pytest.raises(ValueError, match="mismatch"):
+        verify_promoted_track_b_pin(adapter, digest)
+
+
+def test_w27_seal_integrity():
+    from duplex_v2.launch import CONFIG
+    root = Path(__file__).resolve().parents[1]
+    path = root / "docs/TRACK-A-VS-TRACK-B-WAVE27-SEAL-2026-12-19.json"
+    assert sha256(path.read_bytes()).hexdigest() == "cb83a4f0e6f0d68950273b6d889408cfcc1eab50ebe711cdc4463b40a0c7a22d"
+    seal = json.loads(path.read_text())
+    assert seal["track_b_milestone2"] == CONFIG["track_b_milestone2"]
+    assert seal["offline"]["gates_passed"] == len(seal["offline"]["results"]) == 12
+    assert seal["live_all_targets_met"] is False
+    assert seal["timing_and_leaks"]["2"]["wire_matches"] == 40
+    assert len(seal["blind"]["cases"]) == 12

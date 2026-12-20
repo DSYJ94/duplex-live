@@ -79,6 +79,23 @@ def test_idle_watchdog_evaluation_and_bundle_rendering(tmp_path):
     parsed_commands = json.loads((tmp_path / "commands.json").read_text())
     assert parsed_commands["profile"] == "split"
 
+    m2_dir = tmp_path / "milestone2"
+    m2_cfg = EphemeralGcpConfig(
+        profile="large-track-b",
+        enable_track_b_v5=True,
+        enable_qwen4_s2=True,
+    )
+    m2_manifest = render_bundle(m2_cfg, m2_dir)
+    assert "duplex-s2-qwen4.service" in m2_manifest["files"]
+    gw_unit = (m2_dir / "duplex-gateway.service").read_text()
+    assert "--track-b-residual-tts-model" in gw_unit
+    assert "--track-b-talker-bridge" in gw_unit
+    assert "--s2-model-label Qwen4-35B-A3B-FP8" in gw_unit
+    assert "--s2-reasoning-budget 192" in gw_unit
+    restore_sh = (m2_dir / "restore-milestone.sh").read_text()
+    assert "track-b-v13/best_stage2_duplex_lora.pt" in restore_sh
+    assert "track-b-s3v5-promo/talker_bridge.pt" in restore_sh
+
 
 def test_live_healthz_tracks_active_rooms():
     from duplex_v2.live import application

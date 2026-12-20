@@ -17,6 +17,15 @@ from duplex_v2.room_services import DEFAULT_ROOM_MINUTES, room_seconds
 CONFIG = json.loads(Path(__file__).with_name("sprint.yaml").read_text())
 
 
+def verify_promoted_track_b_pin(bundle_path, expected_sha256=None):
+    expected = CONFIG["track_b_milestone2"]["bundle_sha256"] if expected_sha256 is None else expected_sha256
+    with Path(bundle_path).open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != expected.lower():
+        raise ValueError(f"Track B bundle SHA-256 mismatch (got {digest})")
+    return digest
+
+
 def prepare(gate, cache, allow_download):
     from huggingface_hub import HfApi, snapshot_download
 
@@ -952,6 +961,8 @@ if __name__ == "__main__":
                         help="Local HF bf16-pref-v9b path for --track-b-bundle")
     parser.add_argument("--track-b-talker-bridge", type=Path,
                         help="Optional Stage 3 talker_bridge.pt path for --track-b-bundle")
+    parser.add_argument("--track-b-residual-tts-model", type=Path, default=None,
+                        help="Optional Qwen3-TTS-12Hz-1.7B-Base path enabling Stage 3 v5 Residual Codec Talker (penalty 1.10)")
     parser.add_argument("--track-b-device", default=None,
                         help="Torch device for Track B engine (e.g. cuda:1)")
     parser.add_argument("--track-b-vllm-url", default=None,
@@ -960,6 +971,14 @@ if __name__ == "__main__":
                         help="Served model name for --track-b-vllm-url")
     parser.add_argument("--skip-local-s2", action="store_true",
                         help="Skip local S2 port 18126 health check when using cloud S2 (e.g. Gemini)")
+    parser.add_argument("--s2-model-label", default="Qwen3.6-35B-A3B",
+                        help="UI provider label for local S2 worker (e.g. Qwen4-35B-A3B-FP8)")
+    parser.add_argument("--s2-served-model", default="duplex-v2-qwen",
+                        help="vLLM served model ID for local S2 worker on port 18126")
+    parser.add_argument("--s2-reasoning-effort", default=None,
+                        help="Optional reasoning_effort for local S2 worker (e.g. low for Qwen4-FP8)")
+    parser.add_argument("--s2-reasoning-budget", type=int, default=None,
+                        help="Optional thinking token budget for local S2 worker (e.g. 192 for Qwen4-FP8)")
     parser.add_argument("--audio-router-head", type=Path, default=None,
                         help="Optional JSON head for EmbeddingGemma-2 AudioComplexityRouterHead gating --shadow-s2")
     parser.add_argument("--neural-vad", action="store_true",
@@ -969,7 +988,18 @@ if __name__ == "__main__":
     parser.add_argument("--qwen-workspace-id", help="Singapore Alibaba Model Studio workspace for C-qwen-live")
     parser.add_argument("--qwen-register-tools", action="store_true",
                         help="Compare frontend register tools with native lookup delegation in C-qwen-live")
+    verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--track-b-bundle-sha256")
+    verification.add_argument("--verify-promoted-track-b", action="store_true")
+    parser.add_argument("--speech-eagerness", choices=("low", "medium", "high"), default="medium")
     args = parser.parse_args()
+    if args.verify_promoted_track_b or args.track_b_bundle_sha256 is not None:
+        if not args.track_b_bundle:
+            parser.error("Track B verification requires --track-b-bundle")
+        try:
+            verify_promoted_track_b_pin(args.track_b_bundle, args.track_b_bundle_sha256)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     if args.context_holdout and (args.gate != "C-text" or not (args.archive and args.probe)
             or any((args.source, args.clarification_check, args.arithmetic_reasoning,
                     args.register_routing, args.pending_routing, args.foreground_base == "C-s1-dense"))):
@@ -1843,6 +1873,7 @@ if __name__ == "__main__":
                 candidate = trial_identity(args.room_ready, args.ssh_job, args.foreground_job, args.speaker_job, voice)
                 expiry = json.loads(args.room_ready.read_bytes()).get("expires_at_unix")
         track_b_engine = None
+        track_b_speaker = None
         if args.track_b_vllm_url and args.track_b_bundle:
             if not (args.track_b_encoder_path and args.track_b_thinker_path and args.track_b_vllm_model):
                 parser.error("--track-b-vllm-url requires --track-b-bundle, --track-b-encoder-path, --track-b-thinker-path, and --track-b-vllm-model")
@@ -1872,6 +1903,19 @@ if __name__ == "__main__":
                 downsample_factor=4,
                 device=args.track_b_device,
             )
+        if args.track_b_residual_tts_model is not None:
+            if args.track_b_talker_bridge is None:
+                parser.error("--track-b-residual-tts-model requires --track-b-talker-bridge")
+            from duplex_v2.track_b_live import Stage3ResidualCodecSpeaker
+
+            track_b_speaker = Stage3ResidualCodecSpeaker(
+                tts_model_path=args.track_b_residual_tts_model,
+                talker_bridge_checkpoint=args.track_b_talker_bridge,
+                track_b_engine=track_b_engine if hasattr(track_b_engine, "extract_aligned_hidden_states") else None,
+                reference_wav=reference,
+                repetition_penalty=1.10,
+                device=args.track_b_device,
+            )
         asyncio.run(run(args.ssh_job, 8876 if args.port is None else args.port, args.credentials, args.out,
                         speaker_service,
                         reference, reference_identity, args.with_microphone,
@@ -1897,10 +1941,15 @@ if __name__ == "__main__":
                         voice_bank_manifest=args.voice_bank,
                         natural_persona=args.natural_persona,
                         track_b_engine=track_b_engine,
+                        track_b_speaker=track_b_speaker,
                         neural_vad=args.neural_vad,
-                        silero_vad_onnx=args.silero_vad_onnx,
+                        speech_eagerness=args.speech_eagerness, silero_vad_onnx=args.silero_vad_onnx,
                         skip_local_s2=args.skip_local_s2,
-                        audio_router_head=args.audio_router_head))
+                        audio_router_head=args.audio_router_head,
+                        s2_model_label=args.s2_model_label,
+                        s2_served_model=args.s2_served_model,
+                        s2_reasoning_effort=args.s2_reasoning_effort,
+                        s2_reasoning_budget=args.s2_reasoning_budget))
     elif args.gate == "C-live-heldout":
         if not all((args.qwen_workspace_id, args.out)):
             parser.error("C-live-heldout requires --qwen-workspace-id and --out")
